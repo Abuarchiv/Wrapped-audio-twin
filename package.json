@@ -1,0 +1,11 @@
+{
+  "name": "unisono",
+  "private": true,
+  "type": "module",
+  "description": "Unisono: finde genau den Audio Twin, den dir dein Jahresrückblick gezeigt hat. Lokaler Prototyp ohne externe Abhängigkeiten.",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\""
+  }
+}

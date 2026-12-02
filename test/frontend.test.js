@@ -1,0 +1,121 @@
+// Prüft die Oberfläche ohne Browser: Skripte laufen in einer vm mit einem minimalen DOM-Ersatz.
+// Das ersetzt keinen Blick im Browser (WebGL, Layout), fängt aber Logik-, Daten- und Übersetzungsfehler.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+import { normalizeEntry } from '../lib/entry.js';
+
+const src = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
+const FILES = ['i18n.js', 'places.js', 'field.js', 'tone.js', 'app.js'];
+
+function fakeEl() {
+  const attrs = {};
+  return {
+    innerHTML: '', textContent: '', hidden: false, value: '', dataset: {}, lang: '',
+    style: { setProperty() {} }, classList: { add() {}, remove() {} },
+    setAttribute: (k, v) => { attrs[k] = String(v); }, getAttribute: (k) => attrs[k] ?? null, removeAttribute: (k) => { delete attrs[k]; },
+    addEventListener() {}, querySelector: () => fakeEl(), querySelectorAll: () => [], closest: () => null,
+    focus() {}, append() {}, getContext: () => null, matches: () => false,
+  };
+}
+function boot(language = 'de-DE') {
+  const els = new Map();
+  const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+  const document = {
+    querySelector: (s) => { if (!els.has(s)) els.set(s, fakeEl()); return els.get(s); },
+    querySelectorAll: () => [], createElement: fakeEl, body: fakeEl(),
+    documentElement: { classList: { add() {} }, lang: '' }, addEventListener() {}, hidden: false,
+  };
+  const ctx = vm.createContext({
+    document, localStorage: store(), sessionStorage: store(), navigator: { language },
+    location: { hash: '', origin: 'http://localhost:4173' }, history: { replaceState() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {},
+    innerWidth: 1440, innerHeight: 900, scrollY: 0, scrollTo() {}, performance, requestAnimationFrame: () => 0,
+    Intl, console, fetch: async () => { throw new Error('offline'); },
+  });
+  for (const f of FILES) vm.runInContext(src(f), ctx, { filename: f });
+  return { run: (code) => vm.runInContext(code, ctx), main: els.get('#main') };
+}
+
+test('Ortsdaten: gültige Länder, Koordinaten, keine Dubletten', () => {
+  const { run } = boot();
+  const places = run('PLACES'), countries = new Set(run('COUNTRIES'));
+  assert.ok(places.length > 400);
+  const seen = new Set();
+  for (const p of places) {
+    assert.ok(countries.has(p.cc), `${p.names[0]}: ${p.cc}`);
+    assert.ok(Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180, p.names[0]);
+    const key = `${p.names[0]}|${p.cc}`;
+    assert.ok(!seen.has(key), `doppelt: ${key}`);
+    seen.add(key);
+  }
+});
+
+test('Übersetzungen: gleiche Schlüssel in DE und EN, alles Benutzte existiert', () => {
+  const { run } = boot();
+  const T = run('T');
+  assert.deepEqual(Object.keys(T.de).sort(), Object.keys(T.en).sort());
+  assert.deepEqual(Object.keys(T.de.f).sort(), Object.keys(T.en.f).sort());
+  assert.equal(T.de.signs.length, 12); assert.equal(T.en.listens.length, 4);
+  const used = new Set([...src('app.js').matchAll(/\bt\.([a-zA-Z0-9]+)/g)].map((m) => m[1]));
+  for (const k of used) { assert.ok(k in T.de, `fehlt in de: ${k}`); assert.ok(k in T.en, `fehlt in en: ${k}`); }
+});
+
+test('Orte auflösen: eindeutig oder gar nicht', () => {
+  const { run } = boot();
+  assert.equal(run("resolvePlace('Barcelona, Spanien')").cc, 'ES');
+  assert.equal(run("resolvePlace('Munich, Germany')").cc, 'DE');
+  assert.equal(run("resolvePlace('münchen')").cc, 'DE');
+  assert.equal(run("resolvePlace('Valencia')"), null, 'mehrdeutig ohne Land');
+  assert.equal(run("resolvePlace('Valencia', 'VE')").cc, 'VE');
+  assert.equal(run("resolvePlace('Atlantis')"), null);
+  assert.equal(run('nearestPlace(41.5, 2.1)').names[0], 'Barcelona');
+});
+
+test('Formular -> Server-Validierung: Entwurf wird zu einem gültigen Eintrag', () => {
+  const { run } = boot();
+  run(`Object.assign(draft.claim, { place: 'Barcelona, Spanien', country: 'ES', age: '33', sign: 'virgo', listen: 'latenight', jm: '6', jy: '2020', a1: 'Trueno', a2: 'Kacey Musgraves', shared: '5', genre: 'Latin R&B', giftT: 'Bby Wow', giftA: 'Karol G', plays: '27' });
+       Object.assign(draft.self, { place: 'Berlin, Deutschland', country: 'DE', age: '29', sign: 'pisces', artists: 'Trueno\\nKacey Musgraves', songs: 'Dry Spell – Kacey Musgraves' });
+       Object.assign(draft, { contact: '@ana', adult: true, store: true });`);
+  const payload = JSON.parse(run('JSON.stringify(toPayload(draft))'));
+  const e = normalizeEntry(payload);
+  assert.equal(e.claim.place.lat, 41.39);
+  assert.equal(e.claim.joined.m, 6);
+  assert.deepEqual(e.claim.link.artists, ['Trueno', 'Kacey Musgraves']);
+  assert.deepEqual(e.self.songs[0], { title: 'Dry Spell', artist: 'Kacey Musgraves' });
+  // und zurück für "Eintrag bearbeiten"
+  const back = JSON.parse(run(`JSON.stringify(fromEntry(${JSON.stringify(e)}))`));
+  assert.equal(back.claim.a2, 'Kacey Musgraves');
+  assert.equal(back.self.songs, 'Dry Spell – Kacey Musgraves');
+});
+
+for (const language of ['de-DE', 'en-US']) {
+  test(`Alle Ansichten rendern ohne Lücken (${language})`, () => {
+    const { run, main } = boot(language);
+    const clean = (what) => { assert.doesNotMatch(main.innerHTML, /undefined|NaN|\[object /, what); assert.ok(main.innerHTML.length > 200, what); };
+    clean('Start');
+    for (let i = 0; i < 6; i++) { run(`flowStep = ${i}; renderFlow()`); clean(`Schritt ${i + 1}`); }
+    run("localStorage.setItem(KEY, 'A'.repeat(43)); renderSaved()"); clean('gespeichert');
+    run('renderKey()'); clean('Schlüssel');
+
+    const entry = normalizeEntry({ contact: '@ana', alias: 'Ana', consent: { adult: true, store: true }, self: { country: 'DE', age: 29 }, claim: { country: 'ES', place: { label: 'Barcelona, Spanien', lat: 41.39, lon: 2.17 }, age: 33, sign: 'virgo', joined: { y: 2020, m: 6 }, link: { artists: ['Trueno'] }, gift: { title: 'Bby Wow', artist: 'Karol G' } } });
+    const card = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: 'latin r&b', song: null }, gift: { title: 'Dry Spell', artist: 'Kacey Musgraves', plays: 4 } };
+    const checks = { country: 'agree', place: 'agree', age: 'agree', sign: 'near', joined: 'disagree', linkArtist0: 'agree', giftSong: 'unknown' };
+    const link = (kind, me, them, contact = null) => ({ pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: checks, contradictions: 1, me, them, contact });
+    const scenarios = {
+      offen: [],
+      gespiegelt: [link('mutual', { confirm: null, share: false }, { confirm: null })],
+      eingehend: [link('inbound', { confirm: null, share: false }, { confirm: null })],
+      ausgehend: [link('outbound', { confirm: null, share: false }, { confirm: 1 })],
+      wartend: [link('mutual', { confirm: 1, share: false }, { confirm: 1 })],
+      gefunden: [link('mutual', { confirm: 1, share: true }, { confirm: 1 }, { alias: 'Bea', contact: '@bea<script>' })],
+    };
+    for (const [name, links] of Object.entries(scenarios)) {
+      run(`meData = ${JSON.stringify({ entry, status: { links, search: { hasRareDetail: name !== 'offen', entries: 12 } } })}; drawMe()`);
+      clean(name);
+    }
+    assert.match(main.innerHTML, /@bea&lt;script&gt;/, 'Kontakt wird escaped');
+    assert.doesNotMatch(main.innerHTML, /<script>/);
+  });
+}

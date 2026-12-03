@@ -60,8 +60,8 @@ test('addresses: English at the root, every other language under its prefix', ()
   assert.equal(homePath('de'), '/de/');
   assert.equal(pagePath('fr', 'audio-twin-match'), '/fr/audio-twin-match/');
   assert.equal(pagePath('en', 'audio-twin'), '/audio-twin/');
-  assert.equal(allPagePaths().length, 35, 'seven pages, each in five languages');
-  assert.equal(new Set(allPagePaths().map((p) => p.path)).size, 35);
+  assert.equal(allPagePaths().length, 40, 'eight pages, each in five languages');
+  assert.equal(new Set(allPagePaths().map((p) => p.path)).size, 40);
   assert.equal(pagePath('fr', 'contact-audio-twin'), '/fr/contact-audio-twin/');
   assert.equal(pagePath('en', 'spotify-wrapped-2026'), '/spotify-wrapped-2026/');
   assert.ok(isSearchGuideSlug('contact-audio-twin') && !isSearchGuideSlug('audio-twin'));
@@ -81,14 +81,14 @@ test('the public address comes only from PUBLIC_URL or a production build', () =
 
 test('robots.txt and sitemap: every page, each with all its translations', () => {
   const origin = 'https://twin.example', sitemap = sitemapXml(origin, '2026-12-04');
-  assert.equal(sitemap.match(/<lastmod>2026-12-04<\/lastmod>/g)?.length, 35, 'every page says when it was last built');
+  assert.equal(sitemap.match(/<lastmod>2026-12-04<\/lastmod>/g)?.length, 40, 'every page says when it was last built');
   assert.match(sitemapXml(origin), /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, 'by default, today');
   assert.match(robotsTxt(origin), /Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
   assert.doesNotMatch(robotsTxt(''), /Sitemap/);
-  assert.equal(sitemap.match(/<loc>/g)?.length, 35);
+  assert.equal(sitemap.match(/<loc>/g)?.length, 40);
   for (const { path } of allPagePaths()) assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), path);
-  for (const locale of LOCALES) assert.equal(sitemap.match(new RegExp(`hreflang="${locale}"`, 'g'))?.length, 35, `${locale}: listed with every address`);
-  assert.equal(sitemap.match(/hreflang="x-default"/g)?.length, 35);
+  for (const locale of LOCALES) assert.equal(sitemap.match(new RegExp(`hreflang="${locale}"`, 'g'))?.length, 40, `${locale}: listed with every address`);
+  assert.equal(sitemap.match(/hreflang="x-default"/g)?.length, 40);
   assert.ok(sitemap.includes(`<xhtml:link rel="alternate" hreflang="x-default" href="${origin}/audio-twin/"/>`));
 });
 
@@ -202,6 +202,27 @@ test('search guides: answers for search engines, written in each of the five lan
   assert.match(contact, /A share link is not a way to open the other listener’s Spotify profile/);
   assert.match(contact, /public invitation:<\/strong> opens a new search/);
   assert.match(contact, /private search link:<\/strong> opens and manages your saved search/);
+});
+
+test('search wording: the pages use the words people type, in each language', () => {
+  // From the autocomplete research: "audio twin not showing up", "how to find your audio twin", "audio twin meaning", "audio zwilling", "gemelo musical".
+  assert.match(guidePage('en', 'audio-twin-not-showing').title, /Not Showing Up/);
+  assert.match(guidePage('en', 'audio-twin').description, /find your Audio Twin/);
+  for (const [locale, word] of [['de', 'Audio-Zwilling'], ['es', 'gemelo musical'], ['pt', 'gêmeo musical'], ['fr', 'jumeau musical']] as const) {
+    assert.ok(guidePage(locale, 'audio-twin').description.includes(word), `${locale}: the main guide says "${word}"`);
+    assert.ok(guidePage(locale, 'what-is-audio-twin').description.includes(word) || guidePage(locale, 'what-is-audio-twin').html.includes(word), `${locale}: the explainer says "${word}"`);
+  }
+  for (const locale of ['es', 'pt', 'fr'] as const) assert.match(MESSAGES[locale].metaDesc, /gemelo musical|gêmeo musical|jumeau musical/, `${locale}: the home page says the local word`);
+  // The explainer cites Spotify's announcement, names the age rule and says it is not Spotify's.
+  for (const locale of LOCALES) {
+    const page = guidePage(locale, 'what-is-audio-twin');
+    assert.ok(page.html.includes(`href="${NEWSROOM}"`), `${locale}: cites Spotify's announcement`);
+    assert.ok(page.html.includes('18'), `${locale}: names the age rule`);
+    assert.match(page.title, /Audio Twin/, locale);
+    assert.equal(page.jsonLd['@type'], 'Article');
+  }
+  assert.match(guidePage('en', 'what-is-audio-twin').html, /not affiliated with or endorsed by Spotify/);
+  assert.ok(allPagePaths().some(({ path }) => path === '/what-is-audio-twin/') && allPagePaths().some(({ path }) => path === '/de/what-is-audio-twin/'));
 });
 
 test('the match demo runs the real matcher and contact rules, on invented cards only', () => {

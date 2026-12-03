@@ -13,7 +13,7 @@ const press = `<a class="textlink" href="${PRESS}" rel="noopener">TechCrunch</a>
 export const HOW_TO: Record<Locale, FaqGuide> = {
   en: {
     title: 'How to find your Spotify Wrapped Audio Twin (2026)',
-    desc: 'Spotify Wrapped 2026 shows your Audio Twin, but no name and no way to say hi. What the cards tell you, and how two people can still find each other.',
+    desc: 'How to find your Audio Twin from Spotify Wrapped 2026: it shows no name and no way to say hi. What the cards tell you, and how two people can still find each other.',
     h1: 'How to find your Spotify Wrapped Audio Twin',
     lede: 'Wrapped 2026 pairs you with one listener somewhere else in the world. It tells you a few things about them. It doesn’t tell you who they are, and there is no button to say hi. Here is what you can do with your cards.',
     sections: [
@@ -45,9 +45,9 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
   },
   de: {
     title: 'Spotify Wrapped Audio Twin finden: so geht’s (2026)',
-    desc: 'Spotify Wrapped 2026 zeigt dir deinen Audio Twin, aber keinen Namen und keinen Weg, Hallo zu sagen. Was die Karten verraten und wie ihr euch trotzdem findet.',
+    desc: 'Deinen Audio Twin (Audio-Zwilling) aus Spotify Wrapped 2026 finden: Wrapped nennt keinen Namen und kein Hallo. Was die Karten verraten und wie ihr euch findet.',
     h1: 'So findest du deinen Spotify Wrapped Audio Twin',
-    lede: 'Wrapped 2026 stellt dir einen Menschen vor, der irgendwo anders auf der Welt hört wie du. Du erfährst ein paar Dinge über ihn. Wer es ist, erfährst du nicht, und einen Knopf zum Hallo-Sagen gibt es nicht. Das kannst du mit deinen Karten anfangen.',
+    lede: 'Wrapped 2026 stellt dir mit dem Audio Twin, dem Audio-Zwilling oder Musikzwilling, einen Menschen vor, der irgendwo anders auf der Welt hört wie du. Du erfährst ein paar Dinge über ihn. Wer es ist, erfährst du nicht, und einen Knopf zum Hallo-Sagen gibt es nicht. Das kannst du mit deinen Karten anfangen.',
     sections: [
       ['Was ist der Audio Twin in Spotify Wrapped?', `<p>Ein neuer Teil von Spotify Wrapped 2026, angekündigt im ${official}. Spotify sucht einen anderen Menschen aus, dessen Jahr so klang wie deins, in einem anderen Land, und zeigt dir ein kurzes Profil. Dabei sind nur Hörerinnen und Hörer ab 18 Jahren.</p>
       <p>Deinen Audio Twin siehst du in deinem persönlichen Wrapped in der Spotify-App auf dem Handy. Am Computer und im Webplayer gibt es das vollständige Wrapped nicht.</p>
@@ -77,9 +77,9 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
   },
   es: {
     title: 'Cómo encontrar a tu Audio Twin de Spotify Wrapped (2026)',
-    desc: 'Spotify Wrapped 2026 te muestra a tu Audio Twin, pero sin nombre y sin forma de saludar. Qué dicen las tarjetas y cómo pueden encontrarse igualmente.',
+    desc: 'Cómo encontrar a tu Audio Twin (gemelo musical) de Spotify Wrapped 2026: sin nombre y sin forma de saludar. Qué dicen las tarjetas y cómo pueden encontrarse.',
     h1: 'Cómo encontrar a tu Audio Twin de Spotify Wrapped',
-    lede: 'Wrapped 2026 te presenta a una persona que escucha como tú en otro lugar del mundo. Te cuenta algunas cosas sobre ella. No te dice quién es, y no hay ningún botón para saludar. Esto es lo que puedes hacer con tus tarjetas.',
+    lede: 'Wrapped 2026 te presenta a tu Audio Twin, un gemelo musical: una persona que escucha como tú en otro lugar del mundo. Te cuenta algunas cosas sobre ella. No te dice quién es, y no hay ningún botón para saludar. Esto es lo que puedes hacer con tus tarjetas.',
     sections: [
       ['¿Qué es el Audio Twin de Spotify Wrapped?', `<p>Es una novedad de Spotify Wrapped 2026, anunciada en ${official}. Spotify elige a otra persona cuyo año sonó como el tuyo, en otro país, y te muestra un perfil breve. Solo participan oyentes de 18 años o más.</p>
       <p>Ves a tu Audio Twin en tu Wrapped personal, en la app de Spotify del móvil. El Wrapped completo no está disponible en el ordenador ni en el reproductor web.</p>`],
@@ -108,9 +108,9 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
   },
   pt: {
     title: 'Como encontrar seu Audio Twin do Spotify Wrapped (2026)',
-    desc: 'O Spotify Wrapped 2026 mostra seu Audio Twin, mas sem nome e sem jeito de dar oi. O que os cartões dizem e como vocês ainda podem se encontrar.',
+    desc: 'Como encontrar seu Audio Twin (gêmeo musical) da Retrospectiva Spotify Wrapped 2026: sem nome e sem jeito de dar oi. O que os cartões dizem e como se achar.',
     h1: 'Como encontrar seu Audio Twin do Spotify Wrapped',
-    lede: 'O Wrapped 2026 apresenta a você uma pessoa que ouve como você em outro lugar do mundo. Ele conta algumas coisas sobre ela. Não diz quem é, e não existe botão para dar oi. Veja o que dá para fazer com seus cartões.',
+    lede: 'A Retrospectiva Wrapped 2026 apresenta o seu Audio Twin, um gêmeo musical: uma pessoa que ouve como você em outro lugar do mundo. Ele conta algumas coisas sobre ela. Não diz quem é, e não existe botão para dar oi. Veja o que dá para fazer com seus cartões.',
     sections: [
       ['O que é o Audio Twin do Spotify Wrapped?', `<p>É uma novidade do Spotify Wrapped 2026, anunciada no ${official}. O Spotify escolhe outra pessoa cujo ano soou como o seu, em outro país, e mostra um perfil curto dela. Só participam ouvintes com 18 anos ou mais.</p>
       <p>Você vê seu Audio Twin no seu Wrapped pessoal, no app do Spotify no celular. O Wrapped completo não está disponível no computador nem no player web.</p>`],
@@ -139,9 +139,9 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
   },
   fr: {
     title: 'Comment trouver ton Audio Twin Spotify Wrapped (2026)',
-    desc: 'Spotify Wrapped 2026 te montre ton Audio Twin, mais ni nom ni moyen de dire bonjour. Ce que disent les cartes, et comment vous retrouver quand même.',
+    desc: 'Comment trouver ton Audio Twin (jumeau musical) de Spotify Wrapped 2026 : ni nom ni moyen de dire bonjour. Ce que disent les cartes, et comment vous retrouver.',
     h1: 'Comment trouver ton Audio Twin Spotify Wrapped',
-    lede: 'Wrapped 2026 te présente une personne qui écoute comme toi, ailleurs dans le monde. Il te dit quelques petites choses sur elle. Il ne dit pas qui c’est, et il n’y a aucun bouton pour dire bonjour. Voici ce que tu peux faire de tes cartes.',
+    lede: 'Wrapped 2026 te présente ton Audio Twin, un jumeau musical : une personne qui écoute comme toi, ailleurs dans le monde. Il te dit quelques petites choses sur elle. Il ne dit pas qui c’est, et il n’y a aucun bouton pour dire bonjour. Voici ce que tu peux faire de tes cartes.',
     sections: [
       ['Qu’est-ce que l’Audio Twin de Spotify Wrapped ?', `<p>C’est une nouveauté de Spotify Wrapped 2026, annoncée dans le ${official}. Spotify choisit une autre personne dont l’année a sonné comme la tienne, dans un autre pays, et t’en montre un court profil. Seules les personnes de 18 ans et plus participent.</p>
       <p>Tu vois ton Audio Twin dans ton Wrapped personnel, dans l’appli Spotify sur ton téléphone. Le Wrapped complet n’existe ni sur ordinateur ni dans le lecteur web.</p>`],

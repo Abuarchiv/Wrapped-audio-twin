@@ -5,7 +5,7 @@ export const en = {
   language: 'Language',
   guide: 'How it works',
   guidesLabel: 'Guides',
-  guideNav: { 'audio-twin-match': 'Audio Twin match', 'audio-twin-card-checklist': 'Card checklist', 'audio-twin-not-showing': 'Twin not showing?', 'contact-audio-twin': 'Contact your twin', 'spotify-wrapped-2026': 'Wrapped 2026' },
+  guideNav: { 'what-is-audio-twin': 'What is Audio Twin?', 'audio-twin-match': 'Audio Twin match', 'audio-twin-card-checklist': 'Card checklist', 'audio-twin-not-showing': 'Twin not showing?', 'contact-audio-twin': 'Contact your twin', 'spotify-wrapped-2026': 'Wrapped 2026' },
   metaTitle: 'Spotify Wrapped Audio Twin Finder (2026)',
   metaDesc: 'Looking for the exact person from your Spotify Wrapped 2026 Audio Twin card? Compare clues if you both join. Contact only opens when both agree.',
   noscript: 'Wrapped Audio Twin needs JavaScript to save your card and find your twin.',

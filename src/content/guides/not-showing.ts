@@ -11,7 +11,7 @@ const spotify = (label: string): string => `<a class="textlink" href="${NEWSROOM
 
 export const NOT_SHOWING: Record<Locale, FaqGuide & { link: string }> = {
   en: {
-    title: 'Spotify Wrapped Audio Twin not showing? What to check',
+    title: 'Spotify Audio Twin Not Showing Up in Wrapped? What to Check',
     desc: 'No Audio Twin in Spotify Wrapped 2026? Check the mobile app, the age requirement and how Spotify matches listeners. Learn what you can actually fix.',
     h1: 'Why isn’t my Spotify Wrapped Audio Twin showing?',
     link: 'Audio Twin not showing?',

@@ -234,6 +234,7 @@ test('Beim Sprachwechsel bleibt der Spezialratgeber in der gewählten Sprache er
   const { main: frenchHome } = boot('fr-FR', 'fr', '/fr/');
   assert.match(frenchHome.innerHTML, /href="\/fr\/audio-twin-card-checklist\/">Quelles cartes/);
   assert.match(frenchHome.innerHTML, /href="\/fr\/spotify-wrapped-2026\/">Spotify Wrapped 2026/);
+  assert.match(frenchHome.innerHTML, /href="\/fr\/audio-twin-not-showing\/">Ton Audio Twin ne s’affiche pas/);
 });
 
 test('Öffentliche Einladungen enthalten nie den privaten Suchschlüssel', async () => {

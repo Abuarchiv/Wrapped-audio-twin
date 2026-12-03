@@ -226,6 +226,9 @@ test('Audio Twin fehlt: erreichbarer, eigener Ratgeber in jeder Sprache', () => 
     const article = pages[home.slice(1) + MISSING_SLUG + 'index.html'];
     for (const referring of [mainGuide, landing]) assert.ok(referring.includes(`href="${home + MISSING_SLUG}"`));
     assert.ok(article.includes(`href="${home + GUIDE_SLUG}"`));
+    assert.ok(article.includes(`href="${home}spotify-wrapped-2026/"`));
+    assert.ok(article.includes(`href="${home}audio-twin-card-checklist/"`));
+    assert.equal(article.match(/<h2>/g)?.length, 5);
     assert.ok(article.includes(`href="${NEWSROOM}"`) && article.includes('https://support.spotify.com/'));
     assert.ok(article.includes(`<link rel="canonical" href="${url}">`));
     assert.ok(article.includes(`<html lang="${lang}">`));

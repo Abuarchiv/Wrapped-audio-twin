@@ -386,7 +386,7 @@ function renderHome() {
     <section class="reel" data-how>
       <div class="reel-stage" data-act="0">
         <div class="scene"><h1 class="say">${esc(t.r1)}</h1><p class="sub">${esc(t.r1s)}</p>
-          <div class="go">${go}<a class="textlink" href="${homePath(lang)}audio-twin-card-checklist/">${esc(t.cardHelp)}</a><a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a><a class="textlink" href="#/vergleichen">${esc(t.cmpNav)}</a></div></div>
+          <div class="go">${go}<a class="textlink" href="${homePath(lang)}audio-twin-card-checklist/">${esc(t.cardHelp)}</a><a class="textlink" href="${homePath(lang)}audio-twin-not-showing/">${esc(t.missingTwinHelp)}</a><a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a><a class="textlink" href="#/vergleichen">${esc(t.cmpNav)}</a></div></div>
         <div class="scene top"><h2 class="say">${esc(t.r2)}</h2><p class="sub">${esc(t.r2s)}</p></div>
         <div class="scene"><p class="sub">${esc(t.exNear)}</p><h2 class="say">${esc(placeLabel(bcn))}</h2>
           ${card([[t.age, 33], [t.sign, t.signs[5]], [t.listen, t.listens[3]], [t.joined, `${monthName(6)} 2020`]])}<p class="sub">${esc(t.r3s)}</p></div>

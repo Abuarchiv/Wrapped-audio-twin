@@ -92,6 +92,8 @@ body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0
 .bar-nav { grid-column: 1; display: flex; align-items: center; gap: 0.5rem; }
 .bar-link { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.9rem; border-radius: 999px; background: rgb(31 31 31 / 0.8); color: var(--ink); font-size: 0.8125rem; font-weight: 700; text-decoration: none; transition: color 0.32s var(--ease), transform 0.3s var(--ease); }
 .bar-link:hover { color: var(--story); transform: scale(1.04); }
+/* Something waits in "My search": a twin to answer or a message to read. */
+.bar-link .dot { width: 0.5rem; height: 0.5rem; margin-left: 0.45rem; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--coral) 30%, transparent); }
 .nowp { grid-column: 2; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.44rem 0.9rem 0.44rem 0.7rem; border-radius: 999px; background: rgb(31 31 31 / 0.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); font-size: 0.75rem; white-space: nowrap; }
 .nowp b { font-weight: 800; }
 .eq { display: inline-flex; align-items: end; gap: 2px; height: 11px; }

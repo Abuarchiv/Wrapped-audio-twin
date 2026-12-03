@@ -2,9 +2,23 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { fieldId } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
+import type { ScanMark } from '../client/draft.ts';
 import { useSite } from './app-context.ts';
 
-export interface FieldBinding { path: TextPath; value: string; onChange(value: string): void }
+export interface FieldBinding {
+  path: TextPath;
+  value: string;
+  onChange(value: string): void;
+  /** Set while the value comes from a screenshot and has not been edited. */
+  mark?: ScanMark | undefined;
+}
+
+// Read from a screenshot: a quiet mark. Hard to read: the field asks for a second look until it is edited.
+const inputClass = (mark: ScanMark | undefined): string => (mark ? `input scan-${mark}` : 'input');
+function ScanNote({ mark }: { mark: ScanMark | undefined }) {
+  const { t } = useSite();
+  return mark === 'check' ? <span className="hint scan-note">{t.scanCheck}</span> : null;
+}
 
 export function FieldLabel({ text, optional }: { text: string; optional: boolean }) {
   const { t } = useSite();
@@ -20,18 +34,19 @@ interface TextFieldProps extends FieldBinding {
   numeric?: boolean;
   input?: InputHTMLAttributes<HTMLInputElement>;
 }
-export function TextField({ path, value, onChange, label, optional = true, wide = false, hint, numeric = false, input }: TextFieldProps) {
+export function TextField({ path, value, onChange, mark, label, optional = true, wide = false, hint, numeric = false, input }: TextFieldProps) {
   const id = fieldId(path);
   return (
     <div className={wide ? 'field wide' : 'field'}>
       <label htmlFor={id}><FieldLabel text={label} optional={optional} /></label>
       <input
-        className="input" id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)}
-        autoComplete="off" aria-describedby={hint ? `${id}-h` : undefined}
+        className={inputClass(mark)} id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)}
+        autoComplete="off" aria-describedby={hint ? `${id}-h` : undefined} aria-invalid={mark === 'check' || undefined}
         {...(numeric ? { inputMode: 'numeric', pattern: '[0-9]*', maxLength: 6 } : {})}
         {...input}
       />
       {hint && <span className="hint" id={`${id}-h`}>{hint}</span>}
+      <ScanNote mark={mark} />
     </div>
   );
 }
@@ -43,25 +58,27 @@ interface SelectFieldProps extends FieldBinding {
   /** Text of the empty choice. */
   empty: string;
 }
-export function SelectField({ path, value, onChange, label, options, optional = true, empty }: SelectFieldProps) {
+export function SelectField({ path, value, onChange, mark, label, options, optional = true, empty }: SelectFieldProps) {
   const id = fieldId(path);
   return (
     <div className="field">
       <label htmlFor={id}><FieldLabel text={label} optional={optional} /></label>
-      <select className="input" id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className={inputClass(mark)} id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={mark === 'check' || undefined}>
         <option value="">{empty}</option>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>
+      <ScanNote mark={mark} />
     </div>
   );
 }
 
-export function AreaField({ path, value, onChange, label, placeholder }: FieldBinding & { label: string; placeholder: string }) {
+export function AreaField({ path, value, onChange, mark, label, placeholder }: FieldBinding & { label: string; placeholder: string }) {
   const id = fieldId(path);
   return (
     <div className="field wide">
       <label htmlFor={id}><FieldLabel text={label} optional /></label>
-      <textarea className="input" id={id} data-k={path} rows={4} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <textarea className={inputClass(mark)} id={id} data-k={path} rows={4} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={mark === 'check' || undefined} />
+      <ScanNote mark={mark} />
     </div>
   );
 }

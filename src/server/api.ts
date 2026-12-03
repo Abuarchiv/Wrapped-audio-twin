@@ -5,8 +5,8 @@ import type { EmailResponse, ErrorCode, ErrorResponse, MailState, PulseCell, Sto
 import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
-import { buildStats, statusFor } from './match.ts';
-import type { Stats } from './match.ts';
+import { buildStats, statusFor } from '../domain/match.ts';
+import type { Stats } from '../domain/match.ts';
 import type { Snapshot, Store } from './store.ts';
 
 const RETENTION_DAYS = 180;

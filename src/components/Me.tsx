@@ -224,6 +224,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
         <div className="row">
           <a className="btn-line" href="#/edit">{t.edit}</a>
           <button type="button" className="btn-line" data-copy onClick={() => void copyKey(link)}>{t.copyKey}</button>
+          <a className="btn-line" href="#/compare">{t.cmpNav}</a>
           <button type="button" className="btn-line" data-logout onClick={() => { session.clear(); go('#/'); }}>{t.logout}</button>
           <button type="button" className="btn-line btn-danger" data-delete onClick={remove}>{deleteArmed ? t.delSure : t.del}</button>
         </div>

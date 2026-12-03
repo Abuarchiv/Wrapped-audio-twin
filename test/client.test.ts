@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stageOf } from '../src/client/cards.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
-import { STEP_COUNT, blankDraft, draftCoords, fromEntry, mergeScan, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
+import { COMPARE_STEP_COUNT, STEP_COUNT, blankDraft, draftCoords, fromEntry, mergeScan, mergeSummary, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
 import { publicInviteUrl, shareInvitation } from '../src/client/invite.ts';
@@ -88,14 +88,26 @@ test('a screenshot scan fills what is empty and never overwrites what was typed'
   assert.equal(typed.age, '33', 'the draft itself is not changed');
 });
 
+test('own Wrapped summary: typed music stays, the screenshot adds what is new', () => {
+  const self = { ...blankDraft().self, artists: 'Bad Bunny\nKATSEYE', genres: 'Dance Pop' };
+  const merged = mergeSummary(self, { artists: 'bad bunny\nKarol G', songs: 'Papasito\nAnimal', genres: 'dance  pop' });
+  assert.equal(merged.artists, 'Bad Bunny\nKATSEYE\nKarol G', 'a duplicate in other spelling is skipped');
+  assert.equal(merged.songs, 'Papasito\nAnimal');
+  assert.equal(merged.genres, 'Dance Pop', 'nothing new: the field stays as typed');
+  assert.equal(self.artists, 'Bad Bunny\nKATSEYE', 'the draft itself is not changed');
+  assert.equal(COMPARE_STEP_COUNT, STEP_COUNT - 1, 'the comparison stops before contact and consent');
+});
+
 test('views behind the "#": English names, and the German ones from links already sent', () => {
   assert.equal(parseHash('').view, null);
   assert.equal(parseHash('#/').view, null);
   assert.equal(parseHash('#/add').view, 'add');
   assert.equal(parseHash('#/nonsense').view, null);
-  for (const [old, view] of [['eintragen', 'add'], ['bearbeiten', 'edit'], ['ich', 'me'], ['schluessel', 'key'], ['gespeichert', 'saved'], ['impressum', 'imprint'], ['datenschutz', 'privacy']] as const) {
+  for (const [old, view] of [['eintragen', 'add'], ['bearbeiten', 'edit'], ['ich', 'me'], ['schluessel', 'key'], ['gespeichert', 'saved'], ['impressum', 'imprint'], ['datenschutz', 'privacy'], ['vergleichen', 'compare'], ['vergleichen/karte', 'compare/card']] as const) {
     assert.equal(parseHash(`#/${old}`).view, view, old);
   }
+  assert.equal(parseHash('#/compare/card').view, 'compare/card');
+  assert.equal(parseHash('#/vergleichen?c=abc').params.get('c'), 'abc', 'a comparison link sent before the rename still carries its card');
   const mail = parseHash('#/mail?c=abc&do=stop');
   assert.equal(mail.view, 'mail');
   assert.equal(mail.params.get('c'), 'abc');

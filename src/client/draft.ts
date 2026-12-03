@@ -4,6 +4,7 @@ import type { Locale } from '../domain/locales.ts';
 import type { Entry, EntryInput, GeoPoint, Place } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import type { LonLat } from './field.ts';
+import { fold } from './places.ts';
 import type { PlaceIndex } from './places.ts';
 
 export interface ClaimDraft {
@@ -28,6 +29,10 @@ export interface Draft {
 }
 export type ClaimField = keyof ClaimDraft;
 export type SelfField = Exclude<keyof SelfDraft, 'geo'>;
+/** The fields a person's own Wrapped summary fills. */
+export type SummaryField = 'artists' | 'songs' | 'genres';
+/** How a field filled from a screenshot is shown until it is edited: read fine, or worth a second look. */
+export type ScanMark = 'ok' | 'check';
 
 export const blankDraft = (): Draft => ({
   claim: { place: '', country: '', age: '', sign: '', listen: '', jm: '', jy: '', a1: '', a2: '', shared: '', genre: '', songT: '', songA: '', giftT: '', giftA: '', plays: '' },
@@ -35,7 +40,8 @@ export const blankDraft = (): Draft => ({
   alias: '', contact: '', email: '', adult: false, store: false,
 });
 
-// A new card survives a reload within the tab. Nothing is stored while an existing card is being edited.
+// A new card survives a reload within the tab, and the private comparison reads it from there.
+// Nothing is stored while an existing card is being edited.
 const DRAFT_KEY = 'wat.draft';
 export function loadDraft(): Draft {
   try {
@@ -106,6 +112,8 @@ export function fromEntry(entry: Entry): Draft {
 
 /** The six steps of the form. Steps 0 to 2 are about the twin, 3 and 4 about the person, 5 about reaching them. */
 export const STEP_COUNT = 6;
+/** The private comparison uses the same form up to the person's music: contact and consent are only for the search. */
+export const COMPARE_STEP_COUNT = 5;
 const ageInRange = (v: string): boolean => v === '' || (/^\d+$/.test(v) && Number(v) >= 18 && Number(v) <= 110);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Whether the text has the shape of an email address. The server checks again. */
@@ -121,6 +129,16 @@ export function mergeScan(claim: ClaimDraft, found: Partial<ClaimDraft>): ClaimD
   for (const [field, value] of Object.entries(found) as [ClaimField, string][]) {
     if (keepLocation && (field === 'place' || field === 'country')) continue;
     if (!claim[field].trim()) next[field] = value;
+  }
+  return next;
+}
+
+/** A person's own music lists from their summary card: what was typed stays, what the screenshot adds comes after it. */
+export function mergeSummary(self: SelfDraft, found: Partial<Record<SummaryField, string>>): SelfDraft {
+  const next = { ...self };
+  for (const [field, value] of Object.entries(found) as [SummaryField, string][]) {
+    const had = lines(self[field]), added = lines(value).filter((x) => !had.some((y) => fold(y) === fold(x)));
+    if (added.length) next[field] = [...had, ...added].join('\n');
   }
   return next;
 }

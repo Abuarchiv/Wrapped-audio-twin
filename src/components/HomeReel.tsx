@@ -74,6 +74,7 @@ export function HomeReel() {
             {startButton}
             <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link>
             <a className="textlink" href="#/key">{t.haveKey}</a>
+            <a className="textlink" href="#/compare">{t.cmpNav}</a>
           </div>
         </div>
         <div className="scene top"><h2 className="say">{t.r2}</h2><p className="sub">{t.r2s}</p></div>
@@ -89,7 +90,7 @@ export function HomeReel() {
           <p className="num" id="pulse-n">{waiting}</p><h2 className="say" id="pulse">{t.pulse(waiting)}</h2>
           <p className="sub fresh" id="pulse-new">{pulseNew > 0 ? t.newSince(pulseNew) : ''}</p>
           <div className="go">{startButton}</div>
-          <p className="foot"><span className="byline">{t.builtBy} <a className="textlink" href={AUTHOR_URL} aria-label="Abuarchiv on GitHub">Abuarchiv</a>.</span></p>
+          <p className="foot"><Link className="textlink" href="/spotify-wrapped-2026/" locale={locale}>Spotify Wrapped 2026</Link> · <span className="byline">{t.builtBy} <a className="textlink" href={AUTHOR_URL} aria-label="Abuarchiv on GitHub">Abuarchiv</a>.</span></p>
         </div>
         <p className="next" aria-hidden="true">{t.next} <span>↓</span></p>
       </div>

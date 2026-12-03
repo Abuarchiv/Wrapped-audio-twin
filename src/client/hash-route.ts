@@ -1,11 +1,14 @@
 // The app's views live behind the "#": the server never sees which view is open, and the key in "#/me?k=…" never
 // reaches it either. The page itself (home or a guide) shows when the hash names no view.
 
-export const VIEWS = ['add', 'edit', 'me', 'key', 'saved', 'mail', 'imprint', 'privacy'] as const;
+export const VIEWS = ['add', 'edit', 'me', 'key', 'saved', 'mail', 'imprint', 'privacy', 'compare', 'compare/card'] as const;
 export type View = (typeof VIEWS)[number];
 
 // The site started out with German hashes. Emails that were already sent and links people saved keep working.
-const LEGACY: Record<string, View> = { eintragen: 'add', bearbeiten: 'edit', ich: 'me', schluessel: 'key', gespeichert: 'saved', impressum: 'imprint', datenschutz: 'privacy' };
+const LEGACY: Record<string, View> = {
+  eintragen: 'add', bearbeiten: 'edit', ich: 'me', schluessel: 'key', gespeichert: 'saved', impressum: 'imprint', datenschutz: 'privacy',
+  vergleichen: 'compare', 'vergleichen/karte': 'compare/card',
+};
 
 export interface HashRoute {
   /** The app view the hash names, or null for the page's own content. */

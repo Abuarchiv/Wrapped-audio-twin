@@ -29,6 +29,13 @@ export interface MatchGuide {
   /** Text of links pointing to this guide. */
   link: string;
   lede: string;
+  /** The private comparison: a heading, what it is, the steps, and who can read a comparison link. */
+  compareTitle: string;
+  compareIntro: string;
+  compareSteps: string[];
+  comparePrivacy: string;
+  /** Text of the button that opens the comparison. */
+  compareLink: string;
   demoTitle: string;
   demoIntro: string;
   choices: [label: string, text: string][];

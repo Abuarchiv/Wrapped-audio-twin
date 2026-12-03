@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Status, StoredEntry } from '../src/domain/types.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
-import { bestFor, buildStats, pairKey, same, statusFor } from '../src/server/match.ts';
-import type { Verdict } from '../src/server/match.ts';
+import { bestFor, buildStats, pairKey, same, statusFor } from '../src/domain/match.ts';
+import type { Verdict } from '../src/domain/match.ts';
 
 // A deterministic random population.
 let seed = 7;

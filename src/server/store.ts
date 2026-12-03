@@ -3,7 +3,7 @@
 // this one only reloads what changed since; it loads everything only at start.
 // ponytail: matching reads all cards per status request (O(N)), fine up to about 10,000. Beyond that, preselect in SQL.
 import type { Entry, StoredEntry } from '../domain/types.ts';
-import type { Verdict } from './match.ts';
+import type { Verdict } from '../domain/match.ts';
 
 type Param = string | number | null;
 type Row = Record<string, unknown>;

@@ -10,7 +10,7 @@
 // Missing fields give 0 bits, never a contradiction. Music fields only count when they are present, because a top-five
 // list does not have to contain the connecting artist.
 // The sum is evidence, not a calibrated probability.
-import type { Checks, ClaimCard, GeoPoint, Link, Outcome, PublicCard, SelfCard, Status, StoredEntry } from '../domain/types.ts';
+import type { Checks, ClaimCard, GeoPoint, Link, Outcome, PublicCard, SelfCard, Status, StoredEntry } from './types.ts';
 
 export const M = {
   country: { agree: 0.97, disagree: 0.03 },

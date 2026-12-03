@@ -23,8 +23,10 @@ import { Mark } from './Mark.tsx';
 import { Me } from './Me.tsx';
 import { Saved } from './Saved.tsx';
 
-// The legal texts of all five languages are only fetched when someone opens them.
+// The legal texts of all five languages are only fetched when someone opens them, and so is the private comparison
+// with the matching code it runs in the browser.
 const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });
+const Compare = dynamic(() => import('./Compare.tsx').then((m) => m.Compare), { ssr: false });
 
 interface ShellProps {
   locale: Locale;
@@ -118,13 +120,15 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
         </header>
         <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
           {view === null ? children
-            : view === 'add' ? <Flow mode="new" />
+            : view === 'add' ? <Flow key="new" mode="new" />
               : view === 'edit' ? <EditFlow />
                 : view === 'me' ? <Me />
                   : view === 'key' ? <KeyForm />
                     : view === 'saved' ? (sessionKey ? <Saved /> : children)
                       : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop'} code={route.params.get('c') ?? ''} />
-                        : <LegalPage page={view} />}
+                        : view === 'compare' ? <Compare code={route.params.get('c')} />
+                          : view === 'compare/card' ? <Flow key="compare" mode="compare" />
+                            : <LegalPage page={view} />}
         </main>
         <footer className="legal">
           <Link href="/audio-twin/" locale={locale} id="guide">{t.guide}</Link>

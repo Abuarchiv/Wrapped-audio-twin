@@ -4,11 +4,11 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { STEP_COUNT, clearDraft, draftCoords, fromEntry, loadDraft, mergeScan, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
-import type { Draft } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, STEP_COUNT, clearDraft, draftCoords, fromEntry, loadDraft, mergeScan, mergeSummary, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
+import type { Draft, ScanMark } from '../client/draft.ts';
 import { go } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
-import { scanImages } from '../client/scan.ts';
+import { parseSummary, parseWrapped, scanImages } from '../client/scan.ts';
 import { flowScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
@@ -20,16 +20,20 @@ import { KeyForm } from './KeyForm.tsx';
 
 const YEARS: [string, string][] = Array.from({ length: 2026 - 2008 + 1 }, (_, i) => { const y = String(2026 - i); return [y, y]; });
 
-type FlowProps = { mode: 'new' } | { mode: 'edit'; initial: Draft };
+type FlowProps = { mode: 'new' | 'compare' } | { mode: 'edit'; initial: Draft };
 
-/** Typing in a card, six steps: three about the twin, two about yourself, one about how to reach you. */
+/**
+ * Typing in a card, six steps: three about the twin, two about yourself, one about how to reach you.
+ * The private comparison fills in the same card and stops before the last step: it needs no contact and stores nothing.
+ */
 export function Flow(props: FlowProps) {
   const { mode } = props;
   const { t, locale, stage, layout, mainRef, pulse, setLastMail, newCardStep, setNewCardStep } = useApp();
   const index = usePlaces();
   const [draft, setDraft] = useState<Draft>(() => (props.mode === 'edit' ? props.initial : loadDraft()));
-  const [editStep, setEditStep] = useState(0);
-  const step = mode === 'new' ? newCardStep : editStep, setStep = mode === 'new' ? setNewCardStep : setEditStep;
+  const [ownStep, setOwnStep] = useState(0);
+  const step = mode === 'new' ? newCardStep : ownStep, setStep = mode === 'new' ? setNewCardStep : setOwnStep;
+  const stepCount = mode === 'compare' ? COMPARE_STEP_COUNT : STEP_COUNT;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   /** The place text suggestions are shown for. */
@@ -38,9 +42,11 @@ export function Flow(props: FlowProps) {
   const [placeChecked, setPlaceChecked] = useState(false);
   const [locateStatus, setLocateStatus] = useState<string | null>(null);
   const [scanStatus, setScanStatus] = useState('');
+  /** Fields filled from a screenshot stay marked until they are edited. */
+  const [marks, setMarks] = useState<Partial<Record<TextPath, ScanMark>>>({});
   const titleRef = useTitleFocus(step);
 
-  useEffect(() => { if (mode === 'new') saveDraft(draft); }, [draft, mode]);
+  useEffect(() => { if (mode !== 'edit') saveDraft(draft); }, [draft, mode]);
   // A remembered draft or a person's own card: the coordinates of smaller cities arrive once their file has loaded.
   useEffect(() => { void index.ensure(draft.claim.place, draft.self.place); }, [index, step]); // eslint-disable-line react-hooks/exhaustive-deps -- typing loads its own file below
 
@@ -58,8 +64,10 @@ export function Flow(props: FlowProps) {
   const bind = (path: TextPath): FieldBinding => ({
     path,
     value: getText(draft, path),
+    mark: marks[path],
     onChange(value) {
       setDraft((d) => setText(d, path, value));
+      if (marks[path]) setMarks((m) => { const rest = { ...m }; delete rest[path]; return rest; });
       if (path === 'claim.place' || path === 'self.place') {
         setTyped(value);
         void index.ensure(value); // suggestions then include the cities filed under this letter
@@ -88,13 +96,14 @@ export function Flow(props: FlowProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- index.version stands for "more cities have loaded"
   const suggestions = useMemo(() => index.suggest(typed, locale), [index, index.version, typed, locale]);
 
-  const goTo = (next: number): void => { setError(''); setStep(next); scrollTo(0, 0); };
-  const back = (): void => { if (step === 0) go(mode === 'edit' ? '#/me' : '#/'); else goTo(step - 1); };
+  const goTo = (next: number): void => { setError(''); setScanStatus(''); setStep(next); scrollTo(0, 0); };
+  const back = (): void => { if (step === 0) go(mode === 'edit' ? '#/me' : mode === 'compare' ? '#/compare' : '#/'); else goTo(step - 1); };
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
     const problem = stepError(step, draft, t);
     if (problem) { setError(problem); return; }
-    if (step < STEP_COUNT - 1) { goTo(step + 1); return; }
+    if (step < stepCount - 1) { goTo(step + 1); return; }
+    if (mode === 'compare') { go('#/compare'); return; }
     setError('');
     setBusy(true);
     try {
@@ -118,25 +127,57 @@ export function Flow(props: FlowProps) {
   };
 
   // Screenshots instead of typing: the browser reads the cards itself, after that one only checks.
-  // Reading takes a while. A result only counts while the first step, where it was asked for, is still open.
-  const scanning = useRef(false);
-  useEffect(() => { scanning.current = step === 0; return () => { scanning.current = false; }; }, [step]);
-  const scan = async (files: File[]): Promise<void> => {
+  // 'claim': the twin's three cards. 'self': the person's own Wrapped summary (top artists, top songs, top genre).
+  const live = useRef({ draft, step, open: true });
+  useEffect(() => { live.current = { draft, step, open: true }; return () => { live.current.open = false; }; });
+  const scan = async (who: 'claim' | 'self', files: File[]): Promise<void> => {
     if (!files.length) return;
+    const startedAt = step;
+    // Reading takes a while. A slow scan must not write into a step the person has moved on from.
+    const active = (): boolean => live.current.open && live.current.step === startedAt;
+    const onStep = (i: number, n: number): void => { if (active()) setScanStatus(t.scanStep(i, n)); };
     setScanStatus(t.scanLoading);
     try {
-      await index.loadAll();
-      const found = await scanImages(files.slice(0, 6), index, locale, (i, n) => { if (scanning.current) setScanStatus(t.scanStep(i, n)); });
-      if (!scanning.current) return; // the person has moved on: a late result must not change what they see now
-      if (!Object.keys(found).length) { setScanStatus(t.scanNone); return; }
-      setDraft((d) => ({ ...d, claim: mergeScan(d.claim, found) }));
-      const names = [found.place && t.f.place, found.age && t.f.age, found.sign && t.f.sign, found.listen && t.f.listen, found.jy && t.f.joined, (found.a1 || found.shared || found.genre) && t.scanLink, found.giftT && t.f.giftSong];
-      setScanStatus(t.scanDone(names.filter(Boolean).join(', ')));
+      if (who === 'claim') await index.loadAll();
+      const { fields, unclear }: { fields: Partial<Record<string, string>>; unclear: string[] } = who === 'claim'
+        ? await scanImages(files.slice(0, 6), locale, (text, guessed) => parseWrapped(text, index, locale, guessed), onStep)
+        : await scanImages(files.slice(0, 1), locale, parseSummary, onStep);
+      if (!active()) return;
+      if (!Object.keys(fields).length) { setScanStatus(who === 'self' ? t.sumNone : t.scanNone); return; }
+      // Typed details win over the screenshot; in the music lists the screenshot adds what is new.
+      const before = live.current.draft;
+      const next: Draft = who === 'claim' ? { ...before, claim: mergeScan(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
+      const changed = (field: string): boolean => (next[who] as unknown as Record<string, unknown>)[field] !== (before[who] as unknown as Record<string, unknown>)[field];
+      const filled = Object.keys(fields).filter(changed);
+      const fresh: Partial<Record<TextPath, ScanMark>> = {};
+      for (const field of filled) fresh[`${who}.${field}` as TextPath] = unclear.includes(field) ? 'check' : 'ok';
+      // A place we cannot put on the map is worth a second look too.
+      if (who === 'claim' && filled.includes('place') && !index.resolve(next.claim.place, next.claim.country)) fresh['claim.place'] = 'check';
+      setDraft(next);
+      setMarks((m) => ({ ...m, ...fresh }));
+      const labels: Partial<Record<string, string>> = {
+        place: t.f.place, country: t.f.country, age: t.f.age, sign: t.f.sign, listen: t.f.listen, jm: t.f.joined, jy: t.f.joined,
+        a1: t.scanLink, a2: t.scanLink, shared: t.scanLink, genre: t.f.linkGenre, giftT: t.f.giftSong, giftA: t.f.giftSong, plays: t.f.giftSong,
+        artists: t.myArtists, songs: t.mySongs, genres: t.myGenres,
+      };
+      const names = (fieldNames: string[]): string => [...new Set(fieldNames.map((field) => labels[field]).filter(Boolean))].join(', ');
+      const check = filled.filter((field) => fresh[`${who}.${field}` as TextPath] === 'check');
+      setScanStatus(`${t.scanDone(names(filled.length ? filled : Object.keys(fields)))}${check.length ? ` ${t.scanUnclear(names(check))}` : ''}`);
     } catch (err) {
       console.error(err);
-      if (scanning.current) setScanStatus(t.scanFail);
+      if (active()) setScanStatus(t.scanFail);
     }
   };
+  const scanBox = (who: 'claim' | 'self') => (
+    <div className="scan wide">
+      <div><h2>{who === 'self' ? t.sumTitle : t.scanTitle}</h2><p>{who === 'self' ? t.sumText : t.scanText}</p></div>
+      <label className="btn-line scan-pick">
+        <input className="sr" type="file" accept="image/*" multiple={who === 'claim'} data-scan={who} onChange={(e) => { void scan(who, [...(e.target.files ?? [])]); e.target.value = ''; }} />
+        {who === 'self' ? t.sumBtn : t.scanBtn}
+      </label>
+      <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
+    </div>
+  );
 
   const locate = (): void => {
     if (!navigator.geolocation) { setLocateStatus(t.locateFail); return; }
@@ -173,20 +214,14 @@ export function Flow(props: FlowProps) {
       title: t.s1t, intro: t.s1,
       body: (
         <>
-          <div className="scan wide">
-            <div><h2>{t.scanTitle}</h2><p>{t.scanText}</p></div>
-            <label className="btn-line scan-pick">
-              <input className="sr" type="file" accept="image/*" multiple data-scan onChange={(e) => { void scan([...(e.target.files ?? [])]); e.target.value = ''; }} />{t.scanBtn}
-            </label>
-            <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
-          </div>
+          {scanBox('claim')}
           <TextField
             {...bind('claim.place')} label={t.twinPlace} wide
             hint={placeChecked && draft.claim.place && !index.resolve(draft.claim.place, draft.claim.country) ? t.placeUnknown : t.placeHint}
             input={{ list: 'cities', onBlur: () => void settlePlace('claim', draft, 'place') }}
           />
           <SelectField {...countryBinding('claim')} label={t.country} options={countries} empty={t.unknown} />
-          <TextField {...bind('claim.age')} label={t.age} numeric />
+          <TextField {...bind('claim.age')} label={t.age} numeric hint={t.claimAgeHint} />
           {profile('claim')}
         </>
       ),
@@ -228,7 +263,7 @@ export function Flow(props: FlowProps) {
             <button type="button" className="textlink" data-locate onClick={locate}>{t.locate}</button>
             <span className="hint" id="locate-status" aria-live="polite">{locateStatus ?? (draft.self.geo ? t.located : '')}</span>
           </div>
-          <TextField {...bind('self.age')} label={t.myAge} numeric optional={false} />
+          <TextField {...bind('self.age')} label={t.myAge} numeric optional={false} hint={t.myAgeHint} />
           {profile('self')}
         </>
       ),
@@ -237,6 +272,7 @@ export function Flow(props: FlowProps) {
       title: t.s5t, intro: t.s5,
       body: (
         <>
+          {scanBox('self')}
           <AreaField {...bind('self.artists')} label={t.myArtists} placeholder={'Trueno\nKacey Musgraves'} />
           <AreaField {...bind('self.genres')} label={t.myGenres} placeholder="latin r&b" />
           <AreaField {...bind('self.songs')} label={t.mySongs} placeholder={t.songsHint} />
@@ -260,12 +296,12 @@ export function Flow(props: FlowProps) {
   ];
   const current = steps[step] ?? steps[0];
   if (!current) return null;
-  const nextLabel = step === STEP_COUNT - 1 ? (mode === 'edit' ? t.saveChanges : t.save) : stepIsEmpty(step, draft) ? t.skipStep : t.next;
+  const nextLabel = step === stepCount - 1 ? (mode === 'compare' ? t.cmpUse : mode === 'edit' ? t.saveChanges : t.save) : stepIsEmpty(step, draft) ? t.skipStep : t.next;
 
   return (
     <section className="flow" aria-labelledby="flow-title" data-who={step < 3 ? 'twin' : 'you'}>
-      <p className="count"><b>{t.who[step < 3 ? 0 : step < 5 ? 1 : 2]}</b>{t.stepOf(step + 1, STEP_COUNT)}</p>
-      <div className="progress" aria-hidden="true">{steps.map((s, i) => <span key={s.title} className={i <= step ? 'on' : undefined} />)}</div>
+      <p className="count"><b>{t.who[step < 3 ? 0 : step < 5 ? 1 : 2]}</b>{t.stepOf(step + 1, stepCount)}</p>
+      <div className="progress" aria-hidden="true">{steps.slice(0, stepCount).map((s, i) => <span key={s.title} className={i <= step ? 'on' : undefined} />)}</div>
       <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{current.title}</h1>
       <p className="quiet">{current.intro}</p>
       <form className="form" noValidate data-flow onSubmit={(e) => void submit(e)}>

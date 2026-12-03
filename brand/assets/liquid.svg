@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200" preserveAspectRatio="xMidYMid slice">
+  <!-- The liquid field as a still: the thermal spectrum in repeating bands, bent by noise. Same stops as public/field.js bands(). -->
+  <defs>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="110" y2="300" spreadMethod="repeat">
+      <stop offset="0" stop-color="#070806"/>
+      <stop offset=".10" stop-color="#1a4d08"/>
+      <stop offset=".20" stop-color="#5cdb40"/>
+      <stop offset=".31" stop-color="#43d4cc"/>
+      <stop offset=".44" stop-color="#385cfa"/>
+      <stop offset=".55" stop-color="#ab9bff"/>
+      <stop offset=".68" stop-color="#ff6d6c"/>
+      <stop offset=".82" stop-color="#4d0a0f"/>
+      <stop offset="1" stop-color="#070806"/>
+    </linearGradient>
+    <filter id="f" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0019 0.0034" numOctaves="4" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="460" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="1.4" result="s"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="1" seed="3" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .32 0" result="ga"/>
+      <feComposite in="ga" in2="s" operator="atop" result="gs"/>
+      <feBlend in="gs" in2="s" mode="soft-light"/>
+    </filter>
+  </defs>
+  <rect x="-200" y="-200" width="1600" height="1600" fill="url(#b)" filter="url(#f)"/>
+</svg>

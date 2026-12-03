@@ -344,3 +344,23 @@ main[data-view='story'] ~ .legal { display: none; }
 .input.scan-ok { border-bottom-color: color-mix(in srgb, var(--who) 70%, transparent); }
 .input.scan-check { border-bottom: 2px dashed #ffa9a8; }
 .scan-note { color: #ffa9a8; font-weight: 600; }
+
+/* Home: one task. The opening in the colour is the drop zone; files dragged over the window widen it. */
+.drop { position: relative; display: flex; min-height: 100svh; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem; padding: 5.5rem 1.25rem 3rem; text-align: center; }
+.drop .say { font-size: clamp(1.7rem, 1.1rem + 2.6vw, 3.3rem); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.drop.over .say { transform: scale(1.06); }
+.drop .go { margin-top: 0.4rem; gap: 0.2rem; }
+.drop .btn { padding: 1.05rem 2.1rem; font-size: 1.08rem; }
+.drop-screens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.5rem; margin: 0; padding: 0; list-style: none; color: var(--dim); font-size: 0.86rem; font-weight: 600; }
+.drop-screens li { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; width: 6.2rem; }
+.drop-screens span { width: 2.1rem; height: 3.7rem; border: 2px solid rgb(238 242 226 / 0.85); border-radius: 0.5rem; box-shadow: 0 0.6rem 1.4rem -0.6rem rgb(0 0 0 / 0.8); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+/* The three Wrapped screens, recognisable by colour: heat map, lime, coral. */
+.drop-screens li:nth-child(1) span { background: radial-gradient(circle at 50% 38%, #e8fd77 0 18%, #5e9825 34%, #263918 62%, #0b0e08); }
+.drop-screens li:nth-child(2) span { background: linear-gradient(160deg, var(--lav) 0 30%, var(--turq) 55%, #0b0e08); }
+.drop-screens li:nth-child(3) span { background: linear-gradient(200deg, var(--coral) 0 35%, #3b1214 80%); }
+.drop.over .drop-screens span { transform: translateY(-0.35rem) rotate(-3deg); }
+.drop.over .drop-screens li:nth-child(2) span { transform: translateY(-0.5rem); }
+.drop.over .drop-screens li:nth-child(3) span { transform: translateY(-0.35rem) rotate(3deg); }
+.drop-note { max-width: 26rem; color: var(--dim); font-size: 0.9rem; }
+.drop-back { margin-top: -0.6rem; font-size: 0.88rem; }
+@media (prefers-reduced-motion: reduce) { .drop .say, .drop-screens span { transition: none; } .drop.over .say, .drop.over .drop-screens span { transform: none; } }

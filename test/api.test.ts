@@ -263,7 +263,8 @@ test('candidates: Una is offered Xavi\'s card with the first artist only, never 
     assert.equal(c?.artist, 'Paper Orbit');
     assert.equal(c?.card.age, 29);
     assert.equal(c?.card.place, 'Berlin');
-    const shown = JSON.stringify(me.status.candidates);
+    // Without the pair id: it is random hex, and now and then contains "321" by chance.
+    const shown = JSON.stringify(me.status.candidates, (key, value: unknown) => (key === 'pair' ? undefined : value));
     for (const secret of ['Neon Heron', 'Xavi', 'xavi', 'Lyon', 'Genre', '321', '"shared"', 'example.org']) assert.ok(!shown.includes(secret), `no ${secret} in the candidate`);
     // The rest of the response has nothing of Xavi either (Una's own card naturally names her own artists).
     assert.equal(JSON.stringify({ ...me.status, candidates: [] }).includes('Xavi'), false);

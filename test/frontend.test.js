@@ -241,3 +241,14 @@ test('Beim Bestätigen ist eine Kontaktfreigabe nicht vorausgewählt', () => {
   assert.match(app, /<input type="checkbox" data-share>/);
   assert.doesNotMatch(app, /<input[^>]*data-share[^>]*checked/);
 });
+
+test('Der englische Einstieg führt direkt zur Suche und zur passenden Kartenhilfe', () => {
+  const { run, main } = boot('en-US', 'en');
+  assert.match(main.innerHTML, /screenshots or type the clues\. No Spotify login needed/);
+  assert.match(main.innerHTML, /href="#\/eintragen" data-go>Start my search/);
+  assert.match(main.innerHTML, /href="\/audio-twin-card-checklist\/">Which cards do I need\?/);
+  assert.match(main.innerHTML, /href="#\/schluessel"/);
+  run("location.hash = '#/eintragen'; route()");
+  assert.match(main.innerHTML, /Choose screenshots or enter the city or country/);
+  assert.match(main.innerHTML, />Choose screenshots</);
+});

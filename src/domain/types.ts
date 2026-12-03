@@ -99,7 +99,23 @@ export type MailState = 'ok' | 'asked' | 'limit' | 'failed' | null;
 
 /** `[longitude, latitude, strength]` of a 5° cell centre. */
 export type PulseCell = [number, number, number];
-export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean }
+/**
+ * The public state of the search, as totals no single card can be read from: cards added in the last day and week,
+ * when the newest came, pairs where both said yes, and what the cards name most often (`[name, cards]`, at most five).
+ */
+export interface Stand {
+  day: number; week: number; latest: number | null; twins: number;
+  /** How many different countries the cards come from. */
+  countries: number;
+  /** Country codes. */
+  places: [string, number][];
+  artists: [string, number][];
+  genres: [string, number][];
+  sign: Sign | null; listen: ListenTime | null;
+  /** The median age. */
+  age: number | null;
+}
+export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean; stand: Stand }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */
 export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }

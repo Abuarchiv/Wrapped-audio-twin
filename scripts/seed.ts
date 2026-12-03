@@ -1,6 +1,6 @@
-// Fills the local development database with invented cards so the prototype has something to show: dots on the
-// globe, one open search, one pair that mirror each other, and people who share music for the people list.
-// For local demos only.
+// Fills the local development database with invented cards so the prototype has something to show: a crowd spread
+// over the last weeks that names a few artists and genres often enough for the public totals, one open search and
+// one pair that mirror each other. For local demos only.
 // Usage: npm run seed   (then start the dev server: npm run dev)
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -11,9 +11,9 @@ import { openStore, sqliteDriver } from '../src/server/store.ts';
 mkdirSync(new URL('../data/', import.meta.url), { recursive: true });
 const store = await openStore(await sqliteDriver(new URL('../data/twin.db', import.meta.url).pathname));
 await store.sync();
-const add = async (entry: object): Promise<string> => {
+const add = async (entry: object, at = Date.now()): Promise<string> => {
   const token = randomBytes(32).toString('base64url');
-  await store.insert(randomUUID(), createHash('sha256').update(token).digest('hex'), normalizeEntry(entry), Date.now());
+  await store.insert(randomUUID(), createHash('sha256').update(token).digest('hex'), normalizeEntry(entry), at);
   return `http://localhost:${process.env.PORT ?? 4173}/#/me?k=${token}`;
 };
 
@@ -24,20 +24,22 @@ const profile = (): object => {
   const [country, label, lat, lon] = pick(CITIES);
   return { country, place: { label, lat, lon }, age: int(18, 44), sign: pick(SIGNS), listen: pick(LISTEN_TIMES), joined: { y: int(2012, 2025), m: int(1, 12) } };
 };
-const ARTISTS = ['Trueno', 'Kacey Musgraves', 'Karol G', 'Rosalía', 'Bad Bunny', 'Radiohead', 'SZA', 'Fred again..', 'Peso Pluma', 'Charli xcx', 'Tame Impala', 'Mitski'];
-const GENRES = ['latin r&b', 'indie pop', 'reggaeton', 'alt rock', 'hyperpop', 'bedroom pop'];
 const NAMES = ['Lina', 'Jonas', 'Mara', 'Theo', 'Nia', 'Elias', 'Sofía', 'Kenji', 'Amara', 'Luca', 'Ida', 'Omar'];
 const BIOS = ['Vinyl on Sundays.', 'Concert buddy wanted.', 'Night bus playlists.', 'Always one more song.', null];
 const some = <T>(a: readonly T[], n: number): T[] => [...a].sort(() => Math.random() - 0.5).slice(0, n);
 const CROWD = 70;
-// Every second card is listed for people like you, with a name and music that overlaps with the others.
+const ARTISTS = ['Trueno', 'Karol G', 'Rosalía', 'Bad Bunny', 'Kacey Musgraves', 'Tame Impala', 'Fred again..', 'Charli xcx'];
+const GENRES = ['latin r&b', 'reggaeton', 'indie pop', 'house', 'country pop'];
+const DAY = 86_400_000;
+// A third of the crowd came in the last day, the rest over three weeks. Every second card is listed for people like
+// you, with a name and music that overlaps with the others.
 for (let i = 0; i < CROWD; i++) {
   const listed = i % 2 === 0;
+  const self = { ...profile(), artists: listed ? some(ARTISTS, int(3, 6)) : [pick(ARTISTS), pick(ARTISTS)], genres: listed ? some(GENRES, int(1, 3)) : [pick(GENRES)] };
   await add({
-    contact: `demo${i}@example.org`, consent: { adult: true, store: true }, claim: profile(), visible: listed,
+    consent: { adult: true, store: true }, self, claim: profile(), visible: listed,
     ...(listed ? { alias: NAMES[i % NAMES.length], bio: pick(BIOS) } : {}),
-    self: { ...profile(), ...(listed ? { artists: some(ARTISTS, int(3, 6)), genres: some(GENRES, int(1, 3)) } : {}) },
-  });
+  }, Date.now() - Math.random() * (i % 3 ? 21 : 1) * DAY);
 }
 
 const ana = await add({

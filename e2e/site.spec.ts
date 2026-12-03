@@ -847,6 +847,12 @@ test('views behind the "#": legal texts, mail links, the old German addresses', 
   await page.click('[data-mailgo]');
   await expect(page.locator('.status-live')).toHaveText(MESSAGES.en.errors.mail_link_invalid);
 
+  // The state of the whole search: totals only, with the way into the form.
+  await page.goto('/#/pulse');
+  await page.reload();
+  await expect(page.locator('.pulse h1')).toBeVisible();
+  await expect(page.locator('.pulse a.btn')).toHaveAttribute('href', '#/add');
+
   await page.goto('/#/me');
   await page.reload();
   await expect(page.locator('#key-title'), 'without a key, "my search" asks for the link').toBeVisible();

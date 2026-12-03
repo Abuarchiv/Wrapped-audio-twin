@@ -12,6 +12,7 @@ import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
 import { answersCandidate, buildStats, couldDescribe, pairKey, same, statusFor } from '../domain/match.ts';
 import { listed, MAX_OFFSET, MAX_QUERY, peopleFor, profileFor } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
+import { standOf } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
 
 const RETENTION_DAYS = 180;
@@ -187,7 +188,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = 8 
       await tellLinks(u);
       return reply(201, { token, mail });
     }
-    if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), mail: send.ready }, PULSE_CACHE);
+    if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), stand: standOf(db.entries.values(), db.created, db.verdicts, now), mail: send.ready }, PULSE_CACHE);
     // Confirming and unsubscribing use POST, so mail scanners that open links ahead of time trigger nothing.
     if (route === 'POST /api/mail') {
       const b = isRecord(req.body) ? req.body : {};

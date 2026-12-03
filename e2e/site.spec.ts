@@ -162,8 +162,8 @@ async function addCard(page: Page, me: Person, twin: Person, contact: string): P
   await page.click('#next');
   await expect(page.locator('#f-claim-giftT')).toBeVisible();
   await page.click('#next');
-  await page.click('#next');
-  await expect(page.locator('.error'), 'own country and age are required').not.toBeEmpty();
+  const lang = (await page.locator('html').getAttribute('lang')) as 'en' | 'de';
+  await expect(page.locator('#next'), 'nothing about yourself is required: the step can be skipped').toHaveText(MESSAGES[lang].skipStep);
   await page.selectOption('#f-self-country', me.cc);
   await place('#f-self-place', me.city);
   await page.fill('#f-self-age', String(me.age));
@@ -173,8 +173,7 @@ async function addCard(page: Page, me: Person, twin: Person, contact: string): P
   await page.fill('#f-self-genres', 'post-rock');
   await page.click('#next');
   await page.fill('#f-contact', contact);
-  await page.check('[data-k="adult"]');
-  await page.check('[data-k="store"]');
+  await page.check('[data-k="consent"]');
   await page.click('#next');
   await expect(page).toHaveURL(/#\/saved$/);
   const key = await page.evaluate(() => localStorage.getItem('wat.key'));
@@ -360,6 +359,51 @@ test('two people compare their cards privately: the card travels in the link, no
   expect(problems.flat()).toEqual([]);
   await contextA.close();
   await contextB.close();
+});
+
+test('the short way in: twin card, connection card, one box, saved; the star sign comes from a birthday that is never sent', async ({ page }) => {
+  const problems = watch(page);
+  const sent: string[] = [];
+  page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.postData() ?? ''); });
+  await page.goto('/');
+  await page.locator('.reel [data-go]').first().click();
+  await page.fill('#f-claim-place', 'Reykjav');
+  const option = page.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await page.locator('#f-claim-place').blur();
+  await expect(page.locator('[data-save-now]'), 'saving is not offered on the first card').toHaveCount(0);
+  await page.click('#next');
+  await page.fill('#f-claim-a1', 'Sigur Rós');
+  await page.click('[data-save-now]');
+  // Only one box, no contact needed. The optional fields are folded away.
+  await expect(page.locator('[data-k="consent"]')).toBeVisible();
+  await expect(page.locator('#f-contact')).toBeHidden();
+  await page.click('#next');
+  await expect(page.locator('.error'), 'the box has to be ticked').toHaveText(MESSAGES.en.errConsentOne);
+  // Going back leads to where the shortcut was taken, and the self steps are still there.
+  await page.click('[data-back]');
+  await expect(page.locator('#f-claim-a1')).toHaveValue('Sigur Rós');
+  await page.click('#next');
+  await page.click('#next');
+  await expect(page.locator('#next')).toHaveText(MESSAGES.en.skipStep);
+  await page.selectOption('#f-self-country', 'IS');
+  await expect(page.locator('.warn'), 'same country as the twin').toHaveText(MESSAGES.en.sameCountry);
+  await page.selectOption('#f-self-country', 'NZ');
+  await expect(page.locator('.warn')).toHaveCount(0);
+  await page.fill('#f-birthday', '1990-03-20');
+  await expect(page.locator('#f-self-sign')).toHaveValue('pisces');
+  await expect(page.locator('#f-self-age')).not.toHaveValue('');
+  await page.fill('#f-birthday', '1990-03-21');
+  await expect(page.locator('#f-self-sign')).toHaveValue('aries');
+  await page.click('#next');
+  await page.click('#next');
+  await page.check('[data-k="consent"]');
+  await page.click('#next');
+  await expect(page).toHaveURL(/#\/saved$/);
+  await expect(page.locator('a[href="#/edit"]'), 'the details can be added afterwards').toBeVisible();
+  expect(sent.join('\n'), 'the birthday itself is never sent').not.toContain('1990');
+  expect(problems).toEqual([]);
 });
 
 test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {

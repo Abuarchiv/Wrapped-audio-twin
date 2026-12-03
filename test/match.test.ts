@@ -130,7 +130,7 @@ test('validation: required fields and limits', () => {
   const consent = { adult: true, store: true };
   assert.throws(() => normalizeEntry({ consent, self: { country: 'DE', age: 17 }, claim: { country: 'ES' }, contact: 'x' }), /Your age/);
   assert.throws(() => normalizeEntry({ consent: { adult: false, store: true } }), /18/);
-  assert.throws(() => normalizeEntry({ consent, self: { country: 'DE', age: 30 }, claim: { country: 'ES' } }), /way to reach you/);
+  assert.equal(normalizeEntry({ consent, self: { country: 'DE', age: 30 }, claim: { country: 'ES' } }).contact, '', 'a contact is only needed before contact opens');
   assert.throws(() => normalizeEntry({ consent, contact: 'x', self: { country: 'DE', age: 30 }, claim: {} }), /Without a location/);
   assert.throws(() => normalizeEntry({ consent, contact: 'x', self: { country: 'Germany', age: 30 }, claim: { country: 'ES' } }), /country code/);
   assert.throws(() => normalizeEntry({ consent, contact: 'x', self: { country: 'DE', age: 30, place: { lat: 91, lon: 0 } }, claim: { country: 'ES' } }), /latitude/);

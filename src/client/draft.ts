@@ -1,7 +1,7 @@
 // The draft of a card while it is being typed: every field is a string, exactly as it sits in the form.
 // `toPayload` turns it into the request body, `fromEntry` turns a stored card back into a draft for editing.
 import type { Locale } from '../domain/locales.ts';
-import type { Entry, EntryInput, GeoPoint, Place } from '../domain/types.ts';
+import type { Entry, EntryInput, GeoPoint, Place, Sign } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import type { LonLat } from './field.ts';
 import { fold } from './places.ts';
@@ -149,21 +149,65 @@ export function hasTwinClue(c: ClaimDraft): boolean {
   return Boolean(c.place.trim() || c.country || (a1 && a2 && a1 !== a2) || (c.songT.trim() && c.songA.trim()) || (c.giftT.trim() && c.giftA.trim()));
 }
 
-/** The error that keeps a step from being left, or null. The server checks everything again. */
+/** Where the form ends: contact, the one consent and the save button. The steps about the person can be skipped to reach it. */
+export const FINISH_STEP = STEP_COUNT - 1;
+/** The step that closes the twin's cards: from here on a card can already be saved. */
+export const LAST_TWIN_STEP = 2;
+
+/**
+ * The error that keeps a step from being left, or null. The server checks everything again.
+ * Only the twin's side needs a clue. Everything about the person themselves, and their contact, can follow later.
+ */
 export function stepError(step: number, draft: Draft, t: Messages): string | null {
   switch (step) {
     case 0: return !ageInRange(draft.claim.age) ? t.errAge : null;
     case 2: return hasTwinClue(draft.claim) ? null : t.errWhere; // the last of the three cards: by now a clue must be there
-    case 3: return !draft.self.country ? t.errCountry : draft.self.age === '' || !ageInRange(draft.self.age) ? t.errAge : null;
-    case 5: return !draft.contact.trim() ? t.errContact : draft.email.trim() && !EMAIL.test(draft.email.trim()) ? t.errEmail : !draft.adult || !draft.store ? t.errConsent : null;
+    case 3: return !ageInRange(draft.self.age) ? t.errAge : null;
+    case 5: return draft.email.trim() && !EMAIL.test(draft.email.trim()) ? t.errEmail : !draft.adult || !draft.store ? t.errConsentOne : null;
     default: return null;
   }
+}
+
+/** What stops "Save and start searching" before the last step: the twin's cards must be usable, nothing else. */
+export const quickSaveError = (draft: Draft, t: Messages): string | null => stepError(0, draft, t) ?? stepError(LAST_TWIN_STEP, draft, t);
+
+/** Twins almost always live in different countries (1 of 1,541 confirmed pairs did not), so equal countries deserve a second look. */
+export const sameCountry = (draft: Draft): boolean => draft.claim.country !== '' && draft.claim.country === draft.self.country;
+
+// Tropical sun signs: the first day (month * 100 + day) of each sign. Before 20 January it is still Capricorn.
+const SIGN_STARTS: readonly (readonly [from: number, sign: Sign])[] = [
+  [120, 'aquarius'], [219, 'pisces'], [321, 'aries'], [420, 'taurus'], [521, 'gemini'], [621, 'cancer'],
+  [723, 'leo'], [823, 'virgo'], [923, 'libra'], [1023, 'scorpio'], [1122, 'sagittarius'], [1222, 'capricorn'],
+];
+
+/** A date typed or picked as "YYYY-MM-DD" that exists on the calendar, or null. */
+function parseDate(text: string): { y: number; m: number; d: number } | null {
+  const found = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!found) return null;
+  const [y, m, d] = [Number(found[1]), Number(found[2]), Number(found[3])];
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? { y, m, d } : null;
+}
+
+/**
+ * The star sign and the age a birthday gives. Only these two answers leave this function: the date itself is never
+ * part of a draft, so it can be neither stored nor sent. The age is null when a card would not accept it.
+ */
+export function fromBirthday(text: string, today: Date = new Date()): { sign: Sign; age: number | null } | null {
+  const date = parseDate(text);
+  if (!date) return null;
+  const key = date.m * 100 + date.d;
+  const sign = SIGN_STARTS.reduce<Sign>((current, [from, next]) => (key >= from ? next : current), 'capricorn');
+  const todayKey = (today.getMonth() + 1) * 100 + today.getDate();
+  const age = today.getFullYear() - date.y - (todayKey < key ? 1 : 0);
+  return { sign, age: age >= 18 && age <= 110 ? age : null };
 }
 
 /** Optional steps: as long as nothing is filled in, the button says "Skip". */
 export function stepIsEmpty(step: number, draft: Draft): boolean {
   const c = draft.claim, s = draft.self;
   const values = step === 0 ? [c.place, c.country, c.age, c.sign, c.listen, c.jm, c.jy]
-    : step === 1 ? [c.a1, c.a2, c.shared, c.genre, c.songT, c.songA] : step === 2 ? [c.giftT, c.giftA, c.plays] : step === 4 ? [s.artists, s.genres, s.songs] : null;
+    : step === 1 ? [c.a1, c.a2, c.shared, c.genre, c.songT, c.songA] : step === 2 ? [c.giftT, c.giftA, c.plays]
+    : step === 3 ? [s.country, s.place, s.age, s.sign, s.listen, s.jm, s.jy] : step === 4 ? [s.artists, s.genres, s.songs] : null;
   return values !== null && values.every((x) => !x.trim());
 }

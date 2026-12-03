@@ -288,7 +288,6 @@ export const de: Messages = {
     unauthorized: 'Dieser Link ist ungültig oder die Karte wurde gelöscht.',
     mail_link_invalid: 'Dieser Link ist nicht mehr gültig.',
     link_gone: 'Diese Verbindung ist nicht mehr sichtbar.',
-    contact_missing: 'Um den Kontakt zu öffnen, gib einen Kontaktweg an: Bearbeite deine Karte (letzter Schritt) und stimme dann dem Teilen zu.',
     unavailable: 'Der Dienst ist gerade nicht erreichbar. Versuch es gleich noch einmal.',
     invalid: 'Bitte prüfe deine Angaben und versuch es noch einmal.',
     generic: 'Etwas ist schiefgelaufen. Versuch es gleich noch einmal.',

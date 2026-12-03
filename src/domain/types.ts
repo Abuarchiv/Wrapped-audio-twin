@@ -60,8 +60,13 @@ export interface Link {
   myCard: Checks | null;
   contradictions: number;
   me: { confirm: 0 | 1 | null; share: boolean };
-  them: { confirm: 0 | 1 | null };
-  /** Only once both confirmed and both agreed to share. */
+  /** `open`: the other person said yes and is open to be contacted. */
+  them: { confirm: 0 | 1 | null; open: boolean };
+  /** Both said yes and both are open to be contacted: the chat is open. */
+  connected: boolean;
+  /** The evidence for this pair in bits (the stronger direction), rounded to 0.1. */
+  bits: number;
+  /** Only once both are connected and the other person gave a contact detail. */
   contact: { alias: string | null; contact: string } | null;
 }
 /**
@@ -99,7 +104,7 @@ export interface CandidateResponse { correct: boolean; status: Status }
 export interface MailActionResponse { state: 'ok' | 'stopped' }
 
 /** Stable machine-readable error codes. The browser translates the ones a person can run into. */
-export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'contact_missing' | 'not_found' | 'unavailable' | 'internal';
+export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'internal';
 export interface ErrorResponse { error: string; code: ErrorCode }
 
 /**

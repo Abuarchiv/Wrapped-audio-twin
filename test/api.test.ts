@@ -204,24 +204,25 @@ test('API: a card can be saved without contact and details; contact opens only o
     const link = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
     assert.ok(link, 'the other person still finds the bare card');
 
-    // Saying yes is possible, sharing a contact that does not exist is not.
-    const noShare = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: false }, ta);
-    assert.equal(noShare.code, 200);
-    const refused = await s.call<ErrorResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta);
-    assert.equal(refused.code, 400);
-    assert.equal(refused.json.code, 'contact_missing');
-    // Adding the contact later (as the edit form does) makes it possible.
-    assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '@ana' }, ta)).code, 200);
-    assert.equal((await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta)).code, 200);
+    // Being open to contact needs no contact detail: the chat is enough.
+    const opened = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta);
+    assert.equal(opened.code, 200);
+    const seen = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
+    assert.equal(seen?.them.open, true, 'Bea sees that Ana is open to be contacted');
+    assert.equal(seen?.connected, false, 'not before Bea says yes too');
     await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, tb);
-    const open = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
-    assert.equal(open?.contact?.contact, '@ana');
+    const both = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
+    assert.equal(both?.connected, true);
+    assert.equal(both?.contact, null, 'an empty contact is never shown');
+    assert.ok((both?.bits ?? 0) > 20, 'the evidence travels along, as a number');
 
-    // Taking the contact away takes the agreement to share it away with it.
+    // A contact detail added later appears; taking it away hides it again but keeps the connection.
+    assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '@ana' }, ta)).code, 200);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.contact?.contact, '@ana');
     assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '' }, ta)).code, 200);
     const closed = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
-    assert.equal(closed?.contact, null, 'an empty contact is never shown');
-    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.me.share, false);
+    assert.equal(closed?.contact, null);
+    assert.equal(closed?.connected, true);
   } finally {
     await s.close();
   }

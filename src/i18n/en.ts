@@ -285,7 +285,6 @@ export const en = {
     unauthorized: 'This link is invalid or the card has been deleted.',
     mail_link_invalid: 'This link is no longer valid.',
     link_gone: 'This connection is no longer visible.',
-    contact_missing: 'To open contact, add a way to reach you: edit your card (last step), then agree to share it.',
     unavailable: 'The service is unavailable right now. Try again in a moment.',
     invalid: 'Please check your details and try again.',
     generic: 'Something went wrong. Try again in a moment.',

@@ -284,7 +284,6 @@ export const pt: Messages = {
     unauthorized: 'Este link é inválido ou o cartão foi excluído.',
     mail_link_invalid: 'Este link não é mais válido.',
     link_gone: 'Esta conexão não está mais visível.',
-    contact_missing: 'Para abrir o contato, adicione uma forma de falar com você: edite seu cartão (último passo) e depois concorde em compartilhar.',
     unavailable: 'O serviço está indisponível agora. Tente de novo em instantes.',
     invalid: 'Confira seus dados e tente de novo.',
     generic: 'Algo deu errado. Tente de novo em instantes.',

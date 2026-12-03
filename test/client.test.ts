@@ -210,8 +210,10 @@ test('the match story: every picture is complete, in every language', () => {
   });
   const card: PublicCard = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: 'latin r&b', song: null }, gift: { title: 'Dry Spell', artist: 'Kacey Musgraves', plays: 4 } };
   const checks: Checks = { country: 'agree', place: 'agree', age: 'agree', sign: 'near', joined: 'disagree', linkArtist0: 'agree', giftSong: 'unknown' };
-  const link = (kind: Link['kind'], me: Link['me'], them: Link['them'], contact: Link['contact'] = null): Link =>
-    ({ pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: kind === 'inbound' ? null : checks, contradictions: 1, me, them, contact });
+  const link = (kind: Link['kind'], me: Link['me'], them: { confirm: 0 | 1 | null; open?: boolean }, contact: Link['contact'] = null): Link => {
+    const open = Boolean(them.open ?? (them.confirm === 1 && me.share));
+    return { pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: kind === 'inbound' ? null : checks, contradictions: 1, me, them: { confirm: them.confirm, open }, connected: me.confirm === 1 && me.share && them.confirm === 1 && open, bits: 31.4, contact };
+  };
   const open = { confirm: null, share: false } as const;
   const cases: [name: string, link: Link, slides: number, stage: number][] = [
     ['mutual', link('mutual', open, { confirm: null }), 5, 1],

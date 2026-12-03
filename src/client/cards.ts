@@ -45,7 +45,7 @@ export function linkRows(link: Link, ownClaim: ClaimCard, t: Messages, locale: s
 
 export const outcomeText = (t: Messages, outcome: Outcome): string => ({ agree: t.agree, near: t.near, disagree: t.disagree, unknown: t.unknownCheck })[outcome];
 
-/** 1: found, not yet decided by both. 2: both confirmed. 3: contact is open. */
-export const stageOf = (link: Link): Exclude<Stage, 0> => (link.contact ? 3 : link.me.confirm === 1 && link.them.confirm === 1 ? 2 : 1);
-export const titleOf = (link: Link, t: Messages): string => (link.contact ? t.foundTitle : { mutual: t.mutualTitle, inbound: t.inboundTitle, outbound: t.outboundTitle }[link.kind]);
-export const introOf = (link: Link, t: Messages): string => (link.contact ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);
+/** 1: found, not yet decided by both. 2: both confirmed. 3: connected, the chat is open. */
+export const stageOf = (link: Link): Exclude<Stage, 0> => (link.connected ? 3 : link.me.confirm === 1 && link.them.confirm === 1 ? 2 : 1);
+export const titleOf = (link: Link, t: Messages): string => (link.connected ? t.foundTitle : { mutual: t.mutualTitle, inbound: t.inboundTitle, outbound: t.outboundTitle }[link.kind]);
+export const introOf = (link: Link, t: Messages): string => (link.connected ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);

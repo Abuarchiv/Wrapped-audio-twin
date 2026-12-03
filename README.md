@@ -27,6 +27,15 @@
 Spotify Wrapped shows you an “Audio Twin”: a place, an age, a few artists, but no name. Here the two people behind
 such a pair can find each other. An independent fan project, not affiliated with Spotify.
 
+Guides: [What is a Spotify Audio Twin?](https://wrappedaudiotwin.com/what-is-audio-twin/) ·
+[How to find your Audio Twin](https://wrappedaudiotwin.com/audio-twin/) ·
+[Audio Twin not showing up](https://wrappedaudiotwin.com/audio-twin-not-showing/) ·
+[Can you contact your Audio Twin?](https://wrappedaudiotwin.com/contact-audio-twin/) ·
+[Audio Twin finden (Deutsch)](https://wrappedaudiotwin.com/de/audio-twin/) ·
+[Encontrar tu gemelo musical (Español)](https://wrappedaudiotwin.com/es/audio-twin/) ·
+[Encontrar seu gêmeo musical (Português)](https://wrappedaudiotwin.com/pt/audio-twin/) ·
+[Trouver ton jumeau musical (Français)](https://wrappedaudiotwin.com/fr/audio-twin/)
+
 ## How it works
 
 1. Enter what your twin card says, from a screenshot or by hand.

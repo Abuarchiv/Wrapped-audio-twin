@@ -329,27 +329,41 @@ function markScanned() {
 const SCAN_NAMES = () => ({ place: t.f.place, country: t.f.country, age: t.f.age, sign: t.f.sign, listen: t.f.listen, jm: t.f.joined, jy: t.f.joined, a1: t.scanLink, a2: t.scanLink, shared: t.scanLink, genre: t.f.linkGenre, giftT: t.f.giftSong, giftA: t.f.giftSong, plays: t.f.giftSong, artists: t.myArtists, songs: t.mySongs, genres: t.myGenres });
 async function runScan(input) {
   const who = input.dataset.scan === 'self' ? 'self' : 'claim';
-  const files = [...input.files].slice(0, 6);
+  const files = [...input.files].slice(0, 6), original = draft, step = flowStep;
   if (!files.length) return;
+  // A slow scan must not write into a different card or step the person has moved on to.
+  const active = () => draft === original && flowStep === step && $('[data-scan]') === input;
   const say = (msg) => { const el = $('#scan-status'); if (el) el.textContent = msg; };
   say(t.scanLoading);
   try {
     if (who === 'claim') await loadCities();
-    const { fields, unclear } = await scanImages(files, (i, n) => say(t.scanStep(i, n)), who === 'self' ? parseSummary : parseWrapped);
+    const { fields, unclear } = await scanImages(files, (i, n) => { if (active()) say(t.scanStep(i, n)); }, who === 'self' ? parseSummary : parseWrapped);
+    if (!active()) return;
     if (!Object.keys(fields).length) return say(who === 'self' ? t.sumNone : t.scanNone);
+    const filled = [];
+    const keepLocation = who === 'claim' && Boolean(draft.claim.place.trim() || draft.claim.country);
     for (const [k, v] of Object.entries(fields)) {
-      // Your own music lists: keep what you already typed and add what is new.
-      const had = who === 'self' ? lines(draft.self[k]) : [];
-      draft[who][k] = who === 'self' && had.length ? [...had, ...lines(v).filter((x) => !had.some((y) => fold(y) === fold(x)))].join('\n') : v;
+      if (who === 'self') {
+        // Your own music lists: keep what you already typed and add what is new.
+        const had = lines(draft.self[k]), add = lines(v).filter((x) => !had.some((y) => fold(y) === fold(x)));
+        if (!add.length) continue;
+        draft.self[k] = [...had, ...add].join('\n');
+      } else {
+        // Typed details win over the screenshot; a location you already chose stays.
+        if (keepLocation && (k === 'place' || k === 'country')) continue;
+        if (String(draft.claim[k] ?? '').trim()) continue;
+        draft.claim[k] = v;
+      }
+      filled.push(k);
       scanMarks[`${who}.${k}`] = unclear.includes(k) ? 'check' : 'ok';
     }
-    if (who === 'claim' && fields.place && !resolvePlace(fields.place, fields.country)) scanMarks['claim.place'] = 'check';
+    if (who === 'claim' && filled.includes('place') && !resolvePlace(draft.claim.place, draft.claim.country)) scanMarks['claim.place'] = 'check';
     saveDraft();
     renderFlow();
     const names = (keys) => [...new Set(keys.map((k) => SCAN_NAMES()[k]).filter(Boolean))].join(', ');
-    const check = Object.keys(scanMarks).filter((k) => k.startsWith(`${who}.`) && scanMarks[k] === 'check').map((k) => k.split('.')[1]);
-    say(`${t.scanDone(names(Object.keys(fields)))}${check.length ? ` ${t.scanUnclear(names(check))}` : ''}`);
-  } catch (e) { console.error(e); say(t.scanFail); }
+    const check = filled.filter((k) => scanMarks[`${who}.${k}`] === 'check');
+    say(`${t.scanDone(names(filled.length ? filled : Object.keys(fields)))}${check.length ? ` ${t.scanUnclear(names(check))}` : ''}`);
+  } catch (e) { console.error(e); if (active()) say(t.scanFail); }
 }
 
 // Freiwillige Schritte: Solange nichts drinsteht, heißt der Knopf "Überspringen".

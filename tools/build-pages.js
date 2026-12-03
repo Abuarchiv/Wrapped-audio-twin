@@ -15,24 +15,23 @@ import { runMatchDemo } from './match-demo.js';
 import { ENGLISH_SEARCH } from './english-search.js';
 import { GERMAN_SEARCH } from './german-search.js';
 import { WRAPPED_2026, WRAPPED_SLUG } from './wrapped-2026.js';
+import { INTERNATIONAL_SEARCH } from './international-search.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PATHS = { en: '/', de: '/de/', es: '/es/', pt: '/pt/', fr: '/fr/' }; // erste Sprache = Standard (x-default)
-export const PAGES = { home: '', guide: GUIDE_SLUG, missing: MISSING_SLUG, match: MATCH_SLUG };                              // Seite -> Adresse unterhalb der Sprache
-const SEARCH = {
-  en: { ...ENGLISH_SEARCH, [WRAPPED_SLUG]: WRAPPED_2026.en },
-  de: { ...GERMAN_SEARCH, [WRAPPED_SLUG]: WRAPPED_2026.de },
-};
-const searchSlugs = Object.keys(SEARCH.en);
+const PAGES = { home: '', guide: GUIDE_SLUG, missing: MISSING_SLUG, match: MATCH_SLUG };                              // Seite -> Adresse unterhalb der Sprache
+const LANGS = Object.keys(PATHS);
+const SEARCH = { en: ENGLISH_SEARCH, de: GERMAN_SEARCH, ...INTERNATIONAL_SEARCH };
 const pageEntries = [
-  ...Object.entries(PAGES).map(([page, slug]) => [page, slug, Object.keys(PATHS)]),
-  ...searchSlugs.map(slug => ['search', slug, Object.keys(SEARCH).filter(lang => SEARCH[lang][slug])]),
+  ...Object.entries(PAGES),
+  ...[...Object.keys(ENGLISH_SEARCH), WRAPPED_SLUG].map(slug => ['search', slug]),
 ];
-export const searchPaths = () => pageEntries.flatMap(([, slug, langs]) => langs.map(lang => PATHS[lang] + slug));
+export const searchPaths = () => pageEntries.flatMap(([, slug]) => LANGS.map(lang => PATHS[lang] + slug));
 const searchResources = (lang, current) => {
-  const links = Object.entries(SEARCH[lang] ?? {}).filter(([slug]) => slug !== current).map(([slug, page]) =>
-    `<a class="textlink" href="${PATHS[lang] + slug}">${esc(page.link)}</a>`);
-  return links.length ? `<p>${links.join(' · ')}</p>` : '';
+  const links = Object.entries({ ...SEARCH[lang], [WRAPPED_SLUG]: WRAPPED_2026[lang] })
+    .filter(([slug]) => slug !== current)
+    .map(([slug, page]) => `<a class="textlink" href="${PATHS[lang] + slug}">${esc(page.link)}</a>`);
+  return `<p>${links.join(' · ')}</p>`;
 };
 const NAMES = { en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français' }; // jede Sprache in ihrer eigenen Schreibweise
 const OG_LOCALE = { en: 'en_US', de: 'de_DE', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR' };
@@ -104,16 +103,16 @@ export function buildPages(origin = '') {
   const ctx = vm.createContext({});
   vm.runInContext(`${readFileSync(path.join(ROOT, 'public/i18n.js'), 'utf8')};this.T = T`, ctx);
   const tpl = readFileSync(path.join(ROOT, 'tools/page.html'), 'utf8');
-  const langs = Object.keys(PATHS), out = {}, urls = [];
+  const out = {}, urls = [];
   const fill = (text, vars, t, lang) => text.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     if (k in vars) return vars[k];
     if (typeof t[k] !== 'string') throw new Error(`Text fehlt: ${lang}.${k}`);
     return esc(t[k]);
   });
-  for (const [page, slug, pageLangs] of pageEntries) for (const lang of pageLangs) {
+  for (const [page, slug] of pageEntries) for (const lang of LANGS) {
     const search = page === 'search';
     const t = ctx.T[lang], guide = page !== 'home', missing = page === 'missing', match = page === 'match';
-    const g = search ? SEARCH[lang][slug] : match ? MATCH[lang] : missing ? MISSING[lang] : GUIDE[lang];
+    const g = slug === WRAPPED_SLUG ? WRAPPED_2026[lang] : search ? SEARCH[lang][slug] : match ? MATCH[lang] : missing ? MISSING[lang] : GUIDE[lang];
     const url = origin + PATHS[lang] + slug;
     if (!t || !g) throw new Error(`Texte fehlen: ${lang}`);
     const title = guide ? g.title : t.metaTitle, desc = guide ? g.desc : t.metaDesc;
@@ -136,8 +135,8 @@ export function buildPages(origin = '') {
     const seo = [
       ...(origin ? [
         `<link rel="canonical" href="${url}">`,
-        ...pageLangs.map((l) => `<link rel="alternate" hreflang="${l}" href="${origin + PATHS[l] + slug}">`),
-        `<link rel="alternate" hreflang="x-default" href="${origin + PATHS[pageLangs[0]] + slug}">`,
+        ...LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${origin + PATHS[l] + slug}">`),
+        `<link rel="alternate" hreflang="x-default" href="${origin + PATHS.en + slug}">`,
         `<meta property="og:url" content="${url}">`,
       ] : []),
       ...(origin === 'https://wrappedaudiotwin.com' && page === 'home' && lang === 'en' ? ['<meta name="msvalidate.01" content="C8B021B8FABF8A235B1BCDDBACD5B39B">'] : []),
@@ -146,7 +145,7 @@ export function buildPages(origin = '') {
       `<meta property="og:title" content="${esc(title)}">`,
       `<meta property="og:description" content="${esc(desc)}">`,
       `<meta property="og:locale" content="${OG_LOCALE[lang]}">`,
-      ...pageLangs.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`),
+      ...LANGS.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`),
       `<meta property="og:image" content="${origin}/og.jpg">`,
       '<meta property="og:image:width" content="1200">',
       '<meta property="og:image:height" content="630">',
@@ -155,7 +154,7 @@ export function buildPages(origin = '') {
       `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
       ...(origin && page === 'home' && lang === 'en' ? [`<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wrapped Audio Twin', url: origin + '/' })}</script>`] : []),
     ].map((l) => `  ${l}`).join('\n');
-    const langOptions = langs.map((l) => `<option value="${l}" lang="${l}"${l === lang ? ' selected' : ''}>${NAMES[l]}</option>`).join('');
+    const langOptions = LANGS.map((l) => `<option value="${l}" lang="${l}"${l === lang ? ' selected' : ''}>${NAMES[l]}</option>`).join('');
     const vars = {
       lang, langOptions, seo, title: esc(title), desc: esc(desc),
       main: match ? renderMatchDemo(g, t, PATHS[lang]) : guide ? guideMain({ ...g, lang }, t, PATHS[lang], missing, slug) : fill(HOME_MAIN, { guideHref: PATHS[lang] + GUIDE_SLUG, missingHref: PATHS[lang] + MISSING_SLUG, missingLink: esc(MISSING[lang].link), matchHref: PATHS[lang] + MATCH_SLUG, matchLink: esc(MATCH[lang].link),
@@ -163,16 +162,15 @@ export function buildPages(origin = '') {
         searchResources: searchResources(lang),
       }, t, lang),
       markHref: guide ? PATHS[lang] : '#/', guideHref: PATHS[lang] + GUIDE_SLUG,
-      wrappedLink: !guide && WRAPPED_2026[lang] ? `<a href="${PATHS[lang] + WRAPPED_SLUG}">Spotify Wrapped 2026</a>` : '',
     };
     out[`${(PATHS[lang] + slug).slice(1)}index.html`] = stamped(fill(tpl, vars, t, lang));
-    urls.push([PATHS[lang] + slug, slug, pageLangs, g.images ?? []]);
+    urls.push([PATHS[lang] + slug, slug, g.images ?? []]);
   }
   Object.assign(out, cityShards());
   out['robots.txt'] = `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
   if (origin) {
-    const alt = (slug, pageLangs) => [...pageLangs.map((l) => [l, PATHS[l]]), ['x-default', PATHS[pageLangs[0]]]].map(([l, p]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin + p + slug}"/>`).join('\n');
-    out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(([p, slug, pageLangs, images]) => `  <url>\n    <loc>${origin + p}</loc>\n${alt(slug, pageLangs)}${images.map(path => `\n    <image:image><image:loc>${origin + path}</image:loc></image:image>`).join('')}\n  </url>`).join('\n')}\n</urlset>\n`;
+    const alt = (slug) => [...LANGS.map((l) => [l, PATHS[l]]), ['x-default', PATHS.en]].map(([l, p]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin + p + slug}"/>`).join('\n');
+    out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(([p, slug, images]) => `  <url>\n    <loc>${origin + p}</loc>\n${alt(slug)}${images.map(path => `\n    <image:image><image:loc>${origin + path}</image:loc></image:image>`).join('')}\n  </url>`).join('\n')}\n</urlset>\n`;
   }
   return out;
 }

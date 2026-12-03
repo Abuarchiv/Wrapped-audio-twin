@@ -33,4 +33,43 @@ export const WRAPPED_2026 = {
       ['Was tun, wenn Wrapped oder der Audio Twin fehlt?', `<p>Fehlt der gesamte Rückblick auch nach einem App-Update, prüfe zuerst, ob du im richtigen Konto angemeldet bist. Spotify zählt vom 1. Januar bis zum 15. November 2026. In dieser Zeit musst du mindestens 30 verschiedene Songs von mindestens fünf Artists jeweils mindestens 30 Sekunden lang gehört haben. Weitere Details stehen in ${link('https://support.spotify.com/de/article/spotify-wrapped-eligibility/', 'Spotifys Voraussetzungen für Wrapped')}. Wenn dein Rückblick da ist und nur die Twin-Story fehlt, helfen die Hinweise unter ${link('{home}audio-twin-not-showing/', 'Audio Twin wird nicht angezeigt')}.</p>`],
     ],
   },
+  es: {
+    link: 'Guía de Spotify Wrapped 2026',
+    title: 'Spotify Wrapped 2026: cómo verlo y encontrar tu Audio Twin',
+    desc: 'Abre tu resumen de Spotify 2026, guarda tus canciones más escuchadas y encuentra la historia de tu Audio Twin. Qué revisar si no aparece.',
+    h1: 'Cómo ver tu Spotify Wrapped 2026 y encontrar tu Audio Twin',
+    lede: 'Spotify lanzó Wrapped 2026 el 2 de diciembre. En la app móvil, entra en Inicio, elige el filtro Wrapped y abre Tus historias. Si Spotify te asignó un gemelo musical, verás su historia al avanzar por el resumen.',
+    sections: [
+      ['¿Dónde está mi resumen de Spotify 2026?', `<p>Actualiza Spotify en tu móvil. Desliza los filtros de Inicio si Wrapped queda fuera de vista y toca Tus historias. También puedes empezar desde la ${link('https://www.spotify.com/es/wrapped/', 'página oficial de Wrapped')}. Consulta los pasos en ${link('https://support.spotify.com/es/article/spotify-wrapped/', 'la ayuda de Spotify')}.</p>`],
+      ['¿Dónde veo mis canciones y géneros más escuchados?', `<p>Desde las historias puedes guardar «Tu top de canciones en 2026» en Tu biblioteca. Si el rap o el hip-hop está entre tus géneros más escuchados, búscalo en el resumen de géneros. Ese resumen describe tus escuchas personales, mientras que las listas editoriales recopilan música para descubrir. Consulta ${link(ANNOUNCEMENT, 'las historias de Wrapped anunciadas por Spotify')}.</p>`],
+      ['¿Qué es el gemelo musical de Spotify Wrapped?', `<p>La historia ${link(NEWSROOM, 'Audio Twin')} presenta de forma anónima a alguien de otro país con quien compartes parte de tus gustos. Guarda las tarjetas de perfil, conexión y canción regalada que veas. La ${link('{home}audio-twin-card-checklist/', 'guía de capturas')} muestra qué datos sirven para comparar tarjetas. También puedes leer ${link('{home}contact-audio-twin/', 'cómo buscar y contactar con tu gemelo musical')}.</p>`],
+      ['¿Por qué no veo Wrapped o el Audio Twin?', `<p>Comprueba que usas la cuenta con la que escuchaste música. Para el resumen de 2026, Spotify pide al menos 30 canciones de cinco artistas diferentes, con un mínimo de 30 segundos por canción entre el 1 de enero y el 15 de noviembre. Consulta ${link('https://support.spotify.com/es/article/spotify-wrapped-eligibility/', 'los requisitos de Wrapped')}. Si solo falta el gemelo musical, revisa ${link('{home}audio-twin-not-showing/', 'por qué no aparece el Audio Twin')}.</p>`],
+    ],
+  },
+  pt: {
+    link: 'Guia da Retrospectiva Spotify 2026',
+    title: 'Retrospectiva Spotify 2026: como ver o Wrapped e achar seu Audio Twin',
+    desc: 'Veja onde abrir sua Retrospectiva Spotify 2026, salvar suas músicas mais ouvidas e encontrar o Audio Twin. Saiba o que fazer se ele não aparecer.',
+    h1: 'Como abrir a Retrospectiva Spotify 2026 e encontrar seu Audio Twin',
+    lede: 'O Spotify lançou a Retrospectiva 2026 em 2 de dezembro. No app para celular, abra o filtro da Retrospectiva na página inicial e toque nas suas histórias. Se você recebeu um gêmeo musical, ele aparece ao avançar pelo resumo.',
+    sections: [
+      ['Onde vejo meu Spotify Wrapped 2026?', `<p>Atualize o Spotify no celular. Na tela inicial, deslize os filtros horizontalmente se a Retrospectiva não estiver à vista. Abra o feed e toque nas suas histórias. Você também pode começar pela ${link('https://www.spotify.com/br-pt/wrapped/', 'página oficial da Retrospectiva')}. Confira as instruções na ${link('https://support.spotify.com/br-pt/article/spotify-wrapped/', 'ajuda do Spotify')}.</p>`],
+      ['Como salvo as músicas mais ouvidas de 2026?', `<p>Nas histórias da Retrospectiva, encontre a playlist com suas músicas mais ouvidas e salve-a na Sua Biblioteca. Se rap ou hip-hop estiver entre os seus gêneros mais ouvidos, veja o resultado na história de gêneros. Esse é o seu resultado pessoal. As playlists editoriais apresentam seleções para descobrir música. Conheça ${link(ANNOUNCEMENT, 'as histórias da Retrospectiva anunciadas pelo Spotify')}.</p>`],
+      ['O que é o gêmeo musical da Retrospectiva?', `<p>O ${link(NEWSROOM, 'Audio Twin')} apresenta anonimamente uma pessoa de outro país que compartilha parte do seu gosto musical. Salve os cartões que aparecerem: perfil, conexão e música presenteada. Use a ${link('{home}audio-twin-card-checklist/', 'lista de capturas')} e veja ${link('{home}contact-audio-twin/', 'como procurar seu gêmeo musical e entrar em contato')}.</p>`],
+      ['Por que a Retrospectiva ou o Audio Twin não aparece?', `<p>Confira se você está na conta que usou para ouvir música em 2026. Para gerar a Retrospectiva, o Spotify exige pelo menos 30 músicas diferentes de cinco artistas, com no mínimo 30 segundos por faixa, entre 1º de janeiro e 15 de novembro. Veja ${link('https://support.spotify.com/br-pt/article/spotify-wrapped-eligibility/', 'os requisitos da Retrospectiva')}. Se só a história do gêmeo estiver faltando, veja ${link('{home}audio-twin-not-showing/', 'por que o Audio Twin pode não aparecer')}.</p>`],
+    ],
+  },
+  fr: {
+    link: 'Guide du Spotify Wrapped 2026',
+    title: 'Spotify Wrapped 2026 : voir ton Wrapped et trouver ton Audio Twin',
+    desc: 'Retrouve ton bilan Spotify 2026, ta playlist de titres préférés et la story Audio Twin. Découvre quoi vérifier si ton récap ou ton jumeau musical manque.',
+    h1: 'Comment voir ton Spotify Wrapped 2026 et trouver ton Audio Twin',
+    lede: 'Spotify a lancé le Wrapped 2026 le 2 décembre. Dans l’appli mobile, ouvre le filtre Wrapped depuis l’accueil, puis touche Tes stories. Si Spotify t’a attribué un jumeau musical, tu le découvriras en parcourant ton bilan.',
+    sections: [
+      ['Où retrouver mon bilan Spotify 2026 ?', `<p>Mets l’appli Spotify à jour sur ton téléphone. Sur l’accueil, fais défiler les filtres horizontalement si Wrapped n’apparaît pas. Ouvre le fil Wrapped et touche Tes stories. Tu peux aussi partir de la ${link('https://www.spotify.com/fr/wrapped/', 'page officielle de Wrapped')}. Les étapes figurent dans ${link('https://support.spotify.com/fr/article/spotify-wrapped/', 'l’aide Spotify')}.</p>`],
+      ['Où voir mes titres et genres les plus écoutés ?', `<p>Dans tes stories, repère Ton Top Titres 2026 et ajoute la playlist à ta bibliothèque. La story consacrée à tes genres te permet de voir si le rap ou le hip-hop figurent parmi tes écoutes principales. Ces résultats reflètent ton année personnelle. Les playlists éditoriales proposent leurs propres sélections. Voir ${link(ANNOUNCEMENT, 'les stories annoncées par Spotify')}.</p>`],
+      ['Que signifie Audio Twin dans Spotify Wrapped ?', `<p>La story ${link(NEWSROOM, 'Audio Twin')} te présente anonymement quelqu’un d’un autre pays avec une partie de tes goûts musicaux. Enregistre les cartes que tu vois, du profil au morceau offert en passant par les artistes qui vous relient. Consulte ${link('{home}audio-twin-card-checklist/', 'le guide des captures')} et ${link('{home}contact-audio-twin/', 'les étapes pour retrouver et contacter ton jumeau musical')}.</p>`],
+      ['Pourquoi mon Wrapped ou mon Audio Twin est introuvable ?', `<p>Vérifie que tu utilises le compte avec lequel tu as écouté de la musique. Pour le Wrapped 2026, Spotify demande au moins 30 titres différents de cinq artistes, écoutés au moins 30 secondes chacun entre le 1er janvier et le 15 novembre. Consulte ${link('https://support.spotify.com/fr/article/spotify-wrapped-eligibility/', 'les conditions d’accès à Wrapped')}. Si seule la story manque, vois ${link('{home}audio-twin-not-showing/', 'pourquoi Audio Twin ne s’affiche pas')}.</p>`],
+    ],
+  },
 };

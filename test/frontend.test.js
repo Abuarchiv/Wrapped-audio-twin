@@ -215,13 +215,14 @@ test('Indexierbare URLs behalten ihre Sprache, ihren Titel und ihre Beschreibung
   }
 });
 
-test('Beim Sprachwechsel bleibt der Spezialratgeber auf Deutsch und Englisch erreichbar', () => {
+test('Beim Sprachwechsel bleibt der Spezialratgeber in der gewählten Sprache erreichbar', () => {
   for (const [pathname, lang, to, dest] of [
     ['/contact-audio-twin/', 'en', 'de', '/de/contact-audio-twin/'],
     ['/de/contact-audio-twin/', 'de', 'en', '/contact-audio-twin/'],
-    ['/de/contact-audio-twin/', 'de', 'fr', '/fr/audio-twin/'],
+    ['/de/contact-audio-twin/', 'de', 'fr', '/fr/contact-audio-twin/'],
     ['/spotify-wrapped-2026/', 'en', 'de', '/de/spotify-wrapped-2026/'],
-    ['/de/spotify-wrapped-2026/', 'de', 'es', '/es/audio-twin/'],
+    ['/de/spotify-wrapped-2026/', 'de', 'es', '/es/spotify-wrapped-2026/'],
+    ['/fr/audio-twin-card-checklist/', 'fr', 'pt', '/pt/audio-twin-card-checklist/'],
   ]) {
     const { run } = boot('en-US', lang, pathname);
     run(`document.querySelector('#lang').changeHandler({ target: { value: '${to}' } })`);
@@ -229,6 +230,9 @@ test('Beim Sprachwechsel bleibt der Spezialratgeber auf Deutsch und Englisch err
   }
   const { main } = boot('de-DE', 'de', '/de/');
   assert.match(main.innerHTML, /href="\/de\/audio-twin-card-checklist\/">Welche Karten brauche ich/);
+  const { main: frenchHome } = boot('fr-FR', 'fr', '/fr/');
+  assert.match(frenchHome.innerHTML, /href="\/fr\/audio-twin-card-checklist\/">Quelles cartes/);
+  assert.match(frenchHome.innerHTML, /href="\/fr\/spotify-wrapped-2026\/">Spotify Wrapped 2026/);
 });
 
 test('Öffentliche Einladungen enthalten nie den privaten Suchschlüssel', async () => {

@@ -370,7 +370,6 @@ export function Flow(props: FlowProps) {
             <summary>{t.optionalFields}</summary>
             <div className="more-grid">
               <TextField {...bind('alias')} label={t.alias} />
-              <TextField {...bind('contact')} label={t.contact} hint={t.contactHintLater} input={{ maxLength: 120 }} />
               {/* Without a way to send mail the server offers no notifications, so there is no field. */}
               {pulse?.mail !== false && <TextField {...bind('email')} label={t.email} wide hint={t.emailHint} input={{ type: 'email', inputMode: 'email', autoComplete: 'email', maxLength: 254 }} />}
             </div>

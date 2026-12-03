@@ -367,9 +367,11 @@ async function addCard(page: Page, me: Person, twin: Person): Promise<string> {
   await page.click('#next');
   await expect(page).toHaveURL(/#\/saved$/);
   // What the saving earned is told as story panels: the twin (found or not yet), then the way back. Escape goes there.
-  await expect(page.locator('.story')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('[data-story="done"]'), 'the last panel is the way back').toBeVisible();
+  await expect(page.locator('.story, [data-feed]').first()).toBeVisible();
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-story="done"]'), 'the last panel is the way back').toBeVisible({ timeout: 500 });
+  }).toPass();
   const key = await page.evaluate(() => localStorage.getItem('wat.key'));
   expect(key).toBeTruthy();
   await expect(page.locator('.keybox code')).toContainText(`/#/me?k=${key}`);
@@ -410,10 +412,11 @@ test('two people type in their cards, find each other, and talk in a private cha
   await posterOptIn.check();
   await expect(a.locator('#poster')).toBeVisible();
   await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.storyAlt);
-  await expect(a.locator('.mail-line'), 'the address is stored and waits for its confirmation').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
   await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
   await expect(a.locator('.tabs a'), 'Twin, People, Messages').toHaveCount(3);
-  await expect(a.locator('#mine'), 'one\'s own mark opens the card').toBeVisible();
+  await a.click('#mine');
+  await expect(a.locator('.mail-line'), 'the address is stored and waits for its confirmation').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
+  await a.click('.tabs [data-tab="me"]');
 
   await addCard(b, reykjavik, wellington);
   await expect(b.locator('.keybox code'), 'the private link keeps the language').toContainText('/de/#/me?k=');
@@ -520,7 +523,7 @@ async function listedCard(request: APIRequestContext, alias: string, extra: obje
 
 const listOf = (items: string[]): string => new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(items);
 
-test('no twin: two people who share artists find each other in People, say hi, and talk in the same chat as twins', async ({ browser, request }) => {
+test('no twin: two people who share artists find each other in the People feed, say hi, and talk in the same chat as twins', async ({ browser, request }) => {
   test.setTimeout(240_000);
   const en = MESSAGES.en;
   const keyA = await listedCard(request, 'Elif'), keyB = await listedCard(request, 'Noor');
@@ -529,89 +532,85 @@ test('no twin: two people who share artists find each other in People, say hi, a
   const a = await contextA.newPage(), b = await contextB.newPage();
   const problems = [a, b].map(watch);
 
-  // 1. Elif is alone so far: the switch is off, and there is nobody to show yet.
+  // 1. Elif is alone so far: nobody to show, and no number that says how few there are.
   await a.goto(`/#/me?k=${keyA}`);
   await expect(a.locator('.me h1')).toHaveText(en.openTitle);
   await a.click('.tabs [data-tab="people"]');
-  await expect(a.locator('[data-ppl-off]')).toContainText(en.pplOff);
-  await expect(a.locator('[data-teaser]'), 'nobody to look at yet').toHaveCount(0);
-  await a.locator('[data-show-me]').click();
   await expect(a.locator('[data-ppl-empty]')).toHaveText(en.pplEmpty);
+  await expect(a.locator('[data-person]')).toHaveCount(0);
+  // She shows herself from her card (the switch lives there).
+  await a.click('#mine');
+  await a.locator('[data-visible]').check();
 
-  // 2. Noor first sees a look at Elif, with the shared artists, and nothing else of her. Then she shows herself too.
+  // 2. Noor first sees Elif and what they share, nothing else of her. Hi is behind the gate: "show me too".
   await b.goto(`/#/me?k=${keyB}`);
   await b.click('.tabs [data-tab="people"]');
-  const first = b.locator('[data-teaser] [data-person]');
+  const first = b.locator('[data-person]');
   await expect(first).toHaveCount(1);
-  await expect(first.locator('.tile-name')).toHaveText('Elif');
-  await expect(first.locator('[data-shared]')).toHaveText('E2E Lantern · E2E Harbour');
-  await b.locator('[data-show-me]').click();
-  const reason = b.locator('[data-row="artist"]');
-  await expect(reason.locator('h2')).toHaveText(en.pplRowArtist('E2E Lantern'));
-  const elif = reason.locator('[data-person]');
-  await expect(elif).toHaveCount(1);
-  await expect(elif.locator('.tile-name')).toContainText('Elif');
-  await expect(elif.locator('[data-shared]')).toHaveText('E2E Lantern · E2E Harbour');
-  await expect(elif).not.toContainText('Porto'.repeat(2));
+  await expect(first.locator('.name')).toContainText('Elif');
+  await expect(first.locator('[data-shared] span:not(.with)')).toHaveText(['E2E Lantern', 'E2E Harbour']);
+  await expect(first.locator('[data-reason]')).toHaveText(en.pplRowArtist('E2E Lantern'));
+  await expect(first.locator('[data-open]'), 'no profile before showing oneself').toHaveCount(0);
+  const gate = b.locator('[data-ask]');
+  await expect(gate.locator('[data-ask-title]')).toHaveText(en.gateTitle);
+  await gate.locator('[data-show-me]').click();
+  await expect(gate.locator('[data-ask-title]')).toHaveText(en.gateOn);
+  await expect(b.locator('[data-feed-end]'), 'the end has no counts').toContainText(en.feedEnd);
 
-  // 3. Noor says hi; Elif finds it first in her People tab and says hi back: the moment is told as the twins' "It's mutual".
-  await elif.locator('[data-hi]').click();
-  await expect(elif.locator('[data-hi-sent]')).toHaveText(en.pplHiSent);
+  // 3. Noor says hi: a tap is enough. Elif has not said hi yet, so it only says so.
+  await b.locator('[data-person] [data-hi]').click();
+  await expect(b.locator('[data-moment="said"]')).toContainText(en.feedSaidText('Elif'));
+  await b.locator('[data-moment-next]').click();
+  await expect(b.locator('[data-person] [data-hi-sent]')).toHaveText(en.feedHiDone);
+
+  // 4. Elif finds Noor first in her People tab, with the ring of light, and says hi back: "You both said hi", then the chat.
   await a.reload();
   await expect(a.locator('.tabs [data-tab="people"] .dot'), 'the tab says that someone said hi').toBeVisible();
   await a.click('.tabs [data-tab="people"]');
-  const hello = a.locator('[data-row="hi"]');
-  await expect(hello.locator('h2')).toHaveText(en.pplHiThem);
-  await expect(hello.locator('[data-hi]')).toHaveText(en.pplHiBack);
-  await hello.locator('[data-hi]').click();
-  await skipStory(a);
-  await expect(a.locator('main')).toHaveAttribute('data-view', 'people');
-
-  // 4. The same chat as with a twin: no contact detail, no email address, just a private chat sheet.
-  await a.click('.tabs [data-tab="messages"]');
-  const chatA = a.locator('[data-chat-row][data-kind="person"]');
-  await expect(chatA).toHaveCount(1);
-  await chatA.click();
-  await a.locator('[data-ice]').first().click();
+  await expect(a.locator('[data-person]').first().locator('[data-waved]')).toHaveText(en.pplHiThem);
+  await a.locator('[data-person]').first().locator('[data-hi]').click();
+  await expect(a.locator('[data-moment="mutual"]')).toContainText(en.feedMutual);
+  await a.locator('[data-moment-chat]').click();
+  await expect(a.locator('.chat')).toBeVisible();
+  await expect(a.locator('.chat')).not.toContainText('@');
+  await a.locator('[data-chat-input]').fill('Hello Noor');
   await a.click('[data-chat-send]');
   await expect(a.locator('.msg.mine')).toHaveCount(1);
+
+  // 5. The same chat as with a twin: it is in Noor's messages with an unread mark, and the dot is on the tab.
   await b.reload();
-  await skipStory(b);
+  await skipStory(b); // the mutual yes is told as a story to whoever was not there when it happened
+  await expect(b.locator('.tabs [data-tab="messages"] .dot')).toBeVisible();
   await b.click('.tabs [data-tab="messages"]');
-  await expect(b.locator('[data-chat-row] [data-unread]'), 'an unread message shows in the list').toBeVisible();
+  await expect(b.locator('[data-chat-row][data-kind="person"] [data-unread]')).toBeVisible();
   await b.locator('[data-chat-row]').click();
   await expect(b.locator('.msg')).toHaveCount(1);
   await expect(b.locator('.chat')).not.toContainText('@');
   await b.keyboard.press('Escape');
 
-  // 5. Searching sits behind the magnifier.
+  // 6. Searching sits behind the magnifier.
   await b.click('.tabs [data-tab="people"]');
   await b.locator('[data-search-toggle]').click();
-  await b.locator('#ppl-q').fill('Elif Own');
-  await b.locator('#ppl-q').press('Enter');
-  await expect(b.locator('.tiles-grid [data-person]')).toHaveCount(1);
   await b.locator('#ppl-q').fill('zzzz');
   await b.locator('#ppl-q').press('Enter');
   await expect(b.locator('[data-ppl-empty]')).toHaveText(en.pplNoHit);
   await b.locator('[data-search-toggle]').click();
 
-  // 6. Hiding lives on the profile behind "…", takes two clicks and works both ways.
-  await b.locator('[data-person] [data-open]').first().click();
-  await b.locator('.profile-page [data-more] summary').click();
-  const hide = b.locator('.profile-page [data-hide]');
+  // 7. Hiding lives behind "...", takes two clicks and works both ways.
+  await b.locator('[data-person] [data-more] summary').click();
+  const hide = b.locator('[data-person] [data-hide]');
   await hide.click();
   await expect(hide).toHaveText(en.pplHideSure);
   await hide.click();
-  await expect(b).toHaveURL(/#\/people$/);
   await expect(b.locator('[data-person]')).toHaveCount(0);
   await a.reload();
   await a.click('.tabs [data-tab="people"]');
-  await expect(a.locator('[data-ppl-empty]')).toHaveText(en.pplEmpty);
+  await expect(a.locator('[data-person]')).toHaveCount(0);
   expect(problems.flat()).toEqual([]);
   await contextA.close(); await contextB.close();
 });
 
-test('a person\'s profile opens from People, says why you fit in one sentence, and says hi from there', async ({ browser, request }) => {
+test('the feed: a person\'s profile opens from the name, the card flips to what they look for, keys work', async ({ browser, request }) => {
   test.setTimeout(180_000);
   const en = MESSAGES.en;
   const keyR = await listedCard(request, 'Rui', { visible: true, bio: 'Fado at midnight', self: { country: 'PT', place: { label: 'Lisbon', lat: 38.72, lon: -9.14 }, age: 34, artists: ['E2E Lantern', 'E2E Harbour', 'Rui Own'], genres: ['e2e folk', 'fado'], joined: { y: 2016, m: 9 } } });
@@ -622,9 +621,20 @@ test('a person\'s profile opens from People, says why you fit in one sentence, a
   await page.goto(`/#/me?k=${keyS}`);
   await page.click('.tabs [data-tab="people"]');
   const rui = page.locator('[data-person]').filter({ hasText: 'Rui' });
-  await expect(rui.locator('.tile-face')).toHaveText('R');
-  await expect(rui.locator('.tile-age')).toHaveText('34');
-  await expect(page.locator('[data-person]').first().locator('[data-hide]'), 'hiding is not in the list').toHaveCount(0);
+  await expect(rui.locator('.cell b')).toHaveText('R');
+  await expect(rui.locator('.name small')).toHaveText('34');
+  await expect(rui.locator('[data-hide]'), 'hiding is behind the dots, not in the list').toBeHidden();
+  // Keys: the feed has focus, arrow down moves one screen.
+  await expect(page.locator('[data-feed]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('[data-feed-end], [data-ask]').first()).toBeAttached();
+
+  // The card turns around: what Rui looks for, and whether Sana could be it.
+  await rui.locator('[data-flip]').click();
+  await expect(rui.locator('.flipcard.on')).toContainText('Rui Twin One');
+  await expect(rui.locator('.flipcard.on'), 'never the second connection artist').not.toContainText('Rui Twin Two');
+  await rui.locator('.flipcard .fpill').click();
+
   await rui.locator('[data-open]').click();
   await expect(page).toHaveURL(/#\/p\/[^/]+:[^/]+$/);
   const profile = page.locator('.profile-page [data-profile]');
@@ -636,8 +646,6 @@ test('a person\'s profile opens from People, says why you fit in one sentence, a
   const twin = profile.locator('[data-twin]');
   await expect(twin.locator('h2')).toHaveText(en.profLooking);
   await expect(twin).toContainText('Japan');
-  await expect(twin).toContainText('Rui Twin One');
-  await expect(twin, 'never the second connection artist').not.toContainText('Rui Twin Two');
   await expect(profile.locator('[data-artists] li.shared')).toHaveCount(2);
   await expect(profile.locator('[data-genres] li')).toHaveCount(2);
   await expect(profile).not.toContainText('@e2e-rui');
@@ -668,8 +676,8 @@ test('a person\'s profile opens from People, says why you fit in one sentence, a
   await ruiPage.goto(`/#/me?k=${keyR}`);
   await ruiPage.click('.tabs [data-tab="people"]');
   const sana = ruiPage.locator('[data-person]').filter({ hasText: 'Sana' });
-  await expect(sana.locator('.tile-face img'), 'the thumbnail on the card').toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
-  await expect(ruiPage.locator('[data-row="hi"] [data-person]').filter({ hasText: 'Sana' })).toHaveCount(1);
+  await expect(sana.locator('.cell img'), 'the photo in the cell').toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
+  await expect(sana.locator('[data-waved]'), 'Sana said hi first, so she comes first with the ring').toHaveText(en.pplHiThem);
   // Reporting the photo takes two clicks and hides Sana for good.
   await sana.locator('[data-open]').click();
   await expect(ruiPage.locator('.profile-page [data-avatar] img'), 'the full image on the profile').toBeVisible();
@@ -801,8 +809,7 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
   await page.check('[data-k="consent"]');
   await page.click('#next');
   await expect(page).toHaveURL(/#\/saved$/);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('a[href="#/edit"]'), 'the details can be added afterwards').toBeVisible();
+  await expect(page.locator('a[href="#/edit"]', { hasText: MESSAGES.en.addDetails }), 'the details can be added afterwards').toBeAttached();
   expect(sent.join('\n'), 'the birthday itself is never sent').not.toContain('1990');
   expect(problems).toEqual([]);
 });

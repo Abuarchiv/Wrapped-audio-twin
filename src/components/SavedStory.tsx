@@ -78,16 +78,16 @@ export function SavedStory() {
         <section className="screen tall" data-way-back style={auraStyle('back', ['#cded74', '#a1a2f7'])}>
           <div className="aura" />
           <div className="plain">
-            <h2 className="say big">{t.revBack}</h2>
-            <p className="lede">{t.savedText}</p>
-            <div className="keybox">
+            <h2 className="say big">{t.signedIn}</h2>
+            <details className="more keybox" data-other-device>
+              <summary>{t.otherDevice}</summary>
               <code>{link}</code>
               <div className="row">
                 <button type="button" className="btn-line" data-copy onClick={() => void copy(link)}>{t.copyKey}</button>
               </div>
               <p className="hint">{t.keyWarning}</p>
               <p className="status-live" aria-live="polite">{copied}</p>
-            </div>
+            </details>
             <Notify stored={lastMail != null} />
             <p className="hint">{t.addDetailsHint} <a className="textlink" href="#/edit">{t.addDetails}</a></p>
             <a className="btn btn-wide" href="#/me" data-story="done">{t.toMine}</a>

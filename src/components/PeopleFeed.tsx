@@ -14,9 +14,8 @@ import { MoreMenu, twinRows } from './Profile.tsx';
 /** The first word of a name: how people are greeted. */
 export const firstName = (alias: string | null, fallback: string): string => (alias ?? '').trim().split(/\s+/)[0] || fallback;
 
-/** Why this person is on the screen, in one line: said hi, or the strongest thing you share. */
+/** Why this person is on the screen, in one line: the strongest thing you share (that they said hi has its own note). */
 export function reasonLine(p: Person, t: Messages): string {
-  if (p.hi.them && !p.hi.me) return t.pplHiThem;
   const first = p.sharedArtists[0];
   if (first) return t.pplRowArtist(first);
   switch (p.reasons[0]) {
@@ -36,6 +35,7 @@ const GATE_AFTER = 2;
 /** The role colours, in pairs: each person gets one pair as their own aura. */
 const AURAS: readonly (readonly [string, string])[] = [['#f7948b', '#a1a2f7'], ['#a1a2f7', '#cded74'], ['#ccfcfc', '#f7948b'], ['#b4ccfc', '#f7948b'], ['#cded74', '#a1a2f7']];
 export const auraOf = (seed: string): readonly [string, string] => AURAS[[...seed].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7) % AURAS.length] ?? AURAS[0] as readonly [string, string];
+const LIME = '#cded74';
 /** How long the ring takes to fill while pressing. */
 const HOLD_MS = 650;
 
@@ -192,7 +192,8 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   );
 }
 
-export const auraStyle = (seed: string, pair: readonly [string, string] = auraOf(seed)): CSSProperties => ({ '--a': pair[0], '--b': pair[1] } as CSSProperties);
+/** `--a` and `--b` are for rings and glow. Lime is never a text colour, so text takes `--t`: the first colour of the pair that is not lime. */
+export const auraStyle = (seed: string, pair: readonly [string, string] = auraOf(seed)): CSSProperties => ({ '--a': pair[0], '--b': pair[1], '--t': pair[0].toLowerCase() === LIME ? pair[1] : pair[0] } as CSSProperties);
 
 interface PersonScreenProps {
   person: Person;
@@ -243,10 +244,12 @@ function PersonScreen({ person: p, listed, locked, busy, moment, onHi, onChat, o
             {p.age != null && <small>{p.age}</small>}
           </h2>
           {place && <p className="place">{place}</p>}
-          <p className="shared" data-shared>
-            <span className="with">{t.feedBoth}</span>
-            {(p.sharedArtists.length ? p.sharedArtists.slice(0, 5) : [p.place ?? name]).map((n) => <span key={n}>{n}</span>)}
-          </p>
+          {p.sharedArtists.length > 0 && (
+            <p className="fshared" data-shared>
+              <span className="with">{t.feedBoth}</span>
+              {p.sharedArtists.slice(0, 5).map((n) => <span key={n}>{n}</span>)}
+            </p>
+          )}
         </div>
       </div>
       {listed && (
@@ -263,7 +266,7 @@ function PersonScreen({ person: p, listed, locked, busy, moment, onHi, onChat, o
           <HiButton done={false} busy={busy} onHi={onHi} />
         </div>
       )}
-      <div className={flipped ? 'back on' : 'back'} aria-hidden={!flipped} data-back>
+      <div className={flipped ? 'flipcard on' : 'flipcard'} aria-hidden={!flipped} data-back>
         <h3>{t.feedFlipTitle(name)}</h3>
         {twin?.twin ? (
           <>
@@ -271,7 +274,7 @@ function PersonScreen({ person: p, listed, locked, busy, moment, onHi, onChat, o
             {twin.twinFits ? <p className="maybe" data-fits>{t.profCouldBeYou}</p> : <p className="quiet">{t.feedNotYou}</p>}
           </>
         ) : twin ? <p className="quiet">{t.feedNotYou}</p> : null}
-        <button type="button" className="pill ghost" tabIndex={flipped ? 0 : -1} onClick={() => setFlipped(false)}>{t.feedFlipBack}</button>
+        <button type="button" className="fpill ghost" tabIndex={flipped ? 0 : -1} onClick={() => setFlipped(false)}>{t.feedFlipBack}</button>
       </div>
       {moment && (
         <div className="melt on" role="dialog" aria-label={moment.mutual ? t.feedMutual : t.feedSaid} data-moment={moment.mutual ? 'mutual' : 'said'}>
@@ -284,8 +287,8 @@ function PersonScreen({ person: p, listed, locked, busy, moment, onHi, onChat, o
             <h2>{moment.mutual ? t.feedMutual : t.feedSaid}</h2>
             <p>{moment.mutual ? t.feedMutualText : t.feedSaidText(name)}</p>
             <div className="row">
-              {moment.mutual && <button type="button" className="pill" data-moment-chat onClick={onChat}>{t.feedWrite}</button>}
-              <button type="button" className="pill ghost" data-moment-next onClick={onNext}>{t.feedOnward}</button>
+              {moment.mutual && <button type="button" className="fpill" data-moment-chat onClick={onChat}>{t.feedWrite}</button>}
+              <button type="button" className="fpill ghost" data-moment-next onClick={onNext}>{t.feedOnward}</button>
             </div>
           </div>
         </div>
@@ -295,8 +298,8 @@ function PersonScreen({ person: p, listed, locked, busy, moment, onHi, onChat, o
 }
 
 /**
- * "Hi" on the right rail: a ring fills while it is pressed (the press-and-hold), and a plain tap, click or Enter says
- * hi at once for everyone who cannot or does not want to hold.
+ * "Hi" on the right rail. A plain tap, click or Enter says hi at once: that is the accessible way and the one that
+ * always works. The ring that fills while pressing (press-and-hold) is feedback only; holding it through also says hi.
  */
 function HiButton({ done, busy, onHi }: { done: boolean; busy: boolean; onHi(): void }) {
   const { t } = useApp();

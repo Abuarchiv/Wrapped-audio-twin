@@ -16,8 +16,10 @@ export function HomeTabs({ tab, data }: { tab: HomeView; data: MeResponse }) {
     <nav className="tabs" aria-label={t.tabsLabel}>
       {items.map((item) => (
         <a key={item.view} href={`#/${item.view}`} data-tab={item.view} aria-current={tab === item.view ? 'page' : undefined}>
-          {item.label}
-          {item.waiting > 0 && <span className="dot" data-tab-waiting={item.waiting}><span className="sr">{t.chat.unread(item.waiting)}</span></span>}
+          <span className="tab-label">
+            {item.label}
+            {item.waiting > 0 && <span className="dot" data-tab-waiting={item.waiting}><span className="sr">{t.chat.unread(item.waiting)}</span></span>}
+          </span>
         </a>
       ))}
     </nav>

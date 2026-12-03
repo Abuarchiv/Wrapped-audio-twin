@@ -88,7 +88,7 @@ h1:focus { outline: none; }
 .bar { position: fixed; inset: 0 0 auto; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem; padding: 0.85rem var(--gut); pointer-events: none; }
 .bar > * { pointer-events: auto; }
 /* On reading pages text scrolls under the top row: a veil keeps it readable. */
-body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0 -1.4rem; z-index: -1; background: linear-gradient(var(--stage) 50%, transparent); pointer-events: none; }
+body:has(.legal-page) .bar::before, body:has(.home-tab) .bar::before, body:has(.me) .bar::before { content: ''; position: absolute; inset: 0 0 -1.4rem; z-index: -1; background: linear-gradient(var(--stage) 50%, transparent); pointer-events: none; }
 .bar-nav { grid-column: 1; display: flex; align-items: center; gap: 0.5rem; }
 .bar-link { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.9rem; border-radius: 999px; background: rgb(31 31 31 / 0.8); color: var(--ink); font-size: 0.8125rem; font-weight: 700; text-decoration: none; transition: color 0.32s var(--ease), transform 0.3s var(--ease); }
 .bar-link:hover { color: var(--story); transform: scale(1.04); }
@@ -655,14 +655,14 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current='page'] { color: var(--story); }
 .tabs a[aria-current='page']::after { content: ''; position: absolute; left: 32%; right: 32%; top: 0; height: 3px; border-radius: 0 0 1rem 1rem; background: var(--story); }
-.tabs .dot { top: 0.8rem; right: calc(50% - 3.3rem); }
+.tabs .tab-label { position: relative; }
+.tabs .dot { top: -0.45rem; right: -0.85rem; }
 @media (max-width: 699px) { body:has(.tabs) .legal { padding-bottom: 4.8rem; } }
 @media (min-width: 700px) {
   .tabs { inset: 0.85rem auto auto 50%; display: flex; gap: 0.2rem; padding: 0.2rem; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); transform: translateX(-50%); }
   .tabs a { min-height: 2rem; padding: 0 1.1rem; border-radius: 999px; font-size: 0.72rem; }
   .tabs a[aria-current='page'] { background: var(--story); color: var(--stage); }
   .tabs a[aria-current='page']::after { display: none; }
-  .tabs .dot { top: 0.2rem; right: 0.3rem; }
 }
 .home-tab { max-width: 46rem; margin: 0 auto; padding: 5.2rem 1.25rem 7rem; display: grid; gap: 1.1rem; }
 @media (min-width: 700px) { .home-tab { padding-top: 6rem; } }
@@ -766,18 +766,18 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 
 .person { display: grid; grid-template-rows: 1fr auto; width: min(32rem, 100%); height: 100svh; box-sizing: border-box; padding: 4.6rem 1.4rem 6.6rem; }
 .hero { position: relative; display: grid; place-items: center; }
-.who { display: grid; gap: 0.5rem; padding-right: 4.6rem; }
-.reason { color: var(--a); font-weight: 600; font-size: 0.95rem; opacity: 0; transform: translateY(8px); transition: 0.6s var(--ease) 0.1s; }
+.who { display: grid; gap: 0.5rem; padding-right: 4.6rem; justify-items: start; text-align: left; }
+.reason { color: var(--t, var(--a)); font-weight: 600; font-size: 0.95rem; opacity: 0; transform: translateY(8px); transition: 0.6s var(--ease) 0.1s; }
 .name { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: 2.1rem; line-height: 1; color: var(--ink); }
 .name a { color: inherit; text-decoration: none; }
 .name small { margin-left: 0.4rem; font-family: var(--text); font-weight: 500; font-size: 1.1rem; color: var(--dim); }
 .place { color: var(--dim); font-size: 0.92rem; }
-.shared { margin-top: 0.6rem; display: grid; gap: 2px; overflow-wrap: anywhere; }
-.shared span { display: block; font-family: var(--display); font-weight: 800; font-stretch: 62%; font-style: oblique 10deg; text-transform: uppercase; font-size: clamp(2.3rem, 11vw, 3.1rem); line-height: 0.92; letter-spacing: -0.01em; color: var(--ink); opacity: 0; transform: translateX(-24px) skewX(-8deg); transition: 0.7s var(--ease); }
-.shared span:nth-child(even) { color: var(--a); }
-.shared .with { font-family: var(--text); font-style: normal; font-weight: 600; font-stretch: 100%; text-transform: none; font-size: 0.85rem; color: var(--dim); letter-spacing: 0; margin-bottom: 4px; opacity: 1; transform: none; }
-.here .reason, .here .shared span { opacity: 1; transform: none; }
-.here .shared span:nth-child(3) { transition-delay: 0.25s; } .here .shared span:nth-child(4) { transition-delay: 0.45s; } .here .shared span:nth-child(5) { transition-delay: 0.65s; } .here .shared span:nth-child(6) { transition-delay: 0.85s; }
+.fshared { margin-top: 0.6rem; display: grid; gap: 2px; justify-items: start; width: auto; text-align: left; overflow-wrap: anywhere; }
+.fshared span { display: block; font-family: var(--display); font-weight: 800; font-stretch: 62%; font-style: oblique 10deg; text-transform: uppercase; font-size: clamp(2.3rem, 11vw, 3.1rem); line-height: 0.92; letter-spacing: -0.01em; color: var(--ink); opacity: 0; transform: translateX(-24px) skewX(-8deg); transition: 0.7s var(--ease); }
+.fshared span:nth-child(even) { color: var(--t, var(--a)); }
+.fshared .with { font-family: var(--text); font-style: normal; font-weight: 600; font-stretch: 100%; text-transform: none; font-size: 0.85rem; color: var(--dim); letter-spacing: 0; margin-bottom: 4px; opacity: 1; transform: none; }
+.here .reason, .here .fshared span { opacity: 1; transform: none; }
+.here .fshared span:nth-child(3) { transition-delay: 0.25s; } .here .fshared span:nth-child(4) { transition-delay: 0.45s; } .here .fshared span:nth-child(5) { transition-delay: 0.65s; } .here .fshared span:nth-child(6) { transition-delay: 0.85s; }
 
 /* Said hi to you: a ring of light runs around their cell. */
 .waved .hero::before { content: ''; position: absolute; width: 230px; height: 230px; border-radius: 50%; filter: blur(1px); animation: foil-spin 3s linear infinite;
@@ -810,24 +810,24 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .melt .burst + .burst { animation-delay: 0.85s; border-color: var(--ice); }
 @keyframes burst { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(34); } }
 @starting-style { .melt .cell:first-child { transform: translateX(-120px) rotate(-20deg); } .melt .cell:nth-child(2) { transform: translateX(120px) rotate(20deg); } }
-.melt h2 { font-family: var(--display); font-weight: 900; font-stretch: 115%; font-size: 1.9rem; line-height: 1.02; color: var(--a); }
+.melt h2 { font-family: var(--display); font-weight: 900; font-stretch: 115%; font-size: 1.9rem; line-height: 1.02; color: var(--t, var(--a)); }
 .melt p { color: var(--dim); max-width: 18rem; margin: 0.6rem auto 0; }
 .melt .row { display: flex; gap: 0.6rem; justify-content: center; margin-top: 1.4rem; }
-.pill { padding: 0.9rem 1.4rem; border: 0; border-radius: 999px; background: #fff; color: #111; font: inherit; font-weight: 700; cursor: pointer; }
-.pill.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px #ffffff3a; }
+.fpill { padding: 0.9rem 1.4rem; border: 0; border-radius: 999px; background: #fff; color: #111; font: inherit; font-weight: 700; cursor: pointer; }
+.fpill.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px #ffffff3a; }
 
 /* "Who I'm looking for": the card turns around. */
-.back { position: absolute; inset: 0; z-index: 4; display: grid; align-content: center; gap: 1rem; padding: 5rem 1.5rem 7rem; background: color-mix(in srgb, var(--stage) 82%, transparent); backdrop-filter: blur(14px); transform: perspective(900px) rotateY(90deg); opacity: 0; pointer-events: none; transition: transform 0.6s var(--ease), opacity 0.3s; }
-.back.on { transform: none; opacity: 1; pointer-events: auto; }
-.back h3 { font-family: var(--display); font-weight: 800; font-stretch: 110%; font-size: 1.5rem; color: var(--a); }
-.back .pill { justify-self: start; }
+.flipcard { position: absolute; inset: 0; z-index: 4; display: grid; align-content: center; gap: 1rem; padding: 5rem 1.5rem 7rem; background: color-mix(in srgb, var(--stage) 82%, transparent); backdrop-filter: blur(14px); transform: perspective(900px) rotateY(90deg); opacity: 0; pointer-events: none; transition: transform 0.6s var(--ease), opacity 0.3s; }
+.flipcard.on { transform: none; opacity: 1; pointer-events: auto; }
+.flipcard h3 { font-family: var(--display); font-weight: 800; font-stretch: 110%; font-size: 1.5rem; color: var(--t, var(--a)); }
+.flipcard .fpill { justify-self: start; }
 .maybe { font-family: var(--display); font-weight: 900; font-stretch: 62%; font-style: oblique 10deg; text-transform: uppercase; font-size: 2.6rem; line-height: 0.95; color: var(--ice); }
 
 /* Twin first, with the people peeking in below as a cue to scroll on. */
 .twinscreen { padding-bottom: 9rem; }
 .twinscreen .say { color: var(--coral); }
 .cue { position: absolute; left: 0; right: 0; bottom: 6rem; display: grid; justify-items: center; gap: 0.6rem; }
-.cue strong { font-family: var(--display); font-weight: 800; font-stretch: 110%; font-size: 1.05rem; color: var(--lav); }
+.cue strong { padding: 0 1.4rem; text-align: center; font-family: var(--display); font-weight: 800; font-stretch: 110%; font-size: 1.05rem; color: var(--lav); }
 .peek { display: flex; gap: 10px; }
 .peek .cell { animation: cell-morph 7s infinite alternate, bob 1.6s ease-in-out infinite; }
 .peek .cell:nth-child(2) { animation-delay: 0s, 0.15s; } .peek .cell:nth-child(3) { animation-delay: 0s, 0.3s; } .peek .cell:nth-child(4) { animation-delay: 0s, 0.45s; }
@@ -868,7 +868,7 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 /* Reduced motion: nothing flies, melts or breathes; everything simply stands there. */
 @media (prefers-reduced-motion: reduce) {
   .aura, .cell, .waved .hero::before, .melt .burst { animation: none !important; }
-  .reason, .shared span { opacity: 1; transform: none; transition: none; }
-  .melt .cell, .back, .orbit .cell, .switch .knob { transition: none !important; }
+  .reason, .fshared span { opacity: 1; transform: none; transition: none; }
+  .melt .cell, .flipcard, .orbit .cell, .switch .knob { transition: none !important; }
   .melt .burst { display: none; }
 }

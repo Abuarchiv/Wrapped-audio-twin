@@ -68,12 +68,16 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
       <section className="panel" aria-label={t.edit}>
         <div className="row">
           <a className="btn-line" href="#/edit">{t.edit}</a>
-          <button type="button" className="btn-line" data-copy onClick={() => void copyKey(link)}>{t.copyKey}</button>
           <a className="btn-line" href="#/compare">{t.cmpNav}</a>
           <button type="button" className="btn-line" data-logout onClick={() => { session.clear(); go('#/'); }}>{t.logout}</button>
           <button type="button" className="btn-line btn-danger" data-delete onClick={remove}>{deleteArmed ? t.delSure : t.del}</button>
         </div>
-        <p className="hint">{t.keyWarning}</p>
+        <p className="hint" data-signed-in>{t.signedIn}</p>
+        <details className="more" data-other-device>
+          <summary>{t.otherDevice}</summary>
+          <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copyKey(link)}>{t.copyKey}</button></div>
+          <p className="hint">{t.keyWarning}</p>
+        </details>
         <p className="hint mail-line">{mailLine}</p>
       </section>
       <p className="status-live" aria-live="polite">{status}</p>

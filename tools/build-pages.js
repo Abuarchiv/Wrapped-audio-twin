@@ -131,6 +131,7 @@ export function buildPages(origin = '') {
         `<link rel="alternate" hreflang="x-default" href="${origin + PATHS[langs[0]] + slug}">`] : []),
         `<meta property="og:url" content="${url}">`,
       ] : []),
+      ...(origin === 'https://wrappedaudiotwin.com' && page === 'home' && lang === 'en' ? ['<meta name="msvalidate.01" content="C8B021B8FABF8A235B1BCDDBACD5B39B">'] : []),
       `<meta property="og:type" content="${guide ? 'article' : 'website'}">`,
       '<meta property="og:site_name" content="Wrapped Audio Twin">',
       `<meta property="og:title" content="${esc(title)}">`,

@@ -3,6 +3,10 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const main = $('#main');
+// Der Ratgeber hat eine eigene Adresse (/audio-twin/, /de/audio-twin/ …). Sein Text steht fertig im HTML,
+// seine Sprache ist die der Adresse. Die App legt nur Kulisse, Kopf- und Fußzeile dazu.
+const GUIDE_PAGE = /(^|\/)audio-twin\/?$/.test(location.pathname || '');
+const guideHtml = GUIDE_PAGE ? main.innerHTML : '';
 const field = createField($('#field'));
 const mobile = () => innerWidth < 860;
 
@@ -10,8 +14,9 @@ const mobile = () => innerWidth < 860;
 const pathLang = (location.pathname || '/').split('/')[1];
 const known = (l) => (l && Object.hasOwn(T, l) ? l : null);
 const deviceLang = () => (navigator.languages || [navigator.language || '']).map((l) => known(String(l).toLowerCase().slice(0, 2))).find(Boolean);
-let lang = (pathLang !== 'en' && known(pathLang)) || known(localStorage.getItem('wat.lang')) || deviceLang() || 'en';
+let lang = (GUIDE_PAGE && known(document.documentElement.lang)) || (pathLang !== 'en' && known(pathLang)) || known(localStorage.getItem('wat.lang')) || deviceLang() || 'en';
 let t = T[lang];
+const homePath = (l) => (l === 'en' ? '/' : `/${l}/`);
 const KEY = 'wat.key';
 const getKey = () => localStorage.getItem(KEY);
 
@@ -538,6 +543,11 @@ async function mailGo(b) {
     focusTitle();
   } catch (e) { box.querySelector('.status-live').textContent = e.message; }
 }
+function renderGuide() {
+  if (!$('.guide', main)) main.innerHTML = guideHtml; // nach einem Abstecher (Impressum, Datenschutz) wieder einsetzen
+  const s = shots();
+  scene({ ...s.horizon(0.93), lon: 20, spin: 1.2 }); // wie bei den Rechtstexten: nur ein Streifen Erde, hier wird gelesen
+}
 function renderLegal(which) {
   const [title, body] = LEGAL[lang][which];
   main.innerHTML = `<article class="legal-page"><h1 class="title">${esc(title)}</h1>${body(legalOperator(lang))}<div class="row"><a class="btn-line" href="#/">${esc(t.back)}</a></div></article>`;
@@ -824,6 +834,7 @@ function updateChrome() {
   // Die Sprache kommt vom Gerät. Wer eine andere will, findet die Auswahl unten neben Impressum und Datenschutz.
   $('#lang').value = lang;
   $('#lang').setAttribute('aria-label', t.language);
+  $('#guide').setAttribute('href', `${homePath(lang)}audio-twin/`);
   $('#mine').hidden = !getKey() || route.current === 'me';
   main.dataset.view = route.current || 'home';
 }
@@ -832,7 +843,7 @@ $('#lang').addEventListener('change', (e) => {
   localStorage.setItem('wat.lang', to);
   // Jede Sprache hat ihre Adresse (/de/, /es/ …). Nur unter / wechselt Englisch an Ort und Stelle,
   // weil dieselbe Adresse mit # nicht neu lädt.
-  const toPath = to === 'en' ? '/' : `/${to}/`;
+  const toPath = homePath(to) + (GUIDE_PAGE ? 'audio-twin/' : '');
   if (toPath !== location.pathname) return void (location.href = toPath + location.hash);
   lang = to;
   t = T[lang];
@@ -849,7 +860,7 @@ function route() {
   if (h === '#main') return;
   const prev = route.current;
   endStory(false);
-  route.current = { '#/eintragen': 'flow', '#/bearbeiten': 'edit', '#/ich': 'me', '#/schluessel': 'key', '#/gespeichert': 'saved', '#/mail': 'mail', '#/impressum': 'imprint', '#/datenschutz': 'privacy' }[h] || 'home';
+  route.current = { '#/eintragen': 'flow', '#/bearbeiten': 'edit', '#/ich': 'me', '#/schluessel': 'key', '#/gespeichert': 'saved', '#/mail': 'mail', '#/impressum': 'imprint', '#/datenschutz': 'privacy' }[h] || (GUIDE_PAGE ? 'guide' : 'home');
   updateChrome();
   if (route.current !== prev) { scrollTo(0, 0); if (prev) field.flood(); }
   if (route.current === 'flow' || route.current === 'edit') loadCities();
@@ -864,6 +875,7 @@ function route() {
     case 'key': return renderKey();
     case 'mail': return renderMail();
     case 'imprint': case 'privacy': return renderLegal(route.current);
+    case 'guide': return renderGuide();
     case 'saved': return getKey() ? renderSaved() : renderHome();
     default: return renderHome();
   }

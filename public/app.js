@@ -5,7 +5,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const main = $('#main');
 // Der Ratgeber hat eine eigene Adresse (/audio-twin/, /de/audio-twin/ …). Sein Text steht fertig im HTML,
 // seine Sprache ist die der Adresse. Die App legt nur Kulisse, Kopf- und Fußzeile dazu.
-const GUIDE_SLUG = /(?:^|\/)(audio-twin(?:-not-showing|-match)?|contact-audio-twin|audio-twin-card-checklist)\/?$/.exec(location.pathname)?.[1];
+const GUIDE_SLUG = /(?:^|\/)(audio-twin(?:-not-showing|-match)?|contact-audio-twin|audio-twin-card-checklist|spotify-wrapped-2026)\/?$/.exec(location.pathname)?.[1];
 const GUIDE_PAGE = Boolean(GUIDE_SLUG);
 const guideHtml = GUIDE_PAGE ? main.innerHTML : '';
 const field = createField($('#field'));
@@ -352,7 +352,7 @@ function renderHome() {
     <section class="reel" data-how>
       <div class="reel-stage" data-act="0">
         <div class="scene"><h1 class="say">${esc(t.r1)}</h1><p class="sub">${esc(t.r1s)}</p>
-          <div class="go">${go}${lang === 'en' ? '<a class="textlink" href="/audio-twin-card-checklist/">Which cards do I need?</a>' : lang === 'de' ? '<a class="textlink" href="/de/audio-twin-card-checklist/">Welche Karten brauche ich?</a>' : ''}<a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a></div></div>
+          <div class="go">${go}<a class="textlink" href="${homePath(lang)}audio-twin-card-checklist/">${esc(t.cardHelp)}</a><a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a></div></div>
         <div class="scene top"><h2 class="say">${esc(t.r2)}</h2><p class="sub">${esc(t.r2s)}</p></div>
         <div class="scene"><p class="sub">${esc(t.exNear)}</p><h2 class="say">${esc(placeLabel(bcn))}</h2>
           ${card([[t.age, 33], [t.sign, t.signs[5]], [t.listen, t.listens[3]], [t.joined, `${monthName(6)} 2020`]])}<p class="sub">${esc(t.r3s)}</p></div>
@@ -361,7 +361,7 @@ function renderHome() {
         <div class="scene low"><h2 class="say">${esc(t.r6)}</h2>${card([1, 2, 3, 4].map((i) => [t[`v${i}k`], t[`v${i}`]]))}</div>
         <div class="scene"><p class="num" id="pulse-n">${n}</p><h2 class="say" id="pulse">${esc(t.pulse(n))}</h2>
           <p class="sub fresh" id="pulse-new">${pulseNew > 0 ? esc(t.newSince(pulseNew)) : ''}</p>
-          <div class="go">${go}</div><p class="foot"><span class="byline">${esc(t.builtBy)} <a class="textlink" href="https://github.com/Abuarchiv" aria-label="Abuarchiv on GitHub">Abuarchiv</a>.</span></p></div>
+          <div class="go">${go}</div><p class="foot"><a class="textlink" href="${homePath(lang)}spotify-wrapped-2026/">Spotify Wrapped 2026</a> · <span class="byline">${esc(t.builtBy)} <a class="textlink" href="https://github.com/Abuarchiv" aria-label="Abuarchiv on GitHub">Abuarchiv</a>.</span></p></div>
         <p class="next" aria-hidden="true">${esc(t.next)} <span>↓</span></p>
       </div>
       ${REEL.map(() => '<i class="snap"></i>').join('')}
@@ -942,8 +942,7 @@ function updateChrome() {
 $('#lang').addEventListener('change', (e) => {
   const to = known(e.target.value) || 'en';
   // Beim Sprachwechsel bleiben Ratgeber und Hash-Ansicht erhalten.
-  const searchGuide = GUIDE_SLUG === 'contact-audio-twin' || GUIDE_SLUG === 'audio-twin-card-checklist';
-  const toPath = homePath(to) + (searchGuide && to !== 'en' && to !== 'de' ? 'audio-twin/' : GUIDE_PAGE ? GUIDE_SLUG + '/' : '');
+  const toPath = homePath(to) + (GUIDE_PAGE ? GUIDE_SLUG + '/' : '');
   if (toPath !== location.pathname) return void (location.href = toPath + location.hash);
   lang = to;
   t = T[lang];

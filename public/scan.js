@@ -67,18 +67,86 @@ function parseWrapped(text) {
   return out;
 }
 
-let ocr = null;
-const loadScript = (src) => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => fail(new Error(src)); document.head.append(s); });
-async function scanImages(files, onStep) {
-  const base = new URL('/vendor/tesseract/', location.href).href; // absolut: der Worker löst Pfade sonst relativ zu sich selbst auf
-  if (!self.Tesseract) await loadScript(`${base}tesseract.min.js`);
-  ocr ??= await Tesseract.createWorker(['eng', 'deu'], 1, { workerPath: `${base}worker.min.js`, corePath: base, langPath: `${base}lang`, workerBlobURL: false });
+// Your own Wrapped summary card: two numbered lists (top artists, top songs) and a top genre.
+// Read by layout, not by wording, so it works in every language: rows like "1 Bad Bunny", or two columns side by side
+// ("1 Bad Bunny 1 Papasito"). The label above a list decides artists vs. songs; without labels the first list is artists.
+const SUMMARY_SONGS = /song|canci|music|músic|musik|titre|titel|track|tema/i;
+const SUMMARY_ARTISTS = /artist|künstler|interpr/i;
+const SUMMARY_GENRE = /genre|g[eéê]nero/i;
+function parseSummary(text) {
+  const rows = String(text).split('\n').map((l) => l.replace(/[|_~«»<>]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const lists = [];
+  let open = [], last = 0, label = null, genre = null;
+  const close = () => { if (open.length) lists.push({ label, items: open }); open = []; last = 0; };
+  rows.forEach((row, i) => {
+    const parts = [...row.matchAll(/(?:^|\s)([1-5])[.)]?\s+(\D.*?)(?=\s+[1-5][.)]?\s+\D|$)/g)].map((m) => [+m[1], m[2].trim()]);
+    if (!parts.length || !/^[1-5]/.test(row)) {
+      close();
+      if (SUMMARY_ARTISTS.test(row) || SUMMARY_SONGS.test(row)) label = row;
+      if (SUMMARY_GENRE.test(row) && rows[i + 1]) {
+        // "Minutes Listened  Top Genre" over "525,600  Dance Pop": the genre is what follows the number.
+        const v = rows[i + 1].replace(/^[\d.,\s]+/, '').trim();
+        if (/\p{L}{2}/u.test(v)) genre = v;
+      }
+      return;
+    }
+    if (parts.length >= 2) { // two columns read as one row
+      for (const [k, [n, v]] of parts.slice(0, 2).entries()) { lists[k] ??= { label: null, items: [] }; if (n === lists[k].items.length + 1) lists[k].items.push(v); }
+      return;
+    }
+    const [n, v] = parts[0];
+    if (n <= last) close();
+    if (n === last + 1) { open.push(v); last = n; }
+  });
+  close();
+  const full = lists.filter((l) => l.items.length >= 3);
+  if (!full.length) return {};
+  let artists = full.find((l) => l.label && SUMMARY_ARTISTS.test(l.label) && !SUMMARY_SONGS.test(l.label));
+  let songs = full.find((l) => l !== artists && l.label && SUMMARY_SONGS.test(l.label));
+  artists ??= full.find((l) => l !== songs);
+  songs ??= full.find((l) => l !== artists);
   const out = {};
+  if (artists) out.artists = artists.items.join('\n');
+  if (songs) out.songs = songs.items.join('\n');
+  if (genre) out.genres = genre;
+  return out;
+}
+
+// Text recognition model per page language: English always (Spotify often stays English), plus the page's own language.
+const OCR_LANG = { de: 'deu', es: 'spa', pt: 'por', fr: 'fra' };
+const ocrWorkers = new Map();
+const loadScript = (src) => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => fail(new Error(src)); document.head.append(s); });
+async function ocrFor(l) {
+  const langs = ['eng', OCR_LANG[l]].filter(Boolean), key = langs.join('+');
+  if (!ocrWorkers.has(key)) {
+    const base = new URL('/vendor/tesseract/', location.href).href; // absolute: the worker would resolve paths relative to itself
+    if (!self.Tesseract) await loadScript(`${base}tesseract.min.js`);
+    ocrWorkers.set(key, Tesseract.createWorker(langs, 1, { workerPath: `${base}worker.min.js`, corePath: base, langPath: `${base}lang`, workerBlobURL: false }));
+  }
+  return ocrWorkers.get(key);
+}
+
+// A field is unclear when one of its words was read with low confidence, so the form can ask for a second look.
+// Typical misreadings that still come with high confidence: "llusao" for "Ilusão" (I read as l), "Ain'tIn" (two words run together).
+const LOW_CONFIDENCE = 80;
+const MISREAD = /^[l1|][l1|][a-z]|\p{Ll}\p{Lu}|\p{L}\d|\d\p{L}/u;
+function unclearFields(fields, words) {
+  const low = new Set(words.filter((w) => w.confidence < LOW_CONFIDENCE || MISREAD.test(w.text)).flatMap((w) => fold(w.text).split(' ')).filter((w) => w.length > 1 || /\d/.test(w)));
+  return Object.keys(fields).filter((k) => fold(fields[k]).split(' ').some((w) => low.has(w)));
+}
+
+// files -> { fields, unclear }. `parse` is parseWrapped for the twin cards or parseSummary for your own summary.
+async function scanImages(files, onStep, parse = parseWrapped, l = lang) {
+  const ocr = await ocrFor(l);
+  const fields = {}, unclear = new Set();
   let i = 0;
   for (const f of files) {
     onStep?.(++i, files.length);
-    const { data } = await ocr.recognize(f);
-    Object.assign(out, parseWrapped(data.text));
+    const { data } = await ocr.recognize(f, {}, { text: true, blocks: true });
+    const got = parse(data.text);
+    const words = (data.blocks || []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((x) => x.words)));
+    Object.assign(fields, got);
+    for (const k of unclearFields(got, words)) unclear.add(k);
   }
-  return out;
+  return { fields, unclear: [...unclear] };
 }

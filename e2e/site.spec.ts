@@ -83,6 +83,15 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
     expect(moved.status(), old).toBe(308);
     expect(moved.headers().location, old).toBe(now);
   }
+  const hostingAlias = await request.get('/de/audio-twin-not-showing/?via=alias', {
+    headers: { host: 'wrapped-audio-twin.vercel.app' }, maxRedirects: 0,
+  });
+  expect(hostingAlias.status()).toBe(308);
+  const hostingLocation = new URL(hostingAlias.headers().location ?? '');
+  expect(hostingLocation.origin).toBe('https://wrappedaudiotwin.com');
+  expect(hostingLocation.pathname.replace(/\/$/, '')).toBe('/de/audio-twin-not-showing');
+  expect(hostingLocation.search).toBe('?via=alias');
+
   const missing = await request.get('/no-such-page/');
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toContain(MESSAGES.en.notFound);
@@ -157,8 +166,10 @@ test('without JavaScript the page stays readable', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.static h1')).toHaveText(MESSAGES.en.r1);
-  await expect(page.locator('.static')).toHaveCSS('opacity', '1', { timeout: 8000 });
+  await expect(page.locator('.static h1')).toHaveText(MESSAGES.en.dropTitle);
+  await expect(page.locator('.static')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.static-intro h1')).toBeInViewport();
+  await expect(page.locator('.static-intro [data-go]')).toBeInViewport();
   await page.goto('/pt/audio-twin/');
   await expect(page.locator('article h1')).toBeVisible();
   await context.close();
@@ -518,6 +529,16 @@ test('guides open from the home page and lead back into the app', async ({ page 
 
 test('home supports the screenshot picker and the manual form @phone', async ({ page }) => {
   const problems = watch(page);
+  const uploads: string[] = [];
+  page.on('request', (request) => { if (request.method() === 'POST') uploads.push(request.url()); });
+  // Stub text recognition so the test exercises the picker-to-form handoff without downloading an OCR model.
+  await page.addInitScript(() => {
+    globalThis.Tesseract = {
+      createWorker: async () => ({
+        recognize: async () => ({ data: { text: 'Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020' } }),
+      }),
+    };
+  });
   await page.goto('/');
   const home = page.locator('.drop');
   await expect(home.locator('h1')).toHaveText(MESSAGES.en.dropTitle);
@@ -543,5 +564,8 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   });
   await expect(page).toHaveURL(/#\/add$/);
   await expect(page.locator('#flow-title')).toBeVisible();
+  await expect(page.locator('#f-claim-country')).toHaveValue('ES');
+  await expect(page.locator('#f-claim-age')).toHaveValue('33');
+  expect(uploads).toEqual([]);
   expect(problems).toEqual([]);
 });

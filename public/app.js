@@ -818,14 +818,16 @@ function updateChrome() {
   document.title = t.metaTitle;
   $('meta[name="description"]')?.setAttribute('content', t.metaDesc);
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t[el.dataset.t];
-  const langBtn = $('#lang');
-  langBtn.textContent = lang === 'de' ? 'EN' : 'DE';
-  langBtn.lang = lang === 'de' ? 'en' : 'de';
-  langBtn.setAttribute('aria-label', lang === 'de' ? 'Switch to English' : 'Auf Deutsch wechseln');
+  // Die Sprache kommt vom Gerät. Wer die andere will, findet sie unten neben Impressum und Datenschutz.
+  const other = $('#lang'), to = lang === 'de' ? 'en' : 'de';
+  other.textContent = to === 'de' ? 'Deutsch' : 'English';
+  other.lang = other.hreflang = to;
+  other.setAttribute('href', to === 'de' ? '/de/' : '/');
   $('#mine').hidden = !getKey() || route.current === 'me';
   main.dataset.view = route.current || 'home';
 }
-$('#lang').addEventListener('click', () => {
+$('#lang').addEventListener('click', (e) => {
+  e.preventDefault(); // ohne JavaScript führt der Link einfach auf / oder /de/
   const to = lang === 'de' ? 'en' : 'de';
   localStorage.setItem('wat.lang', to);
   if (known(pathLang) && to !== pathLang) return void (location.href = `/${location.hash}`); // die deutsche Adresse zeigt nie Englisch

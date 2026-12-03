@@ -10,6 +10,7 @@ import vm from 'node:vm';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PATHS = { en: '/', de: '/de/' };          // erste Sprache = Standard (x-default)
+const NAMES = { en: 'English', de: 'Deutsch' }; // der Link zur anderen Sprache steht in deren Sprache
 const OG_LOCALE = { en: 'en_US', de: 'de_DE' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -46,7 +47,7 @@ export function buildPages(origin = '') {
       '<meta name="twitter:card" content="summary_large_image">',
       `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
     ].map((l) => `  ${l}`).join('\n');
-    const vars = { lang, other, OTHER: other.toUpperCase(), seo };
+    const vars = { lang, other, otherPath: PATHS[other], otherName: NAMES[other], seo };
     out[`${PATHS[lang].slice(1)}index.html`] = tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => {
       if (k in vars) return vars[k];
       if (typeof t[k] !== 'string') throw new Error(`Text fehlt: ${lang}.${k}`);

@@ -26,7 +26,7 @@ test('Englisch ist Standard, Deutsch liegt unter /de/, jede Seite in ihrer Sprac
     assert.ok(desc.length >= 120 && desc.length <= 165, `Beschreibung hat ${desc.length} Zeichen`);
     JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(page)[1]);
   }
-  assert.ok(!/rel="canonical"|hreflang/.test(en), 'ohne öffentliche Adresse keine absoluten Verweise');
+  assert.ok(!/rel="canonical"|rel="alternate"/.test(en), 'ohne öffentliche Adresse keine absoluten Verweise');
 });
 
 test('Mit öffentlicher Adresse: Canonical, gegenseitige hreflang-Verweise, Sitemap', () => {
@@ -85,4 +85,14 @@ test('Netlify: dieselben Sicherheits-Header wie lokal, und die Funktion spricht 
     assert.equal((await handler(new Request('https://twin.example/api/entries', { method: 'POST', body: 'x'.repeat(40_000) }), {})).status, 413);
     assert.equal((await asNetlifyHandler(async () => { throw new Error('keine Datenbank'); })(new Request('https://twin.example/api/pulse'), {})).status, 503);
   } finally { await store.close(); }
+});
+
+test('Kein Sprach-Knopf in der Kopfzeile; die andere Sprache ist ein Link in der Fußzeile', () => {
+  const built = buildPages();
+  for (const [file, href, name] of [['index.html', '/de/', 'Deutsch'], ['de/index.html', '/', 'English']]) {
+    const html = built[file], head = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+    assert.ok(!/id="lang"|<button/.test(head), `${file}: Kopfzeile ohne Sprach-Knopf`);
+    assert.ok(html.slice(html.indexOf('<footer')).includes(`<a href="${href}" id="lang"`), `${file}: Link nach ${href}`);
+    assert.ok(html.includes(`>${name}</a></footer>`));
+  }
 });

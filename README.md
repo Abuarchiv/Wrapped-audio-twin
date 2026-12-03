@@ -51,8 +51,8 @@ Im ersten Schritt lassen sich die Bilder der Twin-Karten auswählen. tesseract.j
 
 ## Sprachen und Suchmaschinen
 
-- Englisch ist Standard unter `/`, Deutsch liegt unter `/de/`. Unter `/` gilt: eigene Wahl (Knopf oben rechts), sonst die Sprache des Geräts, sonst Englisch. `/de/` zeigt immer Deutsch.
-- Eine weitere Sprache braucht: einen Block in `public/i18n.js`, einen Eintrag in `PATHS` und `OG_LOCALE` in `tools/build-pages.js`, die Rechtstexte in `public/legal.js` und die Mailtexte in `lib/mail.js`. Der Umschalter oben rechts kennt bisher genau zwei Sprachen.
+- Englisch ist Standard unter `/`, Deutsch liegt unter `/de/`. Unter `/` gilt: eigene Wahl (Link in der Fußzeile), sonst die Sprache des Geräts, sonst Englisch. `/de/` zeigt immer Deutsch.
+- Eine weitere Sprache braucht: einen Block in `public/i18n.js`, einen Eintrag in `PATHS` und `OG_LOCALE` in `tools/build-pages.js`, die Rechtstexte in `public/legal.js` und die Mailtexte in `lib/mail.js`. Der Sprach-Link in der Fußzeile kennt bisher genau zwei Sprachen.
 - Jede Einstiegsseite trägt Titel, Beschreibung, Open-Graph-Angaben, strukturierte Daten (`WebApplication`) und den Text der Story als normales HTML (für Leser ohne JavaScript).
 - Canonical, hreflang (`en`, `de`, `x-default`), absolute Vorschau-Adresse und `sitemap.xml` entstehen nur, wenn der Bau die öffentliche Adresse kennt: `PUBLIC_URL=https://… npm run build`. Auf Vercel und Netlify nimmt ein Produktionsbau die Adresse des Projekts, wenn `PUBLIC_URL` fehlt. Vorschauen bekommen keine.
 - Die Dateien im Projekt sind der Bau ohne Adresse; ein Test schlägt an, wenn sie veraltet sind.

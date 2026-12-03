@@ -41,6 +41,7 @@ export const allPagePaths = (): PageAddress[] =>
 
 /** Who built the site, linked from the home page and the match demo. */
 export const AUTHOR_URL = 'https://github.com/Abuarchiv';
+export const REPO_URL = 'https://github.com/Abuarchiv/Wrapped-audio-twin';
 
 /**
  * The public origin (no trailing slash), or '' when unknown. Explicitly configured, or the production address of a

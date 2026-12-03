@@ -320,3 +320,10 @@ main[data-view='story'] ~ .legal { display: none; }
   .story-bars .run::after { animation: none; transform: none; }
   .duo span, .btn, .btn-line { transition: none; }
 }
+
+
+/* Beispiele tragen keine Geräte- oder Kontodaten und lassen sich ohne JavaScript öffnen. */
+.match-demo .case { margin: 0.6rem 0; padding: 0.65rem 0.9rem; border: 1px solid color-mix(in srgb, var(--dim), transparent 55%); border-radius: 0.5rem; }
+.match-demo .case summary { color: var(--ink); cursor: pointer; font-weight: 700; }
+.match-demo .case summary:focus-visible { outline: 2px solid var(--lime); outline-offset: 0.2rem; }
+.match-demo .case p { margin-top: 0.6rem; }

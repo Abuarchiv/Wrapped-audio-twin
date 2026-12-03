@@ -1,5 +1,5 @@
 // Baut Startseite und Ratgeber je Sprache aus tools/page.html, den Texten in public/i18n.js und tools/guide.js:
-// die Einstiegsseite und zwei Ratgeber je Sprache, dazu public/robots.txt.
+// die Einstiegsseite und drei Ratgeber je Sprache, dazu public/robots.txt.
 // Kennt der Bau die öffentliche Adresse (PUBLIC_URL, sonst die Produktionsadresse von Vercel oder Netlify),
 // kommen Canonical, hreflang, absolute Vorschau-Adressen und public/sitemap.xml dazu.
 // Aufruf: npm run build
@@ -9,11 +9,13 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { GUIDE, GUIDE_SLUG } from './guide.js';
-import { MISSING, MISSING_SLUG } from './missing-guide.js';
+import { MISSING, MISSING_SLUG, NEWSROOM } from './missing-guide.js';
+import { MATCH, MATCH_SLUG, MATCH_SOURCE } from './match-guide.js';
+import { runMatchDemo } from './match-demo.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PATHS = { en: '/', de: '/de/', es: '/es/', pt: '/pt/', fr: '/fr/' }; // erste Sprache = Standard (x-default)
-export const PAGES = { home: '', guide: GUIDE_SLUG, missing: MISSING_SLUG };                              // Seite -> Adresse unterhalb der Sprache
+export const PAGES = { home: '', guide: GUIDE_SLUG, missing: MISSING_SLUG, match: MATCH_SLUG };                              // Seite -> Adresse unterhalb der Sprache
 const NAMES = { en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français' }; // jede Sprache in ihrer eigenen Schreibweise
 const OG_LOCALE = { en: 'en_US', de: 'de_DE', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -46,7 +48,7 @@ const HOME_MAIN = `    <section class="static">
       <h2>{{r5}}</h2><p>{{r5s}}</p>
       <h2>{{r6}}</h2>
       <ul><li>{{v1k}}: {{v1}}</li><li>{{v2k}}: {{v2}}</li><li>{{v3k}}: {{v3}}</li><li>{{v4k}}: {{v4}}</li></ul>
-      <p><a class="textlink" href="{{guideHref}}">{{guide}}</a> · <a class="textlink" href="{{missingHref}}">{{missingLink}}</a></p>
+      <p><a class="textlink" href="{{guideHref}}">{{guide}}</a> · <a class="textlink" href="{{missingHref}}">{{missingLink}}</a> · <a class="textlink" href="{{matchHref}}">{{matchLink}}</a></p>
       <p>{{noscript}}</p>
       <p>{{footer}}</p>
     </section>`;
@@ -58,7 +60,24 @@ function guideMain(g, t, home, missing) {
     : `<a class="textlink" href="${home + MISSING_SLUG}">${esc(MISSING[g.lang].link)}</a>`;
   const cta = `<div class="row"><a class="btn" href="${home}#/eintragen">${esc(t.start)}</a></div>`;
   const parts = g.sections.map(([q, html], i) => `      <h2>${esc(q)}</h2>\n      ${html.replaceAll('{home}', home)}${i === 3 && !missing ? `\n      ${cta}` : ''}`);
-  return `    <article class="legal-page guide">\n      <h1 class="title">${esc(g.h1)}</h1>\n      <p class="quiet">${esc(g.lede)}</p>\n${parts.join('\n')}\n      <div class="row">${related}</div>${missing ? '' : `\n      ${cta}`}\n    </article>`;
+  return `    <article class="legal-page guide">\n      <h1 class="title">${esc(g.h1)}</h1>\n      <p class="quiet">${esc(g.lede)}</p>\n${parts.join('\n')}\n      <div class="row">${related} · <a class="textlink" href="${home + MATCH_SLUG}">${esc(MATCH[g.lang].link)}</a></div>${missing ? '' : `\n      ${cta}`}\n    </article>`;
+}
+
+// A build must never publish an example whose advertised outcome disagrees with the matcher.
+function renderMatchDemo(g, t, home) {
+  const d = runMatchDemo();
+  if (!d.matching || d.lookalike || d.ambiguous || d.oneYes || !d.twoYeses) throw new Error('Matching-Demo: Ergebnis geändert');
+  const examples = g.choices.map(([label, text], i) => `      <details class="case"><summary>${esc(label)}</summary><p>${esc(text)}</p><p><strong>${esc(g.results[i])}</strong></p></details>`).join('\n');
+  return `    <article class="legal-page guide match-demo">
+      <h1 class="title">${esc(g.h1)}</h1>
+      <p class="quiet">${esc(g.lede)} <a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>.</p>
+      <h2>${esc(g.demoTitle)}</h2>
+      <p>${esc(g.demoIntro)}</p>
+${examples}
+      <p class="quiet">${esc(g.caveat)}</p>
+      <p><a class="textlink" href="${MATCH_SOURCE}">${esc(g.source)}</a></p>
+      <div class="row"><a class="btn" href="${home}#/eintragen">${esc(t.start)}</a><a class="textlink" href="${home + GUIDE_SLUG}">${esc(g.next)}</a></div>
+    </article>`;
 }
 
 export function buildPages(origin = '') {
@@ -73,10 +92,10 @@ export function buildPages(origin = '') {
     return esc(t[k]);
   });
   for (const [page, slug] of Object.entries(PAGES)) for (const lang of langs) {
-    const t = ctx.T[lang], guide = page !== 'home', missing = page === 'missing', g = missing ? MISSING[lang] : GUIDE[lang], url = origin + PATHS[lang] + slug;
+    const t = ctx.T[lang], guide = page !== 'home', missing = page === 'missing', match = page === 'match', g = match ? MATCH[lang] : missing ? MISSING[lang] : GUIDE[lang], url = origin + PATHS[lang] + slug;
     if (!t || !g) throw new Error(`Texte fehlen: ${lang}`);
     const title = guide ? g.title : t.metaTitle, desc = guide ? g.desc : t.metaDesc;
-    const ld = missing
+    const ld = missing || match
       ? {
         '@context': 'https://schema.org', '@type': 'Article', headline: g.h1, description: desc, inLanguage: lang,
         author: { '@type': 'Organization', name: 'Wrapped Audio Twin', ...(origin && { url: origin + '/' }) },
@@ -115,7 +134,7 @@ export function buildPages(origin = '') {
     const langOptions = langs.map((l) => `<option value="${l}" lang="${l}"${l === lang ? ' selected' : ''}>${NAMES[l]}</option>`).join('');
     const vars = {
       lang, langOptions, seo, title: esc(title), desc: esc(desc),
-      main: guide ? guideMain({ ...g, lang }, t, PATHS[lang], missing) : fill(HOME_MAIN, { guideHref: PATHS[lang] + GUIDE_SLUG, missingHref: PATHS[lang] + MISSING_SLUG, missingLink: esc(MISSING[lang].link) }, t, lang),
+      main: match ? renderMatchDemo(g, t, PATHS[lang]) : guide ? guideMain({ ...g, lang }, t, PATHS[lang], missing) : fill(HOME_MAIN, { guideHref: PATHS[lang] + GUIDE_SLUG, missingHref: PATHS[lang] + MISSING_SLUG, missingLink: esc(MISSING[lang].link), matchHref: PATHS[lang] + MATCH_SLUG, matchLink: esc(MATCH[lang].link) }, t, lang),
       markHref: guide ? PATHS[lang] : '#/', guideHref: PATHS[lang] + GUIDE_SLUG,
     };
     out[`${(PATHS[lang] + slug).slice(1)}index.html`] = stamped(fill(tpl, vars, t, lang));

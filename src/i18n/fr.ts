@@ -4,6 +4,8 @@ export const fr: Messages = {
   skip: 'Aller au contenu',
   language: 'Langue',
   guide: 'Guide',
+  guidesLabel: 'Guides',
+  guideNav: { 'audio-twin-match': 'Match Audio Twin', 'audio-twin-card-checklist': 'Liste des cartes', 'audio-twin-not-showing': 'Twin absent ?', 'contact-audio-twin': 'Contacter ton twin', 'spotify-wrapped-2026': 'Wrapped 2026' },
   metaTitle: 'Trouve ton Audio Twin Spotify Wrapped (2026)',
   metaDesc: 'Cherche la personne sur ta carte Audio Twin de Spotify Wrapped 2026. On compare vos indices si vous participez tous les deux. Contact sur accord mutuel.',
   noscript: 'Wrapped Audio Twin a besoin de JavaScript pour enregistrer ta carte et trouver ton twin.',

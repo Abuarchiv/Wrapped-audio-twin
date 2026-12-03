@@ -6,7 +6,7 @@ import { HomeStatic } from '../components/HomeStatic.tsx';
 import { Seo } from '../components/Seo.tsx';
 import { homeLinks } from '../content/guides/index.ts';
 import type { HomeLinks } from '../content/guides/index.ts';
-import { DEFAULT_LOCALE, isLocale, publicOrigin } from '../domain/locales.ts';
+import { DEFAULT_LOCALE, buildDate, isLocale, publicOrigin } from '../domain/locales.ts';
 
 interface HomeProps { origin: string; links: HomeLinks }
 
@@ -23,7 +23,7 @@ export default function Home({ origin, links }: HomeProps) {
   const app = {
     '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Wrapped Audio Twin', description: t.metaDesc,
     applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
-    inLanguage: locale, isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    inLanguage: locale, dateModified: buildDate(), isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
   };
   // The site as a whole is described once, on the page search engines treat as its front door.
   const site = origin && locale === DEFAULT_LOCALE ? [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wrapped Audio Twin' }] : [];

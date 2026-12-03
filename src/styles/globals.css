@@ -266,10 +266,15 @@ html:not(.has-field) .duo .ghost { background: none; border: 2px dashed var(--li
 .story-nav { display: flex; gap: 0.75rem; justify-content: center; cursor: default; }
 
 /* ---------- Legal ---------- */
-.legal { position: relative; z-index: 2; display: flex; justify-content: flex-start; align-items: flex-start; gap: clamp(0.8rem, 3.6vw, 1.6rem); height: 3.4rem; padding: 0 var(--gut); font-size: clamp(0.74rem, 3.3vw, 0.84rem); white-space: nowrap; }
+.legal { position: relative; z-index: 2; display: flex; justify-content: flex-start; align-items: flex-start; gap: clamp(0.8rem, 3.6vw, 1.6rem); min-height: 3.4rem; flex-wrap: wrap; padding: 0 var(--gut); font-size: clamp(0.74rem, 3.3vw, 0.84rem); white-space: nowrap; }
 main { min-height: calc(100svh - 3.4rem); } /* the footer always sits at the bottom, on short pages too */
 main[data-view='story'] { min-height: 100svh; }
-main[data-view='home'] ~ .legal { margin-top: -3.4rem; justify-content: center; } /* on the home page it sits in the last picture */
+main[data-view='home'] ~ .legal { height: 3.4rem; margin-top: -3.4rem; justify-content: center; } /* on the home page it sits in the last picture */
+/* The guide links form a quiet row of their own above the usual footer line. On the home page they hang above the footer, so nothing moves; the app's own views do not show them. */
+.legal-guides { display: flex; flex: 0 0 100%; flex-wrap: wrap; justify-content: inherit; gap: 0 clamp(0.8rem, 3.6vw, 1.6rem); order: -1; font-size: 0.92em; }
+.legal-guides a { padding-block: 0.3rem; }
+main[data-view='home'] ~ .legal .legal-guides { position: absolute; inset: auto var(--gut) 100%; justify-content: center; }
+main:not([data-view='home'], [data-view='guide']) ~ .legal .legal-guides { display: none; }
 .flow.solo > .row { margin-top: 1.5rem; }
 .legal a { padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); }
 .legal a:hover, .legal select:hover { color: var(--lime); }

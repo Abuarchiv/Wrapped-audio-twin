@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { DEFAULT_LOCALE, LOCALES, OG_LOCALES, pagePath } from '../domain/locales.ts';
+import { DEFAULT_LOCALE, LOCALES, OG_LOCALES, homePath, pagePath } from '../domain/locales.ts';
 import type { Locale, PageSlug } from '../domain/locales.ts';
 import { MESSAGES } from '../i18n/index.ts';
 
@@ -16,9 +16,11 @@ interface SeoProps {
 }
 
 /** Adds the public address to structured data, once that address is known. */
-function withUrls(jsonLd: Record<string, unknown>, origin: string, url: string): Record<string, unknown> {
+function withUrls(jsonLd: Record<string, unknown>, origin: string, url: string, locale: Locale): Record<string, unknown> {
   if (!origin) return { ...jsonLd, image: undefined }; // picture paths alone say nothing: they need the origin
   if (jsonLd['@type'] === 'WebSite') return { ...jsonLd, url: `${origin}/` };
+  // A breadcrumb trail lists the home page of the language, then this page.
+  if (jsonLd['@type'] === 'BreadcrumbList') return { ...jsonLd, itemListElement: (jsonLd.itemListElement as Record<string, unknown>[]).map((crumb) => ({ ...crumb, item: crumb.position === 1 ? origin + homePath(locale) : url })) };
   if (jsonLd['@type'] !== 'Article') return { ...jsonLd, url };
   const author = jsonLd.author as Record<string, unknown> | undefined;
   const image = Array.isArray(jsonLd.image) ? jsonLd.image.map((path) => origin + String(path)) : `${origin}/og.jpg`;
@@ -52,7 +54,7 @@ export function Seo({ locale, slug, title, description, origin, type, jsonLd }: 
       {/* JSON-LD is data, not script: the Content Security Policy does not apply to it. "<" is escaped so the text
           can never close the element early. */}
       {jsonLd.map((data, i) => (
-        <script key={`json-ld-${i}`} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(withUrls(data, origin, url)).replace(/</g, '\\u003c') }} />
+        <script key={`json-ld-${i}`} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(withUrls(data, origin, url, locale)).replace(/</g, '\\u003c') }} />
       ))}
     </Head>
   );

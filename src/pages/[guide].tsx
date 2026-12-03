@@ -6,6 +6,12 @@ import type { GuidePage } from '../content/guides/index.ts';
 import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, isGuideSlug, isLocale, isSearchGuideSlug, publicOrigin } from '../domain/locales.ts';
 import type { GuideSlug, Locale, SearchGuideSlug } from '../domain/locales.ts';
 
+/** Home > this guide. The addresses are added by <Seo>, which knows the public origin. */
+const breadcrumbs = (name: string): Record<string, unknown> => ({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Wrapped Audio Twin' }, { '@type': 'ListItem', position: 2, name }],
+});
+
 interface GuideProps { locale: Locale; slug: GuideSlug | SearchGuideSlug; origin: string; page: GuidePage }
 
 export const getStaticPaths: GetStaticPaths = () => ({
@@ -22,7 +28,7 @@ export const getStaticProps: GetStaticProps<GuideProps> = ({ params, locale }) =
 export default function Guide({ locale, slug, origin, page }: GuideProps) {
   return (
     <>
-      <Seo locale={locale} slug={slug} origin={origin} type="article" title={page.title} description={page.description} jsonLd={[page.jsonLd]} />
+      <Seo locale={locale} slug={slug} origin={origin} type="article" title={page.title} description={page.description} jsonLd={[page.jsonLd, breadcrumbs(page.crumb)]} />
       <GuideArticle html={page.html} className={page.className} />
     </>
   );

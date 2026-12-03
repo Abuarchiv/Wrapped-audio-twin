@@ -4,6 +4,8 @@ export const de: Messages = {
   skip: 'Zum Inhalt springen',
   language: 'Sprache',
   guide: 'So geht’s',
+  guidesLabel: 'Ratgeber',
+  guideNav: { 'audio-twin-match': 'Audio-Twin-Abgleich', 'audio-twin-card-checklist': 'Karten-Checkliste', 'audio-twin-not-showing': 'Twin fehlt?', 'contact-audio-twin': 'Twin kontaktieren', 'spotify-wrapped-2026': 'Wrapped 2026' },
   metaTitle: 'Spotify Audio Twin finden – Wrapped 2026',
   metaDesc: 'Suche deinen Musikzwilling aus Spotify Wrapped 2026 mit Screenshots oder Kartenhinweisen. Wenn ihr beide mitmacht, vergleicht der Finder eure Angaben.',
   noscript: 'Wrapped Audio Twin braucht JavaScript, um deine Karte zu speichern und deinen Twin zu finden.',

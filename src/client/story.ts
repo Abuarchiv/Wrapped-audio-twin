@@ -40,7 +40,8 @@ export function markStorySeen(key: string | null, link: Link): void {
 const geo = (place: Place | null): LonLat | null => (place?.lat != null && place.lon != null ? [place.lon, place.lat] : null);
 export const entryCoords = (entry: Entry): { twin: LonLat | null; self: LonLat | null } => ({ twin: geo(entry.claim.place), self: geo(entry.self.place) });
 
-export function storySlides(link: Link, entry: Entry, s: Shots, pulse: readonly PulseCell[], t: Messages, locale: string): Slide[] {
+/** `shared`: the music to show when it is not the twin's (people who said hi to each other). */
+export function storySlides(link: Link, entry: Entry, s: Shots, pulse: readonly PulseCell[], t: Messages, locale: string, shared?: Music): Slide[] {
   const { W, H } = s;
   const { twin: a, self: b } = entryCoords(entry);
   const focus = (a && b ? mid(a, b) : a ?? b) ?? [10, 40];
@@ -54,7 +55,7 @@ export function storySlides(link: Link, entry: Entry, s: Shots, pulse: readonly 
   const small: FieldTarget = { cy: H * (s.m ? 0.2 : 0.29), cr: cr * (s.m ? 0.6 : 0.72) };
 
   if (stageOf(link) === 3) {
-    const music = sharedMusic(entry, link);
+    const music = shared ?? sharedMusic(entry, link);
     const hasMusic = music.artists.length > 0 || music.song !== null;
     // The two avatars stand in for the cells here: the scene keeps only the warm globe and the colour.
     const mutual: Slide = { kind: 'mutual', title: t.cn.mutual, text: t.cn.mutualText, scene: far({ warm: 1 }) };

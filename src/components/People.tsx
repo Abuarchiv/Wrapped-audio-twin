@@ -17,12 +17,14 @@ interface PeopleProps {
   hasTwin: boolean;
   /** Opens the chat with someone who said hi back. */
   onChat(pair: string): void;
+  /** Saying hi made it mutual: the page looks again, and tells the moment. */
+  onMutual(): void;
 }
 
 type Loaded = { kind: 'idle' } | { kind: 'ready'; data: PeopleResponse };
 
 /** "People like you": everyone who opted in and shares something with this card. Both directions: switch on to see and be seen. */
-export function People({ summary, hasTwin, onChat }: PeopleProps) {
+export function People({ summary, hasTwin, onChat, onMutual }: PeopleProps) {
   const { t, sessionKey } = useApp();
   // People this browser had not shown for this card before; they keep their badge for this visit.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
@@ -75,11 +77,11 @@ export function People({ summary, hasTwin, onChat }: PeopleProps) {
       .finally(() => setBusy(false));
   };
   /** Replaces the list after a hello or a hide. A person that is gone makes the list load again. */
-  const act = (call: () => Promise<PeopleResponse>): void => {
+  const act = (call: () => Promise<PeopleResponse>, pair?: string): void => {
     setBusy(true);
     setStatus('');
     call()
-      .then((data) => { setHi(data.hi); setAttempt((n) => n + 1); })
+      .then((data) => { setHi(data.hi); setAttempt((n) => n + 1); const p = data.people.find((x) => x.pair === pair); if (p?.hi.me && p.hi.them) onMutual(); })
       .catch((err: unknown) => { if (err instanceof ApiError && err.status === 404) setAttempt((n) => n + 1); else failed(err); })
       .finally(() => setBusy(false));
   };
@@ -105,7 +107,7 @@ export function People({ summary, hasTwin, onChat }: PeopleProps) {
           <OwnProfile />
           <Filters query={query} countries={data?.countries ?? []} onQuery={setQuery} />
           {data && data.people.length === 0 && <p className="quiet" data-ppl-empty>{searching || query.by !== 'all' ? t.pplNoHit : t.pplEmpty}</p>}
-          {data && data.people.length > 0 && <ul className="people-list">{data.people.map((p) => <li key={p.pair}><PersonCard person={p} fresh={fresh.has(p.pair)} busy={busy} onChat={() => onChat(p.pair)} onHi={() => act(() => api.sayHi(p.pair))} /></li>)}</ul>}
+          {data && data.people.length > 0 && <ul className="people-list">{data.people.map((p) => <li key={p.pair}><PersonCard person={p} fresh={fresh.has(p.pair)} busy={busy} onChat={() => onChat(p.pair)} onHi={() => act(() => api.sayHi(p.pair), p.pair)} /></li>)}</ul>}
           {data && data.people.length < data.total && <div className="row"><button type="button" className="btn-line" data-more disabled={busy} onClick={more}>{t.pplMore}</button></div>}
           {/* Few people yet: the way to more of them is more cards. */}
           {data && data.people.length < 3 && !searching && (query.by ?? 'all') === 'all' && (

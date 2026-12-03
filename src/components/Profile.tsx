@@ -11,6 +11,7 @@ import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
 import { ChatHost } from './ChatHost.tsx';
+import { MutualMoment } from './MutualMoment.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { readingScene } from '../client/scenes.ts';
 import { PersonActions, personLine, reasonRows } from './People.tsx';
@@ -153,6 +154,8 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
   const [attempt, setAttempt] = useState(0);
   // Two hellos open the chat: it needs what the home page knows about the pair.
   const [chat, setChat] = useState<MeResponse | null>(null);
+  // Saying hi back makes it mutual: the story first, then the chat.
+  const [moment, setMoment] = useState<MeResponse | null>(null);
   const arrived = useEffectEvent((profile: PersonProfile) => setLoaded({ kind: 'ready', profile }));
   const failed = useEffectEvent((err: unknown) => setLoaded({ kind: 'gone', message: err instanceof ApiError && err.status === 404 ? gone : errorText(err, t) }));
   useEffect(() => {
@@ -170,6 +173,8 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
     }).finally(() => setBusy(false));
   };
   const name = loaded.kind === 'ready' ? loaded.profile.alias || t.pplSomeone : t.pplTitleTwin;
+  const mutualChat = moment?.chats.find((c) => c.pair === pair);
+  if (moment && mutualChat) return <MutualMoment chat={mutualChat} entry={moment.entry} onDone={() => setMoment(null)} onChat={() => { setChat(moment); setMoment(null); }} />;
   return (
     <section className="me profile-page" aria-labelledby="prof-title">
       <h1 className="sr" id="prof-title" tabIndex={-1} ref={titleRef}>{name}</h1>
@@ -178,7 +183,7 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
       {loaded.kind === 'ready' && (
         <ProfileView
           profile={loaded.profile} busy={busy}
-          onHi={() => act(() => api.sayHi(pair), () => setAttempt((n) => n + 1))}
+          onHi={() => act(() => api.sayHi(pair), () => { setAttempt((n) => n + 1); if (loaded.profile.hi.them) void api.me().then(setMoment, () => undefined); })}
           onChat={() => act(() => api.me().then(setChat), () => undefined)}
           onHide={() => act(() => api.hidePerson(pair), () => go('#/me'))}
           onReport={(reason) => act(() => api.report(pair, reason), () => go('#/me'))}

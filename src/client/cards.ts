@@ -1,6 +1,6 @@
 // Turning cards and connections into the words shown on screen.
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
-import type { Checks, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
+import type { Checks, ChatSummary, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { regionName } from './places.ts';
 import type { Stage } from './scenes.ts';
@@ -68,3 +68,9 @@ export const coincidence = (bits: number, n: number): number => 2 ** bits / Math
 /** The odds as a short number in the reader's language, e.g. "4.2 million". Beyond a trillion: "1 trillion+". */
 export const oddsText = (odds: number, locale: string): string =>
   new Intl.NumberFormat(locale, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 2 }).format(Math.max(2, Math.min(odds, 1e12))) + (odds > 1e12 ? '+' : '');
+
+/** A chat with someone who said hi back, shaped like a connected link so the "It's mutual" story can tell it. */
+export const personLink = (c: Pick<ChatSummary, 'pair' | 'alias' | 'shared'>): Link => ({
+  pair: c.pair, kind: 'mutual', aboutMe: null, myCard: null, contradictions: 0, me: { confirm: 1, share: true }, them: { confirm: 1, open: true },
+  connected: true, bits: 0, alias: c.alias, together: c.shared,
+});

@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { coincidence, introOf, linkRows, oddsText, outcomeText, stageOf, titleOf } from '../client/cards.ts';
+import { coincidence, introOf, linkRows, oddsText, outcomeText, personLink, stageOf, titleOf } from '../client/cards.ts';
 import { go } from '../client/hash-route.ts';
 import { meLayout, meScene, plainScene } from '../client/scenes.ts';
 import type { Stage as SearchStage } from '../client/scenes.ts';
 import { keyLink, session } from '../client/session.ts';
 import { entryCoords, markStorySeen, storyDue } from '../client/story.ts';
-import type { ClaimCard, Entry, Link, MeResponse, Status } from '../domain/types.ts';
+import type { ChatSummary, ClaimCard, Entry, Link, MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy, useTitleFocus } from './hooks.ts';
 import { Candidates } from './Candidates.tsx';
@@ -16,6 +16,7 @@ import { Notify } from './Notify.tsx';
 import { People } from './People.tsx';
 import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
 import { ChatHost } from './ChatHost.tsx';
+import { MutualMoment } from './MutualMoment.tsx';
 import { Story } from './Story.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
@@ -52,6 +53,8 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
   const { t, setStoryOpen } = useApp();
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [story, setStory] = useState<Link | null>(null);
+  // Someone who said hi back: told as the same "It's mutual" story.
+  const [mutual, setMutual] = useState<ChatSummary | null>(null);
   // The pair whose chat is open, if any.
   const [chat, setChat] = useState<string | null>(null);
   // Looking again: `attempt` counts the requests, `checking` is true while one is under way.
@@ -60,12 +63,14 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
   const [refreshProblem, setRefreshProblem] = useState('');
 
   // A new match (or a contact that just opened) is told as a story first, once.
-  const playIfDue = (status: Status): void => {
-    const first = byStage(status.links)[0];
-    if (first && storyDue(session.key(), first)) play(first);
+  const playIfDue = (data: Pick<MeResponse, 'status' | 'chats'>): void => {
+    const first = byStage(data.status.links)[0];
+    if (first && storyDue(session.key(), first)) { play(first); return; }
+    const person = data.chats.find((c) => c.kind === 'person' && storyDue(session.key(), personLink(c)));
+    if (person) { setMutual(person); setStoryOpen(true); }
   };
   const play = (link: Link): void => { markStorySeen(session.key(), link); setStory(link); setStoryOpen(true); };
-  const endStory = (): void => { setStory(null); setStoryOpen(false); };
+  const endStory = (): void => { setStory(null); setMutual(null); setStoryOpen(false); };
   useEffect(() => () => setStoryOpen(false), [setStoryOpen]);
 
   const arrived = useEffectEvent((data: MeResponse): void => {
@@ -74,7 +79,7 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
     setChecking(false);
     setRefreshProblem('');
     setLoaded({ kind: 'ready', data, fresh: seen ? Math.max(0, data.status.search.entries - seen) : 0 });
-    playIfDue(data.status);
+    playIfDue(data);
   });
   const failed = useEffectEvent((err: unknown): void => {
     setChecking(false);
@@ -95,7 +100,7 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
   // Bumped by every decision on this page: an answer to a look that started earlier is older than what is shown.
   const generation = useRef(0);
   const quiet = useEffectEvent((): void => {
-    if (document.visibilityState !== 'visible' || story || chat) return;
+    if (document.visibilityState !== 'visible' || story || mutual || chat) return;
     const started = generation.current;
     api.me().then((data) => { if (started === generation.current) arrived(data); }, () => { /* the next look will try again */ });
   });
@@ -123,6 +128,7 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
     for (const l of status.links) if (l.connected) markStorySeen(session.key(), l);
     setStatus(status);
   };
+  if (mutual) return <MutualMoment chat={mutual} entry={data.entry} onDone={endStory} onChat={(pair) => { endStory(); setChat(pair); }} />;
   if (story) return <Story link={story} entry={data.entry} total={data.status.search.entries} onDone={endStory} onStatus={connectedInStory} onChat={(l) => { endStory(); setChat(l.pair); }} />;
   return (
     <>
@@ -135,7 +141,7 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
     )}
     <Overview
       data={data} fresh={fresh} onReplay={play} onDeleted={onDeleted} onChat={setChat}
-      onStatus={(status) => { setStatus(status); playIfDue(status); }}
+      onStatus={(status) => { setStatus(status); playIfDue({ ...data, status }); }}
       onEmail={(email) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', entry: { ...data.entry, email } }, fresh })}
       onRefresh={refresh} checking={checking} refreshNote={checking ? t.checkingSearch : refreshProblem}
     />
@@ -255,7 +261,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
       {searchStage === 3 && <Notify stored={data.mail != null} onStored={onEmail} forChat />}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
       {/* No twin yet: people like you come right after the search. With a twin they wait further down. */}
-      {searchStage === 0 && <People summary={data.people} hasTwin={false} onChat={onChat} />}
+      {searchStage === 0 && <People summary={data.people} hasTwin={false} onChat={onChat} onMutual={onRefresh} />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
       {wantsPoster && (
@@ -264,7 +270,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
           <PosterPreview poster={poster} clues={clues} onClues={setClues} />
         </section>
       )}
-      {searchStage > 0 && <People summary={data.people} hasTwin onChat={onChat} />}
+      {searchStage > 0 && <People summary={data.people} hasTwin onChat={onChat} onMutual={onRefresh} />}
       <section className="panel" aria-labelledby="mng">
         <h2 id="mng">{t.manage}</h2>
         <div className="row">

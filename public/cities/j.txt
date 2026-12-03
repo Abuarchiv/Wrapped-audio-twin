@@ -1,0 +1,602 @@
+Jinan|CN|36.67|117.00
+Jieyang|CN|23.54|116.37
+Jilin|CN|43.85|126.56
+Jiading|CN|31.39|121.24
+Jiangmen|CN|22.58|113.08
+Jiangyin|CN|31.91|120.26
+Jinhua|CN|29.11|119.64
+Jinjiang|CN|24.82|118.57
+Jamshedpur|IN|22.80|86.19
+Jepara|ID|-6.59|110.67
+Jinzhong|CN|37.68|112.75
+Jiaxing|CN|30.75|120.75
+Jiujiang|CN|29.70|116.00
+Jabalpur|IN|23.17|79.95
+Jodhpur|IN|26.27|73.01
+Jingzhou|CN|30.35|112.19
+Jos|NG|9.93|8.89
+Jalandhar|IN|31.33|75.58
+Jiaozuo|CN|35.24|113.24
+Jiaojiang|CN|28.70|121.47
+Jinshan|CN|30.84|121.29
+Joinville|BR|-26.30|-48.85
+Jājmau;Jajmau|IN|26.43|80.41
+Jaboatão dos Guararapes;Jaboatao dos Guararapes|BR|-8.11|-35.01
+Jeonju|KR|35.82|127.15
+Jambi City|ID|-1.60|103.62
+Jingmen|CN|31.03|112.20
+Jiaozhou|CN|36.28|120.00
+Jhang Sadr|PK|31.27|72.32
+Jamnagar|IN|22.47|70.07
+Jammu|IN|32.74|74.86
+Jiamusi|CN|46.80|130.31
+Juiz de Fora|BR|-21.76|-43.35
+Jalalpur Pirwala|PK|29.51|71.22
+Jianshui|CN|24.28|101.22
+Jeju City|KR|33.51|126.52
+Jijiga|ET|9.35|42.80
+Jincheng|CN|35.50|112.83
+Jingdezhen|CN|29.29|117.21
+Jardim Presidente Dutra|BR|-23.43|-46.43
+Jalgaon|IN|21.00|75.57
+Juba|SS|4.85|31.58
+Jundiaí;Jundiai|BR|-23.19|-46.88
+Jiuquan|CN|39.74|98.52
+Jhānsi;Jhansi|IN|25.46|78.58
+Jayapura|ID|-2.53|140.72
+Jixi|CN|45.29|130.96
+Jizhou|CN|37.55|115.57
+Jūnāgadh;Junagadh|IN|21.52|70.46
+Jardim Angela|BR|-23.72|-46.77
+Juazeiro do Norte|BR|-7.21|-39.32
+Jember|ID|-8.17|113.70
+Jālna;Jalna|IN|19.84|75.89
+Jalālābād;Jalalabad|AF|34.43|70.45
+Jersey City|US|40.73|-74.08
+Jurong Town|SG|1.33|103.72
+Jardim Sao Luis|BR|-23.68|-46.74
+Juazeiro|BR|-9.41|-40.50
+Jurong West|SG|1.35|103.72
+Jacareí;Jacarei|BR|-23.31|-45.97
+Jimma|ET|7.67|36.83
+Jimeta|NG|9.28|12.46
+Juliaca|PE|-15.50|-70.13
+Jessore|BD|23.17|89.21
+Jiyuan|CN|35.09|112.59
+Jiayuguan|CN|39.81|98.29
+José C. Paz;Jose C. Paz|AR|-34.52|-58.77
+Jinchang|CN|38.50|102.19
+Jingling|CN|30.65|113.10
+Jiexiu|CN|37.02|111.91
+Jacobabad|PK|28.28|68.44
+Jamaica|US|40.69|-73.81
+Jiutepec|MX|18.88|-99.18
+Jabaquara|BR|-23.65|-46.65
+Jerez de la Frontera|ES|36.69|-6.14
+Jebel Ali|AE|25.00|55.11
+Jaraguá do Sul;Jaragua do Sul|BR|-26.49|-49.07
+Jijiang|CN|29.29|106.25
+Janakpur|NP|26.73|85.93
+Jhelum|PK|32.93|73.73
+Jinshanlu|CN|47.85|88.13
+Jōetsu;Joetsu|JP|37.15|138.24
+Jizzax|UZ|40.13|67.83
+Jiutai|CN|44.15|125.83
+Jaunpur|IN|25.75|82.69
+Jaffna|LK|9.67|80.01
+Jabālyā;Jabalya|PS|31.53|34.48
+Jamālpur;Jamalpur|BD|24.92|89.95
+Jīnd;Jind|IN|29.32|76.32
+Jomvu|KE|-3.99|39.61
+Jāmuria;Jamuria|IN|23.70|87.08
+Jalapa|GT|14.64|-89.99
+Jaigaon|IN|26.85|89.38
+Juja|KE|-1.10|37.01
+Jampur|PK|29.64|70.60
+Janzūr;Janzur|LY|32.82|13.02
+Jaranwala|PK|31.33|73.42
+Jyväskylä;Jyvaeskylae|FI|62.24|25.72
+Joliet|US|41.53|-88.08
+Jalalpur Jattan|PK|32.64|74.21
+Jutiapa|GT|14.28|-89.89
+Jieshou|CN|33.26|115.36
+Jahrom|IR|28.50|53.56
+Ji Paraná;Ji Parana|BR|-10.89|-61.95
+Jeongeup|KR|35.60|126.92
+Jacmel|HT|18.24|-72.54
+Jiashan|CN|30.85|120.93
+Jiagedaqi|CN|50.42|124.12
+Jiawang|CN|34.43|117.44
+Jaú;Jau|BR|-22.30|-48.56
+Jijel|DZ|36.82|5.76
+Jīroft;Jiroft|IR|28.68|57.74
+Jiazi|CN|22.88|116.07
+Jardim Helena|BR|-23.48|-46.41
+Jequié;Jequie|BR|-13.86|-40.09
+Jiangyou|CN|31.77|104.72
+Jinfeng|CN|28.24|116.60
+Jorhat|IN|26.76|94.20
+Jingzhi|CN|36.31|119.39
+Jombang|ID|-7.55|112.23
+Jagdalpur|IN|19.08|82.02
+Jagādhri;Jagadhri|IN|30.17|77.30
+Jiupu|CN|41.07|122.95
+Jiaohe|CN|43.72|127.33
+Jhunjhunūn;Jhunjhunun|IN|28.13|75.40
+Jetpur|IN|21.75|70.62
+Jandira|BR|-23.53|-46.90
+Jalingo|NG|8.89|11.36
+Jaén;Jaen|ES|37.77|-3.79
+Jauharabad|PK|32.29|72.28
+Jönköping;Joenkoeping|SE|57.78|14.16
+Jianchang|CN|27.56|116.64
+Jalpāiguri;Jalpaiguri|IN|26.52|88.73
+Jalai Nur|CN|49.45|117.70
+Jataí;Jatai|BR|-17.88|-51.72
+Jamālpur;Jamalpur|IN|25.31|86.49
+Jizan|SA|16.89|42.55
+Jishu|CN|44.32|126.80
+Jagtiāl;Jagtial|IN|18.79|78.92
+Jahānābād;Jahanabad|IN|25.21|84.99
+Jishou|CN|28.32|109.73
+Japeri|BR|-22.64|-43.65
+Jolo|PH|6.05|121.00
+Juan Díaz;Juan Diaz|PA|9.04|-79.44
+Jaffa|IL|32.05|34.75
+Jaramānā;Jaramana|SY|33.49|36.35
+Jharsuguda|IN|21.86|84.01
+Jiudian|CN|36.99|120.20
+Jérémie;Jeremie|HT|18.65|-74.12
+Jinniu|CN|25.80|100.57
+Jaworzno|PL|50.21|19.27
+Jounieh|LB|33.98|35.62
+Japekrom|GH|7.58|-2.79
+Jastrzębie Zdrój;Jastrzebie Zdroj|PL|49.96|18.57
+Jinsha|CN|32.09|121.07
+Jaçanã;Jacana|BR|-23.46|-46.57
+Jiayue|CN|36.02|119.18
+Jinja|UG|0.44|33.20
+Jirapa|GH|10.54|-2.70
+Jhumri Telaiya|IN|24.43|85.53
+Junín;Junin|AR|-34.59|-60.95
+Jamūī;Jamui|IN|24.93|86.23
+Jharia|IN|23.74|86.41
+Jiangshan|CN|36.68|120.53
+Jeypore|IN|18.86|82.57
+Jinxiang|CN|27.43|120.61
+Jardim Paulista|BR|-23.57|-46.66
+João Monlevade;Joao Monlevade|BR|-19.81|-43.17
+Johns Creek|US|34.03|-84.20
+Jinshi|CN|29.60|111.87
+Jacobina|BR|-11.18|-40.51
+Jangipur|IN|24.47|88.08
+Junlian|CN|28.17|104.51
+Jāmirdia;Jamirdia|BD|24.29|90.40
+Joensuu|FI|62.60|29.76
+Jardim Botânico;Jardim Botanico|BR|-15.87|-47.81
+Jaboticabal|BR|-21.25|-48.32
+Jishui|CN|33.73|115.40
+Jelenia Góra;Jelenia Gora|PL|50.90|15.73
+Józsefváros;Jozsefvaros|HU|47.49|19.07
+Juhaynah|EG|26.67|31.50
+Jaora|IN|23.64|75.13
+Jōyō;Joyo|JP|34.84|135.81
+Jonesboro|US|35.84|-90.70
+Jega|NG|12.22|4.38
+Juegang|CN|32.32|121.19
+Joypur Hāt;Joypur Hat|BD|25.10|89.03
+Jatibarang|ID|-6.47|108.32
+Jurong East|SG|1.33|103.74
+Jimo|CN|36.39|120.46
+Janaúba;Janauba|BR|-15.80|-43.31
+Jiangyan|CN|32.51|120.14
+Jiehu|CN|35.54|118.45
+Jamkhandi|IN|16.50|75.29
+Jiang’an;Jiang'an|CN|28.73|105.07
+Jaisalmer|IN|26.92|70.90
+Jackson Heights|US|40.76|-73.89
+Jhālāwār;Jhalawar|IN|24.60|76.16
+Jidd Ḩafş;Jidd Hafs|BH|26.22|50.55
+Jesus Maria|PE|-12.07|-77.04
+Johnson City|US|36.31|-82.35
+Johor Jaya|MY|1.54|103.81
+Jablah|SY|35.36|35.93
+Jietou|CN|25.43|98.65
+Jagraon|IN|30.79|75.47
+Januária;Januaria|BR|-15.48|-44.37
+Janesville|US|42.68|-89.02
+Jatani|IN|20.16|85.71
+Jelutong|MY|5.39|100.32
+Jitra|MY|6.27|100.42
+Jinggou|CN|36.28|119.55
+Jupiter|US|26.93|-80.09
+Jianguang|CN|28.19|115.78
+Jōsō;Joso|JP|36.04|139.96
+Jiangbei|CN|29.73|106.64
+Juan-les-Pins|FR|43.57|7.11
+Jacundá;Jacunda|BR|-4.45|-49.12
+Jaitpur|IN|28.51|77.33
+Jian’ou;Jian'ou|CN|27.04|118.32
+Jixian|CN|46.73|131.13
+Jose Rizal|PH|8.88|117.50
+Juruti|BR|-2.15|-56.09
+Jaguariúna;Jaguariuna|BR|-22.71|-46.99
+Jidong|CN|45.26|131.12
+Juye|CN|35.39|116.07
+Jatiwangi|ID|-6.73|108.26
+Jhārgrām;Jhargram|IN|22.45|86.99
+Jahāngīrābād;Jahangirabad|IN|28.41|78.11
+Jahangira|PK|33.96|72.22
+Jinji|CN|23.23|110.83
+Jamrud|PK|34.00|71.38
+Jālaun;Jalaun|IN|26.15|79.34
+Jinotega|NI|13.09|-86.00
+Jonquière;Jonquiere|CA|48.42|-71.25
+Jelgava|LV|56.65|23.71
+Jaguaquara|BR|-13.53|-39.97
+Jinka|ET|5.65|36.65
+Jagüey Grande;Jagueey Grande|CU|22.53|-81.13
+Javānrūd;Javanrud|IR|34.81|46.49
+Jalor|IN|25.35|72.62
+Jacona de Plancarte|MX|19.96|-102.31
+Jardines de la Silla|MX|25.63|-100.19
+Jinding|CN|26.44|99.44
+Jaggaiahpet|IN|16.89|80.10
+Jaén;Jaen|PE|-5.71|-78.81
+Jette|BE|50.87|4.33
+Jangaon|IN|17.73|79.15
+Jitai|CN|36.76|118.74
+Jūrmala;Jurmala|LV|56.97|23.77
+Joplin|US|37.08|-94.51
+Jendouba|TN|36.50|8.78
+Jesús Menéndez;Jesus Menendez|CU|21.16|-76.48
+Jaru|BR|-10.44|-62.47
+Jahanian|PK|30.04|71.82
+Jihlava|CZ|49.40|15.59
+Jatiroto|ID|-7.88|111.12
+Juigalpa|NI|12.11|-85.37
+Jugsālai;Jugsalai|IN|22.78|86.18
+Jiawang Zhen|CN|34.42|117.47
+Jales|BR|-20.27|-50.55
+Jaisingpur|IN|16.78|74.55
+Jasdan|IN|22.04|71.21
+Jhajjar|IN|28.61|76.66
+Jielong|CN|29.25|106.78
+Jalandhar Cantonment|IN|31.29|75.62
+Jerada|MA|34.31|-2.16
+Jovellanos|CU|22.80|-81.19
+Jatoi Shimali|PK|29.52|70.84
+Jawhar|SO|2.78|45.50
+Jeffersonville|US|38.28|-85.74
+Järvenpää;Jaervenpaeae|FI|60.47|25.09
+João Pinheiro;Joao Pinheiro|BR|-17.74|-46.17
+Jāmner;Jamner|IN|20.81|75.78
+Joda|IN|22.02|85.42
+Jablonec nad Nisou|CZ|50.72|15.17
+Jacobo Hunter|PE|-16.44|-71.55
+Jammalamadugu|IN|14.85|78.38
+Joal|SN|14.17|-16.85
+Jardinópolis;Jardinopolis|BR|-21.02|-47.76
+Jedeïda;Jedeida|TN|36.83|9.92
+Jamundí;Jamundi|CO|3.26|-76.54
+Jawaharnagar|IN|17.51|78.57
+Jiushan|CN|36.20|118.47
+Jintūr;Jintur|IN|19.61|76.69
+Jilib|SO|0.49|42.79
+Jingguan|CN|29.90|106.56
+Juexi|CN|28.92|104.26
+Jambusar|IN|22.05|72.80
+Jerez de García Salinas;Jerez de Garcia Salinas|MX|22.65|-102.99
+Jīwanpur;Jiwanpur|IN|28.71|77.28
+Jesús María;Jesus Maria|MX|21.96|-102.34
+Jiangping|CN|21.60|108.15
+Jefferson City|US|38.58|-92.17
+Jamjamāl;Jamjamal|IQ|35.53|44.83
+Jaspur|IN|29.28|78.83
+Jamaame|SO|0.07|42.74
+Juventino Rosas|MX|20.64|-101.00
+Joint Base Pearl Harbor Hickam|US|21.35|-157.95
+Jājpur;Jajpur|IN|20.85|86.34
+Jora|IN|26.34|77.81
+Jangseong|KR|35.30|126.78
+Jhingergācha;Jhingergacha|BD|23.11|89.09
+Jaxaay Parcelle Niakoul Rap|SN|14.77|-17.28
+Jordan|HK|22.31|114.17
+Jaggayyapeta|IN|16.89|80.10
+Jiguaní;Jiguani|CU|20.37|-76.43
+Juína;Juina|BR|-11.42|-58.75
+Jalārpet;Jalarpet|IN|12.57|78.57
+Jhajha|IN|24.77|86.38
+Jacarezinho|BR|-23.16|-49.97
+Juwana|ID|-6.71|111.15
+Jaen|PH|15.33|120.92
+José de Freitas;Jose de Freitas|BR|-4.76|-42.58
+Jisr ash Shughūr;Jisr ash Shughur|SY|35.81|36.32
+Jogbani|IN|26.40|87.27
+Jumayrā;Jumayra|AE|25.21|55.25
+Jinzhongzi|CN|36.33|119.26
+Jalesar|IN|27.47|78.30
+Jiachuan|CN|32.21|106.21
+Jasło;Jaslo|PL|49.75|21.47
+Juanjuí;Juanjui|PE|-7.18|-76.73
+Jaíba;Jaiba|BR|-15.34|-43.67
+Jeremoabo|BR|-10.08|-38.35
+Jarinu|BR|-23.10|-46.73
+Jekulo|ID|-6.81|110.93
+Jincheng|TW|24.43|118.32
+Jhālrapātan;Jhalrapatan|IN|24.54|76.17
+Jamaica Plain|US|42.31|-71.12
+Joué-lès-Tours;Joue-les-Tours|FR|47.35|0.67
+Jaito|IN|30.45|74.89
+Jelilyüzi;Jelilyuezi|CN|43.97|81.54
+Jungpyong|KR|36.78|127.58
+Jacaltenango|GT|15.67|-91.71
+Jesi|IT|43.52|13.24
+Jawi|MY|5.22|100.49
+Juan José Castelli;Juan Jose Castelli|AR|-25.95|-60.62
+Jesús María;Jesus Maria|AR|-30.98|-64.09
+Jalilabad|AZ|39.21|48.49
+Jipijapa|EC|-1.35|-80.58
+Jhābua;Jhabua|IN|22.77|74.59
+Jagodina|RS|43.98|21.26
+Jarosław;Jaroslaw|PL|50.02|22.68
+Juara|BR|-11.26|-57.52
+Jaguariaíva;Jaguariaiva|BR|-24.24|-49.71
+Jalajala|PH|14.35|121.32
+Jāmadoba;Jamadoba|IN|23.72|86.40
+Joliette|CA|46.02|-73.42
+Janīn;Janin|PS|32.46|35.30
+Jangheung|KR|34.68|126.91
+José Mariano Jiménez;Jose Mariano Jimenez|MX|27.13|-104.92
+Jāmkhed;Jamkhed|IN|18.74|75.31
+Jayamkondacholapuram|IN|11.21|79.36
+Jülich;Juelich|DE|50.92|6.36
+Jaguarari|BR|-10.26|-40.20
+Jaguaribe|BR|-5.89|-38.62
+Juticalpa|HN|14.66|-86.22
+Jagatsinghapur|IN|20.26|86.17
+Jerantut|MY|3.94|102.36
+Jetafe|PH|10.15|124.15
+João Câmara;Joao Camara|BR|-5.54|-35.82
+Jukui|CN|30.64|107.60
+Jūybār;Juybar|IR|36.64|52.91
+Jakomini|AT|47.05|15.45
+Jānjgīr;Janjgir|IN|22.01|82.58
+Jáltipan de Morelos;Jaltipan de Morelos|MX|17.97|-94.71
+Jiulongshan|CN|31.19|108.25
+Jagna|PH|9.65|124.37
+Jeffreys Bay|ZA|-34.05|24.92
+Jūjūvādi;Jujuvadi|IN|12.77|77.79
+Jagdīspur;Jagdispur|IN|25.47|84.42
+Jaten|ID|-7.58|110.90
+Jayrūd;Jayrud|SY|33.81|36.74
+Ja Ela|LK|7.07|79.89
+Jora Khurd|IN|26.49|77.98
+Jāridih;Jaridih|IN|23.77|85.94
+Jaguaruana|BR|-4.83|-37.78
+Juneau|US|58.30|-134.42
+Jiuxian|CN|29.86|106.20
+Jam|IR|27.83|52.33
+Jalālpur;Jalalpur|IN|26.31|82.74
+Jhanjhārpur;Jhanjharpur|IN|26.26|86.28
+Jinan-gun|KR|35.79|127.43
+Jagdīshpur;Jagdishpur|IN|26.75|80.55
+Justiniškės;Justiniskes|LT|54.72|25.22
+Jubayt|SD|18.95|36.83
+Jinhu|TW|24.44|118.42
+Juatuba|BR|-19.95|-44.34
+Jāsim;Jasim|SY|32.99|36.06
+Joaçaba;Joacaba|BR|-27.18|-51.50
+Jarabacoa|DO|19.12|-70.64
+Jelebu|SG|1.38|103.76
+Jingui|CN|38.50|106.42
+Jinotepe|NI|11.85|-86.20
+Jarrow|GB|54.98|-1.48
+Jāmtāra;Jamtara|IN|23.96|86.80
+Jewar|IN|28.12|77.56
+Jandiāla Gurū;Jandiala Guru|IN|31.56|75.03
+Jahanian Shah|PK|31.81|72.28
+Jalpatagua|GT|14.14|-90.01
+Jhālod;Jhalod|IN|23.10|74.16
+Jowai|IN|25.44|92.19
+Jammu Cantonment|IN|32.70|74.86
+Jashpur Nagar|IN|22.89|84.14
+Jalgaon Jamod|IN|21.05|76.53
+Juan Griego|VE|11.08|-63.97
+Jhadeshwar|IN|21.71|73.03
+Jogonalan|ID|-7.70|110.54
+Javea|ES|38.78|0.17
+Jinqiao|CN|31.27|121.59
+Jhawarian|PK|32.36|72.62
+Jaciara|BR|-15.97|-54.97
+Jaswantnagar|IN|26.88|78.90
+João Alfredo;Joao Alfredo|BR|-7.86|-35.59
+Jilādiguda;Jiladiguda|IN|17.33|78.53
+Jászberény;Jaszbereny|HU|47.50|19.92
+Juquitiba|BR|-23.93|-47.07
+Jiasi|CN|29.12|106.45
+Jiangxi|CN|34.00|105.20
+Jarash|JO|32.28|35.90
+Jaglot|PK|35.69|74.62
+Jeffersontown|US|38.19|-85.56
+Jaguarão;Jaguarao|BR|-32.57|-53.38
+Jonava|LT|55.08|24.28
+Junnar|IN|19.21|73.88
+Jaynagar Majilpur|IN|22.18|88.42
+Jamjodhpur|IN|21.90|70.04
+Jāmul;Jamul|IN|21.25|81.40
+Jaleshwar|IN|21.80|87.22
+Jais|IN|26.26|81.55
+Jevargi|IN|17.01|76.77
+Jumilla|ES|38.48|-1.32
+Jandiāla;Jandiala|IN|31.16|75.62
+Jarocin|PL|51.97|17.50
+Jacutinga|BR|-22.29|-46.61
+Jiwani|PK|25.05|61.75
+Jarābulus;Jarabulus|SY|36.82|38.01
+Jardín América;Jardin America|AR|-27.04|-55.23
+Jucás;Jucas|BR|-6.53|-39.53
+Jenjarum|MY|2.87|101.49
+João Dourado;Joao Dourado|BR|-11.34|-41.66
+Jaguara|BR|-23.51|-46.75
+João Lisboa;Joao Lisboa|BR|-5.45|-47.40
+Junction City|US|39.03|-96.83
+Jiahanbage|CN|37.20|79.71
+Jumet|BE|50.44|4.44
+Josefstadt|AT|48.21|16.35
+Jalostotitlán;Jalostotitlan|MX|21.17|-102.46
+Jiagao|CN|30.89|109.18
+Junqueiro|BR|-9.93|-36.48
+Jiquilpan de Juárez;Jiquilpan de Juarez|MX|19.99|-102.72
+Jakobsberg|SE|59.42|17.84
+Jacareacanga|BR|-6.22|-57.75
+Jalapa|NI|13.92|-86.12
+Jequitinhonha|BR|-16.43|-41.00
+Jalolquduq|UZ|40.69|72.61
+Jawor|PL|51.05|16.19
+Jiuhe|CN|26.76|99.99
+Jaleshwar|NP|26.65|85.80
+Juan José Ríos;Juan Jose Rios|MX|25.76|-108.82
+Jhīnjhak;Jhinjhak|IN|26.56|79.73
+Jiaoshi|CN|29.72|107.60
+Judibana|VE|11.76|-70.18
+Jesús del Monte;Jesus del Monte|MX|19.38|-99.29
+Jurm|AF|36.86|70.83
+Jacksonville Beach|US|30.29|-81.39
+Jharoda Mazra Burāri;Jharoda Mazra Burari|IN|28.73|77.21
+Jaitāran;Jaitaran|IN|26.20|73.94
+Jāmai;Jamai|IN|22.20|78.59
+Jüchen;Juchen|DE|51.10|6.50
+Jafaro|MG|-24.92|45.52
+Jurupa Valley|US|33.99|-117.52
+Jainagar|IN|26.59|86.14
+Jirapur|IN|24.02|76.38
+Jinlong|CN|29.51|106.06
+Jiangnan|CN|29.79|107.04
+Juma Shahri|UZ|39.72|66.66
+Jebba|NG|9.12|4.82
+Judian|CN|27.31|99.65
+Jose Pañganiban;Jose Panganiban|PH|14.29|122.69
+Jimaguayú;Jimaguayu|CU|21.24|-77.83
+Jandaia do Sul|BR|-23.60|-51.64
+Jauja|PE|-11.78|-75.50
+Jēkabpils;Jekabpils|LV|56.50|25.86
+Jenks|US|36.02|-95.97
+Jining|IN|28.22|94.85
+Jenzan|KR|36.24|128.30
+Jumunjin|KR|37.89|128.83
+Jahāzpur;Jahazpur|IN|25.62|75.28
+Jaral del Progreso|MX|20.37|-101.06
+Junqueirópolis;Junqueiropolis|BR|-21.51|-51.43
+Jarājūs;Jarajus|EG|25.87|32.76
+Jaboticatubas|BR|-19.51|-43.74
+Jaguaruna|BR|-28.62|-49.03
+Jindřichův Hradec;Jindrichuv Hradec|CZ|49.14|15.00
+Jhālu;Jhalu|IN|29.34|78.23
+Judeida Makr|IL|32.93|35.16
+Jaruco|CU|23.04|-82.01
+Jijoca de Jericoacoara|BR|-2.90|-40.45
+Judita|JO|32.41|35.71
+Johnstown|US|40.33|-78.92
+Johannisthal|DE|52.45|13.51
+Jericho|PS|31.87|35.45
+Jhinjhāna;Jhinjhana|IN|29.52|77.22
+Jakobstad|FI|63.67|22.70
+Jambes|BE|50.46|4.87
+Jūnāgarh;Junagarh|IN|19.86|82.93
+Jatibonico|CU|21.94|-79.17
+Jājarm;Jajarm|IR|36.95|56.38
+Jharoda Kalān;Jharoda Kalan|IN|28.65|76.95
+Jordaan|NL|52.37|4.88
+Jānsath;Jansath|IN|29.33|77.85
+Jhol|PK|25.96|68.89
+Jalochi|IN|18.16|74.61
+Jämsä;Jaemsae|FI|61.86|25.19
+Jiangluo|CN|33.90|105.82
+Joaquín V. González;Joaquin V. Gonzalez|AR|-25.11|-64.13
+Jaicós;Jaicos|BR|-7.36|-41.14
+Jalladiampet|IN|12.92|80.21
+José Cardel;Jose Cardel|MX|19.37|-96.37
+Jouy-le-Moutier|FR|49.01|2.04
+Jiaogong|CN|33.57|104.65
+Jirkov|CZ|50.50|13.45
+Jasmine Estates|US|28.29|-82.69
+Jaguaripe|BR|-13.11|-38.90
+Japaratuba|BR|-10.59|-36.94
+Jiaping|CN|28.99|106.35
+Jessore Cantonment|BD|23.18|89.18
+Jojutla|MX|18.61|-99.18
+Jocotepec|MX|20.29|-103.43
+Juan de Acosta|CO|10.83|-75.03
+Jwaneng|BW|-24.60|24.73
+Jadugora|IN|22.65|86.36
+Jorat|AZ|40.57|49.71
+Janūb as Surrah;Janub as Surrah|KW|29.27|47.98
+Jogipet|IN|17.84|78.07
+Jiuchao|CN|26.09|108.77
+Júlio de Castilhos;Julio de Castilhos|BR|-29.23|-53.68
+Justicia|ES|40.42|-3.70
+Jalālī;Jalali|IN|27.87|78.25
+Jand|PK|33.43|72.02
+Joinville-le-Pont|FR|48.83|2.47
+Jianlong|CN|29.36|106.19
+Jaguaretama|BR|-5.61|-38.77
+Jālq;Jalq|IR|27.60|62.71
+Jhalidā;Jhalida|IN|23.37|85.98
+Jadcherla|IN|16.77|78.14
+Jocotenango|GT|14.58|-90.74
+Józefów;Jozefow|PL|52.14|21.24
+Jucurutu|BR|-6.03|-37.02
+Jagiroad|IN|26.12|92.20
+Jiuchi|CN|30.80|108.37
+Jona|CH|47.23|8.84
+Juniata Park|US|40.01|-75.11
+Jiayi|CN|36.85|81.64
+Jarwal|IN|27.16|81.54
+Jatāra;Jatara|IN|25.01|79.05
+Joaquim Gomes|BR|-9.13|-35.75
+Jianshan|CN|31.43|108.90
+Jalalpore|IN|20.95|72.90
+Jagalūr;Jagalur|IN|14.52|76.34
+Jamay|MX|20.29|-102.71
+Jirāba;Jiraba|BD|23.91|90.32
+Juquiá;Juquia|BR|-24.32|-47.63
+Jāwad;Jawad|IN|24.60|74.86
+Jenipapo dos Vieiras|BR|-5.37|-45.64
+Jigani|IN|12.79|77.64
+Janeng|BW|-25.42|25.55
+Jędrzejów;Jedrzejow|PL|50.64|20.30
+Jask|IR|25.65|57.78
+Jhūsi;Jhusi|IN|25.44|81.91
+Jenison|US|42.91|-85.79
+Jāmbai;Jambai|IN|11.47|77.64
+Jiangjia|CN|29.39|106.82
+Jasaan|PH|8.65|124.76
+Jutou|CN|34.82|105.03
+Jasidih|IN|24.51|86.65
+Jataúba;Jatauba|BR|-7.99|-36.50
+Johi|PK|26.69|67.61
+Jifeng|CN|33.66|105.66
+Jalakandapuram|IN|11.70|77.87
+Jollyville|US|30.44|-97.78
+Jacupiranga|BR|-24.69|-48.00
+Jičín;Jicin|CZ|50.44|15.35
+Juchitepec de Mariano Rivapalacio|MX|19.10|-98.88
+Janakkala|FI|60.90|24.60
+Johnstone|GB|55.83|-4.52
+Jisr ez Zarqā;Jisr ez Zarqa|IL|32.54|34.91
+Jalda|IN|22.19|84.84
+Jodiya Bandar|IN|22.72|70.28
+Jalpa de Méndez;Jalpa de Mendez|MX|18.18|-93.06
+Jasper|US|38.39|-86.93
+Julianadorp|NL|52.89|4.74
+Jelcz Laskowice|PL|51.02|17.32
+Julau|MY|2.02|111.92
+Jupi|BR|-8.71|-36.41
+Junín;Junin|PE|-11.16|-75.99
+Jelcz|PL|51.02|17.32
+Jugiāl;Jugial|IN|32.37|75.68
+Juruá;Jurua|BR|-3.48|-66.07
+Jebel|TM|39.63|54.24
+Jabal os Saraj|AF|35.12|69.24
+Jamestown|SH|-15.92|-5.72

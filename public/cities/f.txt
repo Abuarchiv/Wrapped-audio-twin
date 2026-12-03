@@ -1,0 +1,614 @@
+Foshan|CN|23.03|113.13
+Faisalabad|PK|31.42|73.09
+Fuyang|CN|32.90|115.82
+Faridabad|IN|28.41|77.31
+Fushun|CN|41.89|123.94
+Fes|MA|34.03|-5.00
+Fengxiang|CN|30.86|121.47
+Fort Worth|US|32.73|-97.32
+Feicheng|CN|36.25|116.77
+Freetown|SL|8.49|-13.24
+Fuxin|CN|42.02|121.66
+Feira de Santana|BR|-12.27|-38.97
+Fresno|US|36.75|-119.77
+Fukuyama|JP|34.48|133.37
+Fujisawa|JP|35.35|139.48
+Fenghuang|CN|27.94|109.60
+Franca|BR|-20.54|-47.40
+Fengshan|TW|22.63|120.36
+Fatih|TR|41.02|28.94
+Fīrozābād;Firozabad|IN|27.15|78.40
+Fergana|UZ|40.38|71.78
+Foz do Iguaçu;Foz do Iguacu|BR|-25.55|-54.59
+Fukushima|JP|37.75|140.47
+Fangchenggang|CN|21.77|108.36
+Fuling|CN|29.71|107.39
+Floridablanca|CO|7.06|-73.09
+Fanling|HK|22.49|114.14
+Fukui-shi|JP|36.06|136.22
+Fort Wayne|US|41.13|-85.13
+Fuji|JP|35.17|138.68
+Farrukhābād;Farrukhabad|IN|27.39|79.58
+Fuencarral|ES|40.50|-3.68
+Fendou|CN|46.64|124.86
+Formosa|AR|-26.18|-58.17
+Fuencarral-El Pardo|ES|40.50|-3.73
+Fontana|US|34.09|-117.44
+Fianarantsoa|MG|-21.45|47.09
+Favoriten|AT|48.16|16.38
+Fuding|CN|27.33|120.21
+Fuenlabrada|ES|40.28|-3.79
+Fort Lauderdale|US|26.12|-80.14
+Fardīs;Fardis|IR|35.76|51.00
+Ferraz de Vasconcelos|BR|-23.54|-46.37
+Fontanar|CU|23.02|-82.41
+Fort Collins|US|40.59|-105.08
+Florencia|CO|1.62|-75.60
+Fortechnyi|UA|48.50|32.25
+Francisco Morato|BR|-23.28|-46.75
+Floridsdorf|AT|48.25|16.40
+Fès al Bali;Fes al Bali|MA|34.07|-4.95
+Fu’an;Fu'an|CN|27.09|119.64
+Frisco|US|33.15|-96.82
+Fyzābād;Fyzabad|IN|26.78|82.15
+Fazenda Rio Grande|BR|-25.66|-49.31
+Fujieda|JP|34.87|138.27
+Franco da Rocha|BR|-23.32|-46.73
+Fresnillo|MX|23.17|-102.87
+Facatativá;Facatativa|CO|4.81|-74.35
+Fukayachō;Fukayacho|JP|36.20|139.28
+Fullerton|US|33.87|-117.93
+Freguesia do Ó;Freguesia do O|BR|-23.50|-46.70
+Foggia|IT|41.46|15.55
+Funtua|NG|11.52|7.31
+Franceville|GA|-1.63|13.58
+Fujinomiya|JP|35.22|138.62
+Fürth;Fuerth|DE|49.48|10.99
+Ferrara|IT|44.84|11.62
+Fuji|CN|29.15|105.37
+Foumban|CM|5.73|10.90
+Fernando de la Mora|PY|-25.34|-57.52
+Fujairah|AE|25.12|56.34
+Fargo|US|46.88|-96.79
+Friedrichshain;Friedrichshain Bezirk|DE|52.52|13.45
+Fāqūs;Faqus|EG|30.73|31.80
+Funza|CO|4.72|-74.21
+Forlì;Forli|IT|44.22|12.04
+Formosa|BR|-15.54|-47.33
+Fujimino|JP|35.90|139.52
+Farīdpur;Faridpur|BD|23.61|89.84
+Firozpur|IN|30.93|74.61
+Francistown|BW|-21.17|27.51
+Francisco Beltrão;Francisco Beltrao|BR|-26.08|-53.05
+Fort Garry|CA|49.81|-97.18
+Flint|US|43.01|-83.69
+Fasā;Fasa|IR|28.94|53.65
+Fangshan|CN|39.69|116.00
+Federal Way|US|47.32|-122.31
+Frederiksberg|DK|55.68|12.53
+Fordham|US|40.86|-73.90
+Fall River|US|41.70|-71.16
+Fangcheng|CN|33.26|113.00
+Fuwwah|EG|31.20|30.55
+Flatbush|US|40.65|-73.96
+Fort-de-France|MQ|14.60|-61.07
+Fujin|CN|47.25|132.03
+Fusagasugá;Fusagasuga|CO|4.34|-74.36
+Fūlād Shahr;Fulad Shahr|IR|32.49|51.40
+Fukuroi|JP|34.75|137.92
+Fort Smith|US|35.39|-94.40
+Farīdkot;Faridkot|IN|30.67|74.76
+Fulham|GB|51.48|-0.20
+Fnidek|MA|35.85|-5.36
+Feni|BD|23.01|91.40
+Fredrikstad|NO|59.22|10.93
+Fort Abbas|PK|29.19|72.86
+Fatsa|TR|41.03|37.50
+Farmington Hills|US|42.49|-83.38
+Fatehjang|PK|33.56|72.64
+Fiumicino|IT|41.77|12.24
+Fili|RU|55.75|37.49
+Fukuchiyama|JP|35.30|135.12
+Fishers|US|39.96|-86.01
+Fenghua|CN|29.66|121.41
+Fuorigrotta|IT|40.83|14.20
+Fylde|GB|53.83|-2.92
+Fazilka|IN|30.40|74.03
+Fünfhaus;Fuenfhaus|AT|48.20|16.32
+Folsom|US|38.68|-121.18
+Feriana|TN|34.95|8.57
+Foumbot|CM|5.51|10.63
+Fuentes del Valle|MX|19.63|-99.14
+Fort Myers|US|26.62|-81.84
+Fada N'gourma|BF|12.06|0.36
+Ferkessédougou;Ferkessedougou|CI|9.59|-5.19
+Finlyandskiy|RU|59.97|30.36
+Farīdpur;Faridpur|IN|28.21|79.54
+Fuengirola|ES|36.54|-4.62
+Fiditi|NG|7.71|3.92
+Flower Mound|US|33.01|-97.10
+Fernandópolis;Fernandopolis|BR|-20.28|-50.25
+Farshūţ;Farshut|EG|26.06|32.16
+Flagstaff|US|35.20|-111.65
+Farroupilha|BR|-29.23|-51.35
+Faranah|GN|10.04|-10.74
+Fordon|PL|53.15|18.17
+Frederick|US|39.41|-77.41
+Fuefuki|JP|35.64|138.64
+Feodosiya|UA|45.03|35.38
+Framingham|US|42.28|-71.42
+Formiga|BR|-20.46|-45.43
+Fuqing|CN|25.73|119.37
+Fengkou|CN|30.08|113.33
+Fukutsu|JP|33.78|130.49
+Ferrol|ES|43.48|-8.23
+Focșani;Focsani|RO|45.70|27.18
+Fort McMurray|CA|56.73|-111.38
+Folkestone|GB|51.08|1.17
+Finchley|GB|51.60|-0.20
+Fleetwood|CA|49.17|-122.80
+Fīrūzābād;Firuzabad|IR|28.84|52.57
+Framingham Center|US|42.30|-71.44
+Fengrun|CN|39.83|118.14
+Fenggang|CN|27.55|116.21
+Fria|GN|10.37|-13.58
+Fulda|DE|50.55|9.68
+Fujiidera|JP|34.57|135.60
+Flatlands|US|40.62|-73.93
+Florence-Graham|US|33.97|-118.24
+Feltham|GB|51.45|-0.41
+Fredericton|CA|45.95|-66.67
+Florida|CU|21.53|-78.23
+Fanlou|CN|34.48|116.85
+Fochville|ZA|-26.49|27.49
+Floriano|BR|-6.77|-43.02
+Fengyi|CN|25.58|100.31
+Faqirwali|PK|29.47|73.03
+Felege Neway|ET|6.30|36.88
+Fier-Çifçi;Fier-Cifci|AL|40.72|19.57
+Fano|IT|43.84|13.02
+Financial District|US|40.71|-74.01
+Fort Portal|UG|0.66|30.27
+Farnborough|GB|51.29|-0.76
+Fethiye|TR|36.64|29.13
+Fenshui|CN|30.72|108.08
+Faruka|PK|31.89|72.41
+Fountainebleau|US|25.77|-80.35
+Ferizaj|XK|42.37|21.16
+Fundación;Fundacion|CO|10.52|-74.19
+Ferencváros;Ferencvaros|HU|47.48|19.09
+Fraijanes|GT|14.47|-90.44
+Frutal|BR|-20.02|-48.94
+Fenyi|CN|27.81|114.67
+Fort Beaufort|ZA|-32.77|26.63
+Friedrichshafen|DE|47.66|9.48
+Finote Selam|ET|10.70|37.27
+Felgueiras|PT|41.37|-8.19
+Frankfurt (Oder)|DE|52.35|14.55
+Fichē;Fiche|ET|9.80|38.73
+Fountain Valley|US|33.71|-117.95
+Foligno|IT|42.95|12.70
+Fana|ML|12.78|-6.96
+Fussa|JP|35.74|139.32
+Fier|AL|40.73|19.56
+Forest|BE|50.82|4.33
+Friedrichsfelde|DE|52.51|13.51
+Fangcun|CN|34.09|117.47
+Frýdek-Místek;Frydek-Mistek|CZ|49.68|18.35
+Fryazevo|RU|55.73|38.46
+Fréjus;Frejus|FR|43.43|6.74
+Frechen|DE|50.91|6.81
+Florissant|US|38.79|-90.32
+Fryazino|RU|55.96|38.05
+Fontenay-sous-Bois|FR|48.85|2.48
+Futtsu|JP|35.31|139.82
+Fatwa|IN|25.51|85.31
+Flagami|US|25.76|-80.32
+Fuchūchō;Fuchucho|JP|34.57|133.24
+Forbesganj|IN|26.30|87.27
+Fungurume|CD|-10.62|26.32
+Ficksburg|ZA|-28.87|27.88
+Frenda|DZ|35.07|1.05
+Fujiyoshida|JP|35.44|138.80
+Fylí;Fyli|GR|38.10|23.67
+Florin|US|38.50|-121.41
+Frankenthal|DE|49.53|8.35
+Florida|CO|3.32|-76.23
+Figueira da Foz|PT|40.15|-8.86
+Figueres|ES|42.27|2.96
+Faji Kunda|GM|13.42|-16.67
+Farrukhnagar|IN|17.08|78.20
+Filadelfia|IT|45.02|7.64
+Fouchana|TN|36.70|10.17
+Frosinone|IT|41.64|13.34
+Fort Pierce|US|27.45|-80.33
+Fayzabad|AF|37.12|70.58
+Fenoarivo Atsinanana|MG|-17.38|49.41
+Fatehpur|PK|31.18|71.20
+Fastiv|UA|50.08|29.92
+Faya-Largeau|TD|17.93|19.10
+Fellbach|DE|48.81|9.28
+Freiberg|DE|50.91|13.34
+Farah|AF|32.37|62.12
+Filderstadt|DE|48.66|9.22
+Fundong|CM|6.28|10.28
+Fāraskūr;Faraskur|EG|31.33|31.72
+Fond du Lac|US|43.77|-88.44
+Fontem|CM|5.47|9.88
+Freising|DE|48.40|11.75
+Famagusta|CY|35.12|33.94
+Fareham|GB|50.85|-1.18
+Faenza|IT|44.29|11.88
+Findlay|US|41.04|-83.65
+Fredericia|DK|55.57|9.75
+Frolovo|RU|49.77|43.65
+Fondi|IT|41.36|13.43
+Farīmān;Fariman|IR|35.71|59.85
+Fatick|SN|14.33|-16.41
+Freital|DE|51.00|13.65
+Far Rockaway|US|40.61|-73.76
+Friendswood|US|29.53|-95.20
+Fleet|GB|51.28|-0.83
+Falkenhagener Feld|DE|52.55|13.17
+Furmanov|RU|57.25|41.11
+Fribourg|CH|46.80|7.15
+Fate|CN|44.48|126.50
+Fenway/Kenmore|US|42.34|-71.10
+Falāvarjān;Falavarjan|IR|32.56|51.51
+Faratsiho|MG|-19.40|46.95
+Falkensee|DE|52.56|13.09
+Frankston|AU|-38.14|145.12
+Falun|SE|60.60|15.63
+Fengolo|CI|6.79|-7.39
+Fabijoniškės;Fabijoniskes|LT|54.73|25.24
+Farnham|GB|51.21|-0.80
+Farafangana|MG|-22.82|47.83
+Fort Lee|US|40.85|-73.97
+Feldkirch|AT|47.24|9.60
+Fraiburgo|BR|-27.03|-50.92
+Florida|UY|-34.10|-56.21
+Folweni|ZA|-30.00|30.81
+Fūman;Fuman|IR|37.22|49.31
+Farmsen-Berne|DE|53.61|10.12
+Feijó;Feijo|BR|-8.17|-70.35
+Funaishikawa|JP|36.47|140.57
+Falkirk|GB|56.00|-3.79
+Fāyīd;Fayid|EG|30.31|32.31
+Fraccionamiento Real Palmas|MX|25.90|-100.16
+Frankston East|AU|-38.13|145.13
+Ferreñafe;Ferrenafe|PE|-6.64|-79.79
+Felling|GB|54.95|-1.57
+Formigine|IT|44.57|10.85
+Franconville|FR|48.98|2.23
+Ferdowsīyeh;Ferdowsiyeh|IR|35.60|51.06
+Fusō;Fuso|JP|35.36|136.91
+Fereydūn Kenār;Fereydun Kenar|IR|36.68|52.52
+Fadhigaradle|ET|6.18|45.30
+Fennpfuhl|DE|52.53|13.47
+Fuxing|CN|29.82|106.56
+Fairview|CA|49.26|-123.13
+Fair Lawn|US|40.94|-74.13
+Fürstenwalde;Fuerstenwalde|DE|52.36|14.06
+Fürstenfeldbruck;Fuerstenfeldbruck|DE|48.18|11.25
+Foster City|US|37.56|-122.27
+Fairborn|US|39.82|-84.02
+Francavilla Fontana|IT|40.53|17.59
+Farīj Kulayb;Farij Kulayb|QA|25.31|51.49
+Farīj al Amīr;Farij al Amir|QA|25.29|51.47
+Fujishiro|JP|35.92|140.12
+Foothill Farms|US|38.68|-121.35
+Farafenni|GM|13.57|-15.60
+Feteşti;Fetesti|RO|44.38|27.83
+Farmers Branch|US|32.93|-96.90
+Farrokh Shahr|IR|32.27|50.98
+Futian|CN|31.22|109.71
+Fairbanks|US|64.84|-147.72
+Fonseca|CO|10.89|-72.85
+Fajardo|PR|18.33|-65.65
+Ferokh|IN|11.18|75.84
+Favara|IT|37.32|13.66
+Fenhe|CN|31.14|109.52
+Falmouth|GB|50.15|-5.07
+Fenggao|CN|29.43|105.68
+Fushimi|JP|35.11|138.90
+Fort Pienc|ES|41.39|2.18
+Fianga|TD|9.91|15.14
+Floresta|BR|-8.60|-38.57
+Figuil|CM|9.76|13.96
+Frederico Westphalen|BR|-27.36|-53.39
+Frankfort|ZA|-27.28|28.50
+Folie Méricourt;Folie Mericourt|FR|48.87|2.37
+Freha|DZ|36.75|4.32
+Flores da Cunha|BR|-29.03|-51.18
+Foya Kamara|LR|8.36|-10.21
+Fandriana|MG|-20.23|47.38
+Famaillá;Famailla|AR|-27.05|-65.40
+Fair Oaks|US|38.64|-121.27
+Făgăraș;Fagaras|RO|45.85|24.97
+Fort Erie|CA|42.90|-78.93
+Fallbrook|US|33.38|-117.25
+Fārsān;Farsan|IR|32.26|50.56
+Forchheim|DE|49.72|11.06
+Fatehpur Sīkri;Fatehpur Sikri|IN|27.09|77.66
+Fuyuan|CN|48.36|134.30
+Faaa|PF|-17.56|-149.60
+Frattamaggiore|IT|40.94|14.28
+Fayfā’;Fayfa'|SA|17.28|43.14
+Fort Cavazos|US|31.13|-97.78
+Fălticeni;Falticeni|RO|47.45|26.30
+Fruit Cove|US|30.11|-81.64
+Franklin Square|US|40.71|-73.68
+Flandes|CO|4.29|-74.82
+Fort Bragg|US|35.14|-79.01
+Fırat;Firat|TR|39.72|43.03
+Fort Hamilton|US|40.62|-74.03
+Ferdows|IR|34.02|58.17
+Ferry Pass|US|30.51|-87.21
+Fray Bernardino de Sahagún;Fray Bernardino de Sahagun|MX|19.77|-98.58
+Foça;Foca|TR|38.67|26.76
+Formia|IT|41.26|13.61
+Fresh Meadows|US|40.73|-73.79
+Fukiage-fujimi|JP|36.10|139.45
+Fazilpur|PK|32.18|75.07
+Fredericton Northside|CA|45.98|-66.64
+Fredericksburg|US|38.30|-77.46
+Friedenau|DE|52.47|13.33
+Fountain|US|38.68|-104.70
+Fridley|US|45.09|-93.26
+Ferntree Gully|AU|-37.88|145.30
+Forquilhinha|BR|-28.75|-49.47
+Fleming Island|US|30.09|-81.72
+Freeport|BS|26.53|-78.70
+Feidh el Botma|DZ|34.50|3.77
+Funabori|JP|35.68|139.87
+Fontana|AR|-27.42|-59.04
+Fukuechō;Fukuecho|JP|32.70|128.85
+Francisco I. Madero|MX|25.77|-103.27
+Faizpur|IN|21.17|75.86
+Fujikawaguchiko|JP|35.49|138.69
+Filakit|ET|11.67|38.80
+Flint|GB|53.24|-3.13
+Fajar|SG|1.38|103.77
+Fray Bentos|UY|-33.12|-58.31
+Fortuna Foothills|US|32.66|-114.41
+Fleetwood|GB|53.93|-3.01
+Frome|GB|51.23|-2.32
+Felana|ET|9.46|42.18
+Fedj M’Zala;Fedj M'Zala|DZ|36.41|5.94
+Fukagawa|JP|43.71|142.04
+Fischeln|DE|51.30|6.59
+Falconara Marittima|IT|43.63|13.40
+Formosa do Rio Preto|BR|-11.05|-45.19
+Fokino|RU|42.97|132.41
+Felipe Carrillo Puerto|MX|19.58|-88.05
+Farnworth|GB|53.55|-2.40
+Frauenfeld|CH|47.56|8.90
+Fuhuan|CN|28.83|106.76
+Flémalle-Haute;Flemalle-Haute|BE|50.60|5.44
+Fuzuli|AZ|39.60|47.15
+Fraser Heights|CA|49.20|-122.78
+Fallingbrook|CA|45.48|-75.48
+Funyan Bīra;Funyan Bira|ET|9.40|42.32
+Forze Armate|IT|45.46|9.11
+Fālna;Falna|IN|25.27|73.24
+Fresnes|FR|48.76|2.32
+Fīrozpur Jhirka;Firozpur Jhirka|IN|27.79|76.94
+Fontenay-aux-Roses|FR|48.79|2.29
+Fort Dodge|US|42.50|-94.17
+Fontaine|FR|45.19|5.69
+Felixstowe|GB|51.96|1.35
+Forest Grove|US|45.52|-123.11
+Friedrichsdorf|DE|50.25|8.64
+Finnkolo|ML|11.27|-5.51
+Forquilha|BR|-3.80|-40.26
+Falkenberg|SE|56.91|12.49
+Fairfax|US|38.85|-77.31
+Fânzeres;Fanzeres|PT|41.17|-8.53
+Fuquay-Varina|US|35.58|-78.80
+Fountain Hills|US|33.61|-111.72
+Freudenstadt|DE|48.47|8.41
+Fatehganj West|IN|28.47|79.31
+Fetești-Gară;Fetesti-Gara|RO|44.42|27.83
+Ferizli|TR|40.94|30.49
+Fougères;Fougeres|FR|48.35|-1.20
+Fort Washington|US|38.71|-77.02
+Fairland|US|39.08|-76.96
+Fujia|CN|33.82|105.95
+Faribault|US|44.29|-93.27
+Funehikimachi-funehiki|JP|37.45|140.58
+Francisco Sá;Francisco Sa|BR|-16.48|-43.49
+Fedorovskiy|RU|61.61|73.71
+Forécariah;Forecariah|GN|9.43|-13.09
+Formby|GB|53.56|-3.07
+Fabriano|IT|43.34|12.90
+Feira Grande|BR|-9.90|-36.68
+Faversham|GB|51.31|0.89
+Forst|DE|51.74|14.64
+Fatehnagar|IN|24.81|74.10
+Frederikshavn|DK|57.44|10.54
+Fasano|IT|40.84|17.36
+Forest Lake|AU|-27.63|152.97
+Freire|CL|-38.95|-72.63
+Frontignan|FR|43.45|3.76
+Feira Nova|BR|-7.95|-35.39
+Foggy Bottom|US|38.90|-77.05
+Fo Tan|HK|22.40|114.19
+Floridia|IT|37.08|15.15
+Fleurus|BE|50.48|4.55
+Fécamp;Fecamp|FR|49.76|0.37
+Fidenza|IT|44.87|10.06
+Flemingdon Park|CA|43.72|-79.33
+Farragut|US|35.88|-84.15
+Farakka|IN|24.82|87.90
+Fubang|CN|22.90|99.80
+Fort Walton Beach|US|30.42|-86.62
+Fengjia|CN|29.39|108.78
+Farkhor|TJ|37.49|69.40
+Feraoun|DZ|36.56|4.85
+Ferūnābād;Ferunabad|IR|35.52|51.62
+Fronan|CI|8.21|-5.13
+Fort St. John|CA|56.25|-120.85
+Französisch Buchholz;Franzoesisch Buchholz|DE|52.60|13.43
+Fortín de las Flores;Fortin de las Flores|MX|18.91|-97.00
+Forbach|FR|49.19|6.89
+Fairfield Heights|US|39.83|-86.38
+Follonica|IT|42.93|10.76
+Furano|JP|43.35|142.38
+Francavilla al Mare|IT|42.42|14.28
+Fleury-les-Aubrais|FR|47.93|1.92
+Ferguson|US|38.74|-90.31
+Freguesia do Ribeirao da Ilha|BR|-27.72|-48.56
+Fuente del Berro|ES|40.42|-3.66
+Flores|BR|-7.87|-37.97
+Falagueira|PT|38.76|-9.23
+Fergus|CA|43.71|-80.38
+Fátima do Sul;Fatima do Sul|BR|-22.37|-54.51
+Frameries|BE|50.41|3.90
+Failsworth|GB|53.50|-2.17
+Floresta do Araguaia|BR|-7.55|-49.71
+Fröndenberg;Froendenberg|DE|51.48|7.77
+Flores|GT|16.92|-89.90
+Fara Department|BF|11.53|-2.77
+French Rocks|IN|12.50|76.67
+Farrāshband;Farrashband|IR|28.86|52.09
+Farum|DK|55.81|12.36
+Friesoythe|DE|53.02|7.86
+Fairview Park|HK|22.47|114.05
+Fulu|CN|30.65|107.97
+Frontino|CO|6.77|-76.13
+Fālākāta;Falakata|IN|26.52|89.20
+Foso|GH|5.70|-1.29
+Frascati|IT|41.81|12.68
+Flörsheim;Floersheim|DE|50.01|8.43
+Franschhoek|ZA|-33.91|19.12
+Fomento|CU|22.10|-79.72
+Filadelfia|PY|-22.34|-60.03
+Fengle|CN|31.19|108.41
+Florencia|CU|22.15|-78.97
+Fuyun|CN|46.99|89.52
+Finglas|IE|53.39|-6.30
+Fox Chase|US|40.08|-75.08
+Fontainebleau|FR|48.41|2.70
+Forest Lake|US|45.28|-92.99
+Fenoarivo Be|MG|-18.43|46.57
+Flora|SR|5.80|-55.20
+Fukumitsu|JP|36.56|136.87
+Fāẕelābād;Fazelabad|IR|36.90|54.75
+Freguesia|BR|-22.79|-43.17
+Fernley|US|39.61|-119.25
+Fairwood|US|47.45|-122.16
+Friedrichshagen|DE|52.45|13.62
+Fanipol|BY|53.75|27.33
+Filiaşi;Filiasi|RO|44.55|23.52
+Finsterwalde|DE|51.63|13.71
+Fakfak|ID|-2.92|132.30
+Frankston South|AU|-38.17|145.14
+Fredonia|CO|5.93|-75.67
+Fossano|IT|44.55|7.72
+Fairmont|US|39.49|-80.14
+Fairhope|US|30.52|-87.90
+Fukura|JP|34.26|134.72
+Frederickson|US|47.10|-122.36
+Frontera Comalapa|MX|15.66|-92.14
+Freudenberg|DE|50.90|7.87
+FELDA Chini|MY|3.37|102.94
+Forney|US|32.75|-96.47
+Fern Creek|US|38.16|-85.59
+Formoso do Araguaia|BR|-11.80|-49.53
+Fort Gloster|IN|22.50|88.18
+Franklin Park|US|41.94|-87.87
+Firmat|AR|-33.46|-61.48
+Felanitx|ES|39.47|3.15
+Fond Parisien|HT|18.51|-71.98
+Franconia|US|38.78|-77.15
+Fulwood|GB|53.35|-1.55
+Farias Brito|BR|-6.93|-39.57
+Florida Ridge|US|27.58|-80.39
+Five Corners|US|45.68|-122.58
+Fermo|IT|43.16|13.72
+Fatehgarh Chūriān;Fatehgarh Churian|IN|31.86|74.96
+Futog|RS|45.24|19.71
+Fundão;Fundao|BR|-19.93|-40.40
+Fuki|JP|34.63|135.70
+Fairfield|AU|-33.87|150.95
+Firminy|FR|45.39|4.29
+Filadélfia;Filadelfia|BR|-10.74|-40.13
+Fátima;Fatima|BR|-10.60|-38.22
+Fushë-Krujë;Fushe-Kruje|AL|41.48|19.72
+Formosa da Serra Negra|BR|-6.44|-46.19
+Flórina;Florina|GR|40.78|21.41
+Fresno|CO|5.15|-75.04
+Ferndown|GB|50.81|-1.90
+Frankenberg|DE|51.06|8.80
+Fiddlesticks|CA|43.39|-80.29
+Fīrūzkūh;Firuzkuh|IR|35.76|52.77
+Flers|FR|48.74|-0.57
+Fontarrón;Fontarron|ES|40.40|-3.65
+Fos-sur-Mer|FR|43.44|4.94
+Fuyong|CN|22.67|113.82
+Fomboni|KM|-12.29|43.74
+Fornacelle|IT|43.92|11.04
+Friern Barnet|GB|51.61|-0.16
+Fada|TD|17.19|21.58
+Foley|US|30.41|-87.68
+Falköping;Falkoeping|SE|58.17|13.55
+Footscray|AU|-37.80|144.90
+Frinton-on-Sea|GB|51.83|1.24
+Fafe|PT|41.45|-8.17
+Frederikssund|DK|55.84|12.07
+Fairview Heights|US|38.59|-89.99
+Fót;Fot|HU|47.62|19.19
+Floreşti;Floresti|MD|47.89|28.29
+Fudong|CN|23.12|100.00
+Frohnau|DE|52.63|13.29
+Fartura|BR|-23.39|-49.51
+Fortim|BR|-4.45|-37.80
+Filingué;Filingue|NE|14.35|3.32
+Floirac|FR|44.83|-0.53
+Hondarribia;Fuenterrabia|ES|43.37|-1.80
+Fairhaven|US|41.64|-70.90
+Flowing Wells|US|32.29|-111.01
+Fairview Park|US|41.44|-81.86
+Fort Thomas|US|39.08|-84.45
+Faxinal|BR|-24.00|-51.32
+Feira|PT|40.93|-8.54
+Fazakerley|GB|53.46|-2.93
+Forssa|FI|60.81|23.62
+Federal|AR|-30.96|-58.78
+Fontenay-le-Comte|FR|46.47|-0.81
+Fishtown|US|39.97|-75.14
+Fiorano|IT|44.54|10.81
+Frischgewaagd|ZA|-27.39|30.95
+Faches-Thumesnil|FR|50.58|3.07
+Fraccionamiento Ciudad Olmeca|MX|18.15|-94.55
+Fonte Boa|BR|-2.51|-66.09
+Fort Hunt|US|38.73|-77.06
+Fléron;Fleron|BE|50.62|5.68
+Forio|IT|40.74|13.86
+Floral Park|US|40.72|-73.70
+Ferreiros|BR|-7.45|-35.24
+Freilassing|DE|47.84|12.98
+Flakièdougou;Flakiedougou|CI|8.48|-3.13
+Fort William|GB|56.82|-5.11
+Fernie|ZA|-26.39|30.79
+Fu Cheong Estate|HK|22.33|114.15
+Füssen;Fuessen|DE|47.57|10.70
+Forest Heights|CA|43.42|-80.52
+Fortuna|BR|-5.73|-44.16
+Fillmore|US|34.40|-118.92
+Fouriesburg|ZA|-28.62|28.21
+Fengling|CN|31.32|109.55
+Furzedown|GB|51.42|-0.15
+Frattaminore|IT|40.96|14.27
+Fazhanhe|CN|22.33|100.17
+Farmingville|US|40.83|-73.03
+Fortress Hill|HK|22.29|114.19
+Fukawa|JP|35.85|140.15
+Freiberg am Neckar|DE|48.93|9.20
+Fords|US|40.53|-74.32
+Front Royal|US|38.92|-78.19
+Fort Leonard Wood|US|37.71|-92.16
+Frutillar|CL|-41.12|-73.06
+Farato|GM|13.40|-14.22
+Funafuti|TV|-8.52|179.19
+Flying Fish Cove|CX|-10.42|105.68

@@ -93,14 +93,12 @@ function matchPage(locale: Locale): GuidePage {
 export const guidePage = (locale: Locale, slug: GuideSlug | SearchGuideSlug): GuidePage => (slug === 'audio-twin-match' ? matchPage(locale) : faqPage(locale, slug));
 
 export interface HomeLinks {
-  /** Texts of the links to the two guides that have their own link text. */
-  notShowing: string;
+  /** Link text for the matching guide. */
   match: string;
-  /** What the plain home page adds in some languages, and links to the search guides. */
+  /** Links to the additional guides. */
   searchGuides: { slug: SearchGuideSlug; text: string }[];
 }
 export const homeLinks = (locale: Locale): HomeLinks => ({
-  notShowing: NOT_SHOWING[locale].link,
   match: MATCH[locale].link,
   searchGuides: searchLinks(locale),
 });

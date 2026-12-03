@@ -137,6 +137,8 @@ export function normalizeEntry(input: unknown): Entry {
       songs: list(s.songs, 10, 'Your songs', 240).map(splitSong).filter((x) => x.title),
     },
     claim,
+    // Only an explicit yes lists the card for people like this person.
+    visible: input.visible === true,
   };
 
   // A card without a location is still worth storing when it carries a clue that can single someone out.

@@ -4,6 +4,7 @@
 // ponytail: matching reads all cards per status request (O(N)), fine up to about 10,000. Beyond that, preselect in SQL.
 import type { Entry, StoredEntry } from '../domain/types.ts';
 import type { Verdict } from '../domain/match.ts';
+import type { HelloState } from '../domain/people.ts';
 
 type Param = string | number | null;
 type Row = Record<string, unknown>;
@@ -20,6 +21,8 @@ const DDL = [
   'CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at BIGINT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS entries_updated ON entries (updated)',
+  // People like you: who said hi to (1) or hid (0) whom. Read per request, not part of the snapshot.
+  'CREATE TABLE IF NOT EXISTS hellos (pair TEXT NOT NULL, person TEXT NOT NULL, state INTEGER NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
 ];
 // Timestamps come from the instances' clocks. This is how far they may drift apart without a reload missing a change.
 const OVERLAP_MS = 120_000;
@@ -73,6 +76,9 @@ export interface Store {
   /** Removes every card not changed since `cutoff`. Returns how many. */
   purge(cutoff: number): Promise<number>;
   setVerdict(pair: string, person: string, confirm: 0 | 1, share: 0 | 1, now: number): Promise<void>;
+  /** Every hello and hide that involves this person, keyed `${pair}|${personId}`. */
+  hellos(person: string): Promise<Map<string, HelloState>>;
+  setHello(pair: string, person: string, state: HelloState, now: number): Promise<void>;
   /** A rate limit that holds across instances: at most `max` hits per key within the window. */
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
@@ -130,6 +136,7 @@ export async function openStore(db: Driver): Promise<Store> {
   async function remove(id: string): Promise<void> {
     await db.all('DELETE FROM entries WHERE id = ?', [id]);
     await db.all('DELETE FROM verdicts WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
+    await db.all('DELETE FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
     await db.all('DELETE FROM mail WHERE id = ?', [id]);
     drop(id);
     await bump();
@@ -159,6 +166,13 @@ export async function openStore(db: Driver): Promise<Store> {
       await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at', [pair, person, confirm, share, now]);
       cache.verdicts.set(`${pair}|${person}`, { confirm, share });
       await bump();
+    },
+    async hellos(person) {
+      const rows = await db.all<{ pair: string; person: string; state: HelloState }>('SELECT pair, person, state FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]);
+      return new Map(rows.map((r) => [`${r.pair}|${r.person}`, Number(r.state) as HelloState]));
+    },
+    async setHello(pair, person, state, now) {
+      await db.all('INSERT INTO hellos VALUES (?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET state = excluded.state, at = excluded.at', [pair, person, state, now]);
     },
     async allow(key, max, windowMs, now) {
       await db.all('DELETE FROM hits WHERE at < ?', [now - DAY_MS]);

@@ -129,3 +129,22 @@ test('Postgres driver: a pinned CA must not be combined with ssl parameters in t
   // pg-connection-string lets an inline ssl* parameter replace the SSL object, which would silently drop the CA.
   await assert.rejects(pgDriver('postgres://u:p@db.example/x?sslmode=require', { DB_SSL_CA_B64: 'Y2E=' }), /without ssl parameters/);
 });
+
+test(`Store (${backend}): hellos are set, replaced, read per person, and gone with the card`, async () => {
+  const store = await openStore(await driver());
+  try {
+    const a = `ha-${Date.now()}`, b = `${a}-b`, c = `${a}-c`, ab = `${a}:${b}`, ac = `${a}:${c}`, now = Date.now();
+    for (const id of [a, b, c]) await store.insert(id, `h-${id}`, card(id.slice(-1)), now);
+    await store.setHello(ab, a, 1, 1);
+    await store.setHello(ab, b, 1, 2);
+    await store.setHello(ac, a, 1, 3);
+    await store.setHello(ac, a, 0, 4);
+    assert.deepEqual([...(await store.hellos(a))].sort(), [[`${ab}|${a}`, 1], [`${ab}|${b}`, 1], [`${ac}|${a}`, 0]]);
+    assert.deepEqual([...(await store.hellos(c))], [[`${ac}|${a}`, 0]]);
+    await store.remove(a);
+    assert.equal((await store.hellos(b)).size, 0, 'gone with the card');
+    await store.remove(b); await store.remove(c);
+  } finally {
+    await store.close();
+  }
+});

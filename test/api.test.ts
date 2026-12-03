@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PeopleResponse, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { createHash } from 'node:crypto';
 import { startApi } from './helpers/api-server.ts';
@@ -603,6 +603,59 @@ test('people: reporting hides both ways and keeps a note for review', async () =
     assert.equal((await listOf(s, tp)).json.total, 0, 'both ways');
     const olga = (await s.store.idByToken(hashOf(to))) ?? '';
     assert.deepEqual(await s.store.flags(olga), [{ pair, reporter: olga, reason: 'photo' }]);
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: when the second person says hi back, only the first gets one "you both said hi" mail', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const tq = await addPerson(s, 'Quinn', { email: 'quinn@example.org' });
+    const tr = await addPerson(s, 'Rosa', { email: 'rosa@example.org' });
+    for (const m of [...sent]) {
+      const code = /[?&]c=([A-Za-z0-9_-]+)/.exec(m.text)?.[1];
+      assert.equal((await s.call<MailActionResponse>('POST', '/api/mail', { code, action: 'ok' })).json.state, 'ok');
+    }
+    const pair = pairOf((await listOf(s, tq)).json, 'Rosa');
+    const mutual = (): Mail[] => sent.filter((m) => m.subject === 'Wrapped Audio Twin: You both said hi');
+    await s.call('POST', '/api/me/hello', { pair }, tq);
+    assert.equal(mutual().length, 0, 'one hello is not mutual');
+    await s.call('POST', '/api/me/hello', { pair }, tr);
+    await s.call('POST', '/api/me/hello', { pair }, tr);
+    await s.call('POST', '/api/me/hello', { pair }, tq);
+    assert.deepEqual(mutual().map((m) => m.to), ['quinn@example.org'], 'once, to the one who said hi first');
+    assert.doesNotMatch(`${mutual()[0]?.subject} ${mutual()[0]?.text}`, /Quinn|Rosa|@quinn|@rosa|Shared Star|Common Band/i, 'no card data in the mail');
+    assert.equal(sent.filter((m) => m.to === 'rosa@example.org' && /hi/i.test(m.subject)).length, 1, 'Rosa only got the first hello');
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: a photo reported by three different people is hidden from everyone until a new one is uploaded', async () => {
+  const s = await startApi();
+  try {
+    const to = await addPerson(s, 'Owen');
+    const viewers = [await addPerson(s, 'Vera'), await addPerson(s, 'Walt'), await addPerson(s, 'Xena'), await addPerson(s, 'Yuri')];
+    const thumb = WEBP(300), full = WEBP(3000);
+    await s.call('PUT', '/api/me/photo', { thumb, full }, to);
+    const yuri = viewers[3] ?? '';
+    const owenFor = async (t: string): Promise<Person | undefined> => (await listOf(s, t)).json.people.find((p) => p.alias === 'Owen');
+    const report = async (t: string): Promise<void> => { await s.call('POST', '/api/me/hello', { pair: (await owenFor(t))?.pair, report: 'photo' }, t); };
+    await report(viewers[0] ?? '');
+    await report(viewers[1] ?? '');
+    assert.equal((await owenFor(yuri))?.photo, thumb, 'two reports: still shown');
+    await report(viewers[2] ?? '');
+    const owen = await owenFor(yuri);
+    assert.equal(owen?.photo, null, 'three different people: hidden in the list');
+    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', { pair: owen?.pair }, yuri)).json.photo, null, 'and on the profile');
+    const own = (await s.call<PersonProfile>('POST', '/api/me/profile', {}, to)).json;
+    assert.deepEqual([own.photo, own.photoHidden], [null, true], 'the owner sees why');
+    await new Promise((r) => setTimeout(r, 5));
+    await s.call('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, to);
+    assert.match((await owenFor(yuri))?.photo ?? '', /^data:image\/jpeg/, 'a new photo is shown again');
+    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', {}, to)).json.photoHidden, false);
   } finally {
     await s.close();
   }

@@ -157,7 +157,7 @@ test(`Store (${backend}): photos and flags go with the card`, async () => {
     await store.setPhoto(a, 'data:image/jpeg;base64,thumb', 'data:image/jpeg;base64,full', now);
     await store.setPhoto(b, 'data:image/jpeg;base64,tb', 'data:image/jpeg;base64,fb', now);
     await store.setPhoto(a, 'data:image/jpeg;base64,thumb2', 'data:image/jpeg;base64,full2', now);
-    assert.deepEqual(await store.photo(a), { thumb: 'data:image/jpeg;base64,thumb2', full: 'data:image/jpeg;base64,full2' });
+    assert.deepEqual(await store.photo(a), { thumb: 'data:image/jpeg;base64,thumb2', full: 'data:image/jpeg;base64,full2', hidden: false });
     assert.deepEqual([...(await store.thumbs([a, b, 'nobody']))].sort(), [[a, 'data:image/jpeg;base64,thumb2'], [b, 'data:image/jpeg;base64,tb']]);
     assert.equal((await store.thumbs([])).size, 0);
     await store.flag(ab, b, 'photo', now);
@@ -169,6 +169,28 @@ test(`Store (${backend}): photos and flags go with the card`, async () => {
     await store.delPhoto(b);
     assert.equal(await store.photo(b), null);
     await store.remove(b);
+  } finally {
+    await store.close();
+  }
+});
+
+test(`Store (${backend}): a photo reported by three different people is hidden until a new upload`, async () => {
+  const store = await openStore(await driver());
+  try {
+    const o = `ph-${Date.now()}`, t0 = Date.now();
+    await store.insert(o, `h-${o}`, card('o'), t0);
+    await store.setPhoto(o, 'data:image/jpeg;base64,t', 'data:image/jpeg;base64,f', t0);
+    for (const r of ['r1', 'r1', 'r2']) await store.flag(`${o}:${r}`, r, 'photo', t0 + 1);
+    await store.flag(`${o}:r3`, 'r3', 'profile', t0 + 1);
+    await store.flag(`${o}:r4`, o, 'photo', t0 + 1);
+    assert.equal((await store.photo(o))?.hidden, false, 'two people, a profile report and the owner\'s own report do not count');
+    await store.flag(`${o}:r5`, 'r5', 'photo', t0 + 2);
+    assert.equal((await store.photo(o))?.hidden, true);
+    assert.equal((await store.thumbs([o])).size, 0);
+    await store.setPhoto(o, 'data:image/jpeg;base64,t2', 'data:image/jpeg;base64,f2', t0 + 3);
+    assert.equal((await store.photo(o))?.hidden, false, 'reports of the old photo do not count');
+    assert.equal((await store.thumbs([o])).get(o), 'data:image/jpeg;base64,t2');
+    await store.remove(o);
   } finally {
     await store.close();
   }

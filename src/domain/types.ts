@@ -164,6 +164,8 @@ export interface PersonProfile extends Person {
   joined: Joined | null;
   /** Their top songs, the ones the viewer has too marked. */
   songs: (Song & { shared: boolean })[];
+  /** One's own profile only: the photo is hidden because several people reported it. */
+  photoHidden?: boolean;
   /** Kilometres to the viewer, rounded (0: under 10). Never coordinates. */
   distance: number | null;
   /** What their Wrapped showed about their twin, or null when it showed nothing of this. */

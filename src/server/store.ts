@@ -14,6 +14,11 @@ export interface Driver {
   close(): Promise<void>;
 }
 
+/** A photo that this many different people reported is shown to no one until its owner uploads a new one. */
+export const PHOTO_REPORTS = 3;
+/** How many different people reported photo `p` since it was uploaded (SQL, for a row `p` of photos). */
+const REPORTS = `(SELECT COUNT(DISTINCT f.reporter) FROM flags f WHERE (f.pair LIKE p.id || ':%' OR f.pair LIKE '%:' || p.id) AND f.reporter <> p.id AND f.reason = 'photo' AND f.at >= p.at)`;
+
 const DDL = [
   'CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, data TEXT NOT NULL, created BIGINT NOT NULL, updated BIGINT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS verdicts (pair TEXT NOT NULL, person TEXT NOT NULL, confirm INTEGER, share INTEGER NOT NULL DEFAULT 0, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
@@ -87,8 +92,9 @@ export interface Store {
   setHello(pair: string, person: string, state: HelloState, now: number): Promise<void>;
   setPhoto(id: string, thumb: string, full: string, now: number): Promise<void>;
   delPhoto(id: string): Promise<void>;
-  photo(id: string): Promise<{ thumb: string; full: string } | null>;
-  /** The thumbnails of these cards, for those that have one. */
+  /** `hidden`: reported (reason photo) by PHOTO_REPORTS different people since it was uploaded. */
+  photo(id: string): Promise<{ thumb: string; full: string; hidden: boolean } | null>;
+  /** The thumbnails of these cards, for those that have one that is not hidden. */
   thumbs(ids: readonly string[]): Promise<Map<string, string>>;
   flag(pair: string, reporter: string, reason: PhotoReason, now: number): Promise<void>;
   /** Every flag on a pair this person is part of. */
@@ -195,12 +201,12 @@ export async function openStore(db: Driver): Promise<Store> {
     },
     async delPhoto(id) { await db.all('DELETE FROM photos WHERE id = ?', [id]); },
     async photo(id) {
-      const row = (await db.all<{ thumb: string; full: string }>('SELECT thumb, "full" FROM photos WHERE id = ?', [id]))[0];
-      return row ? { thumb: row.thumb, full: row.full } : null;
+      const row = (await db.all<{ thumb: string; full: string; reports: number | string }>(`SELECT thumb, "full", ${REPORTS} AS reports FROM photos p WHERE id = ?`, [id]))[0];
+      return row ? { thumb: row.thumb, full: row.full, hidden: Number(row.reports) >= PHOTO_REPORTS } : null;
     },
     async thumbs(ids) {
       if (!ids.length) return new Map();
-      const rows = await db.all<{ id: string; thumb: string }>(`SELECT id, thumb FROM photos WHERE id IN (${ids.map(() => '?').join(', ')})`, ids);
+      const rows = await db.all<{ id: string; thumb: string }>(`SELECT id, thumb FROM photos p WHERE id IN (${ids.map(() => '?').join(', ')}) AND ${REPORTS} < ${PHOTO_REPORTS}`, ids);
       return new Map(rows.map((r) => [r.id, r.thumb]));
     },
     async flag(pair, reporter, reason, now) { await db.all('INSERT INTO flags VALUES (?, ?, ?, ?)', [pair, reporter, reason, now]); },

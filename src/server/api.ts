@@ -100,7 +100,7 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       if (!u || !row?.ok || row.told.split(' ').includes(`${pair}:${kind}`)) return;
       const link = status(u).links.find((x) => x.pair === pair);
       // A hello is seen in the people list, which only people who are listed themselves see.
-      if (kind === 'hello' ? u.visible !== true : !link || (kind === 'open' && !link.contact)) return;
+      if (kind === 'hello' || kind === 'mutual' ? u.visible !== true : !link || (kind === 'open' && !link.contact)) return;
       if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${row.told} ${pair}:${kind}`.trim() });
     }
     // One person's yes or no about a pair. After a yes the other person hears about it, once.
@@ -229,7 +229,8 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       // The twin search of either side can claim the pair: then it belongs there, not here.
       const profile = x && (pair === undefined || (pairKey(u.id, x.id) === pair && !twinPairs(x).has(pair))) ? profileFor(u, x, await store.hellos(u.id), twinPairs(u)) : null;
       if (!profile || !x) return error(404, 'link_gone', 'This person is not listed (any more).');
-      return reply(200, { ...profile, photo: (await store.photo(x.id))?.full ?? null });
+      const photo = await store.photo(x.id);
+      return reply(200, { ...profile, photo: photo && !photo.hidden ? photo.full : null, ...(x.id === u.id ? { photoHidden: photo?.hidden === true } : {}) });
     }
     // The profile photo: cropped and re-encoded in the browser, checked here, stored apart from the card.
     if (route === 'PUT /api/me/photo') {
@@ -267,8 +268,11 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
         if (report !== undefined) await store.flag(pair, u.id, report, now);
       } else {
         if (!u.contact) return error(400, 'contact_missing', 'Add a way to reach you first (edit your card, last step).');
+        // The second hello makes it mutual: the one who said hi first hears it, once. The other one is looking at it.
+        const said = await store.hellos(u.id);
+        const again = said.get(`${pair}|${u.id}`) === 1, mutual = said.get(`${pair}|${x.id}`) === 1;
         await store.setHello(pair, u.id, 1, now);
-        await tell(x.id, pair, 'hello');
+        if (!again) await tell(x.id, pair, mutual ? 'mutual' : 'hello');
       }
       return reply(200, await people(u, {}));
     }

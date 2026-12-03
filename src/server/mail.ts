@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DEFAULT_LOCALE, homePath, isLocale } from '../domain/locales.ts';
 import type { Locale } from '../domain/locales.ts';
 
-export type MailKind = 'confirm' | 'match' | 'yes' | 'open' | 'hello';
+export type MailKind = 'confirm' | 'match' | 'yes' | 'open' | 'hello' | 'mutual';
 export interface Mail { to: string; subject: string; text: string }
 type Body = (url: string, code: string) => string;
 type Texts = Record<MailKind, [subject: string, body: Body]> & { stop: Body };
@@ -17,6 +17,7 @@ const TEXT: Record<Locale, Texts> = {
     yes: ['Die andere Hälfte hat Ja gesagt', (u) => `Die Person zu deinem Treffer auf Wrapped Audio Twin hat bestätigt.\n\nSchau nach, was jetzt noch fehlt:\n${u}/#/me`],
     open: ['Ihr habt euch gefunden', (u) => `Ihr habt beide bestätigt und beide zugestimmt. Der Kontaktweg deines Twins ist jetzt sichtbar:\n${u}/#/me`],
     hello: ['Jemand hat Hallo gesagt', (u) => `Auf Wrapped Audio Twin hat jemand Hallo gesagt, der etwas mit deiner Karte gemeinsam hat.\n\nSchau nach, wer es ist, und sag Hallo zurück:\n${u}/#/me`],
+    mutual: ['Ihr habt beide Hallo gesagt', (u) => `Die Person, der du auf Wrapped Audio Twin Hallo gesagt hast, hat zurückgegrüßt. Ihr seht jetzt gegenseitig euren Kontaktweg:\n${u}/#/me`],
     stop: (u, c) => `Keine Mails mehr: ${u}/#/mail?do=stop&c=${c}`,
   },
   en: {
@@ -25,6 +26,7 @@ const TEXT: Record<Locale, Texts> = {
     yes: ['The other half said yes', (u) => `The person behind your match on Wrapped Audio Twin has confirmed.\n\nSee what is still missing:\n${u}/#/me`],
     open: ['You found each other', (u) => `You both confirmed and both agreed. Your twin's contact is now visible:\n${u}/#/me`],
     hello: ['Someone said hi', (u) => `Someone on Wrapped Audio Twin who shares something with your card said hi.\n\nSee who it is and say hi back:\n${u}/#/me`],
+    mutual: ['You both said hi', (u) => `The person you said hi to on Wrapped Audio Twin said hi back. You can now see each other's contact:\n${u}/#/me`],
     stop: (u, c) => `No more emails: ${u}/#/mail?do=stop&c=${c}`,
   },
   es: {
@@ -33,6 +35,7 @@ const TEXT: Record<Locale, Texts> = {
     yes: ['La otra mitad dijo que sí', (u) => `La persona de tu coincidencia en Wrapped Audio Twin ha confirmado.\n\nMira qué falta todavía:\n${u}/#/me`],
     open: ['Se encontraron', (u) => `Ambos confirmaron y ambos aceptaron. El contacto de tu twin ya está visible:\n${u}/#/me`],
     hello: ['Alguien te saludó', (u) => `En Wrapped Audio Twin te saludó alguien que tiene algo en común con tu tarjeta.\n\nMira quién es y devuelve el saludo:\n${u}/#/me`],
+    mutual: ['Os habéis saludado los dos', (u) => `La persona a la que saludaste en Wrapped Audio Twin te devolvió el saludo. Ya podéis ver el contacto del otro:\n${u}/#/me`],
     stop: (u, c) => `No más correos: ${u}/#/mail?do=stop&c=${c}`,
   },
   pt: {
@@ -41,6 +44,7 @@ const TEXT: Record<Locale, Texts> = {
     yes: ['A outra metade disse sim', (u) => `A pessoa do seu match no Wrapped Audio Twin confirmou.\n\nVeja o que ainda falta:\n${u}/#/me`],
     open: ['Vocês se encontraram', (u) => `Vocês dois confirmaram e concordaram. O contato do seu twin agora está visível:\n${u}/#/me`],
     hello: ['Alguém disse oi', (u) => `No Wrapped Audio Twin, alguém que tem algo em comum com o seu cartão disse oi.\n\nVeja quem é e diga oi de volta:\n${u}/#/me`],
+    mutual: ['Vocês dois disseram oi', (u) => `A pessoa para quem você disse oi no Wrapped Audio Twin disse oi de volta. Agora vocês veem o contato um do outro:\n${u}/#/me`],
     stop: (u, c) => `Chega de e-mails: ${u}/#/mail?do=stop&c=${c}`,
   },
   fr: {
@@ -49,6 +53,7 @@ const TEXT: Record<Locale, Texts> = {
     yes: ['L’autre moitié a dit oui', (u) => `La personne de ton match sur Wrapped Audio Twin a confirmé.\n\nRegarde ce qui manque encore\u00a0:\n${u}/#/me`],
     open: ['Vous vous êtes trouvés', (u) => `Vous avez tous les deux confirmé et accepté. Le contact de ton twin est maintenant visible\u00a0:\n${u}/#/me`],
     hello: ['Quelqu’un t’a dit bonjour', (u) => `Sur Wrapped Audio Twin, quelqu’un qui a un point commun avec ta carte t’a dit bonjour.\n\nRegarde qui c’est et réponds\u00a0:\n${u}/#/me`],
+    mutual: ['Vous vous êtes dit bonjour', (u) => `La personne à qui tu as dit bonjour sur Wrapped Audio Twin t’a répondu. Vous voyez maintenant le contact de l’autre\u00a0:\n${u}/#/me`],
     stop: (u, c) => `Plus d’e-mails\u00a0: ${u}/#/mail?do=stop&c=${c}`,
   },
 };

@@ -1,0 +1,98 @@
+/* Wrapped Audio Twin — design tokens.
+   One source for the brand book and every template in brand/templates/.
+   The values match :root in public/styles.css; change both together. */
+
+@font-face {
+  font-family: Anybody;
+  src: url(../public/fonts/anybody.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}
+@font-face {
+  font-family: Figtree;
+  src: url(../public/fonts/figtree.woff2) format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+:root {
+  /* Ground and ink */
+  --ground: #070806;          /* the stage: almost black, a hint of moss */
+  --ground-2: #0f110d;        /* raised: sheets, cards, inputs */
+  --ground-3: #171a13;        /* hover / pressed on raised */
+  --ink: #eef2e2;             /* body text, the mark */
+  --dim: #a7b196;             /* secondary text, labels */
+  --rule: rgb(238 242 226 / 0.17);
+  --veil: rgb(7 8 6 / 0.88);  /* sheets over the liquid field */
+
+  /* Chapter colours: one per screen, never two in the same headline */
+  --lime: #d2f66a;            /* You. The default chapter. */
+  --coral: #ff6d6c;           /* Your twin. */
+  --lav: #ab9bff;             /* Proof: numbers, how it works, status. */
+  --turq: #43d4cc;            /* The match moment. */
+  --ice: #e9f6fb;             /* Actions: the primary pill. Not a text colour. */
+  --chapter: var(--lime);
+
+  /* Liquid spectrum, in band order (public/field.js bands()) */
+  --s-moss: #1a4d08;
+  --s-green: #5cdb40;
+  --s-turq: #43d4cc;
+  --s-blue: #385cfa;
+  --s-lav: #ab9bff;
+  --s-coral: #ff6d6c;
+  --s-ember: #4d0a0f;
+  --spectrum: linear-gradient(90deg, var(--ground), var(--s-moss) 10%, var(--s-green) 20%, var(--s-turq) 31%, var(--s-blue) 44%, var(--s-lav) 55%, var(--s-coral) 68%, var(--s-ember) 82%, var(--ground));
+  --foil: conic-gradient(from 210deg at 50% 50%, #e9f6fb, #c9c0ff, #9fe9e3, #e4f7a8, #ffc2b8, #e9f6fb);
+
+  /* Type */
+  --display: Anybody, 'Arial Black', ui-sans-serif, system-ui, sans-serif;
+  --text: Figtree, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --t-num: clamp(5rem, 3rem + 13svh, 11rem);     /* hero numeral: 900, stretch 150% */
+  --t-say: clamp(1.45rem, 1.05rem + 1.7vw, 2.5rem); /* story line: 800, stretch 140% */
+  --t-title: clamp(1.4rem, 1.05rem + 1.4vw, 2.2rem);
+  --t-value: clamp(1.15rem, 1rem + 0.6vw, 1.5rem);
+  --t-body: 1.0625rem;
+  --t-sub: 1rem;
+  --t-label: 0.8125rem;
+  --t-micro: 0.75rem;
+
+  /* Space and shape */
+  --gut: clamp(1.1rem, 3.4vw, 3rem);
+  --r-pill: 999px;
+  --r-card: 1.5rem;
+  --r-frame: 2.25rem;
+  --hairline: 1px solid var(--rule);
+
+  /* Motion */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);   /* arrive: fast out, long settle */
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0); /* leave */
+  --d-tap: 180ms;
+  --d-ui: 320ms;
+  --d-scene: 900ms;
+  --d-flood: 1400ms;
+
+  /* Grain, laid over the field like print */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+/* Chapters: put one class on a screen, a card or a section */
+.ch-you   { --chapter: var(--lime); }
+.ch-twin  { --chapter: var(--coral); }
+.ch-proof { --chapter: var(--lav); }
+.ch-match { --chapter: var(--turq); }
+
+/* Type roles */
+.t-num   { font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: var(--t-num); line-height: 0.9; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--chapter); }
+.t-say   { font-family: var(--display); font-weight: 800; font-stretch: 140%; font-size: var(--t-say); line-height: 1.12; letter-spacing: -0.012em; color: var(--chapter); text-wrap: balance; }
+.t-title { font-family: var(--display); font-weight: 800; font-stretch: 140%; font-size: var(--t-title); line-height: 1.12; letter-spacing: -0.012em; color: var(--chapter); text-wrap: balance; }
+.t-value { font-family: var(--display); font-weight: 800; font-stretch: 135%; font-size: var(--t-value); line-height: 1.12; letter-spacing: -0.01em; color: var(--chapter); }
+.t-sub   { font-family: var(--text); font-size: var(--t-sub); line-height: 1.45; color: var(--chapter); text-wrap: balance; }
+.t-sub b, .t-sub strong { font-weight: 800; }
+.t-label { font-family: var(--text); font-weight: 500; font-size: var(--t-label); line-height: 1.3; color: var(--ink); }
+.t-caps  { font-family: var(--display); font-weight: 800; font-stretch: 130%; font-size: var(--t-label); letter-spacing: 0.02em; text-transform: uppercase; color: var(--chapter); }
+
+/* Surfaces */
+.liquid { background: var(--ground) url(assets/liquid.svg) center / cover no-repeat; }
+.grain::after { content: ''; position: absolute; inset: 0; background: var(--grain); opacity: 0.09; mix-blend-mode: overlay; pointer-events: none; border-radius: inherit; }

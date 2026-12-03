@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1200">
+<title>Social image · Wrapped Audio Twin</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  /* 1200 × 630 link preview (Open Graph, X, WhatsApp). Liquid at the edges, the sentence in the calm middle. */
+  html, body { margin: 0; background: var(--ground); }
+  body { width: 1200px; height: 630px; overflow: hidden; color: var(--ink); font-family: var(--text); -webkit-font-smoothing: antialiased; }
+  .og { position: relative; width: 1200px; height: 630px; display: grid; place-items: center; text-align: center;
+    background: url(../assets/liquid.svg) 50% 60% / 1400px no-repeat; }
+  .og::before { content: ''; position: absolute; inset: 0; background: radial-gradient(48% 46% at 50% 50%, var(--ground) 0 62%, rgb(7 8 6 / 0.75) 80%, transparent 100%); }
+  .copy { position: relative; display: grid; gap: 22px; justify-items: center; max-width: 760px; }
+  h1, p { margin: 0; }
+  .say { font-size: 56px; }
+  .sub { font-size: 26px; max-width: 30ch; }
+  .mark { position: absolute; left: 56px; top: 48px; display: flex; align-items: center; gap: 16px; font-family: var(--display); font-weight: 800; font-stretch: 138%; font-size: 24px; color: var(--ink); z-index: 1;
+    padding: 14px 22px 14px 16px; border-radius: var(--r-pill); background: var(--veil); }
+  .mark svg { width: 44px; height: 37px; }
+  .url { position: absolute; right: 56px; bottom: 48px; z-index: 1; padding: 14px 22px; border-radius: var(--r-pill); background: var(--veil); font-size: 20px; }
+</style>
+</head>
+<body class="ch-you">
+<main class="og grain">
+  <span class="mark"><svg viewBox="0 0 416 346" aria-hidden="true"><defs><filter id="goo" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="19"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 26 -11"/></filter><mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="416" height="346"><g filter="url(#goo)" fill="white"><circle cx="200" cy="198" r="80"/><circle cx="77" cy="105" r="52"/><circle cx="142" cy="302" r="33"/><circle cx="274" cy="297" r="44"/><circle cx="194" cy="32" r="29"/><circle cx="288" cy="70" r="42"/><circle cx="360" cy="177" r="56"/><circle cx="42" cy="239" r="44"/></g><circle cx="207" cy="175" r="22" fill="black"/></mask></defs><rect width="416" height="346" fill="currentColor" mask="url(#hole)"/></svg>Wrapped Audio Twin</span>
+  <div class="copy">
+    <h1 class="t-say say" data-slot="say">Somewhere, someone listens like you.</h1>
+    <p class="t-sub sub" data-slot="sub">Type in your Audio Twin card. Contact opens only when both of you say yes.</p>
+  </div>
+  <span class="url t-caps">WRAPPEDAUDIOTWIN.COM</span>
+</main>
+<script src="fill.js"></script>
+</body>
+</html>

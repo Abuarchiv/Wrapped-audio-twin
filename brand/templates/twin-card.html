@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>Twin card · Wrapped Audio Twin</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  /* 1080 × 1920 collectible card: a foil-edged card on the stage, one chapter colour. */
+  html, body { margin: 0; background: var(--ground); }
+  body { width: 1080px; height: 1920px; overflow: hidden; color: var(--ink); font-family: var(--text); -webkit-font-smoothing: antialiased; }
+  .stage { position: relative; width: 1080px; height: 1920px; display: flex; flex-direction: column; align-items: center; padding-top: 170px; box-sizing: border-box;
+    background: radial-gradient(70% 45% at 50% 0%, color-mix(in srgb, var(--chapter) 26%, transparent), transparent 70%),
+                radial-gradient(60% 40% at 50% 100%, color-mix(in srgb, var(--chapter) 14%, transparent), transparent 70%), var(--ground); }
+  .rank { font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: 64px; color: var(--chapter); line-height: 1; }
+  .head { margin: 22px 0 70px; font-size: 64px; text-align: center; }
+
+  .card { position: relative; width: 760px; height: 1140px; border-radius: 48px; padding: 16px; box-sizing: border-box; background: var(--foil); transform: rotate(-2.2deg);
+    box-shadow: 0 50px 90px -30px rgb(0 0 0 / 0.9); }
+  .card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.55) 45%, transparent 60%); mix-blend-mode: soft-light; }
+  .face { position: relative; height: 100%; border-radius: 34px; background: #0b0d09; display: grid; grid-template-columns: 1fr 104px; overflow: hidden; }
+  .main { display: flex; flex-direction: column; padding: 56px 0 52px 56px; }
+  .portrait { width: 480px; height: 480px; border-radius: 50%; background: var(--ground) url(../assets/liquid.svg) 30% 40% / 900px; position: relative; overflow: hidden; }
+  .portrait::after { content: ''; position: absolute; inset: 70px; border-radius: 50%; background: radial-gradient(circle, #10130c, var(--ground) 72%); }
+  .portrait svg { position: absolute; inset: 120px; width: 240px; height: 240px; z-index: 1; }
+  .name { margin: 64px 0 0; font-family: var(--display); font-weight: 900; font-stretch: 62%; font-size: 136px; line-height: 0.86; letter-spacing: -0.02em; text-transform: uppercase; color: var(--ink); }
+  .stats { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 72px; margin-top: auto; padding-top: 30px; border-top: 2px solid var(--rule); width: calc(100% - 56px); grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .stats dt { white-space: nowrap; font-family: var(--display); font-weight: 800; font-stretch: 120%; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); }
+  .stats dd { margin: 8px 0 0; font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: 40px; color: var(--chapter); white-space: nowrap; }
+  .spine { border-left: 2px solid var(--rule); display: grid; place-items: center; background: color-mix(in srgb, var(--chapter) 10%, transparent); }
+  .spine span { writing-mode: vertical-rl; font-family: var(--display); font-weight: 900; font-stretch: 120%; font-size: 46px; letter-spacing: 0.06em; color: var(--chapter); white-space: nowrap; }
+
+  .foot { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; }
+</style>
+</head>
+<body class="ch-match">
+<main class="stage">
+  <p class="rank" data-slot="rank">#1</p>
+  <h1 class="head t-title" data-slot="title">Your audio twin</h1>
+
+  <article class="card">
+    <div class="face">
+      <div class="main">
+        <div class="portrait">
+          <svg viewBox="0 0 440 440" aria-hidden="true">
+            <defs><filter id="merge"><feGaussianBlur stdDeviation="14"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 30 -12"/></filter></defs>
+            <g filter="url(#merge)"><circle cx="160" cy="220" r="96" fill="#d2f66a"/><circle cx="282" cy="220" r="88" fill="#ff6d6c"/></g>
+          </svg>
+        </div>
+        <h2 class="name" data-slot="name">Barcelona</h2>
+        <dl class="stats">
+          <div><dt>Match</dt><dd data-slot="match">Both ways</dd></div>
+          <div><dt>Cards checked</dt><dd data-slot="checked">1,284</dd></div>
+        </dl>
+      </div>
+      <div class="spine"><span data-slot="spine">AUDIO TWIN · 2026</span></div>
+    </div>
+  </article>
+
+  <p class="foot t-caps" style="font-size:30px">WRAPPEDAUDIOTWIN.COM</p>
+</main>
+<script src="fill.js"></script>
+</body>
+</html>

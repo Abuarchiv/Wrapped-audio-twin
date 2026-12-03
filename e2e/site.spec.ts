@@ -440,7 +440,7 @@ test('no twin: two people who share artists find each other in the people list a
 test('a person\'s profile opens from the list, shows more of the card, and says hi from there', async ({ browser, request }) => {
   test.setTimeout(180_000);
   const en = MESSAGES.en;
-  await listedCard(request, 'Rui', '@e2e-rui', { visible: true, bio: 'Fado at midnight', self: { country: 'PT', place: { label: 'Lisbon', lat: 38.72, lon: -9.14 }, age: 34, artists: ['E2E Lantern', 'E2E Harbour', 'Rui Own'], genres: ['e2e folk', 'fado'], joined: { y: 2016, m: 9 } } });
+  const keyR = await listedCard(request, 'Rui', '@e2e-rui', { visible: true, bio: 'Fado at midnight', self: { country: 'PT', place: { label: 'Lisbon', lat: 38.72, lon: -9.14 }, age: 34, artists: ['E2E Lantern', 'E2E Harbour', 'Rui Own'], genres: ['e2e folk', 'fado'], joined: { y: 2016, m: 9 } } });
   const keyS = await listedCard(request, 'Sana', '@e2e-sana', { visible: true });
   const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' });
   const page = await context.newPage();
@@ -466,6 +466,32 @@ test('a person\'s profile opens from the list, shows more of the card, and says 
   // One's own profile, exactly as others see it.
   await page.locator('[data-own-profile] summary').click();
   await expect(page.locator('[data-own-profile] .profile-name')).toHaveText('Sana');
+
+  // A photo: drawn here as a 400×300 PNG, cropped and re-encoded in the browser, shown to Rui as well.
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400; canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    if (ctx) { ctx.fillStyle = '#d2f66a'; ctx.fillRect(0, 0, 400, 300); ctx.fillStyle = '#ff6d6c'; ctx.fillRect(100, 50, 200, 200); }
+    return canvas.toDataURL('image/png').split(',')[1] ?? '';
+  });
+  await page.locator('[data-own-profile] [data-photo]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.locator('[data-own-profile] [data-avatar] img')).toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
+  const ruiPage = await context.newPage();
+  problems.push(...watch(ruiPage));
+  await ruiPage.goto(`/#/me?k=${keyR}`);
+  const sana = ruiPage.locator('[data-person]').filter({ hasText: 'Sana' });
+  await expect(sana.locator('[data-avatar] img'), 'the thumbnail in the list').toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
+  await expect(sana.locator('[data-hi-them]')).toHaveText(en.pplHiThem);
+  // Reporting the photo takes two clicks and hides Sana for good.
+  await sana.locator('[data-open]').click();
+  await expect(ruiPage.locator('.profile-page [data-avatar] img'), 'the full image on the profile').toBeVisible();
+  const report = ruiPage.locator('[data-report-photo]');
+  await report.click();
+  await expect(report).toHaveText(en.pplReportSure);
+  await report.click();
+  await expect(ruiPage).toHaveURL(/#\/me$/);
+  await expect(ruiPage.locator('[data-person]').filter({ hasText: 'Sana' })).toHaveCount(0);
   expect(problems).toEqual([]);
   await context.close();
 });

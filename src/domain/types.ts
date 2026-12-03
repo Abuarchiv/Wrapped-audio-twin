@@ -154,12 +154,16 @@ export interface Person {
   hi: { me: boolean; them: boolean };
   /** Only when both said hi and the other person gave a contact detail. */
   contact: string | null;
+  /** A data URL: the thumbnail in the list, the full image on a profile. */
+  photo: string | null;
 }
 /** One person's profile, as the viewer sees it: everything a list entry has, and more of the card. */
 export interface PersonProfile extends Person {
   bio: string | null;
   genres: string[];
   joined: Joined | null;
+  /** Their top songs, the ones the viewer has too marked. */
+  songs: (Song & { shared: boolean })[];
 }
 export interface PeopleQuery { by?: PeopleFilter; q?: string; country?: string; offset?: number }
 /**

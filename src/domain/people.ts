@@ -50,6 +50,7 @@ function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): 
       score: ORDER.reduce((sum, r) => sum + why[r], 0),
       hi: { me, them },
       contact: me && them && x.contact ? x.contact : null,
+      photo: null, // filled in by the API, which reads photos only for the people listed
     },
   };
 }
@@ -80,7 +81,8 @@ export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinP
   // Seen by someone who shares nothing: one's own profile shows exactly what others see, without "in common".
   const viewer: StoredEntry = own ? { ...u, id: '', self: { ...u.self, artists: [], genres: [], songs: [], place: null, country: null, age: null, sign: null, listen: null, joined: null } } : u;
   const { person, ordered, shared } = compare(viewer, x, own ? '' : pairKey(u.id, x.id), hellos);
-  return { ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(x.self.genres), joined: x.self.joined };
+  const songs = x.self.songs.slice(0, 10).map((s) => ({ ...s, shared: viewer.self.songs.some((m) => same(m.title, s.title) && (!m.artist || !s.artist || same(m.artist, s.artist))) }));
+  return { ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(x.self.genres), joined: x.self.joined, songs };
 }
 
 /**

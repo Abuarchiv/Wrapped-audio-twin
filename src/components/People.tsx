@@ -160,12 +160,13 @@ export function reasonRows(p: Person, t: Messages, locale: string): { label: str
   });
 }
 
-interface PersonActionsProps { person: Person; busy: boolean; hasContact: boolean; onHi(): void; onHide(): void }
+interface PersonActionsProps { person: Person; busy: boolean; hasContact: boolean; onHi(): void; onHide(): void; onReport?(): void }
 
 /** Say hi, the answer to a hi, or the contact after two; and hiding for good, which takes a second click. */
-export function PersonActions({ person: p, busy, hasContact, onHi, onHide }: PersonActionsProps) {
+export function PersonActions({ person: p, busy, hasContact, onHi, onHide, onReport }: PersonActionsProps) {
   const { t } = useApp();
   const [hideArmed, setHideArmed] = useState(false);
+  const [reportArmed, setReportArmed] = useState(false);
   const [status, setStatus] = useState('');
   const copy = useCopy(setStatus, t.copied);
   return (
@@ -187,6 +188,7 @@ export function PersonActions({ person: p, busy, hasContact, onHi, onHide }: Per
       )}
       <div className="row">
         <button type="button" className="btn-line btn-danger" data-hide disabled={busy} onClick={() => (hideArmed ? onHide() : setHideArmed(true))}>{hideArmed ? t.pplHideSure : t.pplHide}</button>
+        {onReport && <button type="button" className="btn-line btn-danger" data-report disabled={busy} onClick={() => (reportArmed ? onReport() : setReportArmed(true))}>{reportArmed ? t.pplReportSure : t.pplReport}</button>}
       </div>
       <p className="status-live" aria-live="polite">{status}</p>
     </>
@@ -207,7 +209,7 @@ function PersonCard({ person: p, busy, hasContact, onHi }: { person: Person; bus
   const why = whyLine(p, t, locale);
   return (
     <article className="person" aria-label={name} data-person={p.pair}>
-      <Avatar seed={p.pair} alias={p.alias} artists={p.artists} />
+      <Avatar seed={p.pair} alias={p.alias} artists={p.artists} photo={p.photo} />
       <div className="person-text">
         <h3 className="person-name"><a className="person-open" href={`#/p/${p.pair}`} data-open>{name}</a></h3>
         <p className="person-line">{personLine(p, t, locale)}</p>

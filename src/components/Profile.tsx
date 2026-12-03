@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
 import { go } from '../client/hash-route.ts';
+import { squarePhoto } from '../client/photo.ts';
+import type { PhotoData } from '../client/photo.ts';
 import type { Joined, PersonProfile } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
@@ -40,10 +42,12 @@ interface ProfileViewProps {
   busy?: boolean;
   onHi?(): void;
   onHide?(): void;
+  onReport?(reason: 'photo' | 'profile'): void;
 }
 
 /** Everything a profile shows. The same for one's own preview and for someone else's page. */
-export function ProfileView({ profile: p, own = false, busy = false, onHi, onHide }: ProfileViewProps) {
+export function ProfileView({ profile: p, own = false, busy = false, onHi, onHide, onReport }: ProfileViewProps) {
+  const [photoArmed, setPhotoArmed] = useState(false);
   const { t, locale } = useApp();
   const name = p.alias || t.pplSomeone;
   const stats = [
@@ -54,15 +58,18 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onHid
   return (
     <div className="profile" data-profile>
       <div className="profile-head">
-        <Avatar seed={p.pair || name} alias={p.alias} artists={p.artists} large />
+        <Avatar seed={p.pair || name} alias={p.alias} artists={p.artists} photo={p.photo} large />
         <div className="profile-who">
           <p className="profile-name">{name}</p>
           <p className="quiet" data-line>{personLine(p, t, locale)}</p>
           {stats.length > 0 && <p className="hint" data-stats>{stats.join(' · ')}</p>}
         </div>
       </div>
+      {!own && p.photo && onReport && (
+        <button type="button" className="textlink" data-report-photo disabled={busy} onClick={() => (photoArmed ? onReport('photo') : setPhotoArmed(true))}>{photoArmed ? t.pplReportSure : t.profReportPhoto}</button>
+      )}
       {p.bio && <p className="lede" data-bio>{p.bio}</p>}
-      {!own && onHi && onHide && <PersonActions person={p} busy={busy} hasContact onHi={onHi} onHide={onHide} />}
+      {!own && onHi && onHide && <PersonActions person={p} busy={busy} hasContact onHi={onHi} onHide={onHide} {...(onReport ? { onReport: () => onReport('profile') } : {})} />}
       {!own && p.reasons.length > 0 && (
         <section aria-labelledby="prof-share">
           <h2 id="prof-share">{t.profShare}</h2>
@@ -81,6 +88,14 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onHid
         <section aria-labelledby="prof-genres">
           <h2 id="prof-genres">{t.profGenres}</h2>
           <ul className="chips" data-genres>{p.genres.map((g) => <li key={g}>{g}</li>)}</ul>
+        </section>
+      )}
+      {p.songs.length > 0 && (
+        <section aria-labelledby="prof-songs">
+          <h2 id="prof-songs">{t.profSongs}</h2>
+          <ol className="chips" data-songs>
+            {p.songs.map((s) => <li key={`${s.title}|${s.artist ?? ''}`} className={s.shared ? 'shared' : undefined}>{s.artist ? `${s.title} – ${s.artist}` : s.title}{s.shared && <span className="sr"> ({t.profShared})</span>}</li>)}
+          </ol>
         </section>
       )}
     </div>
@@ -131,6 +146,7 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
           profile={loaded.profile} busy={busy}
           onHi={() => act(() => api.sayHi(pair), () => setAttempt((n) => n + 1))}
           onHide={() => act(() => api.hidePerson(pair), () => go('#/me'))}
+          onReport={(reason) => act(() => api.report(pair, reason), () => go('#/me'))}
         />
       )}
       <p className="status-live" aria-live="polite">{status}</p>
@@ -145,7 +161,13 @@ export function OwnProfile() {
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<PersonProfile | null>(null);
   const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
   const load = (): void => { api.profile().then(setProfile, (err: unknown) => setStatus(errorText(err, t))); };
+  const run = (call: () => Promise<unknown>, done: string): void => {
+    setBusy(true);
+    setStatus('');
+    call().then(() => { setStatus(done); load(); }, (err: unknown) => setStatus(errorText(err, t))).finally(() => setBusy(false));
+  };
   return (
     <details className="more own-profile" data-own-profile onToggle={(e) => { const on = e.currentTarget.open; setOpen(on); if (on && !profile) load(); }}>
       <summary>{t.profYour}</summary>
@@ -153,10 +175,32 @@ export function OwnProfile() {
         <>
           <p className="hint">{t.profYourHint}</p>
           {profile && <ProfileView profile={profile} own />}
-          <div className="row"><a className="btn-line" href="#/edit">{t.edit}</a></div>
+          <div className="row">
+            <PhotoPicker busy={busy} onPhoto={(photo) => run(() => api.setPhoto(photo), t.profPhotoSaved)} onProblem={setStatus} />
+            {profile?.photo && <button type="button" className="btn-line" data-photo-remove disabled={busy} onClick={() => run(() => api.deletePhoto(), '')}>{t.profPhotoRemove}</button>}
+            <a className="btn-line" href="#/edit">{t.edit}</a>
+          </div>
+          <p className="hint">{t.profPhotoHint}</p>
           <p className="status-live" aria-live="polite">{status}</p>
         </>
       )}
     </details>
+  );
+}
+
+/** Picks an image and turns it into a square profile photo on this device. */
+export function PhotoPicker({ busy = false, onPhoto, onProblem }: { busy?: boolean; onPhoto(photo: PhotoData): void; onProblem(message: string): void }) {
+  const { t } = useApp();
+  const [reading, setReading] = useState(false);
+  const pick = (file: File | undefined): void => {
+    if (!file) return;
+    setReading(true);
+    squarePhoto(file).then(onPhoto, () => onProblem(t.profPhotoBad)).finally(() => setReading(false));
+  };
+  return (
+    <label className="btn-line photo-pick" aria-disabled={busy || reading || undefined}>
+      <input className="sr" type="file" accept="image/*" data-photo disabled={busy || reading} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+      {t.profPhotoPick}
+    </label>
   );
 }

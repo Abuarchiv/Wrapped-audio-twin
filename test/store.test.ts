@@ -148,3 +148,28 @@ test(`Store (${backend}): hellos are set, replaced, read per person, and gone wi
     await store.close();
   }
 });
+
+test(`Store (${backend}): photos and flags go with the card`, async () => {
+  const store = await openStore(await driver());
+  try {
+    const a = `pf-${Date.now()}`, b = `${a}-b`, ab = `${a}:${b}`, now = Date.now();
+    for (const id of [a, b]) await store.insert(id, `h-${id}`, card(id.slice(-1)), now);
+    await store.setPhoto(a, 'data:image/jpeg;base64,thumb', 'data:image/jpeg;base64,full', now);
+    await store.setPhoto(b, 'data:image/jpeg;base64,tb', 'data:image/jpeg;base64,fb', now);
+    await store.setPhoto(a, 'data:image/jpeg;base64,thumb2', 'data:image/jpeg;base64,full2', now);
+    assert.deepEqual(await store.photo(a), { thumb: 'data:image/jpeg;base64,thumb2', full: 'data:image/jpeg;base64,full2' });
+    assert.deepEqual([...(await store.thumbs([a, b, 'nobody']))].sort(), [[a, 'data:image/jpeg;base64,thumb2'], [b, 'data:image/jpeg;base64,tb']]);
+    assert.equal((await store.thumbs([])).size, 0);
+    await store.flag(ab, b, 'photo', now);
+    assert.deepEqual(await store.flags(a), [{ pair: ab, reporter: b, reason: 'photo' }]);
+    await store.remove(a);
+    assert.equal(await store.photo(a), null);
+    assert.equal((await store.flags(b)).length, 0, 'flags go with either card');
+    assert.equal((await store.photo(b))?.thumb, 'data:image/jpeg;base64,tb', 'the other photo stays');
+    await store.delPhoto(b);
+    assert.equal(await store.photo(b), null);
+    await store.remove(b);
+  } finally {
+    await store.close();
+  }
+});

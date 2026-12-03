@@ -124,6 +124,9 @@ body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0
 .chips li { padding: 0.4rem 0.85rem; border-radius: 999px; box-shadow: 0 0 0 1px var(--rule); font-size: 0.9rem; }
 .chips li.shared { box-shadow: 0 0 0 1px var(--lime); color: var(--lime); font-weight: 700; }
 .profile-page .profile { margin-bottom: 2rem; }
+.photo-pick { position: relative; }
+.photo-pick:focus-within { border-color: var(--lime); color: var(--lime); }
+.photo-pick[aria-disabled] { opacity: 0.55; }
 .btn-danger:hover { border-color: var(--coral); color: var(--coral); }
 .textlink { padding: 0.6rem 0; border: 0; background: none; color: var(--lime); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
 .textlink:hover { text-decoration-thickness: 2px; }

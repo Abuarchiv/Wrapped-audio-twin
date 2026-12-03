@@ -63,6 +63,10 @@ export const api = {
   /** One person's profile; without a pair, one's own as others see it. */
   profile: (pair?: string) => request<PersonProfile>('POST', '/api/me/profile', pair === undefined ? {} : { pair }),
   sayHi: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair }),
+  /** Hides two people from each other's lists for good, and keeps a note for review. */
+  report: (pair: string, reason: 'photo' | 'profile') => request<PeopleResponse>('POST', '/api/me/hello', { pair, report: reason }),
+  setPhoto: (photo: { thumb: string; full: string }) => request<{ ok: true }>('PUT', '/api/me/photo', photo),
+  deletePhoto: () => request<{ ok: true }>('DELETE', '/api/me/photo'),
   /** Hides two people from each other's lists for good. */
   hidePerson: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair, hide: true }),
   mail: (code: string, action: 'ok' | 'stop') => request<MailActionResponse>('POST', '/api/mail', { code, action }),

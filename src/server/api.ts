@@ -6,6 +6,7 @@ import type { CandidateResponse, EmailResponse, ErrorCode, ErrorResponse, MailSt
 import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
+import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
 import { answersCandidate, buildStats, pairKey, statusFor } from '../domain/match.ts';
 import { listed, MAX_OFFSET, MAX_QUERY, peopleFor, profileFor } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
@@ -17,7 +18,7 @@ const MAX_BODY_CHARS = 32_000;
 /** Tries at naming a candidate's hidden artist, per person and hour. Right or wrong, every try counts. */
 const ANSWER_TRIES = 5;
 /** People-list requests and hellos per person and hour. */
-const PEOPLE_PER_HOUR = 300, HELLOS_PER_HOUR = 30;
+const PEOPLE_PER_HOUR = 300, HELLOS_PER_HOUR = 30, PHOTOS_PER_HOUR = 20;
 
 export interface ApiRequest {
   method: string;
@@ -118,7 +119,12 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       }
       return pairs;
     }
-    const people = async (u: StoredEntry, query: PeopleQuery): Promise<PeopleResponse> => peopleFor(u, all(), await store.hellos(u.id), twinPairs(u), query);
+    // Thumbnails are read only for the people on the page: the list decides who may be seen, the photos follow it.
+    async function people(u: StoredEntry, query: PeopleQuery): Promise<PeopleResponse> {
+      const r = peopleFor(u, all(), await store.hellos(u.id), twinPairs(u), query);
+      const thumbs = await store.thumbs(r.people.map((p) => other(p.pair, u.id) ?? ''));
+      return { ...r, people: r.people.map((p) => ({ ...p, photo: thumbs.get(other(p.pair, u.id) ?? '') ?? null })) };
+    }
     const tellLinks =async (u: StoredEntry): Promise<void> => { for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match'); };
 
     const route = `${req.method} ${req.path}`;
@@ -222,8 +228,21 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       const x = pair === undefined ? u : db.entries.get(other(pair, u.id) ?? '');
       // The twin search of either side can claim the pair: then it belongs there, not here.
       const profile = x && (pair === undefined || (pairKey(u.id, x.id) === pair && !twinPairs(x).has(pair))) ? profileFor(u, x, await store.hellos(u.id), twinPairs(u)) : null;
-      if (!profile) return error(404, 'link_gone', 'This person is not listed (any more).');
-      return reply(200, profile);
+      if (!profile || !x) return error(404, 'link_gone', 'This person is not listed (any more).');
+      return reply(200, { ...profile, photo: (await store.photo(x.id))?.full ?? null });
+    }
+    // The profile photo: cropped and re-encoded in the browser, checked here, stored apart from the card.
+    if (route === 'PUT /api/me/photo') {
+      const b = isRecord(req.body) ? req.body : {};
+      const thumb = photoData(b.thumb, THUMB_MAX), full = photoData(b.full, FULL_MAX);
+      if (!thumb || !full) return error(400, 'invalid', `thumb (WebP or JPEG, at most ${THUMB_MAX} characters) and full (at most ${FULL_MAX}) expected`);
+      if (!(await store.allow(`photo:${u.id}`, PHOTOS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many photos. Try again in an hour.');
+      await store.setPhoto(u.id, thumb, full, now);
+      return reply(200, { ok: true });
+    }
+    if (route === 'DELETE /api/me/photo') {
+      await store.delPhoto(u.id);
+      return reply(200, { ok: true });
     }
     // "Show me to people like me": on lists the card and shows the list, off takes it out of every list at once.
     if (route === 'PUT /api/me/visible') {
@@ -236,13 +255,17 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
     // Say hi to someone in the list, or hide them for good (both ways). Two hellos show each other's contact.
     if (route === 'POST /api/me/hello') {
       const b = isRecord(req.body) ? req.body : {};
-      const { pair, hide } = b;
-      if (typeof pair !== 'string' || pair.length > 200 || (hide !== undefined && hide !== true)) return error(400, 'invalid', 'pair (and hide) expected');
-      if (hide !== true && !(await store.allow(`hi:${u.id}`, HELLOS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many hellos. Try again in an hour.');
+      const { pair, report } = b;
+      // A report hides like "hide" and keeps a note for review.
+      const hide = b.hide === true || report !== undefined;
+      if (typeof pair !== 'string' || pair.length > 200 || (b.hide !== undefined && b.hide !== true) || (report !== undefined && report !== 'photo' && report !== 'profile')) return error(400, 'invalid', 'pair (and hide or report) expected');
+      if (!hide && !(await store.allow(`hi:${u.id}`, HELLOS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many hellos. Try again in an hour.');
       const x = db.entries.get(other(pair, u.id) ?? '');
       if (!x || pairKey(u.id, x.id) !== pair || !listed(u, x, await store.hellos(u.id), twinPairs(u)) || twinPairs(x).has(pair)) return error(404, 'link_gone', 'This person is not listed (any more).');
-      if (hide === true) await store.setHello(pair, u.id, 0, now);
-      else {
+      if (hide) {
+        await store.setHello(pair, u.id, 0, now);
+        if (report !== undefined) await store.flag(pair, u.id, report, now);
+      } else {
         if (!u.contact) return error(400, 'contact_missing', 'Add a way to reach you first (edit your card, last step).');
         await store.setHello(pair, u.id, 1, now);
         await tell(x.id, pair, 'hello');

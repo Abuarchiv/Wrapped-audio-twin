@@ -125,3 +125,12 @@ test('a profile shows more of the card, under the same rules as the list', () =>
   assert.deepEqual([own?.pair, own?.reasons, own?.sharedArtists, own?.artistsShared, own?.contact, own?.bio, own?.artists.length], ['', [], [], 0, null, 'Hi there', 10]);
   assert.equal(profileFor({ ...x, visible: false }, { ...x, visible: false }, none, new Set()), null);
 });
+
+test('a profile shows the top songs and marks the ones the viewer has too', () => {
+  const me = card('m', { artists: ['Radiohead'], songs: [{ title: 'Nude', artist: 'Radiohead' }, { title: 'Hyperballad', artist: null }] });
+  const x = card('x', { artists: ['Radiohead'], songs: [{ title: 'nude', artist: 'radiohead' }, { title: 'Hyperballad', artist: 'Björk' }, { title: 'Nude', artist: 'Someone Else' }] });
+  const p = profileFor(me, x, none, new Set());
+  assert.deepEqual(p?.songs.map((s) => s.shared), [true, true, false]);
+  assert.deepEqual(profileFor(x, x, none, new Set())?.songs.map((s) => s.shared), [false, false, false], 'one\'s own: nothing marked');
+  assert.equal(peopleFor(me, [me, x], none, new Set(), {}).people[0]?.photo, null, 'the list itself never reads photos');
+});

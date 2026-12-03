@@ -15,6 +15,7 @@ import { session } from '../client/session.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { AreaField, CheckField, FieldLabel, SelectField, TextField } from './fields.tsx';
+import { Avatar, PhotoPicker } from './Profile.tsx';
 import type { FieldBinding } from './fields.tsx';
 import { usePlaces, useTitleFocus } from './hooks.ts';
 import { Invitation } from './Invitation.tsx';
@@ -134,13 +135,17 @@ export function Flow(props: FlowProps) {
     try {
       await index.ensure(draft.claim.place, draft.self.place); // otherwise a smaller city would be sent without coordinates
       const payload = toPayload(draft, locale, index);
+      // The photo travels on its own once the card is stored; a failed upload does not undo the card.
+      const sendPhoto = async (): Promise<void> => { if (draft.photo && draft.visible) await api.setPhoto(draft.photo).catch(() => undefined); };
       if (mode === 'edit') {
         setLastMail((await api.updateEntry(payload)).mail);
+        await sendPhoto();
         go('#/me');
       } else {
         const { token, mail } = await api.createEntry(payload);
         setLastMail(mail);
         session.set(token);
+        await sendPhoto();
         clearDraft();
         setNewCardStep(0); // otherwise the next card would start at the last step
         go('#/saved');
@@ -343,6 +348,15 @@ export function Flow(props: FlowProps) {
           <CheckField name="visible" checked={draft.visible} onChange={(on) => setDraft((d) => ({ ...d, visible: on }))}>{t.pplSwitch}</CheckField>
           <p className="hint wide">{t.pplSwitchHint}</p>
           {draft.visible && <TextField {...bind('bio')} label={t.profBio} wide hint={t.profBioHint} input={{ maxLength: 160 }} />}
+          {draft.visible && (
+            <div className="field wide">
+              <div className="person-head">
+                <Avatar seed="you" alias={draft.alias || null} artists={draft.self.artists.split('\n')} photo={draft.photo?.full ?? null} />
+                <PhotoPicker onPhoto={(photo) => setDraft((d) => ({ ...d, photo }))} onProblem={setError} />
+              </div>
+              <span className="hint">{t.profPhotoHint}</span>
+            </div>
+          )}
         </>
       ),
     },

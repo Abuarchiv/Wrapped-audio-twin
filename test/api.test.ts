@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PeopleResponse, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
+import { createHash } from 'node:crypto';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
 
@@ -347,6 +348,8 @@ test('candidates: "not me" hides the card for good, for both people', async () =
 });
 
 // People like you: cards whose twin searches find nothing, but whose owners share artists.
+const hashOf = (token: string): string => createHash('sha256').update(token).digest('hex');
+const other = (pair: string, id: string): string | undefined => pair.split(':').find((x) => x !== id);
 const PERSON = (alias: string, extra: object = {}) => ({
   alias, contact: `@${alias.toLowerCase()}`, lang: 'en', consent: { adult: true, store: true }, visible: true,
   self: { country: 'DE', age: 30, artists: ['Shared Star', 'Common Band', `${alias} Solo`], genres: ['dream pop'] },
@@ -528,6 +531,77 @@ test('people: a pair the twin search of either side claims cannot be greeted or 
       const r = await s.call<ErrorResponse>('POST', path, body, tx);
       assert.deepEqual([r.code, r.json.code], [404, 'link_gone'], path);
     }
+  } finally {
+    await s.close();
+  }
+});
+
+// Bytes that start like a real WebP or JPEG. The server checks the type, the size and the first bytes, nothing more.
+const WEBP = (pad: number): string => `data:image/webp;base64,${Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(pad)]).toString('base64')}`;
+const JPEG = (pad: number): string => `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(pad)]).toString('base64')}`;
+
+test('people: a profile photo is checked, shown only to people who may see the person, and gone with the card', async () => {
+  const s = await startApi();
+  try {
+    const tm = await addPerson(s, 'Mona');
+    const tn = await addPerson(s, 'Nils');
+    const thumb = WEBP(300), full = WEBP(3000);
+    for (const body of [
+      { thumb, full: full.replace('image/webp', 'image/png') },
+      { thumb: thumb.replace('webp', 'gif'), full },
+      { thumb: WEBP(4000), full },
+      { thumb, full: WEBP(17_000) },
+      { thumb, full: `${full.slice(0, -4)}!!!!` },
+      { thumb, full: `data:image/webp;base64,${Buffer.from('not an image at all, just text').toString('base64')}` },
+      { thumb: JPEG(300).replace('image/jpeg', 'image/webp'), full },
+      { thumb, full: 42 },
+      {},
+    ]) {
+      const r = await s.call<ErrorResponse>('PUT', '/api/me/photo', body, tm);
+      assert.deepEqual([r.code, r.json.code], [400, 'invalid'], JSON.stringify(body).slice(0, 80));
+    }
+    assert.equal((await s.call('PUT', '/api/me/photo', { thumb, full }, tm)).code, 200);
+    assert.equal((await s.call('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, tn)).code, 200, 'JPEG too');
+
+    // The thumbnail in the list, the full image on the profile, nowhere else.
+    const pair = pairOf((await listOf(s, tn)).json, 'Mona');
+    assert.equal((await listOf(s, tn)).json.people.find((p) => p.pair === pair)?.photo, thumb);
+    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', { pair }, tn)).json.photo, full);
+    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', {}, tm)).json.photo, full, 'one\'s own');
+    assert.equal(JSON.stringify((await s.call('GET', '/api/pulse')).json).includes('base64'), false);
+    assert.equal(JSON.stringify((await s.call('GET', '/api/me', undefined, tn)).json).includes('base64'), false);
+
+    // Switched off: gone for others at once.
+    await s.call('PUT', '/api/me/visible', { on: false }, tm);
+    assert.equal(JSON.stringify((await listOf(s, tn)).json).includes(thumb), false);
+    await s.call('PUT', '/api/me/visible', { on: true }, tm);
+    assert.equal(JSON.stringify((await listOf(s, tn)).json).includes(thumb), true);
+
+    // Removed, and gone with the card.
+    assert.equal((await s.call('DELETE', '/api/me/photo', undefined, tm)).code, 200);
+    assert.equal((await listOf(s, tn)).json.people.find((p) => p.pair === pair)?.photo, null);
+    await s.call('PUT', '/api/me/photo', { thumb, full }, tm);
+    await s.call('DELETE', '/api/me', undefined, tm);
+    assert.equal(await s.store.photo(other(pair, (await s.store.idByToken(hashOf(tn))) ?? '') ?? ''), null);
+    for (let i = 0; i < 19; i++) await s.call('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, tn);
+    assert.equal((await s.call<ErrorResponse>('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, tn)).json.code, 'rate_limited', '20 per hour');
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: reporting hides both ways and keeps a note for review', async () => {
+  const s = await startApi();
+  try {
+    const to = await addPerson(s, 'Olga');
+    const tp = await addPerson(s, 'Pim');
+    const pair = pairOf((await listOf(s, to)).json, 'Pim');
+    assert.equal((await s.call('POST', '/api/me/hello', { pair, report: 'spam' }, to)).code, 400);
+    const r = await s.call<PeopleResponse>('POST', '/api/me/hello', { pair, report: 'photo' }, to);
+    assert.deepEqual([r.code, r.json.total], [200, 0]);
+    assert.equal((await listOf(s, tp)).json.total, 0, 'both ways');
+    const olga = (await s.store.idByToken(hashOf(to))) ?? '';
+    assert.deepEqual(await s.store.flags(olga), [{ pair, reporter: olga, reason: 'photo' }]);
   } finally {
     await s.close();
   }

@@ -3,22 +3,20 @@ import { GuideArticle } from '../components/GuideArticle.tsx';
 import { Seo } from '../components/Seo.tsx';
 import { guidePage } from '../content/guides/index.ts';
 import type { GuidePage } from '../content/guides/index.ts';
-import { DEFAULT_LOCALE, ENGLISH_GUIDE_SLUGS, GUIDE_SLUGS, LOCALES, isEnglishGuideSlug, isGuideSlug, isLocale, publicOrigin } from '../domain/locales.ts';
-import type { EnglishGuideSlug, GuideSlug, Locale } from '../domain/locales.ts';
+import { GUIDE_SLUGS, SEARCH_GUIDE_SLUGS, isGuideSlug, isLocale, isSearchGuideSlug, pageLocales, publicOrigin } from '../domain/locales.ts';
+import type { GuideSlug, Locale, SearchGuideSlug } from '../domain/locales.ts';
 
-interface GuideProps { locale: Locale; slug: GuideSlug | EnglishGuideSlug; origin: string; page: GuidePage }
+interface GuideProps { locale: Locale; slug: GuideSlug | SearchGuideSlug; origin: string; page: GuidePage }
 
 export const getStaticPaths: GetStaticPaths = () => ({
-  paths: [
-    ...GUIDE_SLUGS.flatMap((guide) => LOCALES.map((locale) => ({ params: { guide }, locale }))),
-    ...ENGLISH_GUIDE_SLUGS.map((guide) => ({ params: { guide }, locale: DEFAULT_LOCALE })),
-  ],
+  // Every guide in every language it exists in. Anything else is a 404, not a page in the wrong language.
+  paths: [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS].flatMap((guide) => pageLocales(guide).map((locale) => ({ params: { guide }, locale }))),
   fallback: false,
 });
 
 export const getStaticProps: GetStaticProps<GuideProps> = ({ params, locale }) => {
   const slug = params?.guide;
-  if (!isLocale(locale) || !(isGuideSlug(slug) || (isEnglishGuideSlug(slug) && locale === DEFAULT_LOCALE))) return { notFound: true };
+  if (!isLocale(locale) || !(isGuideSlug(slug) || isSearchGuideSlug(slug)) || !pageLocales(slug).includes(locale)) return { notFound: true };
   return { props: { locale, slug, origin: publicOrigin(), page: guidePage(locale, slug) } };
 };
 

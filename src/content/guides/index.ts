@@ -1,14 +1,17 @@
 // The guides as ready-made pages: HTML for the article, plus what search engines read about it.
 // Runs at build time only (getStaticProps). The texts are our own static content, so they are trusted HTML.
-import { AUTHOR_URL, ENGLISH_GUIDE_SLUGS, homePath, isEnglishGuideSlug, pagePath } from '../../domain/locales.ts';
-import type { EnglishGuideSlug, GuideSlug, Locale } from '../../domain/locales.ts';
+import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, homePath, isSearchGuideLocale, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
+import type { GuideSlug, Locale, SearchGuideLocale, SearchGuideSlug } from '../../domain/locales.ts';
 import { MESSAGES } from '../../i18n/index.ts';
-import { ENGLISH_HOME } from './english-home.ts';
-import { ENGLISH_GUIDES } from './english.ts';
+import { HOME_EXTRAS } from './home-extras.ts';
+import type { HomeExtras } from './home-extras.ts';
 import { HOW_TO } from './how-to.ts';
 import { assertMatchDemo } from './match-demo.ts';
 import { MATCH, MATCH_SOURCE } from './match.ts';
 import { NEWSROOM, NOT_SHOWING } from './not-showing.ts';
+import { SEARCH_DE } from './search-de.ts';
+import { SEARCH_EN } from './search-en.ts';
+import type { SearchGuide } from './types.ts';
 
 export interface GuidePage {
   title: string;
@@ -29,12 +32,20 @@ const article = (headline: string, description: string, locale: Locale, images?:
   author: { '@type': 'Organization', name: 'Wrapped Audio Twin' }, ...(images && { image: images }),
 });
 
-/** Links to the English-only guides, shown wherever the page itself is in English. */
-const englishLinks = (): string => ENGLISH_GUIDE_SLUGS.map((slug) => `<a class="textlink" href="${pagePath('en', slug)}">${esc(ENGLISH_GUIDES[slug].link)}</a>`).join(' · ');
+export const SEARCH_GUIDES: Record<SearchGuideLocale, Record<SearchGuideSlug, SearchGuide>> = { en: SEARCH_EN, de: SEARCH_DE };
 
-function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | EnglishGuideSlug): GuidePage {
+/** The search guides of a language, as links: all of them, or all but the one being read. Empty where the language has none. */
+const searchLinks = (locale: Locale, current?: string): { slug: SearchGuideSlug; text: string }[] =>
+  (isSearchGuideLocale(locale) ? SEARCH_GUIDE_SLUGS.filter((slug) => slug !== current).map((slug) => ({ slug, text: SEARCH_GUIDES[locale][slug].link })) : []);
+const searchResources = (locale: Locale, current: string): string => {
+  const links = searchLinks(locale, current).map(({ slug, text }) => `<a class="textlink" href="${pagePath(locale, slug)}">${esc(text)}</a>`);
+  return links.length ? `<p>${links.join(' · ')}</p>` : '';
+};
+
+function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | SearchGuideSlug): GuidePage {
   const t = MESSAGES[locale], home = homePath(locale), notShowing = slug === 'audio-twin-not-showing';
-  const guide = slug === 'audio-twin' ? HOW_TO[locale] : notShowing ? NOT_SHOWING[locale] : ENGLISH_GUIDES[slug];
+  const search = isSearchGuideSlug(slug) ? SEARCH_GUIDES[isSearchGuideLocale(locale) ? locale : 'en'][slug] : null;
+  const guide = search ?? (notShowing ? NOT_SHOWING[locale] : HOW_TO[locale]);
   // The "not showing" guide answers people who have no card yet: it points to the main guide instead of the form.
   const related = notShowing
     ? `<a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(t.guide)}</a>`
@@ -44,14 +55,14 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
   return {
     title: guide.title, description: guide.desc, className: '',
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}`
-      + (locale === 'en' ? `<p>${englishLinks()}</p>` : '')
+      + searchResources(locale, slug)
       + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${cta}`,
     jsonLd: slug === 'audio-twin'
       ? {
         '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale,
         mainEntity: guide.sections.map(([question, html]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: plain(html) } })),
       }
-      : article(guide.h1, guide.desc, locale, isEnglishGuideSlug(slug) ? ENGLISH_GUIDES[slug].images : undefined),
+      : article(guide.h1, guide.desc, locale, search?.images),
   };
 }
 
@@ -69,17 +80,19 @@ function matchPage(locale: Locale): GuidePage {
   };
 }
 
-export const guidePage = (locale: Locale, slug: GuideSlug | EnglishGuideSlug): GuidePage => (slug === 'audio-twin-match' ? matchPage(locale) : faqPage(locale, slug));
+export const guidePage = (locale: Locale, slug: GuideSlug | SearchGuideSlug): GuidePage => (slug === 'audio-twin-match' ? matchPage(locale) : faqPage(locale, slug));
 
 export interface HomeLinks {
   /** Texts of the links to the two guides that have their own link text. */
   notShowing: string;
   match: string;
-  /** Only on the English home page: where to start, a note for search engines and the English-only guides. */
-  english: { checklist: { href: string; text: string }; note: string; guides: { href: string; text: string }[] } | null;
+  /** Only in the languages that have search guides: what the home page adds, and links to those guides. */
+  extras: HomeExtras | null;
+  searchGuides: { slug: SearchGuideSlug; text: string }[];
 }
 export const homeLinks = (locale: Locale): HomeLinks => ({
   notShowing: NOT_SHOWING[locale].link,
   match: MATCH[locale].link,
-  english: locale === 'en' ? { ...ENGLISH_HOME, guides: ENGLISH_GUIDE_SLUGS.map((slug) => ({ href: pagePath('en', slug), text: ENGLISH_GUIDES[slug].link })) } : null,
+  extras: isSearchGuideLocale(locale) ? HOME_EXTRAS[locale] : null,
+  searchGuides: searchLinks(locale),
 });

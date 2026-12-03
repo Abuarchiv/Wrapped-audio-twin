@@ -7,8 +7,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY_SHARDS, cityShard } from '../src/client/places.ts';
-import { ENGLISH_GUIDES } from '../src/content/guides/english.ts';
-import { DEFAULT_LOCALE, LOCALES, allPagePaths, isEnglishGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
+import { SEARCH_GUIDES } from '../src/content/guides/index.ts';
+import { allPagePaths, isSearchGuideLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -27,16 +27,14 @@ export function cityShards(cities: string): Record<string, string> {
 
 export const robotsTxt = (origin: string): string => `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
 
-/** Every page. Translated pages list all of their translations (and themselves) as alternates. */
+/** Every page, each listing the languages it exists in (itself included) as alternates, and its own pictures. */
 export function sitemapXml(origin: string): string {
-  const urls = allPagePaths().map(({ slug, path: pathname, translated }) => {
-    if (!translated) {
-      const images = (isEnglishGuideSlug(slug) ? ENGLISH_GUIDES[slug].images ?? [] : []).map((src) => `\n    <image:image><image:loc>${origin + src}</image:loc></image:image>`);
-      return `  <url>\n    <loc>${origin + pathname}</loc>${images.join('')}\n  </url>`;
-    }
-    const alternates = [...LOCALES.map((l) => [l, pagePath(l, slug)] as const), ['x-default', pagePath(DEFAULT_LOCALE, slug)] as const]
+  const urls = allPagePaths().map(({ locale, slug, path: pathname, locales }) => {
+    const alternates = [...locales.map((l) => [l, pagePath(l, slug)] as const), ['x-default', pagePath(locales[0] ?? locale, slug)] as const]
       .map(([lang, href]) => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${origin + href}"/>`).join('\n');
-    return `  <url>\n    <loc>${origin + pathname}</loc>\n${alternates}\n  </url>`;
+    const images = (isSearchGuideSlug(slug) && isSearchGuideLocale(locale) ? SEARCH_GUIDES[locale][slug].images ?? [] : [])
+      .map((src) => `\n    <image:image><image:loc>${origin + src}</image:loc></image:image>`).join('');
+    return `  <url>\n    <loc>${origin + pathname}</loc>\n${alternates}${images}\n  </url>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`;
 }

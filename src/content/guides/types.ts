@@ -8,6 +8,14 @@ export interface FaqGuide {
   sections: [question: string, html: string][];
 }
 
+/** A guide that answers a search query. */
+export interface SearchGuide extends FaqGuide {
+  /** Text of links that lead to this guide. */
+  link: string;
+  /** Paths of the pictures the guide shows, for search engines. */
+  images?: string[];
+}
+
 /** The match demo: four invented cases, each with the result the matcher computes for it. */
 export interface MatchGuide {
   title: string;

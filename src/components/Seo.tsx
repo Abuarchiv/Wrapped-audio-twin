@@ -23,7 +23,7 @@ function withUrls(jsonLd: Record<string, unknown>, origin: string, url: string, 
   if (jsonLd['@type'] === 'BreadcrumbList') return { ...jsonLd, itemListElement: (jsonLd.itemListElement as Record<string, unknown>[]).map((crumb) => ({ ...crumb, item: crumb.position === 1 ? origin + homePath(locale) : url })) };
   if (jsonLd['@type'] !== 'Article') return { ...jsonLd, url };
   const author = jsonLd.author as Record<string, unknown> | undefined;
-  const image = Array.isArray(jsonLd.image) ? jsonLd.image.map((path) => origin + String(path)) : `${origin}/og.jpg`;
+  const image = Array.isArray(jsonLd.image) ? jsonLd.image.map((path) => origin + String(path)) : `${origin}/og/${locale}.jpg`;
   return { ...jsonLd, author: { ...author, url: `${origin}/` }, url, mainEntityOfPage: url, image };
 }
 
@@ -46,10 +46,10 @@ export function Seo({ locale, slug, title, description, origin, type, jsonLd }: 
       <meta property="og:description" content={description} />
       <meta property="og:locale" content={OG_LOCALES[locale]} />
       {alternates.filter((l) => l !== locale).map((l) => <meta key={`og-locale-${l}`} property="og:locale:alternate" content={OG_LOCALES[l]} />)}
-      <meta property="og:image" content={`${origin}/og.jpg`} />
+      <meta property="og:image" content={`${origin}/og/${locale}.jpg`} />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content={MESSAGES.en.r1} />
+      <meta property="og:image:alt" content={MESSAGES[locale].ogAlt} />
       <meta name="twitter:card" content="summary_large_image" />
       {/* JSON-LD is data, not script: the Content Security Policy does not apply to it. "<" is escaped so the text
           can never close the element early. */}

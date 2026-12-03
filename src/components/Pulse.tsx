@@ -21,7 +21,7 @@ function ago(at: number, locale: string): string {
 export function NowPill({ pulse, t, locale }: { pulse: PulseResponse; t: Messages; locale: string }) {
   const stand = pulse.stand as PulseResponse['stand'] | undefined; // an answer cached before this existed has none
   const facts: [number, string][] = [[pulse.entries, t.nowWaiting]];
-  if (stand && stand.day > 0) facts.push([stand.day, t.state.pill.day]);
+  if (stand && stand.day > 0 && stand.day < pulse.entries) facts.push([stand.day, t.state.pill.day]); // not the same number twice
   if (stand && stand.twins > 0) facts.push([stand.twins, t.state.pill.twins]);
   if (stand && stand.countries >= 3) facts.push([stand.countries, t.state.pill.countries]);
   const [turn, setTurn] = useState(0);
@@ -103,7 +103,7 @@ export function Pulse() {
       </section>
       {stand.twins > 0 && (
         <section className="moment" data-story="match">
-          <p className="numeral">{number.format(stand.twins)}</p>
+          <p className="numeral" data-chars={number.format(stand.twins).length}>{number.format(stand.twins)}</p>
           <h2 className="say">{t.state.found(stand.twins)}</h2>
         </section>
       )}

@@ -25,15 +25,15 @@ test('Stand: one card reveals nothing but that it exists', () => {
 
 test('Stand: a country shows from three cards, an artist or genre from five, counted once per card', () => {
   const cards = [
-    ...many(3, (i) => card(`de${i}`, { country: 'DE', artists: ['Trueno', 'trueno '], link: ['TRUENO'] })), // one card, one vote
+    ...many(3, (i) => card(`de${i}`, { country: 'DE', artists: ['trueno', 'trueno '], link: ['TRUENO'] })), // one card, one vote
     ...many(2, (i) => card(`br${i}`, { country: 'BR', artists: ['Trueno'], genres: ['Latin R&B'] })),
-    ...many(5, (i) => card(`us${i}`, { country: 'US', artists: ['Rosalía'], genres: ['latin r&b'] })),
+    ...many(5, (i) => card(`us${i}`, { country: 'US', artists: [i < 2 ? 'rosalía' : 'Rosalía'], genres: ['latin r&b'] })),
   ];
   const stand = standOf(cards, new Map(), new Map(), NOW);
   assert.deepEqual(stand.places, [['US', 5], ['DE', 3]], 'Brazil has two cards: too few to name');
   assert.equal(stand.countries, 3);
-  assert.deepEqual(stand.artists, [['Rosalía', 5], ['Trueno', 5]], 'spelling and repeats within a card do not add up; ties in name order');
-  assert.deepEqual(stand.genres, [['Latin R&B', 7]], 'the first spelling seen is the one shown');
+  assert.deepEqual(stand.artists, [['Rosalía', 5], ['Trueno', 5]], 'repeats within a card do not add up; a spelling with capitals wins over one typed small');
+  assert.deepEqual(stand.genres, [['latin r&b', 7]], 'genres are written small');
 });
 
 test('Stand: lists stop at five, and a name too long to be an artist never shows', () => {

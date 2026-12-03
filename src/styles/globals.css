@@ -77,7 +77,9 @@ ul, ol { padding: 0; list-style: none; }
 /* Poster: condensed, slanted, uppercase. On the aura only, in stage ink. */
 .poster { font-family: var(--display); font-weight: 900; font-stretch: 50%; line-height: 0.8; letter-spacing: -0.01em; text-transform: uppercase; transform: skewX(-10deg); color: var(--stage); }
 /* Numeral: only numbers get huge. */
-.numeral { font-family: var(--display); font-weight: 900; font-stretch: 150%; line-height: 0.9; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--story); font-size: clamp(5rem, 3rem + 12svh, 11.25rem); text-shadow: 0 0 0.35em color-mix(in srgb, var(--story) 55%, transparent); }
+.numeral { font-family: var(--display); font-weight: 900; font-stretch: 150%; line-height: 0.9; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--story); font-size: min(clamp(5rem, 3rem + 12svh, 11.25rem), calc((100vw - 2.5rem) / var(--wide, 1.95))); text-shadow: 0 0 0.35em color-mix(in srgb, var(--story) 55%, transparent); }
+/* A digit is one em wide, a separator a third: from three characters on the number is as large as the screen allows. */
+.numeral[data-chars='3'] { --wide: 3.1; } .numeral[data-chars='4'] { --wide: 4.1; } .numeral[data-chars='5'] { --wide: 4.5; } .numeral[data-chars='6'] { --wide: 5.5; } .numeral[data-chars='7'] { --wide: 6.5; }
 .ramp { min-height: 1.3em; font-family: var(--display); font-weight: 800; font-stretch: 135%; font-size: 1.25rem; color: var(--story); }
 .sub { max-width: 27rem; color: var(--story); font-size: 1rem; line-height: 1.45; text-align: center; text-wrap: balance; }
 .lede { max-width: 31rem; font-size: 1.06rem; text-wrap: pretty; }

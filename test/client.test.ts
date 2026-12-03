@@ -1,7 +1,7 @@
 // Browser-side logic that needs no browser: the form's draft, the views behind the "#", the match story.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coincidence, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
+import { attention, coincidence, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
 import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
@@ -12,7 +12,7 @@ import { shots } from '../src/client/scenes.ts';
 import { keyFromHash, keyFromLink, keyLink } from '../src/client/session.ts';
 import { storySlides } from '../src/client/story.ts';
 import { LOCALES } from '../src/domain/locales.ts';
-import type { Checks, Entry, Link, PublicCard } from '../src/domain/types.ts';
+import type { Checks, Entry, Link, MeResponse, PublicCard } from '../src/domain/types.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 import { fileIndex } from './helpers/places.ts';
@@ -254,4 +254,16 @@ test('connected twins: shared music, honest odds, and first lines from what they
   assert.equal(lines.length, 3);
   assert.match(lines[0] ?? '', /Bby Wow/);
   assert.deepEqual(icebreakers({ artists: [], song: null, genre: null }, MESSAGES.de), [MESSAGES.de.chat.ice.time]);
+});
+
+test('the "My search" dot counts unanswered connections and unread messages of connected twins only', () => {
+  const base: Link = { pair: 'a:b', kind: 'mutual', aboutMe: null, myCard: {}, contradictions: 0, me: { confirm: null, share: false }, them: { confirm: null, open: false }, connected: false, bits: 30, alias: null, together: [], contact: null };
+  const links: Link[] = [
+    base,
+    { ...base, pair: 'a:c', me: { confirm: 0, share: false } },
+    { ...base, pair: 'a:d', me: { confirm: 1, share: true } },
+    { ...base, pair: 'a:e', me: { confirm: 1, share: true }, them: { confirm: 1, open: true }, connected: true },
+  ];
+  assert.equal(attention({ status: { links } as unknown as MeResponse['status'], unread: { 'a:e': 3, 'a:d': 9 } }), 4, 'one unanswered, three new messages; a pair no longer connected does not count');
+  assert.equal(attention({ status: { links: [] } as unknown as MeResponse['status'], unread: {} }), 0);
 });

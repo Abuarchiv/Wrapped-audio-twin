@@ -2,8 +2,6 @@
 // For people who already found each other (on Reddit, in a group chat …). No account, no screenshot upload, nothing
 // stored on the server: the other person's card travels in the link fragment (#…), which browsers never send to a
 // server, and both directions are scored with the same code the search uses.
-import { homePath } from '../domain/locales.ts';
-import type { Locale } from '../domain/locales.ts';
 import { buildStats, prepare, score, strong } from '../domain/match.ts';
 import type { Score } from '../domain/match.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
@@ -63,8 +61,11 @@ const encode = (plain: string): string => btoa(Array.from(new TextEncoder().enco
 const decode = (code: string): string => new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
 
 export const compareCode = (card: CompareCard): string => encode(JSON.stringify({ v: 1, self: card.self, claim: card.claim }));
-/** The link to send to the other person. Whoever has it sees the card's details, so it carries no contact. */
-export const compareLink = (origin: string, locale: Locale, card: CompareCard): string => `${origin}${homePath(locale)}#/compare?c=${compareCode(card)}`;
+/**
+ * The link to send to the other person. Whoever has it sees the card's details, so it carries no contact.
+ * It names no language: the site opens in the language of the device that receives it.
+ */
+export const compareLink = (origin: string, card: CompareCard): string => `${origin}/#/compare?c=${compareCode(card)}`;
 /** A pasted link or bare code -> the card in it, or null when it is not one of ours. */
 export function readCompareCode(pasted: string): CompareCard | null {
   const code = /(?:[?&]c=)?([A-Za-z0-9_-]{16,})\s*$/.exec(pasted.trim())?.[1];
@@ -106,9 +107,10 @@ export interface Comparison {
 /** Scores both directions by the standard the search uses. There is no crowd to estimate from: priors only. */
 export function compareCards(mine: CompareCard, theirs: CompareCard): Comparison {
   const stats = buildStats([]);
-  const out = score(prepare(mine.claim, stats), theirs.self), inn = score(prepare(theirs.claim, stats), mine.self);
+  const out = score(prepare(mine, stats), theirs), inn = score(prepare(theirs, stats), mine);
   const direction = (result: Score): Direction => ({ checks: Object.fromEntries(result.fields.map((field) => [field.f, field.o])), empty: result.fields.length === 0 });
-  const contradicting = [...new Set([...out.fields, ...inn.fields].filter((field) => field.o === 'disagree').map((field) => field.f))];
+  // The genre name depends on the app language, so two twins may see different words: no contradiction.
+  const contradicting = [...new Set([...out.fields, ...inn.fields].filter((field) => field.o === 'disagree' && field.f !== 'cardGenre').map((field) => field.f))];
   const strongOut = strong(out, 2), strongIn = strong(inn, 2);
   return {
     verdict: contradicting.length ? 'contra' : strongOut && strongIn ? 'both' : strongOut || strongIn ? 'one' : 'thin',

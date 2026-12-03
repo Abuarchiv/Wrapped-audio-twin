@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { DEFAULT_LOCALE, LOCALES } from './src/domain/locales.ts';
+import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS } from './src/domain/locales.ts';
 import { IMMUTABLE, ONE_WEEK, securityHeaders } from './src/server/headers.ts';
 
 const dev = process.env.NODE_ENV !== 'production';
@@ -8,8 +8,9 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   trailingSlash: true,
-  // English lives at "/", every other language under its prefix. The URL alone decides the language:
-  // no redirects based on the browser's Accept-Language, so every address is stable and indexable.
+  // English lives at "/", every other language under its prefix. An address with a prefix always shows that
+  // language. Only the bare "/" follows the visitor (their country, then their device): that is src/proxy.ts,
+  // so the detection built into Next.js, which knows the device only, stays off.
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE, localeDetection: false },
   // The build fails on type errors anyway; linting is its own CI step.
   typescript: { ignoreBuildErrors: false },
@@ -27,8 +28,15 @@ const config: NextConfig = {
     ];
   },
   async redirects() {
+    // Before the rebuild every page was a file, and some links to "…/index.html" are still around.
+    const others = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).join('|'), slugs = [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS].join('|');
+    const moved = (source: string, destination: string) => ({ source: `${source}/index.html`, destination, permanent: true, locale: false as const });
     return [
       { source: '/:path*', has: [{ type: 'host', value: 'www.wrappedaudiotwin.com' }], destination: 'https://wrappedaudiotwin.com/:path*', permanent: true, locale: false },
+      moved(`/:locale(${DEFAULT_LOCALE})?`, '/'),
+      moved(`/:locale(${DEFAULT_LOCALE})?/:slug(${slugs})`, '/:slug/'),
+      moved(`/:locale(${others})`, '/:locale/'),
+      moved(`/:locale(${others})/:slug(${slugs})`, '/:locale/:slug/'),
     ];
   },
 };

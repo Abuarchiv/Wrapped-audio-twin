@@ -47,6 +47,8 @@ test('every page is complete HTML for search engines, in its own language', asyn
     expect(footer.match(/<option /g), `${path}: every language can be chosen`).toHaveLength(LOCALES.length);
     expect(footer, path).toContain(`<a id="guide" href="${pagePath(locale, 'audio-twin')}">`);
     if (!slug) {
+      expect(html, `${path}: the initial HTML describes the finder`).toContain(MESSAGES[locale].r1s);
+      expect(html, `${path}: the initial HTML includes the start action`).toContain(`href="#/add">${MESSAGES[locale].start}</a>`);
       for (const guide of GUIDE_SLUGS) expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
       expect(html, `${path}: names who built it`).toContain('href="https://github.com/Abuarchiv"');
       for (const guide of SEARCH_GUIDE_SLUGS) expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
@@ -75,6 +77,12 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
   expect(slashless.headers().location).toBe('/de/');
+  // Addresses from before the rebuild, when every page was a file.
+  for (const [old, now] of [['/index.html', '/'], ['/de/index.html', '/de/'], ['/audio-twin/index.html', '/audio-twin/'], ['/fr/contact-audio-twin/index.html', '/fr/contact-audio-twin/']] as const) {
+    const moved = await request.get(old, { maxRedirects: 0 });
+    expect(moved.status(), old).toBe(308);
+    expect(moved.headers().location, old).toBe(now);
+  }
   const missing = await request.get('/no-such-page/');
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toContain(MESSAGES.en.notFound);
@@ -90,13 +98,40 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect((await request.post('/api/entries/', { data: 'x'.repeat(40_000), headers: { 'content-type': 'application/json' } })).status()).toBe(413);
 });
 
-test('the address decides the language, the footer switches it', async ({ browser }) => {
+test('the bare address follows the visitor (country, then device); a prefix or a choice in the footer outranks it', async ({ browser, request }) => {
+  // What the server answers at "/": the visitor's country first (the host reports it), then the device's language.
+  const ask = (path: string, visitor: { country?: string; language?: string; cookie?: string }) => request.get(path, {
+    maxRedirects: 0,
+    headers: { 'accept-language': visitor.language ?? '', ...(visitor.country ? { 'x-vercel-ip-country': visitor.country } : {}), ...(visitor.cookie ? { cookie: visitor.cookie } : {}) },
+  });
+  for (const [visitor, to] of [
+    [{ country: 'DE', language: 'en-US,en;q=0.9' }, '/de/'], [{ country: 'BR', language: 'en' }, '/pt/'], [{ country: 'MX' }, '/es/'], [{ country: 'FR', language: 'de' }, '/fr/'],
+    [{ country: 'CH', language: 'de-CH,de;q=0.9,fr;q=0.8' }, '/de/'], [{ language: 'pt-BR,pt;q=0.9' }, '/pt/'], [{ country: 'JP', language: 'ja,es;q=0.5' }, '/es/'],
+    [{ country: 'US', language: 'en-US', cookie: 'NEXT_LOCALE=fr' }, '/fr/'],
+  ] as const) {
+    const moved = await ask('/', visitor);
+    expect(moved.status(), JSON.stringify(visitor)).toBe(307);
+    expect(moved.headers().location, JSON.stringify(visitor)).toBe(to);
+    expect(moved.headers()['cache-control']).toBe('private, no-store');
+  }
+  for (const visitor of [{ country: 'US', language: 'de-DE,de;q=0.9' }, { country: 'JP', language: 'ja' }, {}, { country: 'DE', language: 'de-DE', cookie: 'NEXT_LOCALE=en' }]) {
+    expect((await ask('/', visitor)).status(), `${JSON.stringify(visitor)} gets English`).toBe(200);
+  }
+  expect((await ask('/?utm=x', { country: 'DE' })).headers().location, 'a query string survives').toBe('/de/?utm=x');
+  expect((await request.get('/', { maxRedirects: 0, headers: { 'x-vercel-ip-country': 'DE', 'sec-fetch-site': 'same-origin' } })).status(), 'a click inside the site keeps the language being read').toBe(200);
+  for (const path of ['/audio-twin/', '/fr/', '/es/contact-audio-twin/', '/credits/', '/api/pulse/']) expect((await ask(path, { country: 'DE', language: 'de-DE' })).status(), `${path} states its language`).toBe(200);
+
   const context = await browser.newContext({ locale: 'fr-FR' });
   const page = await context.newPage();
   const problems = watch(page);
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('.reel h1')).toHaveText(MESSAGES.en.r1);
+  await expect(page).toHaveURL(/\/fr\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('#drop-title')).toHaveText(MESSAGES.fr.dropTitle);
+  // A shared link names no language: it opens in the receiver's, with the view behind the "#" intact.
+  await page.goto('/#/key');
+  await expect(page).toHaveURL(/\/fr\/#\/key$/);
+  await expect(page.locator('#key-title')).toHaveText(MESSAGES.fr.keyTitle);
   await page.goto('/de/#/key');
   await expect(page.locator('#key-title')).toHaveText(MESSAGES.de.keyTitle);
   await page.selectOption('#lang', 'es');
@@ -105,6 +140,9 @@ test('the address decides the language, the footer switches it', async ({ browse
   await expect(page.locator('#key-title'), 'the view stays open across languages').toHaveText(MESSAGES.es.keyTitle);
   await page.selectOption('#lang', 'en');
   await expect(page).toHaveURL(/localhost:\d+\/#\/key$/);
+  await page.reload();
+  await expect(page, 'English was chosen: the French device no longer moves the bare address').toHaveURL(/localhost:\d+\/#\/key$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   // Switching the language on a guide stays on that guide.
   await page.goto('/contact-audio-twin/');
   await expect(page.locator('article.guide h1')).toBeVisible();
@@ -136,7 +174,7 @@ async function skipStory(page: Page): Promise<void> {
 
 /** Types in a card the way a person would, through all six steps. Returns the key the browser keeps. */
 async function addCard(page: Page, me: Person, twin: Person, contact: string): Promise<string> {
-  await page.locator('.reel [data-go]').first().click();
+  await page.locator('.drop a[href="#/add"]').first().click();
   const place = async (id: string, typed: string): Promise<void> => {
     await page.fill(id, typed);
     const option = page.locator(`#cities option[value^="${typed}" i]`).first();
@@ -154,8 +192,8 @@ async function addCard(page: Page, me: Person, twin: Person, contact: string): P
   await page.click('#next');
   await expect(page.locator('#f-claim-giftT')).toBeVisible();
   await page.click('#next');
-  await page.click('#next');
-  await expect(page.locator('.error'), 'own country and age are required').not.toBeEmpty();
+  const lang = (await page.locator('html').getAttribute('lang')) as 'en' | 'de';
+  await expect(page.locator('#next'), 'nothing about yourself is required: the step can be skipped').toHaveText(MESSAGES[lang].skipStep);
   await page.selectOption('#f-self-country', me.cc);
   await place('#f-self-place', me.city);
   await page.fill('#f-self-age', String(me.age));
@@ -165,8 +203,7 @@ async function addCard(page: Page, me: Person, twin: Person, contact: string): P
   await page.fill('#f-self-genres', 'post-rock');
   await page.click('#next');
   await page.fill('#f-contact', contact);
-  await page.check('[data-k="adult"]');
-  await page.check('[data-k="store"]');
+  await page.check('[data-k="consent"]');
   await page.click('#next');
   await expect(page).toHaveURL(/#\/saved$/);
   const key = await page.evaluate(() => localStorage.getItem('wat.key'));
@@ -174,7 +211,7 @@ async function addCard(page: Page, me: Person, twin: Person, contact: string): P
   await expect(page.locator('.keybox code')).toContainText(`/#/me?k=${key}`);
   // The invitation next to it is public: it carries neither the key nor anything from the card.
   const invitation = page.locator('.panel.share');
-  await expect(invitation.locator('[data-copy]')).toHaveAttribute('data-copy', /^https:\/\/wrappedaudiotwin\.com\/(de\/)?#\/add$/);
+  await expect(invitation.locator('[data-copy]')).toHaveAttribute('data-copy', 'https://wrappedaudiotwin.com/#/add');
   expect(await invitation.innerHTML()).not.toContain(key ?? '');
   return key ?? '';
 }
@@ -203,6 +240,12 @@ test('two people type in their cards, find each other, and see contact only afte
   await expect(a.locator('.me h1'), 'alone so far: the search is open').toHaveText(MESSAGES.en.openTitle);
   await expect(a.locator('#poster'), 'the poster to share is drawn').toBeVisible();
   await expect(a.locator('[data-poster]')).toBeEnabled();
+  const posterOptIn = a.locator('[data-poster-clues]');
+  await expect(posterOptIn).not.toBeChecked();
+  await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.posterAlt);
+  await posterOptIn.check();
+  await expect(a.locator('#poster')).toBeVisible();
+  await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.storyAlt);
   await expect(a.locator('.mail-line'), 'the address is stored and waits for its confirmation').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
   await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
   await expect(a.locator('#mine'), 'no link to "my search" while it is open').toBeHidden();
@@ -318,7 +361,7 @@ test('two people compare their cards privately: the card travels in the link, no
   for (const page of [a, b]) page.on('request', (request) => { if (request.method() !== 'GET') sent.push(`${request.method()} ${request.url()}`); });
 
   await a.goto('/');
-  await a.locator('.reel a[href="#/compare"]').click();
+  await a.locator('.drop a[href="#/compare"]').click();
   await expect(a.locator('#cmp-title')).toHaveText(t.cmpTitle);
   await expect(a.locator('#cmp-title')).toBeFocused();
   await expect(a.locator('.compare')).toContainText(t.cmpNoMine);
@@ -354,6 +397,51 @@ test('two people compare their cards privately: the card travels in the link, no
   await contextB.close();
 });
 
+test('the short way in: twin card, connection card, one box, saved; the star sign comes from a birthday that is never sent', async ({ page }) => {
+  const problems = watch(page);
+  const sent: string[] = [];
+  page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.postData() ?? ''); });
+  await page.goto('/');
+  await page.locator('.drop a[href="#/add"]').first().click();
+  await page.fill('#f-claim-place', 'Reykjav');
+  const option = page.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await page.locator('#f-claim-place').blur();
+  await expect(page.locator('[data-save-now]'), 'saving is not offered on the first card').toHaveCount(0);
+  await page.click('#next');
+  await page.fill('#f-claim-a1', 'Sigur Rós');
+  await page.click('[data-save-now]');
+  // Only one box, no contact needed. The optional fields are folded away.
+  await expect(page.locator('[data-k="consent"]')).toBeVisible();
+  await expect(page.locator('#f-contact')).toBeHidden();
+  await page.click('#next');
+  await expect(page.locator('.error'), 'the box has to be ticked').toHaveText(MESSAGES.en.errConsentOne);
+  // Going back leads to where the shortcut was taken, and the self steps are still there.
+  await page.click('[data-back]');
+  await expect(page.locator('#f-claim-a1')).toHaveValue('Sigur Rós');
+  await page.click('#next');
+  await page.click('#next');
+  await expect(page.locator('#next')).toHaveText(MESSAGES.en.skipStep);
+  await page.selectOption('#f-self-country', 'IS');
+  await expect(page.locator('.warn'), 'same country as the twin').toHaveText(MESSAGES.en.sameCountry);
+  await page.selectOption('#f-self-country', 'NZ');
+  await expect(page.locator('.warn')).toHaveCount(0);
+  await page.fill('#f-birthday', '1990-03-20');
+  await expect(page.locator('#f-self-sign')).toHaveValue('pisces');
+  await expect(page.locator('#f-self-age')).not.toHaveValue('');
+  await page.fill('#f-birthday', '1990-03-21');
+  await expect(page.locator('#f-self-sign')).toHaveValue('aries');
+  await page.click('#next');
+  await page.click('#next');
+  await page.check('[data-k="consent"]');
+  await page.click('#next');
+  await expect(page).toHaveURL(/#\/saved$/);
+  await expect(page.locator('a[href="#/edit"]'), 'the details can be added afterwards').toBeVisible();
+  expect(sent.join('\n'), 'the birthday itself is never sent').not.toContain('1990');
+  expect(problems).toEqual([]);
+});
+
 test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
@@ -378,7 +466,7 @@ test('views behind the "#": legal texts, mail links, the old German addresses', 
   await page.locator('.legal a[href="#/imprint"]').click();
   await expect(page.locator('.legal-page')).toContainText('hallo@wrappedaudiotwin.com');
   await page.locator('.legal-page a[href="#/"]').click();
-  await expect(page.locator('.reel')).toBeVisible();
+  await expect(page.locator('.drop')).toBeVisible();
 
   await page.goto('/#/mail?c=not-a-real-code&do=stop');
   await page.reload();
@@ -412,9 +500,12 @@ test('guides open from the home page and lead back into the app', async ({ page 
 
   // Every home page leads straight to the guide that shows which cards to save, with our own pictures.
   await page.goto('/fr/');
-  await expect(page.locator('.reel a[href="/fr/audio-twin-card-checklist/"]')).toHaveText(MESSAGES.fr.cardHelp);
+  await expect(page.locator('.drop a[href="/fr/audio-twin-card-checklist/"]')).toHaveText(MESSAGES.fr.cardHelp);
+  await expect(page.locator('.drop a[href="/fr/audio-twin-not-showing/"]')).toHaveText(MESSAGES.fr.missingTwinHelp);
+  await expect(page.locator('.drop a[href="/fr/contact-audio-twin/"]')).toHaveText(MESSAGES.fr.contactGuide);
+  await expect(page.locator('.drop a[href="/fr/audio-twin-match/"]')).toHaveText(MESSAGES.fr.matchGuide);
   await page.goto('/');
-  await page.locator('.reel a[href="/audio-twin-card-checklist/"]').click();
+  await page.locator('.drop a[href="/audio-twin-card-checklist/"]').click();
   await expect(page).toHaveURL(/\/audio-twin-card-checklist\/$/);
   const pictures = page.locator('article.guide img.clue-art');
   await expect(pictures).toHaveCount(3);
@@ -425,22 +516,32 @@ test('guides open from the home page and lead back into the app', async ({ page 
   expect(problems).toEqual([]);
 });
 
-test('the home story scrolls through its pictures and starts the form @phone', async ({ page }) => {
+test('home supports the screenshot picker and the manual form @phone', async ({ page }) => {
   const problems = watch(page);
   await page.goto('/');
-  const stage = page.locator('.reel-stage');
-  await expect(stage).toHaveAttribute('data-act', '0');
-  await page.evaluate(() => scrollTo(0, innerHeight * 3));
-  await expect(stage).toHaveAttribute('data-act', '3');
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await expect(stage).toHaveAttribute('data-act', '6');
-  await expect(page.locator('#pulse-n')).toHaveText(/^\d+$/);
-  await page.locator('.scene').last().locator('[data-go]').click();
-  await expect(page.locator('#flow-title')).toBeVisible();
-  await expect(page.locator('#flow-title')).toBeFocused();
-  // Nothing may be wider than the screen.
+  const home = page.locator('.drop');
+  await expect(home.locator('h1')).toHaveText(MESSAGES.en.dropTitle);
+  await expect(home.locator('.drop-screens li')).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    home.getByRole('button', { name: MESSAGES.en.dropPick }).click(),
+  ]);
+  await chooser.setFiles({ name: 'not-an-image.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') });
+  await expect(home.getByRole('status')).toHaveText(MESSAGES.en.dropNoImage);
+  await expect(home).toBeVisible();
+  await home.getByRole('link', { name: MESSAGES.en.dropType }).click();
+  await expect(page.locator('#flow-title')).toBeFocused();
   await page.click('[data-back]');
-  await expect(page.locator('.reel')).toBeVisible();
+  await expect(home).toBeVisible();
+
+  const input = home.locator('input[type="file"]');
+  await input.setInputFiles({
+    name: 'test.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64'),
+  });
+  await expect(page).toHaveURL(/#\/add$/);
+  await expect(page.locator('#flow-title')).toBeVisible();
   expect(problems).toEqual([]);
 });

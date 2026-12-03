@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Status, StoredEntry } from '../src/domain/types.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
-import { bestFor, buildStats, pairKey, same, statusFor } from '../src/domain/match.ts';
+import { answersCandidate, bestFor, buildStats, pairKey, prepare, same, score, statusFor } from '../src/domain/match.ts';
 import type { Verdict } from '../src/domain/match.ts';
 
 // A deterministic random population.
@@ -130,7 +130,7 @@ test('validation: required fields and limits', () => {
   const consent = { adult: true, store: true };
   assert.throws(() => normalizeEntry({ consent, self: { country: 'DE', age: 17 }, claim: { country: 'ES' }, contact: 'x' }), /Your age/);
   assert.throws(() => normalizeEntry({ consent: { adult: false, store: true } }), /18/);
-  assert.throws(() => normalizeEntry({ consent, self: { country: 'DE', age: 30 }, claim: { country: 'ES' } }), /way to reach you/);
+  assert.equal(normalizeEntry({ consent, self: { country: 'DE', age: 30 }, claim: { country: 'ES' } }).contact, '', 'a contact is only needed before contact opens');
   assert.throws(() => normalizeEntry({ consent, contact: 'x', self: { country: 'DE', age: 30 }, claim: {} }), /Without a location/);
   assert.throws(() => normalizeEntry({ consent, contact: 'x', self: { country: 'Germany', age: 30 }, claim: { country: 'ES' } }), /country code/);
   assert.throws(() => normalizeEntry({ consent, contact: 'x', self: { country: 'DE', age: 30, place: { lat: 91, lon: 0 } }, claim: { country: 'ES' } }), /latitude/);
@@ -142,4 +142,105 @@ test('validation: required fields and limits', () => {
   assert.equal(e.claim.place?.label, 'Bar celona', 'control characters never reach the database');
   assert.equal(e.contact, '@me');
   assert.equal(e.lang, 'en', 'an unknown language falls back to the default');
+});
+
+// --- The connection card as evidence ---------------------------------------------------------------------------------
+// Two people in different countries. Each one's Wrapped shows the other, and both see the same connection card.
+const PARIS = { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31, sign: 'virgo', listen: 'latenight', joined: { y: 2018, m: 11 } };
+const BERLIN = { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.41 }, age: 29, sign: 'pisces', listen: 'morning', joined: { y: 2016, m: 4 } };
+const card = (artists: string[], more: object = {}): object => ({ artists, shared: 6, genre: 'Indie', ...more });
+/** Sparse on purpose: the required country and age, nothing else. */
+const sparsePair = (artistsP: string[], artistsQ: string[]): [StoredEntry, StoredEntry] => [
+  make('P', { self: { country: 'DE', age: 29 }, claim: { ...PARIS, link: card(artistsP) } }),
+  make('Q', { self: { country: 'FR', age: 31 }, claim: { ...BERLIN, link: card(artistsQ) } }),
+];
+
+test('connection cards that agree find a pair even when both gave almost nothing about themselves', () => {
+  const [P, Q] = sparsePair(['Neon Heron', 'Paper Orbit'], ['Neon Heron', 'Paper Orbit']);
+  const list = [...crowd, P, Q];
+  const p = st(P, list), q = st(Q, list);
+  assert.deepEqual(ids(p), [pairKey('P', 'Q')]);
+  assert.equal(p.links[0]?.kind, 'mutual');
+  assert.deepEqual(ids(q), [pairKey('P', 'Q')]);
+  assert.equal(p.links[0]?.aboutMe?.checks.cardPair, 'agree', 'the per-field explanation names the connection card');
+  // Without the connection card the same basics are far too thin: lots of people are 29 in Germany.
+  const [P0, Q0] = sparsePair([], []);
+  assert.deepEqual(st(P0, [...crowd, P0, Q0]).links, []);
+  // One of the two artists is not enough for the pair rule.
+  const [P1, Q1] = sparsePair(['Neon Heron', 'Paper Orbit'], ['Neon Heron', 'Other Name']);
+  assert.deepEqual(st(P1, [...crowd, P1, Q1]).links.filter((l) => l.kind !== 'inbound'), []);
+});
+
+test('the artist pair has no order, typos are tolerated', () => {
+  const [P, Q] = sparsePair(['Neon Heron', 'Paper Orbit'], ['paper orbit', 'Neon Heron']);
+  assert.equal(st(P, [...crowd, P, Q]).links[0]?.kind, 'mutual');
+  const [P2, Q2] = sparsePair(['Neon Heron', 'Paper Orbit'], ['Neon Heron', 'Paper Orbitt']);
+  assert.equal(st(P2, [...crowd, P2, Q2]).links[0]?.kind, 'mutual');
+  const stats = buildStats([P, Q]);
+  assert.equal(score(prepare(P, stats), Q).cardAgree, true);
+  assert.equal(score(prepare(Q, stats), P).cardAgree, true);
+});
+
+test('a twin in the same country is counter-evidence unless the connection card agrees fully', () => {
+  const stats = buildStats([]);
+  const claimAbout = (self: object, claim: object): StoredEntry => make('S', { self, claim });
+  const link = card(['Neon Heron', 'Paper Orbit']);
+  const origin = (country: string, linkCard: object): StoredEntry => claimAbout({ country, age: 29 }, { country: 'DE', age: 31, link: linkCard });
+  const twin = claimAbout({ country: 'DE', age: 31 }, { country: 'FR', age: 29, link });
+  const abroad = claimAbout({ country: 'DE', age: 31 }, { country: 'FR', age: 29, link });
+
+  // The origin lives in DE as well: the twin cannot be in the same country.
+  const same1 = score(prepare(origin('DE', card(['Neon Heron', 'Paper Orbit'], { shared: 9 })), stats), twin);
+  const apart = score(prepare(origin('FR', card(['Neon Heron', 'Paper Orbit'], { shared: 9 })), stats), abroad);
+  assert.equal(same1.fields.find((f) => f.f === 'sameCountry')?.o, 'disagree');
+  assert.ok(same1.contradictions >= 2, 'counts as a strong contradiction');
+  assert.ok(same1.bits < apart.bits - 4, 'and costs bits');
+  // A card that disagrees on the shared count does not agree fully, so the rule stays.
+  const mismatch = score(prepare(origin('DE', link), stats), twin);
+  assert.equal(mismatch.fields.some((f) => f.f === 'sameCountry'), false, 'agreeing fully (pair and count) lifts the rule');
+  assert.equal(mismatch.contradictions, 0);
+
+  // End to end: the same pair found abroad is not found in one country, unless the cards agree fully.
+  const inSpain = (id: string, age: number, sharedCount: number): StoredEntry => make(id, {
+    self: { country: 'ES', age }, claim: { country: 'ES', age: age === 29 ? 31 : 29, link: card(['Neon Heron', 'Paper Orbit'], { shared: sharedCount }) },
+  });
+  const R = inSpain('R', 29, 6);
+  assert.equal(st(R, [...crowd, R, inSpain('S', 31, 6)]).links.length, 1, 'same country, but the cards agree fully');
+  assert.deepEqual(st(R, [...crowd, R, inSpain('S', 31, 3)]).links, [], 'same country and the cards differ');
+});
+
+test('candidates: loosely fitting cards with an artist pair are offered with a check question and no private data', () => {
+  const U = make('U', { self: { country: 'DE', age: 29, sign: 'pisces' }, claim: { ...PARIS, age: 50, link: card(['Neon Heron', 'Paper Orbit']) } });
+  const X = make('X', {
+    alias: 'Xaver-secret', contact: '@xaver-secret',
+    self: { ...PARIS, age: 44, artists: ['Own Secret Artist'], songs: ['Private Song - Own Secret Artist'] },
+    claim: { ...BERLIN, listen: null, link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7, genre: 'Secret Genre', song: { title: 'Secret Song', artist: 'Neon Heron' } }, gift: { title: 'Secret Gift', artist: 'Neon Heron', plays: 99 } },
+  });
+  const noPair = make('N', { self: PARIS, claim: { ...BERLIN, link: { artists: ['Neon Heron'] } } });
+  const list = [...crowd, U, X, noPair];
+  const s = st(U, list);
+  assert.deepEqual(s.links, [], 'too loose to be shown as a connection');
+  assert.equal(s.candidates.length, 1, 'the card without a pair is never offered');
+  const [c] = s.candidates;
+  assert.equal(c?.pair, pairKey('U', 'X'));
+  assert.equal(c?.artist, 'Paper Orbit', 'the first artist is shown');
+  assert.deepEqual(c?.card, { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: null, joined: { y: 2016, m: 4 } }, 'only what the card says about U');
+  const shown = JSON.stringify(s.candidates);
+  for (const secret of ['Neon Heron', 'Secret', 'Xaver', 'xaver', 'Own Secret', 'Private Song', 'Paris', '"shared"', '99']) assert.ok(!shown.includes(secret), `candidate must not contain ${secret}`);
+  assert.equal(Object.keys(c?.checks ?? {}).some((k) => k.startsWith('card') || k.startsWith('link')), false, 'no check may reveal anything about the hidden artist');
+
+  assert.equal(answersCandidate(X, 'neon heron'), true);
+  assert.equal(answersCandidate(X, 'Paper Orbit'), false, 'the first artist is not the answer');
+  assert.equal(answersCandidate(X, 'Neon Heron X'), false);
+  assert.equal(answersCandidate(noPair, 'Neon Heron'), false);
+
+  // After "not me" the card is gone for good, from both sides.
+  const blocked = new Map<string, Verdict>([[`${pairKey('U', 'X')}|U`, { confirm: 0, share: 0 }]]);
+  assert.deepEqual(st(U, list, blocked).candidates, []);
+  // After the right answer it is a link, no longer a candidate.
+  const claimed = new Map<string, Verdict>([[`${pairKey('U', 'X')}|U`, { confirm: 1, share: 0 }]]);
+  const after = st(U, list, claimed);
+  assert.deepEqual(after.candidates, []);
+  assert.equal(after.links[0]?.kind, 'inbound');
+  assert.equal(st(X, list, claimed).links[0]?.kind, 'outbound', 'X now sees a person who said "that is me"');
 });

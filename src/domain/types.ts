@@ -32,6 +32,7 @@ export interface ClaimCard extends Profile {
 /** A validated card as it is stored. */
 export interface Entry {
   alias: string | null;
+  /** How to reach the person once both agreed. Empty when none was given yet: it is needed before contact can open. */
   contact: string;
   /** Only for match notifications. Never shown to another person. */
   email: string | null;
@@ -63,8 +64,23 @@ export interface Link {
   /** Only once both confirmed and both agreed to share. */
   contact: { alias: string | null; contact: string } | null;
 }
+/**
+ * A card that might describe the viewer but is not shown as a connection. The viewer sees what that card says about
+ * them (data about the viewer) and its first connection artist; the second one is the check question.
+ */
+export interface Candidate {
+  /** Same pair id as for links. */
+  pair: string;
+  card: Pick<PublicCard, 'country' | 'place' | 'age' | 'sign' | 'listen' | 'joined'>;
+  /** The first artist of the connection card. */
+  artist: string;
+  /** Only the basics, compared with the viewer's own card. */
+  checks: Checks;
+}
 export interface Status {
   links: Link[];
+  /** At most five. */
+  candidates: Candidate[];
   search: { hasRareDetail: boolean; entries: number };
 }
 
@@ -78,10 +94,12 @@ export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked'
 export interface UpdateEntryResponse { ok: true; mail: MailState }
 export interface EmailResponse { mail: MailState }
 export interface VerdictResponse { status: Status }
+/** `correct: false` means the typed artist was not the hidden one. */
+export interface CandidateResponse { correct: boolean; status: Status }
 export interface MailActionResponse { state: 'ok' | 'stopped' }
 
 /** Stable machine-readable error codes. The browser translates the ones a person can run into. */
-export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'internal';
+export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'contact_missing' | 'not_found' | 'unavailable' | 'internal';
 export interface ErrorResponse { error: string; code: ErrorCode }
 
 /**

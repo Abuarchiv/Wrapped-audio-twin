@@ -10,7 +10,8 @@ const make = (id: string, self: object, claim: object): StoredEntry => ({ ...nor
 const A = make('A', { ...berlin, artists: ['Neon Heron', 'Paper Orbit'], songs: ['Blue Signal - Paper Orbit'] }, { ...paris, link: { artists: ['Neon Heron', 'Paper Orbit'] }, gift: { title: 'Afterlight', artist: 'Neon Heron' } });
 const B = make('B', { ...paris, artists: ['Paper Orbit', 'Neon Heron'], songs: ['Afterlight - Neon Heron'] }, { ...berlin, link: { artists: ['Paper Orbit', 'Neon Heron'] }, gift: { title: 'Blue Signal', artist: 'Paper Orbit' } });
 const C = make('C', { ...paris, joined: { y: 2022, m: 2 }, artists: ['Silver Grid'] }, { country: 'MX', age: 23, sign: 'leo', gift: { title: 'Drift' } });
-const D: StoredEntry = { ...B, id: 'D', claim: C.claim };
+// B's double: same self, and a connection card that names the same two artists, so nothing tells the two apart.
+const D: StoredEntry = { ...B, id: 'D', claim: { ...C.claim, link: B.claim.link } };
 const pair = pairKey(A.id, B.id);
 const yes: Verdict = { confirm: 1, share: 1 };
 

@@ -121,7 +121,8 @@ export function normalizeEntry(input: unknown): Entry {
   const contact = str(input.contact, 120, 'Contact');
   const entry: Entry = {
     alias: str(input.alias, 40, 'Name'),
-    contact: contact ?? fail('Add a way to reach you. It stays hidden until you both agree'),
+    // Optional when the card is saved: the verdict endpoint asks for it before contact can open. '' means none.
+    contact: contact ?? '',
     email: email(input.email, 'Email for notifications'),
     lang: isLocale(input.lang) ? input.lang : 'en',
     self: {
@@ -138,8 +139,6 @@ export function normalizeEntry(input: unknown): Entry {
     claim,
   };
 
-  if (!entry.self.country) fail('Choose your country');
-  if (entry.self.age == null) fail('Enter your age');
   // A card without a location is still worth storing when it carries a clue that can single someone out.
   const artistPair = new Set(claim.link.artists.map((a) => a.toLowerCase())).size === 2;
   const fullSong = (song: { title: string | null; artist: string | null } | null): boolean => Boolean(song?.title && song.artist);

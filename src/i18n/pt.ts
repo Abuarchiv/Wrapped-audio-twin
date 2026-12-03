@@ -289,4 +289,12 @@ export const pt: Messages = {
     invalid: 'Confira seus dados e tente de novo.',
     generic: 'Algo deu errado. Tente de novo em instantes.',
   },
+  dropTitle: 'Encontre seu Audio Twin.',
+  dropRelease: 'Solte aqui.',
+  dropScreens: 'As telas de que você precisa',
+  dropScreenNames: ['Cartão do twin', 'Como vocês estão conectados', 'Música presenteada'],
+  dropPick: 'Escolher capturas',
+  dropType: 'Prefiro digitar',
+  dropPromise: 'Ou arraste para cá. Elas são lidas no seu aparelho.',
+  dropNoImage: 'Isso não era uma imagem. Escolha suas capturas do Wrapped.',
 };

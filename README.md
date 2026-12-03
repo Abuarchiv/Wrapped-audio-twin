@@ -1,15 +1,13 @@
+<a href="https://wrappedaudiotwin.com/"><img src="docs/banner.jpg" alt="Who’s your Audio Twin? Add your Wrapped card. If your twin adds theirs, you both get asked." width="100%"></a>
+
 <h1 align="center">Wrapped Audio Twin</h1>
 
 <p align="center">
-  Find the person behind the anonymous “Audio Twin” that Spotify Wrapped showed you.
+  Find the person behind the anonymous “Audio Twin” that Spotify Wrapped 2026 showed you.
 </p>
 
 <p align="center">
-  <a href="https://wrappedaudiotwin.com/"><strong>wrappedaudiotwin.com</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://wrappedaudiotwin.com/audio-twin-match/">Try the matching in your browser</a>
-  &nbsp;·&nbsp;
-  <a href="CONTRIBUTING.md">Contribute</a>
+  <a href="https://wrappedaudiotwin.com/"><img alt="Open the app: wrappedaudiotwin.com" src="https://img.shields.io/badge/open%20the%20app-wrappedaudiotwin.com-a1a2f7?style=for-the-badge&labelColor=1f1f1f"></a>
 </p>
 
 <p align="center">
@@ -19,9 +17,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.jpg" width="250" alt="Home page: “Somewhere, someone listens like you.”, with a button to choose screenshots">
-  <img src="docs/screenshots/form.jpg" width="250" alt="Step 1 of the form: what the twin card said, typed in or read from screenshots">
-  <img src="docs/screenshots/match.jpg" width="250" alt="A match: place, age, star sign and listening time of the card, each marked as fitting">
+  <img src="docs/screenshots/home.jpg" width="200" alt="Home: “Somewhere, someone listens like you.”, with a button to choose screenshots">
+  <img src="docs/screenshots/match.jpg" width="200" alt="A match: place, age, star sign and listening time of the card, each marked as fitting">
+  <img src="docs/screenshots/connect-mutual.jpg" width="200" alt="Both said yes: the moment the chat opens">
+  <img src="docs/screenshots/connect-chat.jpg" width="200" alt="The private chat, text only">
 </p>
 
 Spotify Wrapped shows you an “Audio Twin”: a place, an age, a few artists, but no name. Here the two people behind
@@ -43,6 +42,7 @@ Guides: [What is a Spotify Audio Twin?](https://wrappedaudiotwin.com/what-is-aud
 3. When your twin enters their card, you both see the match.
 4. When you both say yes, a private chat opens on the site: text only, with first lines drawn from the music you
    share. A contact detail is shown only if you added one.
+5. No twin yet? You see people who listen like you, and the same two-yes rule applies.
 
 ## Install
 

@@ -106,9 +106,10 @@ export interface Comparison {
 /** Scores both directions by the standard the search uses. There is no crowd to estimate from: priors only. */
 export function compareCards(mine: CompareCard, theirs: CompareCard): Comparison {
   const stats = buildStats([]);
-  const out = score(prepare(mine.claim, stats), theirs.self), inn = score(prepare(theirs.claim, stats), mine.self);
+  const out = score(prepare(mine, stats), theirs), inn = score(prepare(theirs, stats), mine);
   const direction = (result: Score): Direction => ({ checks: Object.fromEntries(result.fields.map((field) => [field.f, field.o])), empty: result.fields.length === 0 });
-  const contradicting = [...new Set([...out.fields, ...inn.fields].filter((field) => field.o === 'disagree').map((field) => field.f))];
+  // The genre name depends on the app language, so two twins may see different words: no contradiction.
+  const contradicting = [...new Set([...out.fields, ...inn.fields].filter((field) => field.o === 'disagree' && field.f !== 'cardGenre').map((field) => field.f))];
   const strongOut = strong(out, 2), strongIn = strong(inn, 2);
   return {
     verdict: contradicting.length ? 'contra' : strongOut && strongIn ? 'both' : strongOut || strongIn ? 'one' : 'thin',

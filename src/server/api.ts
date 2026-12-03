@@ -1,17 +1,19 @@
 // The API, independent of the web framework: a request in, a response out. The Next.js route in
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { EmailResponse, ErrorCode, ErrorResponse, MailState, PulseCell, StoredEntry } from '../domain/types.ts';
+import type { CandidateResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, PulseCell, Status, StoredEntry } from '../domain/types.ts';
 import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
-import { buildStats, statusFor } from '../domain/match.ts';
+import { answersCandidate, buildStats, statusFor } from '../domain/match.ts';
 import type { Stats } from '../domain/match.ts';
 import type { Snapshot, Store } from './store.ts';
 
 const RETENTION_DAYS = 180;
 const DAY_MS = 86_400_000, HOUR_MS = 3_600_000;
 const MAX_BODY_CHARS = 32_000;
+/** Tries at naming a candidate's hidden artist, per person and hour. Right or wrong, every try counts. */
+const ANSWER_TRIES = 5;
 
 export interface ApiRequest {
   method: string;
@@ -85,7 +87,14 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       if (!link || (kind === 'open' && !link.contact)) return;
       if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${row.told} ${pair}:${kind}`.trim() });
     }
-    const tellLinks = async (u: StoredEntry): Promise<void> => { for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match'); };
+    // One person's yes or no about a pair. After a yes the other person hears about it, once.
+    async function decide(u: StoredEntry, pair: string, confirm: boolean, share: boolean): Promise<Status> {
+      await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, now);
+      const st = status(u);
+      if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.contact ? 'open' : 'yes');
+      return st;
+    }
+    const tellLinks =async (u: StoredEntry): Promise<void> => { for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match'); };
 
     const route = `${req.method} ${req.path}`;
     if (route === 'POST /api/entries') {
@@ -156,10 +165,21 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
       // A card can be saved without a contact, but contact can only open once there is one to show.
       if (confirm && share && !u.contact) return error(400, 'contact_missing', 'Add a way to reach you first (edit your card, last step). Then agree to share it.');
-      await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, now);
-      const st = status(u);
-      if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.contact ? 'open' : 'yes');
-      return reply(200, { status: st });
+      return reply(200, { status: await decide(u, pair, confirm, share) });
+    }
+    // A possible match that is not shown yet: "that's me" needs the hidden second artist of the connection card, "not me"
+    // hides it for good. Nothing about the other person is revealed by either answer.
+    if (route === 'POST /api/me/candidate') {
+      const b = isRecord(req.body) ? req.body : {};
+      const { pair, answer, notMe } = b;
+      if (typeof pair !== 'string' || (notMe !== true && (typeof answer !== 'string' || answer.length > 120))) return error(400, 'invalid', 'pair and answer (or notMe) expected');
+      if (!status(u).candidates.some((c) => c.pair === pair)) return error(404, 'link_gone', 'This card is not offered (any more).');
+      if (notMe === true) return reply(200, { correct: false, status: await decide(u, pair, false, false) } satisfies CandidateResponse);
+      // The limit comes before the comparison, so the artist cannot be found by trying names.
+      if (!(await store.allow(`g:${u.id}`, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again in an hour.');
+      const x = db.entries.get(other(pair, u.id) ?? '');
+      if (!x || !answersCandidate(x, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
+      return reply(200, { correct: true, status: await decide(u, pair, true, false) } satisfies CandidateResponse);
     }
     return error(404, 'not_found', 'Unknown path');
   }

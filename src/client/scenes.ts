@@ -95,20 +95,9 @@ export function reelPosition(reelTop: number, H: number, reducedMotion: boolean)
   return { act, f, k: reducedMotion ? 1 : ease(f / 0.24) * ease((1 - f) / 0.24) };
 }
 
-/** Adding or editing a card: the globe turns to the place that was just entered. */
-export function flowScene(s: Shots, step: number, twin: LonLat | null, self: LonLat | null): { target: FieldTarget; tied: boolean; port: number } {
-  const gr = Math.min(84, s.H * 0.11);
-  const port: FieldTarget = s.m ? { gx: s.W / 2, gy: 68 + gr * 1.55, gr, halo: 1 } : { gx: s.W * 0.73, gy: s.H * 0.5, gr: Math.min(s.W * 0.16, s.H * 0.28), halo: 1 };
-  const mine = step >= 3, both = step === 5 && twin && self ? mid(twin, self) : null;
-  const focus = both ?? (mine ? self ?? twin : twin ?? self) ?? [10, 34];
-  return {
-    target: {
-      ...port, lon: focus[0], lat: focus[1] - 5, a: twin ?? [0, 0], b: self ?? [0, 0], aS: twin ? 1 : 0, bS: self && mine ? 1 : 0, arc: both ? 1 : 0,
-      ...(s.m ? {} : s.open(s.W * 0.36, s.H * 0.5, s.W * 0.72, s.H * 0.86)),
-    },
-    tied: s.m,
-    port: Math.round(68 + gr * 3.2),
-  };
+/** Adding or editing a card: only colour around the form, no globe. `port` is the room the header takes at the top. */
+export function flowScene(): { target: FieldTarget; tied: boolean; port: number } {
+  return { target: {}, tied: false, port: 72 };
 }
 
 /** Quiet pages: a horizon of the slowly turning globe with the waiting cards on it. */

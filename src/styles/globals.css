@@ -543,3 +543,17 @@ main[data-view='story'] ~ .legal { display: none; }
   .story-nav.connect { gap: 0.5rem; }
   .story-nav.connect .btn, .story-nav.connect .btn-line { min-height: 2.8rem; }
 }
+
+/* ---------- Poster voice: narrow, slanted, loud. Colour says who: lime you, coral your twin, lavender proof, ice a match. ---------- */
+.voice { max-width: 100%; font-family: var(--display); font-weight: 900; font-stretch: 50%; font-size: clamp(2.6rem, 1.6rem + 5.4vw, 5.6rem); line-height: 0.92; letter-spacing: 0.004em; text-transform: uppercase; text-align: center; text-wrap: balance; overflow-wrap: anywhere; transform: skewX(-10deg); text-shadow: 0 0 1rem var(--bg), 0 0 0.35rem var(--bg); }
+.who-you { color: var(--lime); } .who-twin { color: var(--coral); } .who-proof { color: var(--lav); } .who-match { color: var(--ice); }
+.story-text > .voice { animation-name: voice-in; }
+@keyframes voice-in { from { opacity: 0; transform: skewX(-10deg) scale(0.94); } }
+.kicker { color: var(--ink); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.reveal .voice.name { font-size: clamp(2.2rem, 1.5rem + 4vw, 3.8rem); }
+.reveal .voice.shared-names { font-size: clamp(2.5rem, 1.6rem + 5.6vw, 5.6rem); }
+.reveal .avatar.large { --size: 5.2rem; }
+.story.reveal .story-text { align-self: center; padding-top: 4svh; padding-bottom: 0; }
+.story.reveal.kind-back .story-text { align-self: start; padding-top: 3svh; }
+.story-nav.connect .btn-wide, .story-nav .btn-wide { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .story-text > .voice { animation: none; } }

@@ -4,7 +4,7 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
@@ -15,7 +15,6 @@ import { session } from '../client/session.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { AreaField, CheckField, FieldLabel, SelectField, TextField } from './fields.tsx';
-import { Avatar, PhotoPicker } from './Profile.tsx';
 import type { FieldBinding } from './fields.tsx';
 import { usePlaces, useTitleFocus } from './hooks.ts';
 import { Invitation } from './Invitation.tsx';
@@ -58,16 +57,14 @@ export function Flow(props: FlowProps) {
   // A remembered draft or a person's own card: the coordinates of smaller cities arrive once their file has loaded.
   useEffect(() => { void index.ensure(draft.claim.place, draft.self.place); }, [index, step]); // eslint-disable-line react-hooks/exhaustive-deps -- typing loads its own file below
 
-  // The globe turns to the place that was just entered.
-  const twin = draftCoords(index, draft, 'claim'), self = draftCoords(index, draft, 'self');
-  const twinAt = twin?.join(), selfAt = self?.join();
+  // Only colour around the form: the room at the top is the header's.
   useEffect(() => {
     const main = mainRef.current;
-    const { target, tied, port } = flowScene(stage.shots(), step, twin, self);
+    const { target, tied, port } = flowScene();
     main?.style.setProperty('--port', `${port}px`);
     stage.show(target, { tied });
     return () => { main?.style.removeProperty('--port'); };
-  }, [stage, layout, mainRef, step, twinAt, selfAt]); // eslint-disable-line react-hooks/exhaustive-deps -- twin and self are compared by value
+  }, [stage, layout, mainRef]);
 
   const bind = (path: TextPath): FieldBinding => ({
     path,
@@ -135,17 +132,13 @@ export function Flow(props: FlowProps) {
     try {
       await index.ensure(draft.claim.place, draft.self.place); // otherwise a smaller city would be sent without coordinates
       const payload = toPayload(draft, locale, index);
-      // The photo travels on its own once the card is stored; a failed upload does not undo the card.
-      const sendPhoto = async (): Promise<void> => { if (draft.photo && draft.visible) await api.setPhoto(draft.photo).catch(() => undefined); };
       if (mode === 'edit') {
         setLastMail((await api.updateEntry(payload)).mail);
-        await sendPhoto();
         go('#/me');
       } else {
         const { token, mail } = await api.createEntry(payload);
         setLastMail(mail);
         session.set(token);
-        await sendPhoto();
         clearDraft();
         setNewCardStep(0); // otherwise the next card would start at the last step
         go('#/saved');
@@ -343,19 +336,6 @@ export function Flow(props: FlowProps) {
           {/* One box for both: being 18 or older and storing the card. The details of what is shown stay next to it. */}
           <CheckField name="consent" checked={draft.adult && draft.store} onChange={(on) => setDraft((d) => ({ ...d, adult: on, store: on }))}>{t.consent}</CheckField>
           <p className="hint wide">{t.consentMore} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>
-          {/* Being listed for people like you is a choice of its own: never pre-selected, never required. */}
-          <CheckField name="visible" checked={draft.visible} onChange={(on) => setDraft((d) => ({ ...d, visible: on }))}>{t.pplSwitch}</CheckField>
-          <p className="hint wide">{t.pplSwitchHint}</p>
-          {draft.visible && <TextField {...bind('bio')} label={t.profBio} wide hint={t.profBioHint} input={{ maxLength: 160 }} />}
-          {draft.visible && (
-            <div className="field wide">
-              <div className="person-head">
-                <Avatar seed="you" alias={draft.alias || null} artists={draft.self.artists.split('\n')} photo={draft.photo?.full ?? null} />
-                <PhotoPicker onPhoto={(photo) => setDraft((d) => ({ ...d, photo }))} onProblem={setError} />
-              </div>
-              <span className="hint">{t.profPhotoHint}</span>
-            </div>
-          )}
         </>
       ),
     },

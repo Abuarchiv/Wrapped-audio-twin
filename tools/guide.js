@@ -39,7 +39,6 @@ export const GUIDE = {
       <p>Spotify has not said whether you are also your twin’s twin. If only one direction fits, we tell you so.</p>`],
       ['What if your twin is not here yet?', `<p>Then your card waits. You do not have to be here at the same time: your twin can type in their card next week and you can still match if the clues fit. This site is new, so few cards are in yet. Share your search image where your twin might see it. Your card is deleted 180 days after the last change at the latest, or as soon as you delete it.</p>`],
       ['What happens to your data?', `<p>We store only what you type in. Nobody can browse the cards. There are no accounts, no cookies, no ads and no tracking. <a class="textlink" href="{home}#/datenschutz">Read the details</a>.</p>`],
-      ['Is this an official Spotify site?', `<p>No. Wrapped Audio Twin is an independent fan project and is not affiliated with Spotify. Spotify and Wrapped are trademarks of Spotify AB.</p>`],
     ],
   },
   de: {
@@ -71,7 +70,6 @@ export const GUIDE = {
       <p>Spotify hat nicht gesagt, ob du auch der Twin deines Twins bist. Passt nur eine Richtung, sagen wir dir das.</p>`],
       ['Was, wenn dein Twin noch nicht hier ist?', `<p>Dann wartet deine Karte. Ihr müsst nicht gleichzeitig hier sein: Dein Twin kann seine Karte nächste Woche abtippen, und ihr könnt euch finden, wenn die Hinweise passen. Die Seite ist neu, es sind also noch wenige Karten da. Teil dein Suchbild dort, wo dein Twin es sehen könnte. Deine Karte wird spätestens 180 Tage nach der letzten Änderung gelöscht, oder sofort, wenn du sie löschst.</p>`],
       ['Was passiert mit deinen Daten?', `<p>Wir speichern nur, was du abtippst. Niemand kann Karten durchsuchen. Es gibt keine Konten, keine Cookies, keine Werbung und kein Tracking. <a class="textlink" href="{home}#/datenschutz">Die Einzelheiten stehen im Datenschutz</a>.</p>`],
-      ['Ist das eine offizielle Spotify-Seite?', `<p>Nein. Wrapped Audio Twin ist ein unabhängiges Fan-Projekt und steht in keiner Verbindung zu Spotify. Spotify und Wrapped sind Marken der Spotify AB.</p>`],
     ],
   },
   es: {
@@ -103,7 +101,6 @@ export const GUIDE = {
       <p>Spotify no ha dicho si tú también eres el twin de tu twin. Si solo encaja una dirección, te lo decimos.</p>`],
       ['¿Y si tu twin todavía no está aquí?', `<p>Entonces tu tarjeta espera. No hace falta estar aquí al mismo tiempo: tu twin puede escribir su tarjeta la semana que viene y podrán encontrarse si las pistas coinciden. El sitio es nuevo, así que todavía hay pocas tarjetas. Comparte tu imagen de búsqueda donde tu twin pueda verla. Tu tarjeta se borra como máximo 180 días después del último cambio, o en cuanto la borres tú.</p>`],
       ['¿Qué pasa con tus datos?', `<p>Solo guardamos lo que escribes. Nadie puede explorar las tarjetas. No hay cuentas, ni cookies, ni publicidad, ni rastreo. <a class="textlink" href="{home}#/datenschutz">Lee los detalles</a>.</p>`],
-      ['¿Es un sitio oficial de Spotify?', `<p>No. Wrapped Audio Twin es un proyecto de fans independiente y no tiene relación con Spotify. Spotify y Wrapped son marcas de Spotify AB.</p>`],
     ],
   },
   pt: {
@@ -135,7 +132,6 @@ export const GUIDE = {
       <p>O Spotify não disse se você também é o twin do seu twin. Se só uma direção combinar, avisamos.</p>`],
       ['E se seu twin ainda não estiver aqui?', `<p>Então seu cartão espera. Vocês não precisam estar aqui ao mesmo tempo: seu twin pode digitar o cartão dele na semana que vem e vocês podem se encontrar se as pistas baterem. O site é novo, então ainda há poucos cartões. Compartilhe sua imagem de busca onde seu twin possa ver. Seu cartão é apagado no máximo 180 dias após a última alteração, ou assim que você apagar.</p>`],
       ['O que acontece com seus dados?', `<p>Só guardamos o que você digita. Ninguém pode navegar pelos cartões. Não há contas, cookies, anúncios nem rastreamento. <a class="textlink" href="{home}#/datenschutz">Veja os detalhes</a>.</p>`],
-      ['Este é um site oficial do Spotify?', `<p>Não. O Wrapped Audio Twin é um projeto de fãs independente e não tem relação com o Spotify. Spotify e Wrapped são marcas da Spotify AB.</p>`],
     ],
   },
   fr: {
@@ -167,7 +163,6 @@ export const GUIDE = {
       <p>Spotify n’a pas dit si tu es aussi le twin de ton twin. Si un seul sens correspond, nous te le disons.</p>`],
       ['Et si ton twin n’est pas encore là ?', `<p>Alors ta carte attend. Pas besoin d’être là en même temps : ton twin peut recopier sa carte la semaine prochaine et vous serez quand même réunis. Le site est tout neuf, il y a donc encore peu de cartes. Partage ton image de recherche là où ton twin pourrait la voir. Ta carte est supprimée au plus tard 180 jours après la dernière modification, ou dès que tu la supprimes.</p>`],
       ['Que deviennent tes données ?', `<p>Nous n’enregistrons que ce que tu saisis. Personne ne peut parcourir les cartes. Il n’y a ni comptes, ni cookies, ni publicité, ni pistage. <a class="textlink" href="{home}#/datenschutz">Lire les détails</a>.</p>`],
-      ['Est-ce un site officiel de Spotify ?', `<p>Non. Wrapped Audio Twin est un projet de fans indépendant, sans lien avec Spotify. Spotify et Wrapped sont des marques de Spotify AB.</p>`],
     ],
   },
 };

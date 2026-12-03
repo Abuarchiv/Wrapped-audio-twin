@@ -355,7 +355,11 @@ test('two people type in their cards, find each other, and see contact only afte
   await a.click('[data-chat-send]');
   await expect(a.locator('.msg.mine')).toHaveCount(1);
   await expect(a.locator('.msg.mine [data-state]')).toHaveText(MESSAGES.en.chat.delivered);
-  await b.reload();
+  // Away from "my search", its link carries a dot for the message waiting there.
+  await b.goto('/de/');
+  await expect(b.locator('#mine .dot'), 'the header says that something waits').toBeVisible();
+  await expect(b.locator('#mine')).toContainText(MESSAGES.de.chat.unread(1));
+  await b.click('#mine');
   await expect(b.locator('[data-chat] .badge'), 'an unread message shows on the way in').toBeVisible();
   await b.click('[data-chat]');
   await expect(b.locator('.msg')).toHaveCount(1);

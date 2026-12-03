@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../client/api.ts';
+import { attention } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { View } from '../client/hash-route.ts';
 import { keyFromHash, session } from '../client/session.ts';
@@ -40,6 +41,7 @@ interface ShellProps {
 }
 
 const PULSE_SEEN = 'wat.pulse';
+const AWAY_MS = 60_000;
 // The footer leads to every guide, on every page: this is how search engines reach them from the home page.
 const GUIDE_LINKS = ['audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026'] as const;
 
@@ -73,6 +75,22 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
     session.set(key);
     hashStore.replace('#/me');
   }, [route]);
+
+  // Away from "My search", its link says when something waits there: a twin to answer or a message to read.
+  const away = Boolean(sessionKey) && route.view !== 'me';
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    if (!away) return;
+    let live = true;
+    const look = (): void => {
+      if (document.visibilityState !== 'visible') return;
+      api.me().then((data) => { if (live) setWaiting(attention(data)); }, () => { /* no dot is the quiet default */ });
+    };
+    look();
+    const timer = setInterval(look, AWAY_MS);
+    document.addEventListener('visibilitychange', look);
+    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', look); setWaiting(0); };
+  }, [away]);
 
   const refreshPulse = useCallback(() => {
     api.pulse().then((data) => {
@@ -121,7 +139,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
             ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></Link>
             : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></a>}
           <nav className="bar-nav" aria-label="Wrapped Audio Twin">
-            <a className="bar-link" href="#/me" id="mine" hidden={!sessionKey || view === 'me'}>{t.mine}</a>
+            <a className="bar-link" href="#/me" id="mine" hidden={!sessionKey || view === 'me'}>{t.mine}{waiting > 0 && <span className="dot" data-waiting-count={waiting}><span className="sr">{t.chat.unread(waiting)}</span></span>}</a>
           </nav>
         </header>
         <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>

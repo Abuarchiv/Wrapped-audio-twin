@@ -14,11 +14,12 @@ export function HomeStatic({ links }: { links: HomeLinks }) {
     <section className="static">
       <h1 className="say">{t.r1}</h1>
       <p className="sub">{t.r1s}</p>
-      {links.english && (
+      {links.extras && (
         <>
-          <p><a className="btn" href="#/add">{t.start}</a></p>
-          <p><Link className="textlink" href={links.english.checklist.href} locale="en">{links.english.checklist.text}</Link></p>
-          <p>{links.english.note}</p>
+          {links.extras.lead && <p>{links.extras.lead}</p>}
+          <p><a className="btn" href="#/add">{links.extras.start ?? t.start}</a></p>
+          <p><Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{links.extras.checklist}</Link></p>
+          {links.extras.note && <p>{links.extras.note}</p>}
         </>
       )}
       <h2>{t.r2}</h2><p>{t.r2s}</p>
@@ -33,8 +34,8 @@ export function HomeStatic({ links }: { links: HomeLinks }) {
         {' · '}<Link className="textlink" href="/audio-twin-not-showing/" locale={locale}>{links.notShowing}</Link>
         {' · '}<Link className="textlink" href="/audio-twin-match/" locale={locale}>{links.match}</Link>
       </p>
-      {links.english && (
-        <p>{links.english.guides.map((guide, i) => <Fragment key={guide.href}>{i > 0 && ' · '}<Link className="textlink" href={guide.href} locale="en">{guide.text}</Link></Fragment>)}</p>
+      {links.searchGuides.length > 0 && (
+        <p>{links.searchGuides.map((guide, i) => <Fragment key={guide.slug}>{i > 0 && ' · '}<Link className="textlink" href={`/${guide.slug}/`} locale={locale}>{guide.text}</Link></Fragment>)}</p>
       )}
       <p>{t.noscript}</p>
       <p>{t.builtBy} <a className="textlink" href={AUTHOR_URL}>Abuarchiv</a>.</p>

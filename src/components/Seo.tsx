@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { DEFAULT_LOCALE, LOCALES, OG_LOCALES, isEnglishGuideSlug, pagePath } from '../domain/locales.ts';
+import { OG_LOCALES, pageLocales, pagePath } from '../domain/locales.ts';
 import type { Locale, PageSlug } from '../domain/locales.ts';
 import { MESSAGES } from '../i18n/index.ts';
 
@@ -28,8 +28,8 @@ function withUrls(jsonLd: Record<string, unknown>, origin: string, url: string):
 /** Everything search engines and link previews read: title, description, language alternates and structured data. */
 export function Seo({ locale, slug, title, description, origin, type, jsonLd }: SeoProps) {
   const url = origin + pagePath(locale, slug);
-  // Pages that exist in English only name no alternates: there is nothing to point to.
-  const alternates = isEnglishGuideSlug(slug) ? [] : LOCALES;
+  // A page names the languages it really exists in. The first of them is where every other reader is sent.
+  const alternates = pageLocales(slug), fallback = alternates[0] ?? locale;
   // next/head keeps one element per key, across all element types: every key here is unique.
   return (
     <Head>
@@ -37,7 +37,7 @@ export function Seo({ locale, slug, title, description, origin, type, jsonLd }: 
       <meta name="description" content={description} />
       {origin && <link rel="canonical" href={url} />}
       {origin && alternates.map((l) => <link key={`alternate-${l}`} rel="alternate" hrefLang={l} href={origin + pagePath(l, slug)} />)}
-      {origin && alternates.length > 0 && <link key="alternate-x-default" rel="alternate" hrefLang="x-default" href={origin + pagePath(DEFAULT_LOCALE, slug)} />}
+      {origin && <link key="alternate-x-default" rel="alternate" hrefLang="x-default" href={origin + pagePath(fallback, slug)} />}
       {origin && <meta property="og:url" content={url} />}
       <meta property="og:type" content={type} />
       <meta property="og:site_name" content="Wrapped Audio Twin" />

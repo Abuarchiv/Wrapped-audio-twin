@@ -5,7 +5,8 @@ import { monthName } from '../client/cards.ts';
 import { go } from '../client/hash-route.ts';
 import { placeLabel } from '../client/places.ts';
 import { HOME_SHOTS, REEL, meetAt, reelPosition } from '../client/scenes.ts';
-import { ENGLISH_HOME } from '../content/guides/english-home.ts';
+import { HOME_EXTRAS } from '../content/guides/home-extras.ts';
+import { isSearchGuideLocale } from '../domain/locales.ts';
 import type { PulseCell } from '../domain/types.ts';
 import { AUTHOR_URL } from '../domain/locales.ts';
 import { useApp } from './app-context.ts';
@@ -73,7 +74,7 @@ export function HomeReel() {
           <h1 className="say">{t.r1}</h1><p className="sub">{t.r1s}</p>
           <div className="go">
             {startButton}
-            {locale === 'en' && <Link className="textlink" href={ENGLISH_HOME.checklist.href} locale="en">{ENGLISH_HOME.checklist.text}</Link>}
+            {isSearchGuideLocale(locale) && <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{HOME_EXTRAS[locale].checklist}</Link>}
             <a className="textlink" href="#/key">{t.haveKey}</a>
           </div>
         </div>

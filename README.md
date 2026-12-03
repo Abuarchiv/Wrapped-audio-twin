@@ -75,7 +75,7 @@ Some decisions worth knowing:
   (`#/add`, `#/me`, `#/privacy`, …), so the server never learns which one is open. The German hash names the site
   started with (`#/eintragen`, `#/ich`, …) keep working, because emails with those links are already out there.
 - **The address decides the language.** English is the default at `/`; the other languages live under `/de/`,
-  `/es/`, `/pt/` and `/fr/`. Two guides exist in English only and say so to search engines.
+  `/es/`, `/pt/` and `/fr/`. Two guides exist in English and German only, and tell search engines exactly that.
 - **Links in emails come from configuration** (`PUBLIC_URL`), never from a request header.
 
 ### API

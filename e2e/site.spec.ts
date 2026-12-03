@@ -1,0 +1,357 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { DEFAULT_LOCALE, ENGLISH_GUIDE_SLUGS, GUIDE_SLUGS, LOCALES, allPagePaths, pagePath } from '../src/domain/locales.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
+
+const ORIGIN = 'https://twin.example'; // PUBLIC_URL of the test build, see playwright.config.ts
+
+/** Collects everything the browser complains about: script errors, console errors, Content Security Policy violations. */
+function watch(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
+  return problems;
+}
+
+test('every page is complete HTML for search engines, in its own language', async ({ request }) => {
+  expect(allPagePaths()).toHaveLength(22);
+  for (const { locale, slug, path, translated } of allPagePaths()) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const html = await response.text();
+    expect(html, path).toContain(`<html lang="${locale}">`);
+    expect(html.match(/<h1[ >]/g), `${path}: exactly one main heading`).toHaveLength(1);
+    expect(html, path).toContain(`<link rel="canonical" href="${ORIGIN}${path}"`);
+    if (translated) {
+      for (const other of LOCALES) expect(html, `${path}: names its ${other} version`).toContain(`hrefLang="${other}" href="${ORIGIN}${pagePath(other, slug)}"`);
+      expect(html, path).toContain(`hrefLang="x-default" href="${ORIGIN}${pagePath(DEFAULT_LOCALE, slug)}"`);
+    } else {
+      expect(html, `${path}: an English-only page claims no translations`).not.toMatch(/hrefLang=|og:locale:alternate/);
+    }
+    expect(html, `${path}: indexable`).not.toContain('noindex');
+    expect(html, `${path}: no trademark boilerplate in the visible text`).not.toMatch(/independent fan project|trademarks of Spotify/);
+    expect(html, path).toContain(`content="${ORIGIN}/og.jpg"`);
+    const description = /name="description" content="([^"]+)"/.exec(html)?.[1] ?? '';
+    expect(description.length, `${path}: description length`).toBeGreaterThanOrEqual(120);
+    expect(description.length, `${path}: description length`).toBeLessThanOrEqual(165);
+    const data = JSON.parse(/<script type="application\/ld\+json"[^>]*>(.+?)<\/script>/.exec(html)?.[1] ?? '') as Record<string, unknown>;
+    expect(data.inLanguage, path).toBe(locale);
+    expect(data.url, path).toBe(ORIGIN + path);
+
+    // The Content Security Policy allows no inline code: scripts are files, data blocks are not scripts.
+    const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/g)].map((m) => m[1] ?? '');
+    for (const attributes of inlineScripts) expect(attributes, `${path}: inline script`).toMatch(/type="application\/(ld\+)?json"/);
+    expect(html, `${path}: inline style`).not.toMatch(/<style|\sstyle="/);
+
+    // No language button in the header; the language is chosen in the footer.
+    const header = html.slice(html.indexOf('<header'), html.indexOf('</header>')), footer = html.slice(html.indexOf('<footer'));
+    expect(header, `${path}: header`).not.toMatch(/<button|<select/);
+    expect(footer, path).toMatch(/<select id="lang" aria-label="[^"]+">/);
+    expect(footer.match(/<option /g), `${path}: every language can be chosen`).toHaveLength(LOCALES.length);
+    expect(footer, path).toContain(`<a id="guide" href="${pagePath(locale, 'audio-twin')}">`);
+    if (!slug) {
+      for (const guide of GUIDE_SLUGS) expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
+      expect(html, `${path}: names who built it`).toContain('href="https://github.com/Abuarchiv"');
+      for (const guide of ENGLISH_GUIDE_SLUGS) expect(html.includes(`href="/${guide}/"`), `${path}: English-only guides are linked from English only`).toBe(locale === 'en');
+      expect(html.includes('"@type":"WebSite"'), `${path}: the site is described once, on the English home page`).toBe(locale === 'en');
+    }
+    else expect(html, `${path}: the mark leads home`).toContain(`<a class="mark" aria-label="Wrapped Audio Twin" href="${pagePath(locale)}"`);
+  }
+});
+
+test('security and cache headers, redirects, and what must not exist', async ({ request }) => {
+  const home = await request.get('/');
+  const csp = home.headers()['content-security-policy'] ?? '';
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
+  expect(csp).not.toMatch(/'unsafe-inline'|'unsafe-eval'/);
+  expect(home.headers()['referrer-policy']).toBe('no-referrer');
+  expect(home.headers()['x-content-type-options']).toBe('nosniff');
+  expect(home.headers()['x-powered-by']).toBeUndefined();
+  for (const file of ['/fonts/anybody.woff2', '/vendor/tesseract/tesseract.min.js']) expect((await request.get(file)).headers()['cache-control'], file).toContain('immutable');
+  for (const file of ['/cities/l.txt', '/cities.txt', '/land.webp']) expect((await request.get(file)).headers()['cache-control'], file).toBe('public, max-age=604800');
+  expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
+
+  expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
+  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(22);
+  expect((await request.get('/og.jpg')).headers()['content-type']).toBe('image/jpeg');
+  const slashless = await request.get('/de', { maxRedirects: 0 });
+  expect(slashless.status()).toBe(308);
+  expect(slashless.headers().location).toBe('/de/');
+  const missing = await request.get('/no-such-page/');
+  expect(missing.status()).toBe(404);
+  expect(await missing.text()).toContain(MESSAGES.en.notFound);
+  expect((await request.get('/api/no-such-thing/')).status()).toBe(404);
+  expect((await request.get('/de/contact-audio-twin/')).status(), 'English-only guides exist in English only').toBe(404);
+
+  // The licences: one English page, linked from every legal notice, kept out of search results.
+  const credits = await request.get('/credits/');
+  expect(credits.status()).toBe(200);
+  const creditsHtml = await credits.text();
+  for (const part of ['GeoNames', 'creativecommons.org/licenses/by/4.0/', 'Natural Earth', '/fonts/OFL.txt', 'LICENSE-tesseract.js.md', 'noindex,follow']) expect(creditsHtml).toContain(part);
+  for (const file of ['/fonts/OFL.txt', '/fonts/OFL-Figtree.txt', '/vendor/tesseract/LICENSE-tesseract.js.md']) expect((await request.get(file)).status(), file).toBe(200);
+  expect((await request.get('/de/credits/')).status()).toBe(404);
+  expect((await request.post('/api/entries/', { data: 'x'.repeat(40_000), headers: { 'content-type': 'application/json' } })).status()).toBe(413);
+});
+
+test('the address decides the language, the footer switches it', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'fr-FR' });
+  const page = await context.newPage();
+  const problems = watch(page);
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.reel h1')).toHaveText(MESSAGES.en.r1);
+  await page.goto('/de/#/key');
+  await expect(page.locator('#key-title')).toHaveText(MESSAGES.de.keyTitle);
+  await page.selectOption('#lang', 'es');
+  await expect(page).toHaveURL(/\/es\/#\/key$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.locator('#key-title'), 'the view stays open across languages').toHaveText(MESSAGES.es.keyTitle);
+  await page.selectOption('#lang', 'en');
+  await expect(page).toHaveURL(/localhost:\d+\/#\/key$/);
+  // A page that exists in English only leads to the main guide of the chosen language.
+  await page.goto('/contact-audio-twin/');
+  await expect(page.locator('article.guide h1')).toBeVisible();
+  await page.selectOption('#lang', 'de');
+  await expect(page).toHaveURL(/\/de\/audio-twin\/$/);
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+test('without JavaScript the page stays readable', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('.static h1')).toHaveText(MESSAGES.en.r1);
+  await expect(page.locator('.static')).toHaveCSS('opacity', '1', { timeout: 8000 });
+  await page.goto('/pt/audio-twin/');
+  await expect(page.locator('article h1')).toBeVisible();
+  await context.close();
+});
+
+interface Person { city: string; cc: string; age: number; sign: string }
+
+async function skipStory(page: Page): Promise<void> {
+  await expect(page.locator('.story')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.story')).toHaveCount(0);
+}
+
+/** Types in a card the way a person would, through all six steps. Returns the key the browser keeps. */
+async function addCard(page: Page, me: Person, twin: Person, contact: string): Promise<string> {
+  await page.locator('.reel [data-go]').first().click();
+  const place = async (id: string, typed: string): Promise<void> => {
+    await page.fill(id, typed);
+    const option = page.locator(`#cities option[value^="${typed}" i]`).first();
+    await option.waitFor({ state: 'attached' });
+    await page.fill(id, (await option.getAttribute('value')) ?? '');
+    await page.locator(id).blur();
+  };
+  await place('#f-claim-place', twin.city);
+  await expect(page.locator('#f-claim-country'), 'a known city brings its country along').toHaveValue(twin.cc);
+  await page.fill('#f-claim-age', String(twin.age));
+  await page.selectOption('#f-claim-sign', twin.sign);
+  await page.click('#next');
+  await page.fill('#f-claim-a1', 'Sigur Rós');
+  await page.fill('#f-claim-genre', 'post-rock');
+  await page.click('#next');
+  await expect(page.locator('#f-claim-giftT')).toBeVisible();
+  await page.click('#next');
+  await page.click('#next');
+  await expect(page.locator('.error'), 'own country and age are required').not.toBeEmpty();
+  await page.selectOption('#f-self-country', me.cc);
+  await place('#f-self-place', me.city);
+  await page.fill('#f-self-age', String(me.age));
+  await page.selectOption('#f-self-sign', me.sign);
+  await page.click('#next');
+  await page.fill('#f-self-artists', 'Sigur Rós\nFat Freddy’s Drop');
+  await page.fill('#f-self-genres', 'post-rock');
+  await page.click('#next');
+  await page.fill('#f-contact', contact);
+  await page.check('[data-k="adult"]');
+  await page.check('[data-k="store"]');
+  await page.click('#next');
+  await expect(page).toHaveURL(/#\/saved$/);
+  const key = await page.evaluate(() => localStorage.getItem('wat.key'));
+  expect(key).toBeTruthy();
+  await expect(page.locator('.keybox code')).toContainText(`/#/me?k=${key}`);
+  // The invitation next to it is public: it carries neither the key nor anything from the card.
+  const invitation = page.locator('.panel.share');
+  await expect(invitation.locator('[data-copy]')).toHaveAttribute('data-copy', /^https:\/\/wrappedaudiotwin\.com\/(de\/)?#\/add$/);
+  expect(await invitation.innerHTML()).not.toContain(key ?? '');
+  return key ?? '';
+}
+
+test('two people type in their cards, find each other, and see contact only after two yeses', async ({ browser }) => {
+  test.setTimeout(480_000);
+  const reykjavik: Person = { city: 'Reykjav', cc: 'IS', age: 47, sign: 'virgo' }, wellington: Person = { city: 'Wellington', cc: 'NZ', age: 52, sign: 'pisces' };
+  // Reduced motion: stories do not advance by themselves, so every step below happens when the test says so.
+  const calm = { reducedMotion: 'reduce' } as const;
+  const contextA = await browser.newContext({ locale: 'en-US', ...calm }), contextB = await browser.newContext({ locale: 'de-DE', ...calm });
+  const a = await contextA.newPage(), b = await contextB.newPage();
+  const problems = [...[a, b].map(watch)];
+  await a.goto('/');
+  await b.goto('/de/');
+
+  const keyA = await addCard(a, wellington, reykjavik, '@e2e-a');
+  await a.goto('/#/me');
+  await expect(a.locator('.me h1'), 'alone so far: the search is open').toHaveText(MESSAGES.en.openTitle);
+  await expect(a.locator('#poster'), 'the poster to share is drawn').toBeVisible();
+  await expect(a.locator('[data-poster]')).toBeEnabled();
+  await expect(a.locator('#mine'), 'no link to "my search" while it is open').toBeHidden();
+
+  await addCard(b, reykjavik, wellington, '@e2e-b');
+  await expect(b.locator('.keybox code'), 'the private link keeps the language').toContainText('/de/#/me?k=');
+  // A new match is told as a story first; Escape skips it.
+  const openMatch = async (page: Page): Promise<void> => {
+    await page.goto(new URL(page.url()).pathname + '#/me');
+    await page.reload();
+    await expect(page.locator('.story')).toBeVisible();
+    await expect(page.locator('main')).toHaveAttribute('data-view', 'story');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-yes]')).toBeVisible();
+    await expect(page.locator('main')).toHaveAttribute('data-view', 'me');
+  };
+  await openMatch(b);
+  await expect(b.locator('.me h1')).toHaveText(MESSAGES.de.mutualTitle);
+  await expect(b.locator('.facts li').first()).toBeVisible();
+  // A never left the page: looking again brings the match, told as a story.
+  await a.click('[data-refresh]');
+  await expect(a.locator('.story')).toBeVisible();
+  await a.keyboard.press('ArrowRight');
+  await a.keyboard.press('Escape');
+  await expect(a.locator('[data-yes]')).toBeVisible();
+  await a.reload();
+  await expect(a.locator('[data-yes]'), 'the story plays only once').toBeVisible();
+
+  await expect(a.locator('[data-share]'), 'sharing contact is never pre-selected').not.toBeChecked();
+  await a.check('[data-share]');
+  await a.click('[data-yes]');
+  await expect(a.locator('.link-card')).toContainText(MESSAGES.en.waiting);
+  await expect(a.locator('.contact')).toHaveCount(0);
+  // B says yes without sharing contact: both have confirmed, but nothing opens until B decides to share.
+  await b.click('[data-yes]');
+  await expect(b.locator('.link-card')).toContainText(MESSAGES.de.waitShare);
+  await expect(b.locator('.contact')).toHaveCount(0);
+  await b.click('[data-sharenow]');
+  // Contact opening is told as a story again.
+  await skipStory(b);
+  await expect(b.locator('.contact .how')).toHaveText('@e2e-a');
+  await a.reload();
+  await skipStory(a);
+  await expect(a.locator('.contact .how')).toHaveText('@e2e-b');
+
+  // Coming back with the link on a fresh device, using the German hash from links already sent.
+  const contextC = await browser.newContext(calm);
+  const c = await contextC.newPage();
+  await c.goto(`/#/ich?k=${keyA}`);
+  await skipStory(c);
+  await expect(c.locator('.contact .how')).toHaveText('@e2e-b');
+  await expect(c, 'the key leaves the address bar').toHaveURL(/#\/me$/);
+
+  // Editing keeps the card; deleting takes two clicks and removes it for good.
+  await c.click('a[href="#/edit"]');
+  await expect(c.locator('#f-claim-place')).toHaveValue(/Reykjav/);
+  await c.click('[data-back]');
+  await c.click('[data-delete]');
+  await expect(c.locator('[data-delete]')).toHaveText(MESSAGES.en.delSure);
+  await c.click('[data-delete]');
+  await expect(c.locator('h1')).toHaveText(MESSAGES.en.deleted);
+  await b.click('[data-refresh]');
+  await expect(b.locator('.me h1'), 'the other person is searching again').toHaveText(MESSAGES.de.openTitle);
+  await expect(b.locator('#refresh-status')).toHaveText('');
+
+  expect(problems.flat()).toEqual([]);
+  await Promise.all([contextA, contextB, contextC].map((context) => context.close()));
+});
+
+test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
+  await page.route('**/api/me/', (route) => route.abort());
+  await page.goto('/#/me');
+  await expect(page.locator('main [role="alert"]')).toBeVisible();
+  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.mine);
+  await page.unroute('**/api/me/');
+  await page.click('[data-refresh]');
+  await expect(page.locator('[data-keyform]')).toBeVisible();
+  await expect(page.locator('main')).toContainText(MESSAGES.en.keyBad);
+  expect(await page.evaluate(() => localStorage.getItem('wat.key'))).toBeNull();
+});
+
+test('views behind the "#": legal texts, mail links, the old German addresses', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('/#/privacy');
+  await expect(page.locator('.legal-page h1')).toHaveText(/Privacy/);
+  await page.goto('/de/#/datenschutz');
+  await page.reload();
+  await expect(page.locator('.legal-page h1')).toHaveText(/Datenschutz/);
+  await page.locator('.legal a[href="#/imprint"]').click();
+  await expect(page.locator('.legal-page')).toContainText('hallo@wrappedaudiotwin.com');
+  await page.locator('.legal-page a[href="#/"]').click();
+  await expect(page.locator('.reel')).toBeVisible();
+
+  await page.goto('/#/mail?c=not-a-real-code&do=stop');
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailStopTitle);
+  await page.click('[data-mailgo]');
+  await expect(page.locator('.status-live')).toHaveText(MESSAGES.en.errors.mail_link_invalid);
+
+  await page.goto('/#/me');
+  await page.reload();
+  await expect(page.locator('#key-title'), 'without a key, "my search" asks for the link').toBeVisible();
+  await page.fill('#key-in', 'nonsense');
+  await page.click('[data-keyform] button[type=submit]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.keyBad);
+  expect(problems.filter((p) => !/400|404/.test(p)), 'nothing but the expected failed request').toEqual([]);
+});
+
+test('guides open from the home page and lead back into the app', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('/fr/');
+  await page.locator('#guide').click();
+  await expect(page).toHaveURL(/\/fr\/audio-twin\/$/);
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'guide');
+  await expect(page.locator('article.guide h1')).toBeVisible();
+  await page.locator('article a[href="/fr/audio-twin-match/"]').first().click();
+  await expect(page.locator('article.match-demo details.case')).toHaveCount(4);
+  await page.locator('article a[href="/fr/#/add"]').first().click();
+  await expect(page.locator('#flow-title')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  // A card without a place may go on: the first step can be skipped while it is empty.
+  await expect(page.locator('#next')).toHaveText(MESSAGES.fr.skipStep);
+  await expect(page.locator('.reel a[href="/audio-twin-card-checklist/"]'), 'the English-only guide is not offered in French').toHaveCount(0);
+
+  // The English home page leads straight to the guide that shows which cards to save, with our own pictures.
+  await page.goto('/');
+  await page.locator('.reel a[href="/audio-twin-card-checklist/"]').click();
+  await expect(page).toHaveURL(/\/audio-twin-card-checklist\/$/);
+  const pictures = page.locator('article.guide img.clue-art');
+  await expect(pictures).toHaveCount(3);
+  for (const picture of await pictures.all()) {
+    await picture.scrollIntoViewIfNeeded();
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth), 'the picture loads under the content policy').toBeGreaterThan(0);
+  }
+  expect(problems).toEqual([]);
+});
+
+test('the home story scrolls through its pictures and starts the form @phone', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('/');
+  const stage = page.locator('.reel-stage');
+  await expect(stage).toHaveAttribute('data-act', '0');
+  await page.evaluate(() => scrollTo(0, innerHeight * 3));
+  await expect(stage).toHaveAttribute('data-act', '3');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(stage).toHaveAttribute('data-act', '6');
+  await expect(page.locator('#pulse-n')).toHaveText(/^\d+$/);
+  await page.locator('.scene').last().locator('[data-go]').click();
+  await expect(page.locator('#flow-title')).toBeVisible();
+  await expect(page.locator('#flow-title')).toBeFocused();
+  // Nothing may be wider than the screen.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.click('[data-back]');
+  await expect(page.locator('.reel')).toBeVisible();
+  expect(problems).toEqual([]);
+});

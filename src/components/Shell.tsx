@@ -1,0 +1,140 @@
+import dynamic from 'next/dynamic';
+import Head from 'next/head';
+import Link from 'next/link';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { api } from '../client/api.ts';
+import { hashStore } from '../client/hash-route.ts';
+import type { View } from '../client/hash-route.ts';
+import { keyFromHash, session } from '../client/session.ts';
+import { createStage } from '../client/stage.ts';
+import type { Stage } from '../client/stage.ts';
+import { LOCALES, LOCALE_NAMES, isLocale, pathInLanguage } from '../domain/locales.ts';
+import type { Locale, PageSlug } from '../domain/locales.ts';
+import type { MailState, PulseResponse } from '../domain/types.ts';
+import { MESSAGES } from '../i18n/index.ts';
+import { AppContext, SiteContext } from './app-context.ts';
+import type { App, Site } from './app-context.ts';
+import { EditFlow, Flow } from './Flow.tsx';
+import { useHashRoute, useLayoutTick, useSessionKey } from './hooks.ts';
+import { KeyForm } from './KeyForm.tsx';
+import { MailAction } from './MailAction.tsx';
+import { Mark } from './Mark.tsx';
+import { Me } from './Me.tsx';
+import { Saved } from './Saved.tsx';
+
+// The legal texts of all five languages are only fetched when someone opens them.
+const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });
+
+interface ShellProps {
+  locale: Locale;
+  /** Whether this is the home page, with the scrolling story. Every other page is one to read. */
+  home: boolean;
+  /** The guide this page shows, or '' for any other page. */
+  slug: PageSlug;
+  /** The page's own content, shown whenever the hash names no view. */
+  children: ReactNode;
+}
+
+const PULSE_SEEN = 'wat.pulse';
+
+/** Everything around the content: the scene behind it, header and footer, and the views that live behind the "#". */
+export function Shell({ locale, home, slug, children }: ShellProps) {
+  const t = MESSAGES[locale];
+  const mainRef = useRef<HTMLElement>(null);
+  const [lastMail, setLastMail] = useState<MailState>(null);
+  const [newCardStep, setNewCardStep] = useState(0);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number }>({ data: null, fresh: 0 });
+  const layout = useLayoutTick();
+  const sessionKey = useSessionKey();
+  const route = useHashRoute();
+  // Views need the stage, and the stage needs the canvas: until it exists, the page's own content stays.
+  const view: View | null = stage ? route.view : null;
+
+  // The stage lives exactly as long as its canvas is in the document.
+  const attachCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
+    if (!canvas) return;
+    const created = createStage(canvas);
+    setStage(created);
+    return () => { created.destroy(); setStage(null); };
+  }, []);
+
+  // A link that carries the key ("#/me?k=…") signs this device in. The key then leaves the address bar.
+  useEffect(() => {
+    const key = keyFromHash(hashStore.get());
+    if (!key) return;
+    session.set(key);
+    hashStore.replace('#/me');
+  }, [route]);
+
+  const refreshPulse = useCallback(() => {
+    api.pulse().then((data) => {
+      // Counted honestly: how many cards were added since the last visit on this device.
+      const last = Number(localStorage.getItem(PULSE_SEEN)) || 0;
+      localStorage.setItem(PULSE_SEEN, String(data.entries));
+      setPulse((prev) => ({ data, fresh: last && data.entries > last ? data.entries - last : prev.fresh }));
+    }).catch(() => { /* the line stays at "nobody yet" */ });
+  }, []);
+  useEffect(refreshPulse, [refreshPulse]);
+
+  // Changing the view starts at the top, and the new picture comes out of the colour.
+  const shown = view ?? (home ? 'home' : 'guide');
+  const previous = useRef(shown);
+  useLayoutEffect(() => {
+    if (previous.current === shown) return;
+    previous.current = shown;
+    scrollTo(0, 0);
+    stage?.field.flood();
+  }, [shown, stage]);
+
+  const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
+  const app = useMemo<App | null>(
+    () => (stage ? { ...site, stage, layout, mainRef, setStoryOpen, lastMail, setLastMail, newCardStep, setNewCardStep } : null),
+    [site, stage, layout, lastMail, newCardStep],
+  );
+
+  const changeLanguage = (value: string): void => {
+    // A full page load: the address decides the language, and every text on the page changes with it.
+    if (isLocale(value) && value !== locale) location.assign(pathInLanguage(value, slug) + location.hash);
+  };
+
+  return (
+    <SiteContext value={site}>
+      <AppContext value={app}>
+        <Head>
+          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        </Head>
+        <a className="skip" href="#main">{t.skip}</a>
+        <canvas id="field" aria-hidden="true" ref={attachCanvas} />
+        <header className="bar">
+          {!home
+            ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></Link>
+            : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></a>}
+          <nav className="bar-nav" aria-label="Wrapped Audio Twin">
+            <a className="bar-link" href="#/me" id="mine" hidden={!sessionKey || view === 'me'}>{t.mine}</a>
+          </nav>
+        </header>
+        <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
+          {view === null ? children
+            : view === 'add' ? <Flow mode="new" />
+              : view === 'edit' ? <EditFlow />
+                : view === 'me' ? <Me />
+                  : view === 'key' ? <KeyForm />
+                    : view === 'saved' ? (sessionKey ? <Saved /> : children)
+                      : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop'} code={route.params.get('c') ?? ''} />
+                        : <LegalPage page={view} />}
+        </main>
+        <footer className="legal">
+          <Link href="/audio-twin/" locale={locale} id="guide">{t.guide}</Link>
+          <a href="#/imprint">{t.imprint}</a>
+          <a href="#/privacy">{t.privacy}</a>
+          <select id="lang" aria-label={t.language} value={locale} onChange={(e) => changeLanguage(e.target.value)}>
+            {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
+          </select>
+        </footer>
+      </AppContext>
+    </SiteContext>
+  );
+}

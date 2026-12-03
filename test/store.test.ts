@@ -1,0 +1,113 @@
+// The same tests run against SQLite and, when TEST_DATABASE_URL is set, against Postgres (as in production).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { Entry } from '../src/domain/types.ts';
+import { normalizeEntry } from '../src/server/entry.ts';
+import { openStore, pgDriver, sqliteDriver } from '../src/server/store.ts';
+import type { Driver } from '../src/server/store.ts';
+
+const pg = process.env.TEST_DATABASE_URL;
+const backend = pg ? 'Postgres' : 'SQLite';
+const file = path.join(mkdtempSync(path.join(tmpdir(), 'wat-')), 't.db');
+// Postgres: both instances share one pool (the PGlite test server accepts a single connection only).
+let shared: Driver | null = null;
+const driver = async (): Promise<Driver> => (pg ? (shared ??= { ...(await pgDriver(pg)), close: async () => {} }) : sqliteDriver(file));
+const card = (alias: string): Entry => normalizeEntry({ alias, contact: '@x', consent: { adult: true, store: true }, self: { country: 'DE', age: 30 }, claim: { country: 'ES' } });
+
+test(`Store (${backend}): two instances see each other's changes`, async () => {
+  const one = await openStore(await driver()), two = await openStore(await driver());
+  try {
+    const id = `t-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`, now = Date.now();
+    await one.sync(); await two.sync();
+    await one.insert(id, `h-${id}`, card('Ä'), now);
+    assert.equal((await two.sync()).entries.get(id)?.alias, 'Ä', 'the second instance reloads');
+    assert.equal(await two.idByToken(`h-${id}`), id);
+    assert.equal(await two.idByToken('h-unknown'), null);
+
+    await two.insert(other, `h-${other}`, card('B'), now);
+    await two.setVerdict(pair, id, 1, 1, now);
+    await one.update(id, card('new'), now); // writes from a stale view
+    const c = await one.sync();
+    assert.equal(c.entries.get(other)?.alias, 'B', 'whoever writes from a stale view reloads afterwards');
+    assert.deepEqual(c.verdicts.get(`${pair}|${id}`), { confirm: 1, share: 1 });
+
+    await one.setMail({ id, email: 'a@b.de', code: `c-${id}`, ok: 0, asked: now, told: '' });
+    const row = await two.mailByCode(`c-${id}`);
+    assert.ok(row);
+    await one.setMail({ ...row, ok: 1 });
+    assert.equal((await two.mail(id))?.ok, 1);
+
+    const k = `k-${id}`;
+    assert.deepEqual([await one.allow(k, 2, 1000, now), await two.allow(k, 2, 1000, now), await one.allow(k, 2, 1000, now)], [true, true, false], 'the rate limit holds across instances');
+    assert.equal(await one.allow(k, 2, 1000, now + 2000), true, 'free again after the window');
+
+    await two.remove(id);
+    const after = await one.sync();
+    assert.equal(after.entries.has(id), false);
+    assert.equal([...after.verdicts.keys()].some((x) => x.includes(id)), false, 'verdicts disappear with the card');
+    assert.equal(await one.mail(id), null);
+    assert.equal(await one.purge(now + 1), 1, 'clears everything older than the retention period');
+    assert.equal((await two.sync()).entries.has(other), false);
+  } finally {
+    await one.close(); await two.close();
+  }
+});
+
+test(`Store (${backend}): after someone else's change an instance reloads only what changed`, async () => {
+  // Counts how many cards the database hands to this instance (the metered traffic of a hosted database).
+  const counting = async (): Promise<{ db: Driver; seen: { rows: number } }> => {
+    const d = await driver(), seen = { rows: 0 };
+    const all: Driver['all'] = async (sql, params) => { const rows = await d.all(sql, params); if (sql.startsWith('SELECT id, data')) seen.rows += rows.length; return rows as never; };
+    return { db: { ...d, all }, seen };
+  };
+  const first = await counting(), second = await counting(), seen = second.seen;
+  const one = await openStore(first.db), two = await openStore(second.db);
+  try {
+    const tag = `inc-${Date.now()}`, now = Date.now(), ids = Array.from({ length: 40 }, (_, i) => `${tag}-${i}`);
+    const at = (i: number): string => ids[i] ?? '';
+    for (const id of ids) await one.insert(id, `h-${id}`, card(id), now);
+    assert.equal((await two.sync()).entries.has(at(39)), true, 'the first sync loads everything');
+    const base = seen.rows;
+
+    await one.insert(`${tag}-new`, `h-${tag}-new`, card('new'), now + 5);
+    await one.update(at(3), card('changed'), now + 6);
+    let c = await two.sync();
+    assert.equal(c.entries.get(`${tag}-new`)?.alias, 'new');
+    assert.equal(c.entries.get(at(3))?.alias, 'changed');
+    // The same millisecond as the first 40 cards is allowed (overlap); what matters: not all of them again.
+    assert.ok(seen.rows - base <= 42 + 2, `reloaded: ${seen.rows - base} cards`);
+
+    // Later, outside the overlap: a single change costs a handful of rows, not the whole table.
+    const later = now + 10 * 60_000;
+    await one.insert(`${tag}-late`, `h-${tag}-late`, card('late'), later);
+    await two.sync();
+    const mid = seen.rows;
+    await one.update(at(5), card('changed late'), later + 1000);
+    await one.setVerdict(`${at(5)}:${at(6)}`, at(5), 1, 0, later + 1000);
+    c = await two.sync();
+    assert.equal(c.entries.get(at(5))?.alias, 'changed late');
+    assert.deepEqual(c.verdicts.get(`${at(5)}:${at(6)}|${at(5)}`), { confirm: 1, share: 0 });
+    assert.ok(seen.rows - mid <= 3, `reloaded: ${seen.rows - mid} cards instead of all`);
+
+    await one.remove(at(5));
+    c = await two.sync();
+    assert.equal(c.entries.has(at(5)), false, 'deleted cards disappear');
+    assert.equal([...c.verdicts.keys()].some((k) => k.includes(at(5))), false, 'together with their verdicts');
+
+    // A card with an ancient timestamp (an instance's clock is wrong): the count is off, so everything is reloaded.
+    await one.insert(`${tag}-old`, `h-${tag}-old`, card('old'), 1000);
+    assert.equal((await two.sync()).entries.get(`${tag}-old`)?.alias, 'old', 'nothing gets lost');
+    for (const id of [...ids, `${tag}-new`, `${tag}-late`, `${tag}-old`]) await one.remove(id);
+    assert.equal([...(await two.sync()).entries.keys()].some((k) => k.startsWith(tag)), false);
+  } finally {
+    await one.close(); await two.close();
+  }
+});
+
+test('Postgres driver: a pinned CA must not be combined with ssl parameters in the URL', async () => {
+  // pg-connection-string lets an inline ssl* parameter replace the SSL object, which would silently drop the CA.
+  await assert.rejects(pgDriver('postgres://u:p@db.example/x?sslmode=require', { DB_SSL_CA_B64: 'Y2E=' }), /without ssl parameters/);
+});

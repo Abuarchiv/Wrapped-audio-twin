@@ -1,0 +1,52 @@
+// A real HTTP server around the framework-neutral API, backed by an in-memory SQLite database.
+// Tests talk to it with fetch, exactly as a browser would talk to the Next.js route.
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { createApi } from '../../src/server/api.ts';
+import { mailer } from '../../src/server/mail.ts';
+import type { Mail, Mailer } from '../../src/server/mail.ts';
+import { openStore, sqliteDriver } from '../../src/server/store.ts';
+
+export interface TestServer {
+  base: string;
+  /** Sends a JSON request and returns status, parsed body and headers. */
+  call<T = Record<string, unknown>>(method: string, path: string, body?: unknown, token?: string): Promise<{ code: number; json: T; headers: Headers }>;
+  close(): Promise<void>;
+}
+
+export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { send?: (mail: Mail) => Promise<void>; publicUrl?: string } = {}): Promise<TestServer> {
+  const store = await openStore(await sqliteDriver(':memory:'));
+  const delivery: Mailer = send ? Object.assign(send, { ready: true }) : mailer();
+  const api = createApi({ store, send: delivery, publicUrl });
+  const server = http.createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const text = Buffer.concat(chunks).toString('utf8');
+    const { status, body, headers } = await api({
+      method: req.method ?? 'GET',
+      path: new URL(req.url ?? '/', 'http://localhost').pathname,
+      authorization: req.headers.authorization,
+      ip: req.socket.remoteAddress ?? '',
+      body: text ? (JSON.parse(text) as unknown) : undefined,
+    });
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...headers });
+    res.end(JSON.stringify(body));
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return {
+    base,
+    async call<T>(method: string, path: string, body?: unknown, token?: string) {
+      const res = await fetch(base + path, {
+        method,
+        headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      return { code: res.status, json: (await res.json()) as T, headers: res.headers };
+    },
+    async close() {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await store.close();
+    },
+  };
+}

@@ -35,6 +35,58 @@
     X-Content-Type-Options = "nosniff"
     Permissions-Policy = "geolocation=(self), camera=(), microphone=()"
 
+# Skripte und Stile: Die Seiten binden sie mit Versionsnummer ein (?v=…, tools/build-pages.js), also dürfen sie dauerhaft im Browser liegen.
+[[headers]]
+  for = "/styles.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/i18n.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/places.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/field.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/scan.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/story.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/legal.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/app.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Landmaske und Städteliste ändern sich selten und haben feste Adressen: eine Woche. Wer eine davon ändert, gibt ihr einen neuen Namen.
+[[headers]]
+  for = "/land.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/cities.txt"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
 [[headers]]
   for = "/vendor/*"
   [headers.values]

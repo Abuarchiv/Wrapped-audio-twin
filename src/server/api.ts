@@ -53,6 +53,21 @@ const other = (pair: string, id: string): string | undefined => pair.split(':').
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const reply = (status: number, body: object, headers: Record<string, string> = {}): ApiResponse => ({ status, body, headers: { 'cache-control': 'no-store', ...headers } });
+// The card's key also lives in a first-party cookie, set by the server: Safari wipes what a page script stored after seven
+// days without a visit, but not a cookie from a response. The cookie only brings the key back into the page
+// (src/client/session.ts); requests still authenticate with the bearer header, so the cookie opens nothing by itself.
+// ponytail: one cookie for the card in use; the other cards of a device live in its storage only.
+const KEY_COOKIE = 'wat_key', KEY_COOKIE_DAYS = 400;
+function keyCookie(req: ApiRequest, res: ApiResponse, secure: boolean): ApiResponse {
+  const bearer = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.authorization ?? '')?.[1];
+  const made = req.path === '/api/entries' && res.status === 201 ? (res.body as { token?: string }).token : undefined;
+  const gone = req.path.startsWith('/api/me') && (res.status === 401 || (req.method === 'DELETE' && req.path === '/api/me' && res.status === 200));
+  const key = gone ? '' : made ?? (req.path.startsWith('/api/me') && res.status < 400 ? bearer : undefined);
+  if (key === undefined) return res;
+  const cookie = `${KEY_COOKIE}=${key}; Path=/; Max-Age=${key ? KEY_COOKIE_DAYS * DAY_MS / 1000 : 0}; SameSite=Lax${secure ? '; Secure' : ''}`;
+  return { ...res, headers: { ...res.headers, 'set-cookie': cookie } };
+}
+
 const error = (status: number, code: ErrorCode, message: string): ApiResponse => reply(status, { error: message, code } satisfies ErrorResponse);
 
 /** A people query from untrusted input, or null when anything in it is off. */
@@ -376,7 +391,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = 8 
   return async (req) => {
     try {
       if (req.body !== undefined && JSON.stringify(req.body).length > MAX_BODY_CHARS) return error(400, 'too_large', 'Request too large');
-      return await handle(req);
+      return keyCookie(req, await handle(req), publicUrl.startsWith('https:'));
     } catch (e) {
       if (e instanceof ValidationError) return error(400, 'invalid', e.message);
       console.error(e);

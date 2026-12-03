@@ -925,3 +925,19 @@ test('Confirming an address after connecting sends no late "someone fits your ca
     await s.close();
   }
 });
+
+test('the key cookie: set with a new card and on every use, cleared when the card is deleted or the key is wrong, never elsewhere', async () => {
+  const s = await startApi();
+  try {
+    const made = await s.call<CreateEntryResponse>('POST', '/api/entries', ANA);
+    const key = made.json.token;
+    const set = made.headers.get('set-cookie') ?? '';
+    assert.match(set, new RegExp(`^wat_key=${key}; Path=/; Max-Age=34560000; SameSite=Lax`));
+    assert.match((await s.call('GET', '/api/me', undefined, key)).headers.get('set-cookie') ?? '', new RegExp(`^wat_key=${key};`));
+    assert.equal((await s.call('GET', '/api/pulse')).headers.get('set-cookie'), null, 'the public counter never carries a key');
+    assert.match((await s.call('GET', '/api/me', undefined, 'x'.repeat(43))).headers.get('set-cookie') ?? '', /^wat_key=; Path=\/; Max-Age=0;/);
+    assert.match((await s.call('DELETE', '/api/me', undefined, key)).headers.get('set-cookie') ?? '', /^wat_key=; Path=\/; Max-Age=0;/);
+  } finally {
+    await s.close();
+  }
+});

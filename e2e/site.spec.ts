@@ -938,3 +938,42 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   expect(uploads).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+test('this device keeps every card it made, and a wiped browser storage gets the card back from the cookie', async ({ page }) => {
+  const card = (alias: string, artist: string) => ({
+    alias, contact: '', lang: 'en', consent: { adult: true, store: true },
+    self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [`${artist} Own`], genres: ['e2e folk'] },
+    claim: { country: 'JP', age: 70, link: { artists: [`${artist} Twin One`, `${artist} Twin Two`] } },
+  });
+  // page.request shares the browser's cookies, like the form does.
+  const make = async (alias: string): Promise<string> => {
+    const res = await page.request.post('/api/entries/', { data: card(alias, `E2E Device ${alias}`) });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+  const first = await make('Elif'), second = await make('Noor');
+  const stored = (): Promise<string | null> => page.evaluate(() => localStorage.getItem('wat.key'));
+  await page.goto(`/#/me?k=${first}`);
+  await expect(page.locator('.me')).toBeVisible();
+  await page.goto(`/#/me?k=${second}`);
+  await expect.poll(stored).toBe(second);
+  await page.goto('/#/card');
+
+  // The first card is still here: one row switches to it.
+  const other = page.locator('[data-other-card]');
+  await expect(other).toHaveText(MESSAGES.en.otherCard('Elif'));
+  await other.click();
+  await expect.poll(stored).toBe(first);
+
+  // The browser forgets everything a page stored (Safari does after seven days): the server's cookie brings the card back.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload(); // a later visit: nothing of the page's own memory is left
+  await expect(page.locator('[data-logout]')).toBeVisible();
+  await expect.poll(stored).toBe(first);
+
+  // Signing out of one card shows the other one that this device still knows.
+  await page.evaluate((keys) => localStorage.setItem('wat.keys', JSON.stringify(keys)), [first, second]);
+  await page.locator('[data-logout]').click();
+  await expect.poll(stored).toBe(second);
+  await expect(page).toHaveURL(/#\/card$/);
+});

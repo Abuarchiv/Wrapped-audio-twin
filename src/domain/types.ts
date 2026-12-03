@@ -95,7 +95,12 @@ export type MailState = 'ok' | 'asked' | 'limit' | 'failed' | null;
 export type PulseCell = [number, number, number];
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean }
 export interface CreateEntryResponse { token: string; mail: MailState }
-export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null }
+/** `unread`: per pair, how many of the twin's messages this person has not read yet. */
+export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null; unread: Record<string, number> }
+/** One message of the chat between two connected twins, as one of them sees it. */
+export interface ChatMessage { id: string; mine: boolean; body: string; at: number; seen: boolean }
+/** `open: false` means the pair is not (or no longer) connected; then there are no messages. */
+export interface MessagesResponse { messages: ChatMessage[]; open: boolean }
 export interface UpdateEntryResponse { ok: true; mail: MailState }
 export interface EmailResponse { mail: MailState }
 export interface VerdictResponse { status: Status }

@@ -44,7 +44,14 @@ test(`Store (${backend}): two instances see each other's changes`, async () => {
     assert.deepEqual([await one.allow(k, 2, 1000, now), await two.allow(k, 2, 1000, now), await one.allow(k, 2, 1000, now)], [true, true, false], 'the rate limit holds across instances');
     assert.equal(await one.allow(k, 2, 1000, now + 2000), true, 'free again after the window');
 
+    await one.addMessage({ id: `m-${id}`, pair, sender: other, body: 'hi', at: now, seen: null });
+    assert.deepEqual(await two.unread(id), { [pair]: 1 });
+    await two.markSeen(pair, id, now);
+    assert.deepEqual(await one.unread(id), {});
+    assert.equal((await one.messages(pair))[0]?.seen, now);
+
     await two.remove(id);
+    assert.equal((await one.messages(pair)).length, 0, 'messages disappear with either card');
     const after = await one.sync();
     assert.equal(after.entries.has(id), false);
     assert.equal([...after.verdicts.keys()].some((x) => x.includes(id)), false, 'verdicts disappear with the card');

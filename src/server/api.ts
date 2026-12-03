@@ -1,7 +1,8 @@
 // The API, independent of the web framework: a request in, a response out. The Next.js route in
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { CandidateResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, PulseCell, Status, StoredEntry } from '../domain/types.ts';
+import type { CandidateResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PulseCell, Status, StoredEntry } from '../domain/types.ts';
+import { checkMessage } from '../domain/chat.ts';
 import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
@@ -14,6 +15,10 @@ const DAY_MS = 86_400_000, HOUR_MS = 3_600_000;
 const MAX_BODY_CHARS = 32_000;
 /** Tries at naming a candidate's hidden artist, per person and hour. Right or wrong, every try counts. */
 const ANSWER_TRIES = 5;
+/** Chat messages per person and hour. */
+const CHAT_PER_HOUR = 30;
+/** At most one "your twin wrote" mail per chat in this window. */
+const CHAT_MAIL_MS = 6 * HOUR_MS;
 
 export interface ApiRequest {
   method: string;
@@ -80,18 +85,23 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       return (await trySend(mailText(u.lang, 'confirm', publicUrl, m.code, m.email))) ? 'asked' : 'failed';
     }
     // Every event at most once, and only if the person can also see the connection on their own page.
+    // A message is reported once per window: its mark carries the window and replaces the chat's older mark.
     async function tell(id: string | undefined, pair: string, kind: Exclude<MailKind, 'confirm'>): Promise<void> {
       const u = id ? db.entries.get(id) : undefined, row = u && (await store.mail(u.id));
-      if (!u || !row?.ok || row.told.split(' ').includes(`${pair}:${kind}`)) return;
+      const mark = kind === 'message' ? `${pair}:message:${Math.floor(now / CHAT_MAIL_MS)}` : `${pair}:${kind}`;
+      if (!u || !row?.ok || row.told.split(' ').includes(mark)) return;
       const link = status(u).links.find((x) => x.pair === pair);
-      if (!link || (kind === 'open' && !link.contact)) return;
-      if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${row.told} ${pair}:${kind}`.trim() });
+      if (!link || ((kind === 'open' || kind === 'message') && !link.connected)) return;
+      const kept = kind === 'message' ? row.told.split(' ').filter((x) => !x.startsWith(`${pair}:message:`)).join(' ') : row.told;
+      if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${kept} ${mark}`.trim() });
     }
     // One person's yes or no about a pair. After a yes the other person hears about it, once.
     async function decide(u: StoredEntry, pair: string, confirm: boolean, share: boolean): Promise<Status> {
       await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, now);
+      // Without both yeses there is no chat, and what was written goes with it.
+      if (!(confirm && share)) await store.dropMessages(pair);
       const st = status(u);
-      if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.contact ? 'open' : 'yes');
+      if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.connected ? 'open' : 'yes');
       return st;
     }
     const tellLinks =async (u: StoredEntry): Promise<void> => { for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match'); };
@@ -133,7 +143,7 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
 
     if (route === 'GET /api/me') {
       const { id, ...own } = u, row = await store.mail(id);
-      return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null });
+      return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null, unread: await store.unread(id) });
     }
     if (route === 'PUT /api/me') {
       const entry = normalizeEntry(req.body);
@@ -162,6 +172,34 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       // Only decide about pairs that are currently shown to this person.
       if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
       return reply(200, { status: await decide(u, pair, confirm, share) });
+    }
+    // The chat of a connected pair: reads it (and marks the twin's messages as read), and sends `body` if given.
+    if (route === 'POST /api/me/chat') {
+      const b = isRecord(req.body) ? req.body : {};
+      const { pair, body } = b;
+      if (typeof pair !== 'string' || (body !== undefined && typeof body !== 'string')) return error(400, 'invalid', 'pair (and body) expected');
+      const link = status(u).links.find((l) => l.pair === pair);
+      if (!link) return error(404, 'link_gone', 'This connection is not visible (any more).');
+      if (!link.connected) return reply(200, { messages: [], open: false } satisfies MessagesResponse);
+      if (typeof body === 'string') {
+        const text = checkMessage(body);
+        if (text === null) return error(400, 'invalid', 'Messages are plain text up to 500 characters, without links, handles or numbers.');
+        if (!(await store.allow(`chat:${u.id}`, CHAT_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many messages. Try again in an hour.');
+        await store.addMessage({ id: randomUUID(), pair, sender: u.id, body: text, at: now, seen: null });
+        await tell(other(pair, u.id), pair, 'message');
+      }
+      await store.markSeen(pair, u.id, now);
+      const messages = (await store.messages(pair)).map((m) => ({ id: m.id, mine: m.sender === u.id, body: m.body, at: m.at, seen: m.seen != null }));
+      return reply(200, { messages, open: true } satisfies MessagesResponse);
+    }
+    // Ends a connection for good: no chat, no contact, never shown again. With `report` a copy of the chat is kept for review.
+    if (route === 'POST /api/me/block') {
+      const b = isRecord(req.body) ? req.body : {};
+      const { pair, report } = b;
+      if (typeof pair !== 'string' || typeof report !== 'boolean') return error(400, 'invalid', 'pair and report expected');
+      if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
+      if (report) await store.report(pair, u.id, JSON.stringify(await store.messages(pair)), now);
+      return reply(200, { status: await decide(u, pair, false, false) });
     }
     // A possible match that is not shown yet: "that's me" needs the hidden second artist of the connection card, "not me"
     // hides it for good. Nothing about the other person is revealed by either answer.

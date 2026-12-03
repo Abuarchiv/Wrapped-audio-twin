@@ -26,7 +26,7 @@ Daten liegen in `data/twin.db` (SQLite, wird beim ersten Start angelegt). E-Mail
 | `lib/store.js` | Ablage. Ein SQL für zwei Treiber: `node:sqlite` lokal, `pg` auf Vercel. Abgleich im Speicher, Versionszähler für mehrere Instanzen |
 | `lib/mail.js` | Texte der Mails (DE/EN) und Versand über Resend oder in die lokale Outbox |
 | `lib/entry.js` | Validierung aller Eingaben (untrusted), Rundung des eigenen Standorts auf ~10 km |
-| `lib/match.js` | Abgleich nach Fellegi-Sunter, Sichtbarkeitsregeln, Freigabe des Kontakts |
+| `public/match.js` (re-exported by `lib/match.js`) | Abgleich nach Fellegi-Sunter, Sichtbarkeitsregeln, Freigabe des Kontakts |
 | `server.js` | Lokaler Server: statische Dateien + API mit SQLite |
 | `api/index.js`, `vercel.json` | Einstieg auf Vercel: eine Function für alle `/api/*`-Routen, `public/` als statische Seite |
 | `public/field.js` | Die Szene: Wärmebild-Erde, Lichthof, zwei Zellen. Ein WebGL2-Fragment-Shader. Die Erde lässt sich anfassen und drehen |

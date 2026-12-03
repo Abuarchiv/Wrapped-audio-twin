@@ -1,5 +1,5 @@
 export const MATCH_SLUG = 'audio-twin-match/';
-const SOURCE = 'https://github.com/Abuarchiv/Wrapped-audio-twin/blob/main/lib/match.js';
+const SOURCE = 'https://github.com/Abuarchiv/Wrapped-audio-twin/blob/main/public/match.js';
 
 export const MATCH = {
   en: {

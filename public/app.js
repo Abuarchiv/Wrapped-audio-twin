@@ -103,7 +103,7 @@ const blank = () => ({
 let draft = JSON.parse(sessionStorage.getItem('wat.draft') || 'null') || blank();
 let mode = 'new';
 let flowStep = 0;
-const saveDraft = () => { if (mode === 'new') sessionStorage.setItem('wat.draft', JSON.stringify(draft)); };
+const saveDraft = () => { if (mode === 'new' || mode === 'compare') sessionStorage.setItem('wat.draft', JSON.stringify(draft)); };
 const getPath = (k) => k.split('.').reduce((o, p) => o?.[p], draft);
 const setPath = (k, v) => { const ps = k.split('.'); const last = ps.pop(); ps.reduce((o, p) => o[p], draft)[last] = v; };
 
@@ -335,9 +335,11 @@ async function runScan(input) {
 }
 
 // Freiwillige Schritte: Solange nichts drinsteht, heißt der Knopf "Überspringen".
+// The private comparison uses the same form up to your music; contact and consent are only for the search.
+const stepCount = () => (mode === 'compare' ? 5 : STEPS.length);
 const nextLabel = () => {
   const s = STEPS[flowStep];
-  if (flowStep === STEPS.length - 1) return mode === 'edit' ? t.saveChanges : t.save;
+  if (flowStep === stepCount() - 1) return mode === 'compare' ? t.cmpUse : mode === 'edit' ? t.saveChanges : t.save;
   return s.free && s.free.every((k) => !String(getPath(k)).trim()) ? t.skipStep : t.next;
 };
 
@@ -352,7 +354,7 @@ function renderHome() {
     <section class="reel" data-how>
       <div class="reel-stage" data-act="0">
         <div class="scene"><h1 class="say">${esc(t.r1)}</h1><p class="sub">${esc(t.r1s)}</p>
-          <div class="go">${go}<a class="textlink" href="${homePath(lang)}audio-twin-card-checklist/">${esc(t.cardHelp)}</a><a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a></div></div>
+          <div class="go">${go}<a class="textlink" href="${homePath(lang)}audio-twin-card-checklist/">${esc(t.cardHelp)}</a><a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a><a class="textlink" href="#/vergleichen">${esc(t.cmpNav)}</a></div></div>
         <div class="scene top"><h2 class="say">${esc(t.r2)}</h2><p class="sub">${esc(t.r2s)}</p></div>
         <div class="scene"><p class="sub">${esc(t.exNear)}</p><h2 class="say">${esc(placeLabel(bcn))}</h2>
           ${card([[t.age, 33], [t.sign, t.signs[5]], [t.listen, t.listens[3]], [t.joined, `${monthName(6)} 2020`]])}<p class="sub">${esc(t.r3s)}</p></div>
@@ -376,8 +378,8 @@ function renderFlow() {
   ensurePlaces(draft.claim.place, draft.self.place); // ein gemerkter Entwurf oder die eigene Karte: Koordinaten kommen nach
   main.innerHTML = `
     <section class="flow" aria-labelledby="flow-title" data-who="${flowStep < 3 ? 'twin' : 'you'}">
-      <p class="count"><b>${esc(t.who[flowStep < 3 ? 0 : flowStep < 5 ? 1 : 2])}</b>${esc(t.stepOf(flowStep + 1, STEPS.length))}</p>
-      <div class="progress" aria-hidden="true">${STEPS.map((_, i) => `<span${i <= flowStep ? ' class="on"' : ''}></span>`).join('')}</div>
+      <p class="count"><b>${esc(t.who[flowStep < 3 ? 0 : flowStep < 5 ? 1 : 2])}</b>${esc(t.stepOf(flowStep + 1, stepCount()))}</p>
+      <div class="progress" aria-hidden="true">${STEPS.slice(0, stepCount()).map((_, i) => `<span${i <= flowStep ? ' class="on"' : ''}></span>`).join('')}</div>
       <h1 class="title" id="flow-title">${esc(s.title())}</h1>
       <p class="quiet">${esc(s.intro())}</p>
       <form class="form" novalidate data-flow>
@@ -582,6 +584,7 @@ function drawMe() {
         <div class="row">
           <a class="btn-line" href="#/bearbeiten">${esc(t.edit)}</a>
           <button type="button" class="btn-line" data-copy="${esc(keyLink())}">${esc(t.copyKey)}</button>
+          <a class="btn-line" href="#/vergleichen">${esc(t.cmpNav)}</a>
           <button type="button" class="btn-line" data-logout>${esc(t.logout)}</button>
           <button type="button" class="btn-line btn-danger" data-delete>${esc(t.del)}</button>
         </div><p class="hint">${esc(t.keyWarning)}</p><p class="hint mail-line">${esc(mailLine)}</p><p class="status-live" aria-live="polite"></p></section>
@@ -623,6 +626,113 @@ function renderLegal(which) {
   const s = shots();
   scene({ ...s.horizon(0.93), lon: 140, spin: 1.2 }); // nur ein Streifen Erde: hier wird gelesen
   focusTitle();
+}
+
+/* ---------- Private comparison: two cards, compared in this browser only ---------- */
+// For people who already found each other (on Reddit, in a group chat …). No account, no screenshot upload, nothing stored
+// on the server: the other person's card travels in the link fragment (#…), which browsers never send to a server,
+// and both directions are scored with the same code the search uses (match.js).
+const CMP_KEY = 'wat.theirs';
+const b64url = (str) => btoa(Array.from(new TextEncoder().encode(str), (c) => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64url = (code) => new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+const songOf = (x) => {
+  if (x && typeof x === 'object') return typeof x.title === 'string' && x.title ? { title: x.title.slice(0, 120), artist: typeof x.artist === 'string' ? x.artist.slice(0, 120) : null } : null;
+  if (typeof x !== 'string' || !x.trim()) return null;
+  const [title, ...rest] = x.split(/\s+[–—-]\s+/);
+  return { title: title.trim().slice(0, 120), artist: rest.join(' - ').trim().slice(0, 120) || null };
+};
+// Everything decoded from a link is untrusted: keep only the known shape, so scoring cannot break and nothing unexpected is shown.
+function cleanCard(x) {
+  const str = (v, n = 120) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
+  const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const list = (v, max = 10) => (Array.isArray(v) ? v.map((i) => str(i)).filter(Boolean).slice(0, max) : []);
+  const place = (p) => { if (!p || typeof p !== 'object') return null; const lat = n(p.lat), lon = n(p.lon), ok = lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180; return str(p.label, 80) || ok ? { label: str(p.label, 80), lat: ok ? lat : null, lon: ok ? lon : null } : null; };
+  const base = (o) => ({ country: /^[A-Z]{2}$/.test(o.country) ? o.country : null, place: place(o.place), age: n(o.age), sign: SIGN_KEYS.includes(o.sign) ? o.sign : null, listen: LISTEN_KEYS.includes(o.listen) ? o.listen : null, joined: o.joined && n(o.joined.y) ? { y: o.joined.y, m: n(o.joined.m) } : null });
+  const s = x?.self && typeof x.self === 'object' ? x.self : {}, c = x?.claim && typeof x.claim === 'object' ? x.claim : {};
+  const link = c.link && typeof c.link === 'object' ? c.link : {}, gift = c.gift && typeof c.gift === 'object' ? c.gift : {};
+  return {
+    self: { ...base(s), artists: list(s.artists), genres: list(s.genres), songs: (Array.isArray(s.songs) ? s.songs : []).map(songOf).filter(Boolean).slice(0, 10) },
+    claim: { ...base(c), link: { artists: list(link.artists, 2), shared: n(link.shared), genre: str(link.genre, 80), song: songOf(link.song) }, gift: { ...(songOf(gift) || { title: null, artist: null }), plays: n(gift.plays) } },
+  };
+}
+const draftHasCard = (d) => Boolean(d.self.age || d.self.country || hasTwinClue(d.claim));
+async function myCompareCard() {
+  const d = JSON.parse(sessionStorage.getItem('wat.draft') || 'null');
+  if (d && draftHasCard(d)) { await ensurePlaces(d.claim.place, d.self.place); return { card: cleanCard(toPayload(d)), from: 'draft' }; }
+  if (getKey()) { try { return { card: cleanCard((await api('GET', '/api/me')).entry), from: 'saved' }; } catch { /* fall through */ } }
+  return null;
+}
+const compareCode = (card) => b64url(JSON.stringify({ v: 1, self: card.self, claim: card.claim }));
+const compareLink = (card) => `${location.origin}${homePath(lang)}#/vergleichen?c=${compareCode(card)}`;
+function readCompareCode(text) {
+  const m = /(?:[?&]c=)?([A-Za-z0-9_-]{16,})\s*$/.exec(String(text).trim());
+  if (!m) return null;
+  try { const x = JSON.parse(unb64url(m[1])); return x && x.v === 1 ? cleanCard(x) : null; } catch { return null; }
+}
+const theirCard = () => { try { return JSON.parse(sessionStorage.getItem(CMP_KEY) || 'null'); } catch { return null; } };
+
+let compareShown = null;
+async function renderCompare() {
+  const q = new URLSearchParams(location.hash.split('?')[1] || '');
+  if (q.get('c')) {
+    const got = readCompareCode(q.get('c'));
+    if (got) sessionStorage.setItem(CMP_KEY, JSON.stringify(got));
+    history.replaceState(null, '', `${location.pathname}#/vergleichen`); // the code is kept in this tab only, not in the address bar
+    if (!got) compareShown = 'bad';
+  }
+  const view = ++renderCompare.n, mine = await myCompareCard(), theirs = theirCard();
+  if (view !== renderCompare.n || route.current !== 'compare') return;
+  const result = mine && theirs ? await compareResult(mine.card, theirs) : '';
+  if (view !== renderCompare.n || route.current !== 'compare') return;
+  const bad = compareShown === 'bad'; compareShown = null;
+  main.innerHTML = `
+    <section class="flow solo compare" aria-labelledby="cmp-title">
+      <h1 class="title" id="cmp-title">${esc(t.cmpTitle)}</h1>
+      <p class="quiet">${esc(t.cmpText)}</p>
+      ${result}
+      <section class="panel" aria-labelledby="cmp-mine"><h2 id="cmp-mine">${esc(t.cmpMine)}</h2>
+        ${mine ? `<p class="quiet">${esc(mine.from === 'saved' ? t.cmpFromSaved : t.cmpFromDraft)}</p>
+          <div class="row"><button type="button" class="btn" data-cmpshare>${esc(t.cmpSend)}</button><button type="button" class="btn-line" data-copy="${esc(compareLink(mine.card))}">${esc(t.cmpCopy)}</button><a class="textlink" href="#/vergleichen/karte">${esc(t.cmpEdit)}</a></div>
+          <p class="hint">${esc(t.cmpWarn)}</p>`
+        : `<p class="quiet">${esc(t.cmpNoMine)}</p><div class="row"><a class="btn" href="#/vergleichen/karte">${esc(t.cmpFill)}</a></div>`}
+        <p class="status-live" aria-live="polite"></p></section>
+      <section class="panel" aria-labelledby="cmp-theirs"><h2 id="cmp-theirs">${esc(t.cmpTheirs)}</h2>
+        ${theirs ? `<p class="quiet">${esc(t.cmpHaveTheirs)}</p><div class="row"><button type="button" class="btn-line" data-cmpclear>${esc(t.cmpClear)}</button></div>`
+        : `<form class="form" novalidate data-cmpform><div class="field wide"><label for="cmp-in">${esc(t.cmpPaste)}</label><input class="input" id="cmp-in" autocomplete="off" spellcheck="false"></div>
+          <p class="error" role="alert">${bad ? esc(t.cmpBad) : ''}</p><div class="flow-nav"><span></span><button class="btn" type="submit">${esc(t.cmpOpen)}</button></div></form>`}
+      </section>
+    </section>`;
+  if (mine) $('[data-cmpshare]', main).dataset.link = compareLink(mine.card);
+  scenePlain(20);
+  focusTitle();
+}
+renderCompare.n = 0;
+
+async function compareResult(mine, theirs) {
+  const m = await import('/match.js');
+  const st = m.buildStats([]); // priors only: two people, no crowd to estimate from
+  const out = m.score(m.prepare(mine.claim, st), theirs.self), inn = m.score(m.prepare(theirs.claim, st), mine.self);
+  const checks = (r) => Object.fromEntries(r.fields.map((f) => [f.f, f.o]));
+  const rows = (claim, r) => factRows({ ...claim, place: claim.place?.label || null }, checks(r));
+  const strongOut = m.strong(out, 2), strongIn = m.strong(inn, 2);
+  const contra = [...new Set([...out.fields, ...inn.fields].filter((f) => f.o === 'disagree').map((f) => t.f[f.f] || f.f))];
+  const rare = out.rareAgree + inn.rareAgree;
+  const verdict = contra.length ? t.cmpContra(contra.join(', ')) : strongOut && strongIn ? t.cmpBoth : strongOut || strongIn ? t.cmpOne : t.cmpThin;
+  const side = (title, claim, r) => (r.fields.length ? `<article class="link-card"><h2>${esc(title)}</h2>${factsHtml(rows(claim, r))}</article>` : `<article class="link-card"><h2>${esc(title)}</h2><p class="quiet">${esc(t.cmpEmpty)}</p></article>`);
+  return `<div class="callout cmp-verdict"><p><b>${esc(verdict)}</b></p><p>${esc(t.cmpRare(rare))}</p></div>
+    ${side(t.cmpOut, mine.claim, out)}${side(t.cmpIn, theirs.claim, inn)}
+    <p class="hint">${esc(t.cmpOpenText)}</p><p class="hint">${esc(t.cmpNoScore)}</p>`;
+}
+function takeCompareCode(form) {
+  const got = readCompareCode($('#cmp-in', form).value);
+  if (!got) { form.querySelector('.error').textContent = t.cmpBad; return; }
+  sessionStorage.setItem(CMP_KEY, JSON.stringify(got));
+  renderCompare();
+}
+async function shareCompare(b) {
+  const url = b.dataset.link;
+  try { if (navigator.share) return await navigator.share({ text: t.cmpMsg, url }); } catch (e) { if (e?.name === 'AbortError') return; }
+  await copy(`${t.cmpMsg} ${url}`, b);
 }
 
 /* ---------- Suchbild: ein Bild zum Teilen, damit der Twin die Suche sieht ---------- */
@@ -821,10 +931,11 @@ main.addEventListener('submit', (e) => {
     return;
   }
   if (form.matches('[data-notify]')) return void notify(form);
+  if (form.matches('[data-cmpform]')) return void takeCompareCode(form);
   if (!form.matches('[data-flow]')) return;
   const err = STEPS[flowStep].check();
   if (err) { form.querySelector('.error').textContent = err; return; }
-  if (flowStep < STEPS.length - 1) { flowStep++; scrollTo(0, 0); renderFlow(); } else finishFlow(form);
+  if (flowStep < stepCount() - 1) { flowStep++; scrollTo(0, 0); renderFlow(); } else if (mode === 'compare') location.hash = '#/vergleichen'; else finishFlow(form);
 });
 main.addEventListener('click', (e) => {
   if (story) {
@@ -843,13 +954,15 @@ main.addEventListener('click', (e) => {
     field.set({ orx: 0, ory: 0 });
     return void setTimeout(() => { location.hash = b.getAttribute('href'); }, 480);
   }
-  if ('back' in d) { if (flowStep === 0) location.hash = mode === 'edit' ? '#/ich' : '#/'; else { flowStep--; scrollTo(0, 0); renderFlow(); } }
+  if ('back' in d) { if (flowStep === 0) location.hash = mode === 'edit' ? '#/ich' : mode === 'compare' ? '#/vergleichen' : '#/'; else { flowStep--; scrollTo(0, 0); renderFlow(); } }
   else if ('refresh' in d) renderMe(b);
   else if ('copy' in d) copy(d.copy, b);
   else if ('invite' in d) shareSearch(b);
   else if ('poster' in d) savePoster();
   else if ('locate' in d) locate();
   else if (d.mailgo) mailGo(b);
+  else if ('cmpshare' in d) shareCompare(b);
+  else if ('cmpclear' in d) { sessionStorage.removeItem(CMP_KEY); renderCompare(); }
   else if (d.replay) { const l = meData.status.links.find((x) => x.pair === d.replay); if (l) playStory(l, meData.entry, drawMe); }
   else if (d.yes) { const card = b.closest('.link-card'); verdict(d.yes, true, card.querySelector('[data-share]').checked, card); }
   else if (d.no) {
@@ -960,7 +1073,7 @@ function route() {
   const prev = route.current;
   ++meRequest; // Ergebnisse einer vorherigen Ansicht dürfen die aktuelle Seite nicht überschreiben.
   endStory(false);
-  route.current = { '#/eintragen': 'flow', '#/bearbeiten': 'edit', '#/ich': 'me', '#/schluessel': 'key', '#/gespeichert': 'saved', '#/mail': 'mail', '#/impressum': 'imprint', '#/datenschutz': 'privacy' }[h] || (GUIDE_PAGE ? 'guide' : 'home');
+  route.current = { '#/eintragen': 'flow', '#/bearbeiten': 'edit', '#/ich': 'me', '#/schluessel': 'key', '#/gespeichert': 'saved', '#/mail': 'mail', '#/impressum': 'imprint', '#/datenschutz': 'privacy', '#/vergleichen': 'compare', '#/vergleichen/karte': 'cmpflow' }[h] || (GUIDE_PAGE ? 'guide' : 'home');
   updateChrome();
   if (route.current !== prev) { scrollTo(0, 0); if (prev) field.flood(); }
   switch (route.current) {
@@ -970,6 +1083,10 @@ function route() {
     case 'edit':
       if (!getKey()) return renderKey();
       return api('GET', '/api/me').then(({ entry }) => { mode = 'edit'; draft = fromEntry(entry); flowStep = 0; renderFlow(); }).catch((e) => renderKey(e.message));
+    case 'cmpflow':
+      if (mode !== 'compare') { mode = 'compare'; draft = JSON.parse(sessionStorage.getItem('wat.draft') || 'null') || blank(); flowStep = 0; }
+      return renderFlow();
+    case 'compare': return renderCompare();
     case 'me': return renderMe();
     case 'key': return renderKey();
     case 'mail': return renderMail();

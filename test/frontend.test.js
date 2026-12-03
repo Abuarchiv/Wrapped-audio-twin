@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { normalizeEntry } from '../lib/entry.js';
+import * as match from '../public/match.js';
 
 const src = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
 const FILES = ['i18n.js', 'places.js', 'field.js', 'scan.js', 'story.js', 'legal.js', 'app.js'];
@@ -31,7 +32,7 @@ function boot(language = 'de-DE', pageLang = language.slice(0, 2), pathname = '/
     document, localStorage: store(), sessionStorage: store(), navigator: { language },
     location: { hash: '', pathname, origin: 'http://localhost:4173' }, history: { replaceState() {} },
     matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {},
-    setTimeout: () => 0, clearTimeout() {}, URLSearchParams,
+    setTimeout: () => 0, clearTimeout() {}, URLSearchParams, btoa, atob, TextEncoder, TextDecoder,
     innerWidth: 1440, innerHeight: 900, scrollY: 0, scrollTo() {}, performance, requestAnimationFrame: () => 0,
     Intl, console, fetched: [], fetch: async (u) => { if (/^\/cities(\/[a-z0])?\.txt$/.test(u)) { ctx.fetched.push(u); return { ok: true, text: async () => src(u.slice(1)) }; } throw new Error('offline'); },
   });
@@ -318,4 +319,33 @@ test('Statusfehler bieten einen Retry, beim Erfolg erscheint die gespeicherte Su
   await run(`api = () => Promise.resolve({entry:${JSON.stringify(own)},status:{links:[],search:{hasRareDetail:false,entries:1}}}); renderMe()`);
   assert.match(main.innerHTML, /Email notifications are currently off/);
   assert.doesNotMatch(main.innerHTML, /role="alert">offline/);
+});
+
+test('Private comparison: the link carries only the card, survives the round trip, and both directions score with the search rules', () => {
+  const { run } = boot('en-US', 'en');
+  const card = (claim, self) => JSON.parse(run(`(() => { draft = blank(); Object.assign(draft.claim, ${JSON.stringify(claim)}); Object.assign(draft.self, ${JSON.stringify(self)}); Object.assign(draft, { alias: 'Secret', contact: '@secret', email: 'secret@example.org' }); return JSON.stringify(cleanCard(toPayload(draft))); })()`));
+  const ana = card({ place: 'Barcelona, Spain', country: 'ES', age: '33', sign: 'virgo', listen: 'latenight', jm: '6', jy: '2020', a1: 'Trueno', a2: 'Kacey Musgraves', giftT: 'Bby Wow', giftA: 'Karol G' },
+    { place: 'Berlin, Germany', country: 'DE', age: '29', sign: 'pisces', listen: 'evening', jm: '9', jy: '2016', artists: 'Trueno\nKacey Musgraves', genres: 'latin r&b' });
+  const bea = card({ place: 'Berlin, Germany', country: 'DE', age: '29', sign: 'pisces', listen: 'evening', jm: '9', jy: '2016', a1: 'Trueno', a2: 'Kacey Musgraves' },
+    { place: 'Barcelona, Spain', country: 'ES', age: '33', sign: 'virgo', listen: 'latenight', jm: '6', jy: '2020', artists: 'Trueno\nKacey Musgraves\nKarol G', songs: 'Bby Wow – Karol G' });
+
+  const link = run(`compareLink(${JSON.stringify(ana)})`);
+  assert.match(link, /^http:\/\/localhost:4173\/#\/vergleichen\?c=[A-Za-z0-9_-]+$/, 'the card travels in the fragment, never in a query string the server sees');
+  assert.doesNotMatch(Buffer.from(link.split('c=')[1], 'base64url').toString(), /Secret|@secret|secret@example/, 'no alias, contact or email in the link');
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(readCompareCode(${JSON.stringify(link)}))`)), ana, 'a pasted link reads back the same card');
+
+  const st = match.buildStats([]);
+  const out = match.score(match.prepare(ana.claim, st), bea.self), back = match.score(match.prepare(bea.claim, st), ana.self);
+  assert.ok(match.strong(out, 2) && match.strong(back, 2), 'both directions strong');
+  assert.ok(out.rareAgree >= 2, 'music and join month count as rare clues');
+  const stranger = card({ country: 'ES', age: '33' }, { country: 'FR', age: '40' });
+  assert.equal(match.strong(match.score(match.prepare(stranger.claim, st), bea.self), 2), false, 'country and age alone never count as a match');
+
+  for (const junk of ['', 'abc', 'not a link at all', 'c=' + Buffer.from('{"v":2}').toString('base64url'), Buffer.from('{"v":1,"self":{"artists":"x","age":"<img>","songs":[{"title":7}]},"claim":{"link":{"artists":[1,2,3]},"gift":null}}').toString('base64url')]) {
+    const got = JSON.parse(run(`JSON.stringify(readCompareCode(${JSON.stringify(junk)}))`));
+    if (got) {
+      assert.deepEqual(got.self.artists, []); assert.equal(got.self.age, null); assert.deepEqual(got.self.songs, []); assert.deepEqual(got.claim.link.artists, []);
+      match.score(match.prepare(got.claim, st), bea.self); // broken input must not crash scoring
+    }
+  }
 });

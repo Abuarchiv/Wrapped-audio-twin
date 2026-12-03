@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PulseResponse, VerdictResponse } from '../src/domain/types.ts';
+import type { Mail } from '../src/server/mail.ts';
+import { startApi } from './helpers/api-server.ts';
+import { ANA, BEA } from './helpers/cards.ts';
+
+test('API: add a card, get matched, confirm, contact only after two yeses, delete', async () => {
+  const s = await startApi();
+  try {
+    const bad = await s.call<ErrorResponse>('POST', '/api/entries', { ...ANA, self: { ...ANA.self, age: 16 } });
+    assert.equal(bad.code, 400);
+    assert.equal(bad.json.code, 'invalid');
+
+    const a = await s.call<CreateEntryResponse>('POST', '/api/entries', ANA);
+    assert.equal(a.code, 201);
+    const ta = a.json.token;
+    let me = await s.call<MeResponse>('GET', '/api/me', undefined, ta);
+    assert.equal(me.json.status.links.length, 0, 'alone: the search stays open');
+    assert.equal(me.headers.get('cache-control'), 'no-store');
+
+    // The second person arrives later.
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    me = await s.call<MeResponse>('GET', '/api/me', undefined, ta);
+    const link = me.json.status.links[0];
+    assert.ok(link);
+    assert.equal(link.kind, 'mutual');
+    assert.equal(link.contact, null);
+    assert.equal(JSON.stringify(me.json).includes('bea.listens'), false, 'no contact before both agree');
+
+    const foreign = await s.call<ErrorResponse>('POST', '/api/me/verdict', { pair: 'someone:else', confirm: true, share: true }, ta);
+    assert.equal(foreign.code, 404);
+    assert.equal(foreign.json.code, 'link_gone');
+    assert.equal((await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: 'yes', share: true }, ta)).code, 400);
+    await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta);
+    const bme = await s.call<MeResponse>('GET', '/api/me', undefined, tb);
+    assert.equal(bme.json.status.links[0]?.them.confirm, 1);
+    assert.equal(bme.json.status.links[0]?.contact, null);
+
+    const after = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, tb);
+    assert.equal(after.json.status.links[0]?.contact?.contact, 'ana@example.org');
+    me = await s.call<MeResponse>('GET', '/api/me', undefined, ta);
+    assert.equal(me.json.status.links[0]?.contact?.contact, '@bea.listens');
+
+    const unknownKey = await s.call<ErrorResponse>('GET', '/api/me', undefined, 'x'.repeat(43));
+    assert.equal(unknownKey.code, 401);
+    assert.equal(unknownKey.json.code, 'unauthorized');
+    assert.equal((await s.call('GET', '/api/me')).code, 401, 'no key at all');
+    assert.equal((await s.call('DELETE', '/api/me', undefined, tb)).code, 200);
+    assert.equal((await s.call('GET', '/api/me', undefined, tb)).code, 401);
+    me = await s.call<MeResponse>('GET', '/api/me', undefined, ta);
+    assert.equal(me.json.status.links.length, 0, 'after deleting, the connection is gone');
+
+    assert.equal((await s.call('GET', '/api/nothing')).code, 404);
+    assert.equal((await s.call('PATCH', '/api/me', {}, ta)).code, 404);
+  } finally {
+    await s.close();
+  }
+});
+
+test('API: a request body beyond the limit is refused without touching the database', async () => {
+  const s = await startApi();
+  try {
+    const res = await s.call<ErrorResponse>('POST', '/api/entries', { ...ANA, alias: 'x'.repeat(40_000) });
+    assert.equal(res.code, 400);
+    assert.equal(res.json.code, 'too_large');
+    assert.equal((await s.call<PulseResponse>('GET', '/api/pulse')).json.entries, 0);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Pulse: public data is only a count and coarse 5° cells, never an entered place', async () => {
+  const s = await startApi();
+  try {
+    await s.call('POST', '/api/entries', ANA);
+    const pulse = await s.call<PulseResponse>('GET', '/api/pulse');
+    assert.match(pulse.headers.get('vercel-cdn-cache-control') ?? '', /s-maxage=300/, 'the counter may be served by the CDN');
+    assert.equal((await s.call('GET', '/api/me')).headers.get('cache-control'), 'no-store', 'nothing personal ever is');
+    assert.equal(pulse.json.entries, 1);
+    assert.deepEqual(pulse.json.cells, [[12.5, 52.5, 0.7]]); // Berlin (13.4, 52.52) becomes the cell centre
+    assert.equal(pulse.json.mail, false, 'no delivery route configured: the site offers no email field');
+    assert.doesNotMatch(JSON.stringify(pulse.json), /Berlin|ana@|13\.4/);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Email notifications: only after confirmation, each event once, never card data in a mail, unsubscribing deletes the address', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
+  try {
+    assert.equal((await s.call<PulseResponse>('GET', '/api/pulse')).json.mail, true);
+    assert.equal((await s.call('POST', '/api/entries', { ...ANA, email: 'not-an-address' })).code, 400);
+    const a = await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, email: 'Ana@Example.org' });
+    assert.equal(a.json.mail, 'asked');
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0]?.to, 'ana@example.org');
+    assert.match(sent[0]?.text ?? '', /https:\/\/twin\.example\/de\/#\/mail\?do=ok&c=/, 'the link comes from the configured public URL, not from a request header, and opens the site in the language of the card');
+
+    // Unconfirmed: the match triggers no mail.
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    assert.equal(sent.length, 1);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, a.json.token)).json.mail, 'asked');
+
+    const wrong = await s.call<ErrorResponse>('POST', '/api/mail', { code: 'wrong', action: 'ok' });
+    assert.equal(wrong.code, 404);
+    assert.equal(wrong.json.code, 'mail_link_invalid');
+    assert.equal((await s.call<MailActionResponse>('POST', '/api/mail', { code: codeOf(sent[0]), action: 'ok' })).json.state, 'ok');
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, a.json.token)).json.mail, 'ok');
+
+    // The match already existed before Ana confirmed: confirming reports it once, and Bea saving again does not repeat it.
+    assert.equal(sent.length, 2);
+    await s.call('PUT', '/api/me', BEA, tb);
+    await s.call('PUT', '/api/me', BEA, tb);
+    assert.equal(sent.length, 2);
+    assert.match(sent[1]?.subject ?? '', /passt zu deiner Karte/, 'in the language of the recipient');
+    assert.doesNotMatch(JSON.stringify(sent[1]), /Bea|bea\.listens|Barcelona|Trueno|virgo/i, 'no card data in the mail');
+    assert.match(sent[1]?.text ?? '', /twin\.example\/de\/#\/me\n/);
+    assert.match(sent[1]?.text ?? '', /do=stop&c=/);
+
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.pair;
+    await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tb);
+    assert.match(sent[2]?.subject ?? '', /Ja gesagt/);
+    await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tb);
+    assert.equal(sent.length, 3, 'the same event is not reported twice');
+
+    assert.equal((await s.call<MailActionResponse>('POST', '/api/mail', { code: codeOf(sent[1]), action: 'stop' })).json.state, 'stopped');
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, a.json.token)).json;
+    assert.equal(me.mail, null);
+    assert.equal(me.entry.email, null);
+    assert.equal(JSON.stringify((await s.call('GET', '/api/me', undefined, tb)).json).includes('ana@example.org'), false, 'nobody else ever sees the address');
+  } finally {
+    await s.close();
+  }
+});
+
+test('notify me later: only the notification address is added, changed or removed, the card stays as it is', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    assert.equal(sent.length, 0, 'no address, no mail');
+    assert.equal((await s.call('PUT', '/api/me/email', { email: 'Ana@Example.org' })).code, 401);
+    assert.equal((await s.call('PUT', '/api/me/email', { email: 'nope' }, token)).code, 400);
+    assert.equal((await s.call<EmailResponse>('PUT', '/api/me/email', { email: 'Ana@Example.org' }, token)).json.mail, 'asked');
+    assert.equal(sent.length, 1);
+    assert.match(sent[0]?.text ?? '', /do=ok&c=/, 'the first mail asks to confirm the address');
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.equal(me.entry.email, 'ana@example.org');
+    assert.equal(me.entry.claim.gift.title, 'Bby Wow', 'the card itself is unchanged');
+    assert.equal(me.mail, 'asked');
+    assert.equal((await s.call<EmailResponse>('PUT', '/api/me/email', { email: '' }, token)).json.mail, null);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.mail, null);
+    assert.equal((await s.call<EmailResponse>('PUT', '/api/me/email', {}, token)).json.mail, null, 'no address given is no address');
+  } finally {
+    await s.close();
+  }
+});
+
+test('Rate limit: at most 8 new cards per hour and connection', async () => {
+  const s = await startApi();
+  try {
+    const codes: number[] = [];
+    for (let i = 0; i < 9; i++) codes.push((await s.call('POST', '/api/entries', ANA)).code);
+    assert.deepEqual(codes, [201, 201, 201, 201, 201, 201, 201, 201, 429]);
+  } finally {
+    await s.close();
+  }
+});
+
+test('API: music clues are enough to add a card without a location, never enough to open contact', async () => {
+  const s = await startApi();
+  try {
+    const add = (claim: unknown) => s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, claim });
+    assert.equal((await add({ link: { artists: ['Neon Heron', 'neon heron'] } })).code, 400, 'the same artist twice is one clue');
+    assert.equal((await add({ gift: { title: 'Afterlight' } })).code, 400, 'a song needs its artist');
+    assert.equal((await add({})).code, 400, 'an empty card is refused');
+    const good = await add({ gift: { title: 'Afterlight', artist: 'Neon Heron' } });
+    assert.equal(good.code, 201);
+    const me = () => s.call<MeResponse>('GET', '/api/me', undefined, good.json.token);
+    assert.equal((await me()).json.status.links.length, 0);
+    assert.equal((await s.call('POST', '/api/entries', BEA)).code, 201);
+    const [link] = (await me()).json.status.links;
+    assert.equal(link?.kind, 'inbound', 'the twin whose card describes this person still finds them');
+    assert.equal(link?.contact, null);
+  } finally {
+    await s.close();
+  }
+});

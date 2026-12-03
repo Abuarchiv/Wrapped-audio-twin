@@ -2,108 +2,124 @@
 
 [Live app](https://wrappedaudiotwin.com/) · [Interactive matching demo](https://wrappedaudiotwin.com/audio-twin-match/) · Built by [Abuarchiv](https://github.com/Abuarchiv)
 
-Eine eigenständige Website, auf der zwei Menschen genau den Audio Twin wiederfinden, den Wrapped ihnen anonym gezeigt hat. Beide tippen ihre Karte ab, freiwillig und zu beliebigen Zeiten. Gemeldet werden nur eindeutige Treffer, nie die ähnlichste Person. Der Kontakt öffnet sich erst, wenn beide bestätigt und beide ihren Kontaktweg freigegeben haben.
+[![Test](https://github.com/Abuarchiv/Wrapped-audio-twin/actions/workflows/test.yml/badge.svg)](https://github.com/Abuarchiv/Wrapped-audio-twin/actions/workflows/test.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Unabhängiges Fan-Projekt, nicht mit Spotify verbunden und kein Projekt von ManaWG: von dort stammt nur die Bildmarke oben links. Keine Spotify-Assets im Projekt. Die Dateien in `research/` (außerhalb dieses Repos) sind nur Referenz.
+Spotify Wrapped shows you an anonymous "Audio Twin": a place, an age, a few artists, but no name. This site lets the
+two people behind such a pair find each other. Both type in their own card, whenever they like. Only unambiguous
+matches are reported, never just the most similar person, and a contact detail is shown only after both have
+confirmed and both have chosen to share it.
 
-## Starten (lokal)
+Independent project, not affiliated with Spotify, and not a ManaWG project: only the brand mark in the header comes
+from there. The repository contains no Spotify assets.
+
+## Quick start
 
 ```sh
-npm install      # einmalig: pg (nur für Postgres nötig, lokal läuft SQLite)
-npm run seed     # optional: 73 erfundene Karten, gibt drei Beispiel-Links aus
-npm start        # http://localhost:4173, Node >= 22.5
-npm test         # 31 Tests: Abgleich, API, Ablage, Texterkennung, Oberfläche, Einstiegsseiten, Belastungsprobe (~20 s)
-npm run build    # baut public/index.html, die Sprachseiten (public/de/, es/, pt/, fr/), je Sprache den Ratgeber (…/audio-twin/) und robots.txt neu (nach Änderungen an tools/page.html, tools/guide.js oder den Texten)
+npm ci
+npm run seed     # optional: 73 invented cards, prints three example links
+npm run dev      # http://localhost:4173
 ```
 
-Daten liegen in `data/twin.db` (SQLite, wird beim ersten Start angelegt). E-Mails gehen lokal nicht raus, sondern landen in `data/outbox.log`.
+Node 24 is required. Locally the app needs no configuration: cards go into SQLite (`data/twin.db`) and emails are
+written to `data/outbox.log` instead of being sent.
 
-## Aufbau
-
-| Datei | Aufgabe |
+| Command | What it does |
 |---|---|
-| `lib/app.js` | Die API: Routen, Sicherheits-Header, E-Mail-Bescheid, Löschfrist 180 Tage |
-| `lib/store.js` | Ablage. Ein SQL für zwei Treiber: `node:sqlite` lokal, `pg` auf Vercel. Abgleich im Speicher, Versionszähler für mehrere Instanzen |
-| `lib/mail.js` | Texte der Mails (DE/EN) und Versand über Resend oder in die lokale Outbox |
-| `lib/entry.js` | Validierung aller Eingaben (untrusted), Rundung des eigenen Standorts auf ~10 km |
-| `public/match.js` (re-exported by `lib/match.js`) | Abgleich nach Fellegi-Sunter, Sichtbarkeitsregeln, Freigabe des Kontakts |
-| `server.js` | Lokaler Server: statische Dateien + API mit SQLite |
-| `api/index.js`, `vercel.json` | Einstieg auf Vercel: eine Function für alle `/api/*`-Routen, `public/` als statische Seite |
-| `public/field.js` | Die Szene: Wärmebild-Erde, Lichthof, zwei Zellen. Ein WebGL2-Fragment-Shader. Die Erde lässt sich anfassen und drehen |
-| `public/app.js` | Ablauf, Ansichten, Kameraeinstellungen der Szene, Suchbild zum Teilen |
-| `public/story.js` | Der Treffer als Geschichte zum Durchtippen |
-| `public/scan.js` | Screenshots lesen: Texterkennung im Browser, füllt das Formular |
-| `public/legal.js` | Impressum und Datenschutz (DE/EN), Betreiberangaben in `OPERATOR` |
-| `tools/page.html`, `tools/build-pages.js` | Vorlage und Bau der Einstiegsseiten: `public/index.html` (Englisch), je Sprache `public/<sprache>/index.html` (Deutsch, Spanisch, Portugiesisch, Französisch), `robots.txt`, mit öffentlicher Adresse auch `sitemap.xml` |
-| `tools/indexnow.js` | Meldet alle Adressen an IndexNow (Bing und andere), Schlüssel in `public/<schlüssel>.txt`. Nach einem Deploy mit neuem Inhalt: `PUBLIC_URL=https://wrappedaudiotwin.com node tools/indexnow.js` |
-| `tools/guide.js` | Der Ratgeber „So findest du deinen Audio Twin“ in allen fünf Sprachen: eigene Adresse je Sprache (`/audio-twin/`, `/de/audio-twin/` …), Text fertig im HTML, Fragen als strukturierte Daten (`FAQPage`). Aussagen über Spotify nur, soweit belegt. |
-| `public/` sonst | `i18n.js` (EN/DE), `og.jpg` (Vorschaubild 1200×630), `places.js` + `cities.txt` (Städte; `cities/<buchstabe>.txt` baut `npm run build` daraus), `land.webp` (Landmaske, 1024 × 512), `fonts/`, `vendor/tesseract/` |
-| `tools/build-cities.py` | Baut `public/cities.txt` aus GeoNames `cities15000.txt` |
-| `seed.js` | Vorführdaten für den lokalen Prototyp |
+| `npm run dev` | Development server on port 4173 |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run typecheck` | TypeScript, strict |
+| `npm run lint` | ESLint with the Next.js rules |
+| `npm test` | Unit and API tests on Node's built-in test runner (about 20 seconds) |
+| `npm run test:e2e` | Playwright: builds the site and drives it in a browser (about 3 minutes) |
+| `npm run check` | Typecheck, lint and unit tests in one go |
 
-API: `POST /api/entries` → Schlüssel; `GET/PUT/DELETE /api/me` und `POST /api/me/verdict` mit `Authorization: Bearer <Schlüssel>`; `POST /api/mail` (bestätigen, abmelden); `GET /api/pulse` öffentlich. Kein Konto: Der Schlüssel (32 Byte Zufall, nur als SHA-256 gespeichert) steckt im Link `#/ich?k=…`. Das Fragment geht nie an den Server-Log.
+## How it works
 
-`/api/pulse` liefert nur die Anzahl der Karten und höchstens 40 Zellenmitten eines 5°-Rasters (mehrere hundert Kilometer). Daraus entstehen die Limetten-Punkte auf der Erde.
+- **No accounts.** Saving a card returns a random key (32 bytes, stored only as a SHA-256 hash). It lives in the
+  link `#/me?k=…`; the part after `#` never reaches a server log.
+- **Matching** follows the Fellegi-Sunter model of record linkage: each field of a card adds or removes evidence,
+  and a pair is only reported when it is clearly ahead of every alternative. `src/domain/match.ts` has the details,
+  `test/stress.test.ts` measures it on thousands of invented cards.
+- **Privacy by construction.** Cards cannot be browsed. `/api/pulse` returns a count and at most 40 centres of a 5°
+  grid, never an entered place. Your own location is rounded to about 10 km before it is stored. Cards expire after
+  180 days without a change.
+- **Screenshots stay on the device.** Tesseract.js reads the twin cards and a person's own Wrapped summary in the
+  browser, in English plus the language of the page, and fills in the form. Fields it was unsure about are marked
+  for a second look. Only the form values are submitted.
+- **Private comparison.** Two people who already found each other can compare their cards at `#/compare`. A card
+  travels in the link fragment and is scored in the browser by the same code the search uses; nothing is stored.
+- **Email is opt-in.** An address must be confirmed before anything is sent, each event is mailed once, and no
+  card detail ever appears in a mail.
 
-## E-Mail-Bescheid
+## Architecture
 
-Freiwillig. Wer eine Adresse einträgt, bekommt zuerst eine Bestätigungsmail; ohne Klick darauf geht nie wieder etwas raus. Danach genau eine Mail je Ereignis und Paar: neuer Treffer, die andere Person hat Ja gesagt, Kontakt offen. Bestätigen und Abmelden laufen über einen Knopf auf `#/mail` (POST), damit Mail-Scanner nichts auslösen. Die Adresse sieht niemand außer dem Server.
+Next.js (Pages Router) with TypeScript, statically generated pages and one API route. PostgreSQL in production,
+SQLite locally, both behind the same SQL.
 
-## Screenshots statt Abtippen
+| Path | Purpose |
+|---|---|
+| `src/pages/` | The routes: home, guides, licences, 404, and `api/[...route].ts` as the single API entry |
+| `src/components/` | The interface: page shell, scrolling home story, the six-step form, "my search", the match story |
+| `src/client/` | Browser logic without React: the WebGL scene, places, screenshot import, form draft, private comparison, share poster |
+| `src/server/` | The API, validation of untrusted input, storage (`pg` / `node:sqlite`), email, security headers |
+| `src/domain/` | What browser and server share: languages, addresses, card data, and the matching rules |
+| `src/i18n/` | Interface texts in English, German, Spanish, Portuguese and French |
+| `src/content/` | Guides and legal texts |
+| `scripts/` | `prebuild.ts` (city files, `robots.txt`, sitemap), `seed.ts`, `indexnow.ts`, `build-cities.py` |
+| `test/`, `e2e/` | Unit and API tests, end-to-end tests |
 
-In step 1 you can pick the images of the twin cards; in step 5 the image of your own Wrapped summary. tesseract.js reads them in the browser (English plus the page language: German, Spanish, Portuguese or French, loaded only on demand), `parseWrapped` and `parseSummary` fill the fields. The images never leave the device. Card wording is verified in English only; in the other languages cards 2 and 3 are read by structure ("5 … artists", "27 … times", "from X to Y"), and such fields, low-confidence words and typical misreadings are marked for a check until edited.
+Some decisions worth knowing:
 
-## Sprachen und Suchmaschinen
+- **Pages Router and webpack.** The site ships a strict Content Security Policy (`default-src 'self'`, no inline
+  scripts or styles). The Pages Router renders static HTML that needs no inline script, so the policy works without
+  nonces and every page can be served from the CDN.
+- **App views live behind the `#`.** The form, "my search" and the legal texts are views of the page you are on
+  (`#/add`, `#/me`, `#/compare`, `#/privacy`, …), so the server never learns which one is open. The German hash names the site
+  started with (`#/eintragen`, `#/ich`, …) keep working, because emails with those links are already out there.
+- **The address decides the language.** English is the default at `/`; the other languages live under `/de/`,
+  `/es/`, `/pt/` and `/fr/`. Every page exists in all five and names the other four to search engines.
+- **Links in emails come from configuration** (`PUBLIC_URL`), never from a request header.
 
-- Englisch ist Standard unter `/`. Deutsch, Spanisch, Portugiesisch (Brasilien) und Französisch liegen unter `/de/`, `/es/`, `/pt/`, `/fr/`. Unter `/` gilt: eigene Wahl (Auswahl in der Fußzeile), sonst die Sprache des Geräts, sonst Englisch. Eine Sprachadresse zeigt immer ihre Sprache.
-- Eine weitere Sprache braucht: einen Block in `public/i18n.js`, einen Eintrag in `PATHS` und `OG_LOCALE` in `tools/build-pages.js`, die Rechtstexte in `public/legal.js` und die Mailtexte in `lib/mail.js`. Der Test „Jede Sprache ist vollständig“ meldet, was fehlt.
-- Jede Einstiegsseite trägt Titel, Beschreibung, Open-Graph-Angaben, strukturierte Daten (`WebApplication`) und den Text der Story als normales HTML (für Leser ohne JavaScript).
-- Canonical, hreflang (`en`, `de`, `x-default`), absolute Vorschau-Adresse und `sitemap.xml` entstehen, wenn der Build die öffentliche Adresse kennt (`PUBLIC_URL=https://… npm run build`). Vercel-Produktionsbuilds können auf die Projektadresse zurückfallen. Für Preview bleibt `PUBLIC_URL` leer.
-- Die Dateien im Projekt sind der Bau ohne Adresse; ein Test schlägt an, wenn sie veraltet sind.
+### API
 
-## Hosten
+| Route | Purpose |
+|---|---|
+| `POST /api/entries` | Save a card, returns the key |
+| `GET` / `PUT` / `DELETE /api/me` | Read, change or delete your card (`Authorization: Bearer <key>`) |
+| `POST /api/me/verdict` | Confirm or reject a possible match, share contact |
+| `POST /api/mail` | Confirm an email address or unsubscribe |
+| `GET /api/pulse` | Public: number of cards and coarse grid cells |
 
-**Produktion.** Vercel baut `main` für [wrappedaudiotwin.com](https://wrappedaudiotwin.com). `vercel.json` legt `npm run build`, `public/` und die API-Region Frankfurt fest. Die API nutzt Supabase. In Vercel Production sind `DATABASE_URL`, `DB_SSL_CA_B64`, `PUBLIC_URL`, `IP_SALT`, `RESEND_API_KEY` und `MAIL_FROM` gesetzt. Details zur TLS-Konfiguration stehen in [`.env.example`](.env.example).
+## Deployment
 
-**Preview.** Vercel schützt die Vorschauen per Anmeldung. Preview nutzt eine eigene Neon-Datenbank über `DATABASE_URL` und einen separaten `IP_SALT`. `PUBLIC_URL` und die Resend-Variablen sind für Production gesetzt. Dadurch bekommt die Vorschau keine Produktions-Canonical-URLs und verschickt keine Mails.
+The site runs on Vercel with a PostgreSQL database. Environment variables are documented in
+[`.env.example`](.env.example). A production build takes its public address from `PUBLIC_URL`, or from the Vercel
+project; preview builds have none and therefore claim no canonical URL and ship no sitemap.
 
-Nach Änderungen an Umgebungsvariablen die betroffene Umgebung neu deployen. Für den Produktionscheck müssen Startseite, `/sitemap.xml` und `/api/pulse` HTTP 200 liefern. `/api/pulse` meldet in Production `mail: true`, in der angemeldeten Preview `mail: false`. Bei HTTP 503 zuerst die Datenbankverbindung und die TLS-Konfiguration der betroffenen Umgebung prüfen.
+- **Production.** Vercel builds `main` for [wrappedaudiotwin.com](https://wrappedaudiotwin.com). `vercel.json`
+  sets the build command and the Frankfurt region. Production has `DATABASE_URL`, `DB_SSL_CA_B64`, `PUBLIC_URL`,
+  `IP_SALT`, `RESEND_API_KEY` and `MAIL_FROM`.
+- **Preview.** Vercel protects previews with a login. They use a database of their own and a separate `IP_SALT`.
+  `PUBLIC_URL` and the mail variables exist in production only, so a preview sends no mail.
+- **After changing environment variables**, redeploy the environment they belong to. A healthy production
+  answers 200 on `/`, `/sitemap.xml` and `/api/pulse/`, and `/api/pulse/` reports `"mail": true`. On a 503, check
+  the database connection and its TLS settings first.
 
-Geprüft ist lokal: derselbe Store-Test läuft gegen Postgres (`TEST_DATABASE_URL=… npm test`, zuletzt mit PGlite), und `api/index.js` wurde mit vorgeparstem Body und Rewrite nachgestellt.
+## Adding a language
 
-## Wie der Abgleich entscheidet
+1. Add the code to `LOCALES` in `src/domain/locales.ts` (and to `OG_LOCALES` and `LOCALE_NAMES`).
+2. Add `src/i18n/<code>.ts`, the legal texts in `src/content/legal.ts`, the guides in `src/content/guides/` and the
+   mail texts in `src/server/mail.ts`.
 
-Jede Person trägt zwei Hälften ein: **Karte** (was Wrapped über den Twin zeigte: Ort, Alter, Sternzeichen, Hörzeit, Beitritt, Verbindungskarte, Geschenk-Song) und **Selbst** (dieselben Eckdaten über sich, dazu eigene Top-Artists, Genres, Songs).
+TypeScript and the test "every language is complete" report whatever is still missing.
 
-1. Für jede Richtung getrennt wird `Karte(C) → Selbst(D)` bewertet. Jedes Feld liefert `log2(m/u)` Bits. `u` wird aus den eingetragenen Daten geschätzt (Häufigkeit des Alters, des Artists, Dichte der Einträge um den Ort), geglättet mit Vorwissen. `m` sind Annahmen (`M` in `lib/match.js`), **nicht an echten Paaren validiert**.
-2. Fehlende Felder geben 0 Bits. Ein Verbindungs-Artist, der nicht in den Top 5 steht, ist kein Widerspruch. Tippfehler werden toleriert (ab 7 Zeichen ein Fehler).
-3. Ein Kandidat gilt nur, wenn: Evidenz ≥ `max(20, log2(N) + 10)` Bits, mindestens 3 passende Eckdaten, mindestens ein seltenes Detail (Beitrittsmonat oder Musik), höchstens ein abweichendes Feld, und 8 Bits (256:1) Vorsprung vor dem Zweitbesten. Sonst bleibt die Suche offen.
-4. **Gespiegelt** (beide Karten passen aufeinander): beide sehen die Verbindung. **Einseitig**: braucht zusätzlich 10 Bits, zuerst sieht nur die beschriebene Person die Anfrage. Die Suchende erfährt erst nach deren Bestätigung davon. So lässt sich die Datenbank nicht durch erfundene Karten abfragen.
-5. Kontakt erscheint erst nach zwei Bestätigungen und zwei Freigaben. „Das bin ich nicht“ sperrt das Paar dauerhaft.
+## Contributing
 
-Die Bits sind Evidenz, keine Trefferwahrscheinlichkeit. Die Belastungsprobe (`test/stress.test.js`: 1500 Einträge in 6 Städten, Alter 18–40, populäre Artists, 50 echte Paare) ergab 0 falsche Verbindungen und 98–100 % gefundene Paare.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Security reports go to the
+address in [SECURITY.md](SECURITY.md).
 
-## Gestaltung
+## License
 
-Die Seite sieht aus wie eine Story aus Spotify Wrapped: Schwarz, in dem flüssige Wärmefarben fließen, und in der ruhigen Mitte ein kurzer Satz in breiter Limetten-Schrift.
-
-- **Farbbänder mit Öffnung** (`public/field.js`): Ein WebGL2-Shader füllt das Bild mit Bändern (Moos, Grün, Türkis, Blau, Lavendel, Koralle, Dunkelrot) bis auf eine elliptische Öffnung. Die Farben folgen dem Rand der Öffnung. Schließt sie sich, flutet die Farbe das Bild: Das ist der Übergang zwischen zwei Bildern (`field.flood()` bei jedem Seitenwechsel).
-- **Startseite als Scroll-Story** (`renderHome`, `sceneHome`, `HOME_SHOTS` in `public/app.js`): sieben Bilder auf einer stehenden Bühne, je eine Fensterhöhe Scrollweg. `--k` (0 bis 1) steuert Textdeckkraft und Öffnungsgröße. Im fünften Bild schiebt das Scrollen die zwei Zellen ineinander.
-- **Wärme-Erde und Zellen**: Land leuchtet wie auf einer Wärmekamera, mit moosgrünem Lichthof. Zwei Zellen (du und dein Twin) verschmelzen über eine flüssige Brücke; der Twin ist anfangs nur ein Umriss.
-- **Schrift**: Anybody (breit, fett) für Sätze und Werte, Figtree für Fließtext. Sätze sind mittelgroß und zentriert; groß ist nur die Zahl der wartenden Karten im letzten Bild.
-- **Ohne WebGL oder mit reduzierter Bewegung**: Die Seite bleibt schwarz bzw. steht still und funktioniert vollständig.
-
-## Grenzen und offene Punkte
-
-- **Rechtstexte sind ein Entwurf.** Im Impressum stehen Name und die Kontaktweiterleitung `hallo@wrappedaudiotwin.com`. Die Datenschutzerklärung ist juristisch ungeprüft. `public/legal.js` nennt die aktiven Dienste.
-- Der Name enthält „Wrapped“ und „Audio Twin“. Vor einem öffentlichen Start die Markenrichtlinien von Spotify prüfen.
-- Im Browser geprüft: Chrome auf dem Desktop und WebKit (Safari-Engine) bei 390 px und 1280 px. Nicht geprüft: Firefox, echte Handys.
-- Gewichte `m` sind Annahmen. Sobald es bestätigte Paare gibt, sollten sie daraus geschätzt werden (EM wie bei Splink).
-- Städte: rund 32.000 (alle ab 15.000 Einwohnern). Kleinere Orte fehlen; dann zählt nur das Land. Bei gleichnamigen Orten in einem Land bleibt nur der klar größere.
-- Texterkennung: getestet mit drei englischen Referenzkarten. Andere Sprachen, Zuschnitte und Fotos vom Bildschirm sind ungeprüft.
-- Welche Werte „Hört meistens“ in Wrapped annimmt, ist nicht belegt; die vier Optionen sind eine Annahme.
-- **Wie viele Karten der Abgleich trägt** (gemessen am 2026-12-03 auf einem Laptop, erfundene Karten, etwa 640 Byte je Karte): Alle Karten liegen je Instanz im Speicher, eine Statusabfrage liest sie alle. 1.000 Karten: 0,08 s. 10.000: 0,5 s. 50.000: 2,5 s. 200.000: 9,5 s und 900 MB, das trägt eine Funktion nicht mehr. Gut also bis etwa 10.000 Karten; darüber braucht der Abgleich eine Vorauswahl in der Datenbank (Land und Ortszelle als Index), das ist noch nicht gebaut. Nach fremden Änderungen lädt eine Instanz nur das Geänderte nach; alles lädt sie nur beim Start (je Kaltstart also Kartenzahl × 640 Byte aus der Datenbank).
-- Die Städteliste lädt nach Anfangsbuchstaben: Wer einen Ort tippt, lädt nur `cities/<buchstabe>.txt` (im Schnitt 16 KB komprimiert, höchstens 49 KB bei S) statt der ganzen Liste (426 KB). Die ganze Liste laden nur die Texterkennung und „Standort verwenden“.
-- Sparpotenzial, noch nicht gebaut: die sieben Skripte zu einer Datei bündeln (sechs Anfragen weniger je Besuch).
-- Sprachen: Englisch, Deutsch, Spanisch, Portugiesisch, Französisch. Die drei neuen Übersetzungen hat kein Muttersprachler gegengelesen. Die Texterkennung liest nur englische und deutsche Karten; wer eine andere Wrapped-Sprache hat, tippt ab.
-- Schutz vor Missbrauch ist minimal (8 neue Karten und 5 Bestätigungsmails pro Stunde und Adresse). Für einen öffentlichen Betrieb fehlen Moderation und Meldeweg.
+[Apache License 2.0](LICENSE). Third-party material is listed in [NOTICE](NOTICE) and on the site's
+[licences page](https://wrappedaudiotwin.com/credits/).

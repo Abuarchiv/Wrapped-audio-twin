@@ -1,0 +1,191 @@
+// The API, independent of the web framework: a request in, a response out. The Next.js route in
+// src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import type { EmailResponse, ErrorCode, ErrorResponse, MailState, PulseCell, StoredEntry } from '../domain/types.ts';
+import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
+import { mailText } from './mail.ts';
+import type { Mailer, MailKind } from './mail.ts';
+import { buildStats, statusFor } from '../domain/match.ts';
+import type { Stats } from '../domain/match.ts';
+import type { Snapshot, Store } from './store.ts';
+
+const RETENTION_DAYS = 180;
+const DAY_MS = 86_400_000, HOUR_MS = 3_600_000;
+const MAX_BODY_CHARS = 32_000;
+
+export interface ApiRequest {
+  method: string;
+  /** Path without query string, e.g. "/api/me". */
+  path: string;
+  authorization?: string | undefined;
+  /** The caller's address. Only a salted hash of it is stored, for at most 24 hours. */
+  ip: string;
+  /** The parsed JSON body. Untrusted. */
+  body: unknown;
+}
+export interface ApiResponse {
+  status: number;
+  body: object;
+  headers: Record<string, string>;
+}
+export type Api = (req: ApiRequest) => Promise<ApiResponse>;
+
+// The home page counter is the same for everyone and may be a few minutes old: the CDN answers it itself instead of
+// waking the function and the database for every visit. Browsers revalidate every time.
+const PULSE_CACHE = { 'cache-control': 'public, max-age=0, must-revalidate', 'vercel-cdn-cache-control': 'public, s-maxage=300, stale-while-revalidate=3600' };
+
+const hash = (text: string): string => createHash('sha256').update(text).digest('hex');
+const other = (pair: string, id: string): string | undefined => pair.split(':').find((x) => x !== id);
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const reply = (status: number, body: object, headers: Record<string, string> = {}): ApiResponse => ({ status, body, headers: { 'cache-control': 'no-store', ...headers } });
+const error = (status: number, code: ErrorCode, message: string): ApiResponse => reply(status, { error: message, code } satisfies ErrorResponse);
+
+export interface ApiOptions {
+  store: Store;
+  send: Mailer;
+  /** Origin for the links in emails. Always from configuration, never from a request header. */
+  publicUrl: string;
+  /** Salt for the address hash behind the rate limit. */
+  salt?: string;
+}
+
+export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Api {
+  // Derived data, valid for one generation of the snapshot.
+  let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
+  let lastPurge = 0;
+
+  async function handle(req: ApiRequest): Promise<ApiResponse> {
+    const now = Date.now();
+    if (now - lastPurge > DAY_MS) { lastPurge = now; await store.purge(now - RETENTION_DAYS * DAY_MS); }
+    const db = await store.sync();
+    const all = (): StoredEntry[] => [...db.entries.values()];
+    const memo = (): typeof derived => (derived.gen === db.gen ? derived : (derived = { gen: db.gen }));
+    const status = (u: StoredEntry) => statusFor(u, all(), db.verdicts, (memo().stats ??= buildStats(all())));
+    const ip = hash(`${salt}|${req.ip}`).slice(0, 24);
+    const trySend = async (mail: Parameters<Mailer>[0]): Promise<boolean> => {
+      try { await send(mail); return true; } catch (e) { console.error(e instanceof Error ? e.message : e); return false; }
+    };
+
+    // New or changed address: send a confirmation link. Without a click on it no further mail ever goes out.
+    async function syncMail(u: StoredEntry): Promise<MailState> {
+      const row = await store.mail(u.id);
+      if (!u.email) { if (row) await store.delMail(u.id); return null; }
+      if (row?.email === u.email && row.ok) return 'ok';
+      const m = { id: u.id, email: u.email, code: row?.email === u.email ? row.code : randomBytes(24).toString('base64url'), ok: 0, asked: now, told: '' };
+      await store.setMail(m);
+      if (!(await store.allow(`m:${ip}`, 5, HOUR_MS, now))) return 'limit';
+      return (await trySend(mailText(u.lang, 'confirm', publicUrl, m.code, m.email))) ? 'asked' : 'failed';
+    }
+    // Every event at most once, and only if the person can also see the connection on their own page.
+    async function tell(id: string | undefined, pair: string, kind: Exclude<MailKind, 'confirm'>): Promise<void> {
+      const u = id ? db.entries.get(id) : undefined, row = u && (await store.mail(u.id));
+      if (!u || !row?.ok || row.told.split(' ').includes(`${pair}:${kind}`)) return;
+      const link = status(u).links.find((x) => x.pair === pair);
+      if (!link || (kind === 'open' && !link.contact)) return;
+      if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${row.told} ${pair}:${kind}`.trim() });
+    }
+    const tellLinks = async (u: StoredEntry): Promise<void> => { for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match'); };
+
+    const route = `${req.method} ${req.path}`;
+    if (route === 'POST /api/entries') {
+      const entry = normalizeEntry(req.body);
+      if (!(await store.allow(`c:${ip}`, 8, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');
+      const id = randomUUID(), token = randomBytes(32).toString('base64url');
+      await store.insert(id, hash(token), entry, now);
+      const u: StoredEntry = { ...entry, id }, mail = await syncMail(u);
+      await tellLinks(u);
+      return reply(201, { token, mail });
+    }
+    if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), mail: send.ready }, PULSE_CACHE);
+    // Confirming and unsubscribing use POST, so mail scanners that open links ahead of time trigger nothing.
+    if (route === 'POST /api/mail') {
+      const b = isRecord(req.body) ? req.body : {};
+      const row = typeof b.code === 'string' && b.code.length < 80 ? await store.mailByCode(b.code) : null;
+      if (!row) return error(404, 'mail_link_invalid', 'This link is no longer valid.');
+      if (b.action === 'stop') {
+        await store.delMail(row.id);
+        const u = db.entries.get(row.id);
+        if (u) { const { id, ...own } = u; await store.update(id, { ...own, email: null }, now); }
+        return reply(200, { state: 'stopped' });
+      }
+      await store.setMail({ ...row, ok: 1 });
+      // Two people rarely search at the same time: a match found before the address was confirmed is reported now.
+      const u = db.entries.get(row.id);
+      if (u) for (const l of status(u).links) await tell(u.id, l.pair, 'match');
+      return reply(200, { state: 'ok' });
+    }
+    if (!req.path.startsWith('/api/me')) return error(404, 'not_found', 'Unknown path');
+
+    const bearer = /^Bearer ([A-Za-z0-9_-]{30,80})$/.exec(req.authorization ?? '')?.[1];
+    const userId = bearer ? await store.idByToken(hash(bearer)) : null;
+    const u = userId ? db.entries.get(userId) : undefined;
+    if (!u) return error(401, 'unauthorized', 'This key is invalid or the card has been deleted.');
+
+    if (route === 'GET /api/me') {
+      const { id, ...own } = u, row = await store.mail(id);
+      return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null });
+    }
+    if (route === 'PUT /api/me') {
+      const entry = normalizeEntry(req.body);
+      await store.update(u.id, entry, now);
+      const fresh: StoredEntry = { ...entry, id: u.id }, mail = await syncMail(fresh);
+      await tellLinks(fresh);
+      return reply(200, { ok: true, mail });
+    }
+    if (route === 'DELETE /api/me') {
+      await store.remove(u.id);
+      return reply(200, { ok: true });
+    }
+    // "Tell me when my twin shows up": adds, changes or removes only the notification address. The card stays as it is.
+    if (route === 'PUT /api/me/email') {
+      if (!send.ready) return error(409, 'unavailable', 'Email notifications are not available right now.');
+      const { id, ...own } = u;
+      const fresh = { ...own, email: normalizeEmail(isRecord(req.body) ? req.body.email : undefined) };
+      await store.update(id, fresh, now);
+      return reply(200, { mail: await syncMail({ ...fresh, id }) } satisfies EmailResponse);
+    }
+    if (route === 'POST /api/me/verdict') {
+      const b = isRecord(req.body) ? req.body : {};
+      const { pair, confirm, share } = b;
+      if (typeof pair !== 'string' || typeof confirm !== 'boolean' || typeof share !== 'boolean') return error(400, 'invalid', 'pair, confirm and share expected');
+      // Only decide about pairs that are currently shown to this person.
+      if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
+      await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, now);
+      const st = status(u);
+      if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.contact ? 'open' : 'yes');
+      return reply(200, { status: st });
+    }
+    return error(404, 'not_found', 'Unknown path');
+  }
+
+  return async (req) => {
+    try {
+      if (req.body !== undefined && JSON.stringify(req.body).length > MAX_BODY_CHARS) return error(400, 'too_large', 'Request too large');
+      return await handle(req);
+    } catch (e) {
+      if (e instanceof ValidationError) return error(400, 'invalid', e.message);
+      console.error(e);
+      return error(500, 'internal', 'Internal error');
+    }
+  };
+}
+
+/**
+ * Public and anonymous: how many cards are waiting, and roughly where. Places fall into 5° cells (several hundred
+ * kilometres); only the cell centre is shown, at most 40 cells. Individual cards cannot be read from this.
+ */
+function pulseOf(db: Snapshot): { entries: number; cells: PulseCell[] } {
+  const cells = new Map<string, { lon: number; lat: number; n: number }>();
+  for (const e of db.entries.values()) {
+    const p = e.self.place;
+    if (p?.lat == null || p.lon == null) continue;
+    const lon = Math.floor(p.lon / 5) * 5 + 2.5, lat = Math.floor(p.lat / 5) * 5 + 2.5, key = `${lon},${lat}`;
+    const cell = cells.get(key) ?? { lon, lat, n: 0 };
+    cell.n++;
+    cells.set(key, cell);
+  }
+  const top = [...cells.values()].sort((a, b) => b.n - a.n).slice(0, 40)
+    .map(({ lon, lat, n }): PulseCell => [lon, lat, Math.min(1, Math.round((0.55 + n * 0.15) * 100) / 100)]);
+  return { entries: db.entries.size, cells: top };
+}

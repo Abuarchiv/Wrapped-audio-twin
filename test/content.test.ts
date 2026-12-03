@@ -1,0 +1,217 @@
+// Everything the site says: interface texts, legal texts, emails, guides, and what search engines are told.
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { robotsTxt, sitemapXml } from '../scripts/prebuild.ts';
+import { guidePage, homeLinks, searchGuide } from '../src/content/guides/index.ts';
+import { HOW_TO } from '../src/content/guides/how-to.ts';
+import { assertMatchDemo, runMatchDemo } from '../src/content/guides/match-demo.ts';
+import { NEWSROOM } from '../src/content/guides/not-showing.ts';
+import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
+import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, homePath, isGuideSlug, isLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
+import { normalizeEntry } from '../src/server/entry.ts';
+import { IMMUTABLE, securityHeaders } from '../src/server/headers.ts';
+import { mailText } from '../src/server/mail.ts';
+
+const shape = (v: unknown): string => (Array.isArray(v) ? `list of ${v.length}` : v && typeof v === 'object' ? Object.keys(v).sort().join() : typeof v);
+
+test('every language is complete: interface texts, legal texts, emails, and the server accepts it', () => {
+  const en = MESSAGES.en as Record<string, unknown>;
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale] as Record<string, unknown>;
+    assert.deepEqual(Object.keys(t).sort(), Object.keys(en).sort(), `${locale}: same texts as English`);
+    for (const key of Object.keys(en)) {
+      assert.equal(shape(t[key]), shape(en[key]), `${locale}.${key}`);
+      if (typeof t[key] === 'string') assert.ok((t[key] as string).trim().length > 0, `${locale}.${key} is empty`);
+    }
+    assert.equal(MESSAGES[locale].signs.length, 12);
+    assert.equal(MESSAGES[locale].listens.length, 4);
+    assert.ok(MESSAGES[locale].metaTitle.length <= 60, `${locale}: title has ${MESSAGES[locale].metaTitle.length} characters`);
+    const desc = MESSAGES[locale].metaDesc;
+    assert.ok(desc.length >= 120 && desc.length <= 165, `${locale}: description has ${desc.length} characters`);
+    for (const page of ['imprint', 'privacy'] as const) {
+      const [title, body] = LEGAL[locale][page], html = body(legalOperator(locale));
+      assert.ok(title && html.includes('<h2>') && !html.includes('undefined'), `${locale}.${page}`);
+      assert.equal(html.match(/<h2>/g)?.length, LEGAL.en[page][1](legalOperator('en')).match(/<h2>/g)?.length, `${locale}.${page}: same sections as English`);
+      if (page === 'privacy') assert.ok(html.length > 600, `${locale}.${page} has content`);
+      assert.match(html, /mailto:hallo@wrappedaudiotwin\.com/, `${locale}.${page}: contact address`);
+      if (page === 'imprint') assert.match(html, /href="\/credits\/"/, `${locale}: the legal notice links to the licences`);
+      else assert.ok(html.includes('https://vercel.com/legal/dpa') && html.includes('https://supabase.com/legal/dpa'), `${locale}: names the processors' terms`);
+      assert.doesNotMatch(html, /class="missing"/, `${locale}.${page}: the operator is filled in`);
+      assert.doesNotMatch(html, /manawg|netlify/i, `${locale}.${page}: names only who is involved`);
+      const blank = body(legalOperator(locale, { ...OPERATOR, name: '', email: '' }));
+      assert.match(blank, /class="missing"/, `${locale}.${page}: missing operator details are shown, not hidden`);
+    }
+    for (const kind of ['confirm', 'match', 'yes', 'open'] as const) {
+      const mail = mailText(locale, kind, 'https://twin.example', 'c0de', 'a@example.org');
+      assert.ok(mail.subject.length > 20 && mail.text.includes(`https://twin.example${homePath(locale)}#/`) && !mail.text.includes('undefined'), `${locale}.${kind}: links open the site in the language of the mail`);
+    }
+    const card = { contact: '@ana', consent: { adult: true, store: true }, self: { country: 'DE', age: 29 }, claim: { country: 'ES' } };
+    assert.equal(normalizeEntry({ ...card, lang: locale }).lang, locale, `${locale}: notifications arrive in the chosen language`);
+    assert.equal(normalizeEntry({ ...card, lang: 'xx' }).lang, DEFAULT_LOCALE, 'an unknown language falls back to the default');
+  }
+  assert.notEqual(mailText('es', 'match', 'u', 'c', 'a').subject, mailText('de', 'match', 'u', 'c', 'a').subject);
+  assert.equal(new Set(LOCALES.map((l) => MESSAGES[l].metaTitle)).size, LOCALES.length, 'every language has its own title');
+});
+
+test('addresses: English at the root, every other language under its prefix', () => {
+  assert.equal(homePath('en'), '/');
+  assert.equal(homePath('de'), '/de/');
+  assert.equal(pagePath('fr', 'audio-twin-match'), '/fr/audio-twin-match/');
+  assert.equal(pagePath('en', 'audio-twin'), '/audio-twin/');
+  assert.equal(allPagePaths().length, 35, 'seven pages, each in five languages');
+  assert.equal(new Set(allPagePaths().map((p) => p.path)).size, 35);
+  assert.equal(pagePath('fr', 'contact-audio-twin'), '/fr/contact-audio-twin/');
+  assert.equal(pagePath('en', 'spotify-wrapped-2026'), '/spotify-wrapped-2026/');
+  assert.ok(isSearchGuideSlug('contact-audio-twin') && !isSearchGuideSlug('audio-twin'));
+  assert.deepEqual(Object.keys(LOCALE_NAMES).sort(), [...LOCALES].sort());
+  assert.deepEqual(Object.keys(OG_LOCALES).sort(), [...LOCALES].sort());
+  assert.ok(isLocale('pt') && !isLocale('it') && !isLocale(undefined));
+  assert.ok(isGuideSlug('audio-twin') && !isGuideSlug('api') && !isGuideSlug(''));
+});
+
+test('the public address comes only from PUBLIC_URL or a production build', () => {
+  assert.equal(publicOrigin({}), '');
+  assert.equal(publicOrigin({ PUBLIC_URL: 'https://a.example' }), 'https://a.example');
+  assert.equal(publicOrigin({ PUBLIC_URL: 'https://a.example/' }), 'https://a.example');
+  assert.equal(publicOrigin({ VERCEL_ENV: 'preview', VERCEL_PROJECT_PRODUCTION_URL: 'a.example' }), '', 'a preview never claims the public address');
+  assert.equal(publicOrigin({ VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'a.example' }), 'https://a.example');
+});
+
+test('robots.txt and sitemap: every page, each with all its translations', () => {
+  const origin = 'https://twin.example', sitemap = sitemapXml(origin);
+  assert.match(robotsTxt(origin), /Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
+  assert.doesNotMatch(robotsTxt(''), /Sitemap/);
+  assert.equal(sitemap.match(/<loc>/g)?.length, 35);
+  for (const { path } of allPagePaths()) assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), path);
+  for (const locale of LOCALES) assert.equal(sitemap.match(new RegExp(`hreflang="${locale}"`, 'g'))?.length, 35, `${locale}: listed with every address`);
+  assert.equal(sitemap.match(/hreflang="x-default"/g)?.length, 35);
+  assert.ok(sitemap.includes(`<xhtml:link rel="alternate" hreflang="x-default" href="${origin}/audio-twin/"/>`));
+});
+
+test('guides: every language has its own readable page with links and structured data', () => {
+  const titles = new Set<string>(), headlines = new Set<string>();
+  for (const locale of LOCALES) {
+    const home = homePath(locale);
+    for (const slug of GUIDE_SLUGS) {
+      const page = guidePage(locale, slug), where = `${locale}/${slug}`;
+      assert.equal(page.html.match(/<h1[ >]/g)?.length, 1, `${where}: exactly one main heading`);
+      assert.doesNotMatch(page.html, /\{\{|\{home\}|undefined|NaN/, `${where}: no open placeholder`);
+      assert.doesNotMatch(page.html, /(src|href)="(?!\/|#|https:)/, `${where}: every path starts at the root`);
+      assert.doesNotMatch(page.html, /#\/eintragen|<script|<style| style=/, `${where}: no old routes, nothing inline`);
+      assert.ok(page.title.length <= 60, `${where}: title has ${page.title.length} characters`);
+      assert.ok(page.description.length >= 120 && page.description.length <= 165, `${where}: description has ${page.description.length} characters`);
+      assert.equal(page.jsonLd.inLanguage, locale, where);
+      assert.ok(!titles.has(page.title), `${where}: title is unique`);
+      titles.add(page.title);
+      // The two question pages link to each other and to the demo; the demo is a leaf.
+      if (slug !== 'audio-twin-match') for (const other of GUIDE_SLUGS.filter((s) => s !== slug)) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${where}: links to ${other}`);
+    }
+    const howTo = guidePage(locale, 'audio-twin'), sections = HOW_TO[locale].sections;
+    assert.equal(sections.length, HOW_TO.en.sections.length, `${locale}: same sections as English`);
+    assert.equal(howTo.html.match(/<h2>/g)?.length, sections.length, `${locale}: every question is a subheading`);
+    assert.equal(howTo.html.match(new RegExp(`href="${home}#/add"`, 'g'))?.length, 2, `${locale}: two ways to add a card`);
+    assert.equal(howTo.jsonLd['@type'], 'FAQPage');
+    const questions = howTo.jsonLd.mainEntity as { name: string; acceptedAnswer: { text: string } }[];
+    assert.equal(questions.length, sections.length);
+    for (const q of questions) assert.ok(q.name.length > 10 && q.acceptedAnswer.text.length > 60 && !/[<>]/.test(q.acceptedAnswer.text), `${locale}: ${q.name}`);
+
+    const notShowing = guidePage(locale, 'audio-twin-not-showing');
+    assert.ok(notShowing.html.includes(`href="${NEWSROOM}"`) && notShowing.html.includes('https://support.spotify.com/'), `${locale}: cites its sources`);
+    assert.equal(notShowing.jsonLd['@type'], 'Article');
+    for (const slug of ['spotify-wrapped-2026', 'audio-twin-card-checklist']) assert.ok(notShowing.html.includes(`href="${home}${slug}/"`), `${locale}: links to ${slug}`);
+    assert.equal(notShowing.html.match(/<h2>/g)?.length, 5, `${locale}: five questions`);
+    const headline = String(notShowing.jsonLd.headline);
+    assert.ok(!headlines.has(headline), `${locale}: own headline`);
+    headlines.add(headline);
+
+    const match = guidePage(locale, 'audio-twin-match');
+    assert.equal(match.className, 'match-demo');
+    assert.equal(match.html.match(/<details class="case">/g)?.length, 4, `${locale}: four cases`);
+    assert.ok(match.html.includes(`href="${home}#/add"`), `${locale}: the demo leads to adding a card`);
+    assert.ok(match.html.includes(`href="${home}#/compare"`), `${locale}: and to the private comparison`);
+    assert.equal(match.html.match(/<ol><li>.*?<\/ol>/g)?.length, 1, `${locale}: the comparison is explained in steps`);
+    assert.doesNotMatch(match.html, /@example-|<form|<input/, `${locale}: the demo shows no contact and takes no input`);
+    assert.ok(match.html.includes('href="https://github.com/Abuarchiv"'), `${locale}: names who built it`);
+    assert.ok(homeLinks(locale).match.length > 5 && homeLinks(locale).notShowing.length > 5);
+    assert.equal(homeLinks(locale).extras !== null, locale === 'en' || locale === 'de', `${locale}: an introduction of its own only in English and German`);
+    assert.equal(homeLinks(locale).searchGuides.length, SEARCH_GUIDE_SLUGS.length);
+    for (const slug of ['audio-twin', 'audio-twin-not-showing'] as const) {
+      const links = SEARCH_GUIDE_SLUGS.every((search) => guidePage(locale, slug).html.includes(`href="${pagePath(locale, search)}"`));
+      assert.ok(links, `${locale}/${slug}: links to the search guides in its own language`);
+      assert.doesNotMatch(guidePage(locale, slug).html, /Spotify AB/, `${locale}/${slug}: no trademark boilerplate in the visible text`);
+    }
+  }
+});
+
+test('search guides: answers for search engines, written in each of the five languages', () => {
+  const titles = new Set<string>();
+  for (const locale of LOCALES) {
+    for (const slug of SEARCH_GUIDE_SLUGS) {
+      const page = guidePage(locale, slug), guide = searchGuide(locale, slug), at = `${locale}/${slug}`;
+      assert.equal(page.html.match(/<h1[ >]/g)?.length, 1, at);
+      assert.equal(page.html.match(/<h2>/g)?.length, guide.sections.length, at);
+      assert.doesNotMatch(page.html, /\{\{|\{home\}|undefined|#\/eintragen|<script|<style| style=/, at);
+      assert.doesNotMatch(page.html, /(src|href)="(?!\/|#|https:)/, `${at}: every path starts at the root`);
+      assert.ok(page.html.includes(`href="${homePath(locale)}#/add"`), `${at}: leads to adding a card`);
+      for (const other of SEARCH_GUIDE_SLUGS) if (other !== slug) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
+      // Search results cut off around 60 and 160 characters. Five translated texts run a little past that: the limits here keep them from growing further.
+      assert.ok(page.title.length <= 70, `${at}: title has ${page.title.length} characters`);
+      assert.ok(page.description.length >= 120 && page.description.length <= 185, `${at}: description has ${page.description.length} characters`);
+      assert.equal(page.jsonLd['@type'], 'Article');
+      assert.equal(page.jsonLd.inLanguage, locale);
+      titles.add(page.title);
+      assert.ok(homeLinks(locale).searchGuides.some((link) => link.slug === slug && link.text === guide.link), `${at}: linked from the home page`);
+    }
+  }
+  assert.equal(titles.size, LOCALES.length * SEARCH_GUIDE_SLUGS.length);
+  assert.match(guidePage('en', 'contact-audio-twin').html, /Not inside Spotify Wrapped/);
+  for (const locale of LOCALES) assert.ok(guidePage(locale, 'contact-audio-twin').html.includes(`href="${homePath(locale)}#/compare"`), `${locale}: the contact guide leads to the private comparison`);
+  assert.match(guidePage('en', 'audio-twin-card-checklist').html, /Listening Age/);
+  assert.match(guidePage('de', 'contact-audio-twin').html, /Kann ich meinen Spotify Audio Twin kontaktieren/);
+  assert.match(guidePage('de', 'audio-twin-card-checklist').html, /ohne den Ort meines Twins suchen/);
+  assert.match(guidePage('de', 'audio-twin-card-checklist').html, /meine eigene Wrapped-Zusammenfassung einlesen/);
+  for (const locale of LOCALES) assert.equal(guidePage(locale, 'audio-twin-card-checklist').html.match(/<img class="clue-art"/g)?.length, 3, locale);
+  assert.match(guidePage('de', 'spotify-wrapped-2026').html, /Spotify Rap 2026/);
+  assert.match(guidePage('en', 'spotify-wrapped-2026').html, /Your Top Songs 2026/);
+  for (const locale of ['en', 'de'] as const) assert.ok(guidePage(locale, 'audio-twin').html.includes(`href="${pagePath(locale, 'spotify-wrapped-2026')}"`), `${locale}: the main guide leads to the Wrapped guide`);
+
+  // The checklist shows three of our own pictures, each marked as fictional, and tells search engines about them.
+  const checklist = guidePage('en', 'audio-twin-card-checklist');
+  const images = [...checklist.html.matchAll(/<img class="clue-art" src="([^"]+)" width="640" height="244" loading="lazy" decoding="async" alt="([^"]+)">/g)];
+  assert.equal(images.length, 3);
+  assert.match(checklist.html, /fictional examples, not Spotify screenshots/);
+  assert.deepEqual(checklist.jsonLd.image, images.map(([, src]) => src));
+  const sitemap = sitemapXml('https://twin.example');
+  for (const [, src = '', alt = ''] of images) {
+    assert.ok(alt.length > 25, alt);
+    assert.match(readFileSync(new URL(`../public${src}`, import.meta.url), 'utf8'), /FICTIONAL EXAMPLE/);
+    assert.ok(sitemap.includes(`<image:image><image:loc>https://twin.example${src}</image:loc></image:image>`));
+  }
+  assert.equal(sitemap.match(/<image:image>/g)?.length, 15, 'three pictures, on the checklist in each of its five languages');
+
+  // Three kinds of link are easy to confuse: the guide keeps them apart.
+  const contact = guidePage('en', 'contact-audio-twin').html;
+  assert.match(contact, /A share link is not a way to open the other listener’s Spotify profile/);
+  assert.match(contact, /public invitation:<\/strong> opens a new search/);
+  assert.match(contact, /private search link:<\/strong> opens and manages your saved search/);
+});
+
+test('the match demo runs the real matcher and contact rules, on invented cards only', () => {
+  assert.deepEqual(runMatchDemo(), { matching: true, lookalike: false, ambiguous: false, oneYes: false, twoYeses: true });
+  assert.doesNotThrow(() => assertMatchDemo());
+  assert.throws(() => assertMatchDemo({ ...runMatchDemo(), lookalike: true }));
+});
+
+test('security headers: a strict policy in production, relaxed only for the dev server', () => {
+  const header = (dev: boolean, key: string): string => securityHeaders(dev).find((h) => h.key === key)?.value ?? '';
+  const csp = header(false, 'content-security-policy');
+  for (const part of ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'"]) assert.ok(csp.includes(part), part);
+  assert.doesNotMatch(csp, /'unsafe-inline'|'unsafe-eval'|https?:|\*/, 'no inline code, no foreign hosts');
+  assert.match(header(true, 'content-security-policy'), /unsafe-eval/, 'the dev server needs eval for hot reloading');
+  assert.equal(header(false, 'referrer-policy'), 'no-referrer', 'the key in the address never leaks to other sites');
+  assert.equal(header(false, 'x-content-type-options'), 'nosniff');
+  assert.match(header(false, 'permissions-policy'), /geolocation=\(self\)/);
+  assert.match(IMMUTABLE.value, /immutable/);
+});

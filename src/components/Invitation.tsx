@@ -1,0 +1,42 @@
+import { useState } from 'react';
+import { publicInviteUrl, shareInvitation } from '../client/invite.ts';
+import { POSTER_FILE } from '../client/poster.ts';
+import { useApp } from './app-context.ts';
+import { useCopy } from './hooks.ts';
+
+interface InvitationProps {
+  /** The search poster, once it has been drawn. `undefined`: this place offers no poster. */
+  poster?: { blob: Blob; url: string } | null;
+}
+
+/** Inviting the twin: a public link (and picture) that carries neither the private key nor anything from the card. */
+export function Invitation({ poster }: InvitationProps) {
+  const { t, locale } = useApp();
+  const [status, setStatus] = useState('');
+  const copy = useCopy(setStatus, t.copied);
+  const url = publicInviteUrl(locale);
+
+  const share = async (): Promise<void> => {
+    const file = poster ? new File([poster.blob], POSTER_FILE, { type: 'image/jpeg' }) : null;
+    const toCopy = await shareInvitation({ text: t.inviteMsg, url, poster: file });
+    if (toCopy) await copy(toCopy);
+  };
+  const savePoster = (): void => {
+    if (!poster) return;
+    const a = document.createElement('a');
+    a.href = poster.url;
+    a.download = POSTER_FILE;
+    a.click();
+  };
+  return (
+    <div>
+      <h2 id="inv">{t.invite}</h2><p className="quiet">{t.inviteText}</p>
+      <div className="row">
+        <button type="button" className="btn-line" data-invite onClick={() => void share()}>{t.shareBtn}</button>
+        <button type="button" className="btn-line" data-copy={url} onClick={() => void copy(url)}>{t.copyInvite}</button>
+        {poster !== undefined && <button type="button" className="btn-line" data-poster disabled={!poster} onClick={savePoster}>{t.savePoster}</button>}
+      </div>
+      <p className="status-live" aria-live="polite">{status}</p>
+    </div>
+  );
+}

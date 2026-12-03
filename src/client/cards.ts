@@ -1,0 +1,46 @@
+// Turning cards and connections into the words shown on screen.
+import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
+import type { Checks, ClaimCard, Link, Outcome, PublicCard, Song } from '../domain/types.ts';
+import type { Messages } from '../i18n/index.ts';
+import { regionName } from './places.ts';
+import type { Stage } from './scenes.ts';
+
+export const monthName = (month: number, locale: string): string => new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2020, month - 1, 1));
+const songText = (song: Song | { title: string; artist: string | null }): string => (song.artist ? `${song.title} – ${song.artist}` : song.title);
+const signName = (t: Messages, sign: string): string => t.signs[(SIGNS as readonly string[]).indexOf(sign)] ?? sign;
+const listenName = (t: Messages, time: string): string => t.listens[(LISTEN_TIMES as readonly string[]).indexOf(time)] ?? time;
+
+/** One line of a comparison: what the field is called, what the card says, and how it fits. */
+export interface FactRow { label: string; value: string; outcome: Outcome }
+
+/** The facts of a card, each with the outcome of comparing it. Only fields the card actually carries. */
+export function factRows(card: PublicCard, checks: Checks | null, t: Messages, locale: string): FactRow[] {
+  const outcome = (key: string): Outcome => checks?.[key] ?? 'unknown';
+  const rows: FactRow[] = [];
+  const add = (label: string, value: string | number, key: string): void => { rows.push({ label, value: String(value), outcome: outcome(key) }); };
+  const place = card.place ? (card.place.includes(',') || !card.country ? card.place : `${card.place}, ${regionName(card.country, locale)}`) : card.country ? regionName(card.country, locale) : null;
+  if (place) rows.push({ label: t.f.place, value: place, outcome: checks?.place ?? checks?.country ?? 'unknown' });
+  if (card.age != null) add(t.f.age, card.age, 'age');
+  if (card.sign) add(t.f.sign, signName(t, card.sign), 'sign');
+  if (card.listen) add(t.f.listen, listenName(t, card.listen), 'listen');
+  if (card.joined) add(t.f.joined, `${card.joined.m ? `${monthName(card.joined.m, locale)} ` : ''}${card.joined.y}`, 'joined');
+  card.link.artists.forEach((artist, i) => add(i === 0 ? t.f.linkArtist0 : t.f.linkArtist1, artist, `linkArtist${i}`));
+  if (card.link.genre) add(t.f.linkGenre, card.link.genre, 'linkGenre');
+  if (card.link.song) add(t.f.linkSong, songText(card.link.song), 'linkSong');
+  if (card.gift.title) add(t.f.giftSong, songText({ title: card.gift.title, artist: card.gift.artist }), 'giftSong');
+  return rows;
+}
+
+/** The rows for a connection: what the other card says about the viewer, or how the viewer's own card fits. */
+export function linkRows(link: Link, ownClaim: ClaimCard, t: Messages, locale: string): FactRow[] {
+  return link.aboutMe
+    ? factRows(link.aboutMe.card, link.aboutMe.checks, t, locale)
+    : factRows({ ...ownClaim, place: ownClaim.place?.label ?? null }, link.myCard, t, locale);
+}
+
+export const outcomeText = (t: Messages, outcome: Outcome): string => ({ agree: t.agree, near: t.near, disagree: t.disagree, unknown: t.unknownCheck })[outcome];
+
+/** 1: found, not yet decided by both. 2: both confirmed. 3: contact is open. */
+export const stageOf = (link: Link): Exclude<Stage, 0> => (link.contact ? 3 : link.me.confirm === 1 && link.them.confirm === 1 ? 2 : 1);
+export const titleOf = (link: Link, t: Messages): string => (link.contact ? t.foundTitle : { mutual: t.mutualTitle, inbound: t.inboundTitle, outbound: t.outboundTitle }[link.kind]);
+export const introOf = (link: Link, t: Messages): string => (link.contact ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);

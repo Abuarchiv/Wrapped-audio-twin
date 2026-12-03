@@ -1,0 +1,33 @@
+name: Bug report
+description: Something on the site or in the code does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Security problems do not belong here. Please follow SECURITY.md instead. Never paste your private search link.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device
+      placeholder: Safari 26 on iPhone 17
+  - type: input
+    id: language
+    attributes:
+      label: Language of the site
+      placeholder: English

@@ -75,6 +75,8 @@ export interface Store {
   setVerdict(pair: string, person: string, confirm: 0 | 1, share: 0 | 1, now: number): Promise<void>;
   /** A rate limit that holds across instances: at most `max` hits per key within the window. */
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
+  /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
+  allowCandidateAnswer(person: string, max: number, windowMs: number, now: number): Promise<boolean>;
   mail(id: string): Promise<MailRow | null>;
   mailByCode(code: string): Promise<MailRow | null>;
   setMail(row: MailRow): Promise<void>;
@@ -164,6 +166,18 @@ export async function openStore(db: Driver): Promise<Store> {
       if (n >= max) return false;
       await db.all('INSERT INTO hits VALUES (?, ?)', [key, now]);
       return true;
+    },
+    async allowCandidateAnswer(person, max, windowMs, now) {
+      await db.all("DELETE FROM meta WHERE k LIKE 'candidate-guess:%' AND v < ?", [now - DAY_MS]);
+      // Each slot has a unique key. Its guarded upsert reserves it even when requests arrive together.
+      for (let slot = 0; slot < max; slot++) {
+        const reserved = await db.all(
+          'INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v WHERE meta.v <= ? RETURNING k',
+          [`candidate-guess:${person}:${slot}`, now, now - windowMs],
+        );
+        if (reserved.length) return true;
+      }
+      return false;
     },
     mail: (id) => mailRow('id', id),
     mailByCode: (code) => mailRow('code', code),

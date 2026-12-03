@@ -39,7 +39,9 @@ written to `data/outbox.log` instead of being sent.
 - **No accounts.** Saving a card returns a random key (32 bytes, stored only as a SHA-256 hash). It lives in the
   link `#/me?k=…`; the part after `#` never reaches a server log.
 - **Matching** follows the Fellegi-Sunter model of record linkage: each field of a card adds or removes evidence,
-  and a pair is only reported when it is clearly ahead of every alternative. `src/domain/match.ts` has the details,
+  and a pair is only reported when it is clearly ahead of every alternative. The two connection cards are compared
+  with each other as well (both twins see the same artist pair), and a twin in the same country counts against a
+  match. Looser fits are offered as candidates behind a check question. `src/domain/match.ts` has the details,
   `test/stress.test.ts` measures it on thousands of invented cards.
 - **Privacy by construction.** Cards cannot be browsed. `/api/pulse` returns a count and at most 40 centres of a 5°
   grid, never an entered place. Your own location is rounded to about 10 km before it is stored. Cards expire after
@@ -88,6 +90,7 @@ Some decisions worth knowing:
 | `POST /api/entries` | Save a card, returns the key |
 | `GET` / `PUT` / `DELETE /api/me` | Read, change or delete your card (`Authorization: Bearer <key>`) |
 | `POST /api/me/verdict` | Confirm or reject a possible match, share contact |
+| `POST /api/me/candidate` | Claim a possible card by naming the hidden second artist of its connection card (5 tries per hour), or reject it |
 | `POST /api/mail` | Confirm an email address or unsubscribe |
 | `GET /api/pulse` | Public: number of cards and coarse grid cells |
 

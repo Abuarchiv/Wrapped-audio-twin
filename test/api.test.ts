@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PulseResponse, VerdictResponse } from '../src/domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PulseResponse, VerdictResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
@@ -222,6 +222,124 @@ test('API: a card can be saved without contact and details; contact opens only o
     const closed = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
     assert.equal(closed?.contact, null, 'an empty contact is never shown');
     assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.me.share, false);
+  } finally {
+    await s.close();
+  }
+});
+
+// Una lives near Berlin. Xavi's Wrapped describes her loosely (city, age, star sign) and shows an artist pair, but Una
+// herself gave almost nothing and Xavi's own details do not fit what Una's card says: too loose to be a connection.
+const UNA = {
+  alias: 'Una', contact: 'una@example.org', lang: 'en', consent: { adult: true, store: true },
+  self: { country: 'DE', age: 29, sign: 'pisces' },
+  claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, link: { artists: ['Neon Heron', 'Paper Orbit'] } },
+};
+const XAVI = {
+  alias: 'Xavi-private-alias', contact: 'xavi-private@example.org', lang: 'en', consent: { adult: true, store: true },
+  self: { country: 'FR', place: { label: 'Lyon-private', lat: 45.76, lon: 4.84 }, age: 44, artists: ['Xavi Own Band'], songs: ['Xavi Own Song - Xavi Own Band'] },
+  claim: {
+    country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces',
+    link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7, genre: 'Xavi Genre', song: { title: 'Xavi Shared Song', artist: 'Neon Heron' } },
+    gift: { title: 'Xavi Gift', artist: 'Neon Heron', plays: 321 },
+  },
+};
+type Server = Awaited<ReturnType<typeof startApi>>;
+const tryName = (s: Server, token: string, pair: string, answer: string) => s.call<CandidateResponse>('POST', '/api/me/candidate', { pair, answer }, token);
+
+async function candidateSetup() {
+  const s = await startApi();
+  const tx = (await s.call<CreateEntryResponse>('POST', '/api/entries', XAVI)).json.token;
+  const tu = (await s.call<CreateEntryResponse>('POST', '/api/entries', UNA)).json.token;
+  const me = (await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json;
+  return { s, tx, tu, me };
+}
+
+test('candidates: Una is offered Xavi\'s card with the first artist only, never his private data or the second artist', async () => {
+  const { s, tx, me } = await candidateSetup();
+  try {
+    assert.equal(me.status.links.length, 0);
+    assert.equal(me.status.candidates.length, 1);
+    const [c] = me.status.candidates;
+    assert.equal(c?.artist, 'Paper Orbit');
+    assert.equal(c?.card.age, 29);
+    assert.equal(c?.card.place, 'Berlin');
+    const shown = JSON.stringify(me.status.candidates);
+    for (const secret of ['Neon Heron', 'Xavi', 'xavi', 'Lyon', 'Genre', '321', '"shared"', 'example.org']) assert.ok(!shown.includes(secret), `no ${secret} in the candidate`);
+    // The rest of the response has nothing of Xavi either (Una's own card naturally names her own artists).
+    assert.equal(JSON.stringify({ ...me.status, candidates: [] }).includes('Xavi'), false);
+    // Xavi sees nothing of Una before she answers.
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.links, []);
+  } finally {
+    await s.close();
+  }
+});
+
+test('candidates: the right second artist confirms for Una, Xavi then sees her and the two-yes flow opens contact', async () => {
+  const { s, tx, tu, me } = await candidateSetup();
+  try {
+    const pair = me.status.candidates[0]?.pair ?? '';
+    assert.equal((await s.call('POST', '/api/me/candidate', { pair: 'x:y', answer: 'Neon Heron' }, tu)).code, 404, 'only offered cards can be claimed');
+    assert.equal((await s.call('POST', '/api/me/candidate', { answer: 'Neon Heron' }, tu)).code, 400);
+    assert.equal((await s.call('POST', '/api/me/candidate', { pair, answer: 'Neon Heron' })).code, 401);
+
+    const wrong = await tryName(s, tu, pair, 'Paper Orbit');
+    assert.equal(wrong.code, 200);
+    assert.equal(wrong.json.correct, false);
+    assert.equal(wrong.json.status.candidates.length, 1, 'a wrong answer changes nothing');
+
+    const right = await tryName(s, tu, pair, ' neon heron ');
+    assert.equal(right.json.correct, true);
+    assert.deepEqual(right.json.status.candidates, []);
+    const link = right.json.status.links[0];
+    assert.equal(link?.kind, 'inbound');
+    assert.equal(link?.me.confirm, 1);
+    assert.equal(link?.contact, null);
+
+    const xavi = (await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.links[0];
+    assert.equal(xavi?.pair, pair);
+    assert.equal(xavi?.them.confirm, 1, 'Xavi sees that she said "that is me"');
+    assert.equal(xavi?.contact, null);
+    await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tx);
+    const done = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tu);
+    assert.equal(done.json.status.links[0]?.contact?.contact, 'xavi-private@example.org');
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.links[0]?.contact?.contact, 'una@example.org');
+  } finally {
+    await s.close();
+  }
+});
+
+test('candidates: wrong answers are rate limited, the right one does not get through afterwards', async () => {
+  const { s, tu, me } = await candidateSetup();
+  try {
+    const pair = me.status.candidates[0]?.pair ?? '';
+    const codes: number[] = [];
+    for (const guess of ['Drake', 'SZA', 'Feid', 'Karol G', 'Bad Bunny', 'Neon Heron']) codes.push((await tryName(s, tu, pair, guess)).code);
+    assert.deepEqual(codes, [200, 200, 200, 200, 200, 429], 'five tries per hour, the sixth is refused even when it is right');
+    const limited = await s.call<ErrorResponse>('POST', '/api/me/candidate', { pair, answer: 'Neon Heron' }, tu);
+    assert.equal(limited.json.code, 'rate_limited');
+    const after = (await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status;
+    assert.equal(after.links.length, 0, 'nothing was confirmed');
+    assert.equal(after.candidates.length, 1);
+    // "Not me" is not a guess and still works.
+    assert.equal((await s.call('POST', '/api/me/candidate', { pair, notMe: true }, tu)).code, 200);
+  } finally {
+    await s.close();
+  }
+});
+
+test('candidates: "not me" hides the card for good, for both people', async () => {
+  const { s, tx, tu, me } = await candidateSetup();
+  try {
+    const pair = me.status.candidates[0]?.pair ?? '';
+    const res = await s.call<CandidateResponse>('POST', '/api/me/candidate', { pair, notMe: true }, tu);
+    assert.equal(res.json.correct, false);
+    assert.deepEqual(res.json.status.candidates, []);
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates, []);
+    assert.equal((await tryName(s, tu, pair, 'Neon Heron')).code, 404, 'it cannot be claimed afterwards either');
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.links, []);
+    // A later change to the card does not bring it back.
+    await s.call('PUT', '/api/me', UNA, tu);
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates, []);
   } finally {
     await s.close();
   }

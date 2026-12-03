@@ -167,6 +167,7 @@ test('search guides: answers for search engines, written in each of the five lan
   }
   assert.equal(titles.size, LOCALES.length * SEARCH_GUIDE_SLUGS.length);
   assert.match(guidePage('en', 'contact-audio-twin').html, /Not inside Spotify Wrapped/);
+  for (const locale of LOCALES) assert.ok(guidePage(locale, 'contact-audio-twin').html.includes(`href="${homePath(locale)}#/compare"`), `${locale}: the contact guide leads to the private comparison`);
   assert.match(guidePage('en', 'audio-twin-card-checklist').html, /Listening Age/);
   assert.match(guidePage('de', 'contact-audio-twin').html, /Kann ich meinen Spotify Audio Twin kontaktieren/);
   assert.match(guidePage('de', 'audio-twin-card-checklist').html, /ohne den Ort meines Twins suchen/);

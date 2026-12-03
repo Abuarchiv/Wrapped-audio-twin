@@ -97,6 +97,15 @@ The site runs on Vercel with a PostgreSQL database. Environment variables are do
 [`.env.example`](.env.example). A production build takes its public address from `PUBLIC_URL`, or from the Vercel
 project; preview builds have none and therefore claim no canonical URL and ship no sitemap.
 
+- **Production.** Vercel builds `main` for [wrappedaudiotwin.com](https://wrappedaudiotwin.com). `vercel.json`
+  sets the build command and the Frankfurt region. Production has `DATABASE_URL`, `DB_SSL_CA_B64`, `PUBLIC_URL`,
+  `IP_SALT`, `RESEND_API_KEY` and `MAIL_FROM`.
+- **Preview.** Vercel protects previews with a login. They use a database of their own and a separate `IP_SALT`.
+  `PUBLIC_URL` and the mail variables exist in production only, so a preview sends no mail.
+- **After changing environment variables**, redeploy the environment they belong to. A healthy production
+  answers 200 on `/`, `/sitemap.xml` and `/api/pulse/`, and `/api/pulse/` reports `"mail": true`. On a 503, check
+  the database connection and its TLS settings first.
+
 ## Adding a language
 
 1. Add the code to `LOCALES` in `src/domain/locales.ts` (and to `OG_LOCALES` and `LOCALE_NAMES`).

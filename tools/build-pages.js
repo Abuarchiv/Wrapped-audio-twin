@@ -76,9 +76,12 @@ function guideMain(g, t, home, missing, slug) {
   const related = missing
     ? `<a class="textlink" href="${home + GUIDE_SLUG}">${esc(t.guide)}</a>`
     : `<a class="textlink" href="${home + MISSING_SLUG}">${esc(MISSING[g.lang].link)}</a>`;
-  const cta = `<div class="row"><a class="btn" href="${home}#/eintragen">${esc(t.start)}</a></div>`;
-  const parts = g.sections.map(([q, html], i) => `      <h2>${esc(q)}</h2>\n      ${html.replaceAll('{home}', home)}${i === 3 && !missing ? `\n      ${cta}` : ''}`);
-  return `    <article class="legal-page guide">\n      <h1 class="title">${esc(g.h1)}</h1>\n      <p class="quiet">${esc(g.lede)}</p>\n${parts.join('\n')}\n      ${searchResources(g.lang, slug)}<div class="row">${related} · <a class="textlink" href="${home + MATCH_SLUG}">${esc(MATCH[g.lang].link)}</a></div>${missing ? '' : `\n      ${cta}`}\n    </article>`;
+  const start = `<a class="btn" href="${home}#/eintragen">${esc(t.start)}</a>`;
+  const compare = slug === 'contact-audio-twin/'
+    ? `<a class="textlink" href="${home}#/vergleichen">${esc(MATCH[g.lang].compareLink)}</a>`
+    : '';
+  const parts = g.sections.map(([q, html], i) => `      <h2>${esc(q)}</h2>\n      ${html.replaceAll('{home}', home)}${i === 3 && !missing ? `\n      <div class="row">${start}</div>` : ''}`);
+  return `    <article class="legal-page guide">\n      <h1 class="title">${esc(g.h1)}</h1>\n      <p class="quiet">${esc(g.lede)}</p>\n${parts.join('\n')}\n      ${searchResources(g.lang, slug)}<div class="row">${related} · <a class="textlink" href="${home + MATCH_SLUG}">${esc(MATCH[g.lang].link)}</a></div>${missing ? '' : `\n      <div class="row">${start}${compare}</div>`}\n    </article>`;
 }
 
 // A build must never publish an example whose advertised outcome disagrees with the matcher.

@@ -209,6 +209,12 @@ test('two people type in their cards, find each other, and see contact only afte
   await expect(a.locator('.me h1'), 'alone so far: the search is open').toHaveText(MESSAGES.en.openTitle);
   await expect(a.locator('#poster'), 'the poster to share is drawn').toBeVisible();
   await expect(a.locator('[data-poster]')).toBeEnabled();
+  const posterOptIn = a.locator('[data-poster-clues]');
+  await expect(posterOptIn).not.toBeChecked();
+  await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.posterAlt);
+  await posterOptIn.check();
+  await expect(a.locator('#poster')).toBeVisible();
+  await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.storyAlt);
   await expect(a.locator('.mail-line'), 'the address is stored and waits for its confirmation').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
   await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
   await expect(a.locator('#mine'), 'no link to "my search" while it is open').toBeHidden();

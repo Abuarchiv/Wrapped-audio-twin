@@ -39,8 +39,8 @@ test('story poster: the second connection artist never appears, nor anything els
     assert.doesNotMatch(text, /Kacey|Musgraves/, `${locale}: second artist stays blank`);
     assert.doesNotMatch(text, /Latin R&B|Dry Spell|Bby Wow|Karol/, `${locale}: no genre, shared song or gift`);
   }
-  // Even when the card holds only the second artist, nothing is shown: the blank has nothing to refer to.
-  const only = posterClues(claim({ link: { artists: ['', 'Kacey Musgraves'], shared: null, genre: null, song: null } }), MESSAGES.en, 'en');
+  // The saved card omits the empty first slot.
+  const only = posterClues(claim({ link: { artists: ['Kacey Musgraves'], shared: null, genre: null, song: null } }), MESSAGES.en, 'en');
   assert.equal(only.hop, null);
   assert.doesNotMatch(everything(only), /Kacey/);
 });

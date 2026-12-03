@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { POSTER_SIZE, makePoster } from '../client/poster.ts';
+import type { Locale } from '../domain/locales.ts';
 import type { ClaimCard } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 
@@ -7,17 +8,17 @@ export interface DrawnPoster { blob: Blob; url: string }
 
 const PREF_KEY = 'wat.posterClues';
 const readPref = (): boolean => {
-  try { return localStorage.getItem(PREF_KEY) !== 'off'; } catch { return true; }
+  try { return localStorage.getItem(PREF_KEY) === 'on'; } catch { return false; }
 };
 
 /**
- * The search poster for this card, drawn in the browser, and whether it carries the twin's clues (default: yes).
+ * The search poster is drawn in the browser. The twin's clues are included after the owner opts in.
  * It is drawn again when the language, the claim or the choice changes. `poster` is null until it is ready.
  */
 export function usePosterOffer(claim: ClaimCard | undefined): { poster: DrawnPoster | null; clues: boolean; setClues(on: boolean): void } {
   const { t, locale } = useApp();
   const [clues, setCluesState] = useState(readPref);
-  const [poster, setPoster] = useState<DrawnPoster | null>(null);
+  const [drawn, setDrawn] = useState<{ poster: DrawnPoster; claim: ClaimCard; locale: Locale; clues: boolean } | null>(null);
   const setClues = (on: boolean): void => {
     setCluesState(on);
     try { localStorage.setItem(PREF_KEY, on ? 'on' : 'off'); } catch { /* the choice just does not stick */ }
@@ -28,10 +29,11 @@ export function usePosterOffer(claim: ClaimCard | undefined): { poster: DrawnPos
     makePoster(t, { claim: clues ? claim : null, locale }).then((blob) => {
       if (!blob || !live) return;
       url = URL.createObjectURL(blob);
-      setPoster({ blob, url });
+      setDrawn({ poster: { blob, url }, claim, locale, clues });
     }, () => { /* no picture, the public link still works */ });
-    return () => { live = false; setPoster(null); if (url) URL.revokeObjectURL(url); };
+    return () => { live = false; if (url) URL.revokeObjectURL(url); };
   }, [t, locale, claim, clues]);
+  const poster = drawn && drawn.claim === claim && drawn.locale === locale && drawn.clues === clues ? drawn.poster : null;
   return { poster, clues, setClues };
 }
 

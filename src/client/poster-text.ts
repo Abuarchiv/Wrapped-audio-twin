@@ -31,7 +31,8 @@ export function posterClues(claim: ClaimCard, t: PosterTexts, locale: Locale): P
   const listen = claim.listen ? t.listens[LISTEN_TIMES.indexOf(claim.listen)] : undefined;
   if (listen) rows.push({ label: t.listen, value: listen });
   if (claim.joined) rows.push({ label: t.joined, value: `${claim.joined.m ? `${monthName(claim.joined.m, locale)} ` : ''}${claim.joined.y}` });
-  const first = claim.link.artists[0]?.trim();
+  // Storage drops empty artist slots, so a lone artist could be the second one.
+  const first = claim.link.artists.length >= 2 ? claim.link.artists[0]?.trim() : undefined;
   return { rows, hop: first ? t.storyHop(first) : null };
 }
 

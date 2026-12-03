@@ -1,11 +1,18 @@
 {
-  "name": "unisono",
+  "name": "wrapped-audio-twin",
   "private": true,
   "type": "module",
-  "description": "Unisono: finde genau den Audio Twin, den dir dein Jahresrückblick gezeigt hat. Lokaler Prototyp ohne externe Abhängigkeiten.",
-  "engines": { "node": ">=22.5" },
+  "description": "Wrapped Audio Twin: finde genau den Audio Twin, den dir Wrapped gezeigt hat. Läuft lokal mit SQLite, gehostet mit Postgres.",
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "start": "node server.js",
+    "build": "node tools/build-pages.js",
+    "seed": "node seed.js",
     "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

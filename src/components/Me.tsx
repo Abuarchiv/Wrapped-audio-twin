@@ -15,7 +15,7 @@ import { KeyForm } from './KeyForm.tsx';
 import { Notify } from './Notify.tsx';
 import { People } from './People.tsx';
 import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
-import { Chat } from './Chat.tsx';
+import { ChatHost } from './ChatHost.tsx';
 import { Story } from './Story.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
@@ -106,7 +106,7 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
   }, [waitingOnTwin]);
 
   // New messages show in the tab's title too, for a search left open in the background.
-  const unread = loaded.kind === 'ready' ? loaded.data.status.links.filter((l) => l.connected).reduce((n, l) => n + (loaded.data.unread[l.pair] ?? 0), 0) : 0;
+  const unread = loaded.kind === 'ready' ? loaded.data.chats.reduce((n, c) => n + c.unread, 0) : 0;
   useEffect(() => {
     if (!unread) return;
     const base = document.title.replace(/^\(\d+\) /, '');
@@ -124,14 +124,13 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
     setStatus(status);
   };
   if (story) return <Story link={story} entry={data.entry} total={data.status.search.entries} onDone={endStory} onStatus={connectedInStory} onChat={(l) => { endStory(); setChat(l.pair); }} />;
-  const chatLink = chat ? data.status.links.find((l) => l.pair === chat && l.connected) : undefined;
   return (
     <>
-    {chatLink && (
-      <Chat
-        link={chatLink} entry={data.entry} total={data.status.search.entries}
+    {chat && (
+      <ChatHost
+        pair={chat} data={data}
         onClose={() => { setChat(null); refresh(); }}
-        onEnded={(status) => { setChat(null); if (status) setStatus(status); else refresh(); }}
+        onEnded={(status) => { setChat(null); if (status) setStatus(status); refresh(); }}
       />
     )}
     <Overview
@@ -251,12 +250,12 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
       {links.map((l, i) => l.connected
         ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
-        : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} ownContact={entry.contact} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
+        : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
       {searchStage === 3 && <Notify stored={data.mail != null} onStored={onEmail} forChat />}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
       {/* No twin yet: people like you come right after the search. With a twin they wait further down. */}
-      {searchStage === 0 && <People summary={data.people} hasTwin={false} hasContact={Boolean(entry.contact)} />}
+      {searchStage === 0 && <People summary={data.people} hasTwin={false} onChat={onChat} />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
       {wantsPoster && (
@@ -265,7 +264,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
           <PosterPreview poster={poster} clues={clues} onClues={setClues} />
         </section>
       )}
-      {searchStage > 0 && <People summary={data.people} hasTwin hasContact={Boolean(entry.contact)} />}
+      {searchStage > 0 && <People summary={data.people} hasTwin onChat={onChat} />}
       <section className="panel" aria-labelledby="mng">
         <h2 id="mng">{t.manage}</h2>
         <div className="row">
@@ -283,11 +282,9 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
   );
 }
 
-/** A connected pair: the two of you, the way in to the chat, and the contact detail if the twin gave one. */
+/** A connected pair: the two of you and the way in to the chat. */
 function Connected({ link, entry, showTitle, unread, total, onChat, onReplay }: { link: Link; entry: Entry; showTitle: boolean; unread: number; total: number; onChat(): void; onReplay(): void }) {
   const { t, locale } = useApp();
-  const [status, setStatus] = useState('');
-  const copy = useCopy(setStatus, t.copied);
   return (
     <article className="link-card connected" aria-label={t.cn.connected}>
       {showTitle && <h2>{t.cn.connected}</h2>}
@@ -296,14 +293,7 @@ function Connected({ link, entry, showTitle, unread, total, onChat, onReplay }: 
       <div className="row">
         <button type="button" className="btn" data-chat onClick={onChat}>{t.chat.open}{unread > 0 && <span className="badge">{t.chat.unread(unread)}</span>}</button>
       </div>
-      {link.contact && (
-        <div className="contact">
-          <span className="who">{link.contact.alias || t.twin}</span><span className="how">{link.contact.contact}</span>
-          <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copy(link.contact?.contact ?? '')}>{t.copy}</button></div>
-        </div>
-      )}
       <FoundShare link={link} entry={entry} total={total} />
-      <p className="status-live" aria-live="polite">{status}</p>
       <button type="button" className="textlink replay" data-replay onClick={onReplay}>{t.yReplay}</button>
     </article>
   );
@@ -316,8 +306,6 @@ interface LinkCardProps {
   ownClaim: ClaimCard;
   /** The viewer's own name, for their avatar. */
   alias: string | null;
-  /** The contact on the viewer's card: connecting shows it to the twin, so the button says so. */
-  ownContact: string;
   /** A decision is on its way: every control that decides is locked. */
   busy: boolean;
   setBusy(busy: boolean): void;
@@ -328,7 +316,7 @@ interface LinkCardProps {
 }
 
 /** One connection: what fits, what differs, and the decision. Contact appears only after two yeses. */
-function LinkCard({ link, showTitle, ownClaim, alias, ownContact, busy, setBusy, onStatus, onGone, onReplay }: LinkCardProps) {
+function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, onGone, onReplay }: LinkCardProps) {
   const { t, locale } = useApp();
   // Sharing one's contact is a choice of its own: never pre-selected.
   const [noArmed, setNoArmed] = useState(false);
@@ -345,11 +333,9 @@ function LinkCard({ link, showTitle, ownClaim, alias, ownContact, busy, setBusy,
     <article className="link-card" aria-label={title}>
       {showTitle && <h2>{title}</h2>}
       <p className="quiet">{introOf(link, t)}</p>
-      {!link.contact && (
-        <ul className="facts">
-          {linkRows(link, ownClaim, t, locale).map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}
-        </ul>
-      )}
+      <ul className="facts">
+        {linkRows(link, ownClaim, t, locale).map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}
+      </ul>
       {link.kind === 'mutual' && <p className="note">{t.myCardFits}</p>}
       {link.me.confirm == null ? (
         <>
@@ -362,7 +348,7 @@ function LinkCard({ link, showTitle, ownClaim, alias, ownContact, busy, setBusy,
             {/* Saying no is final, so it takes a second click. */}
             <button type="button" className="btn-line btn-danger" data-no disabled={busy} onClick={() => (noArmed ? decide(false, false) : setNoArmed(true))}>{noArmed ? t.noSure : t.no}</button>
           </div>
-          <p className="hint">{ownContact ? t.cn.footWith(ownContact) : t.cn.foot}</p>
+          <p className="hint">{t.cn.foot}</p>
         </>
       ) : link.me.share ? (
         <>

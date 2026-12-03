@@ -22,7 +22,7 @@ function filledDraft(): Draft {
   const draft = blankDraft();
   Object.assign(draft.claim, { place: 'Barcelona, Spanien', country: 'ES', age: '33', sign: 'virgo', listen: 'latenight', jm: '6', jy: '2020', a1: 'Trueno', a2: 'Kacey Musgraves', shared: '5', genre: 'Latin R&B', giftT: 'Bby Wow', giftA: 'Karol G', plays: '27' });
   Object.assign(draft.self, { place: 'Berlin, Deutschland', country: 'DE', age: '29', sign: 'pisces', artists: 'Trueno\nKacey Musgraves', songs: 'Dry Spell – Kacey Musgraves' });
-  return { ...draft, contact: '@ana', adult: true, store: true };
+  return { ...draft, adult: true, store: true };
 }
 
 test('form -> server validation: a draft becomes a valid card, and back again for editing', () => {
@@ -58,7 +58,7 @@ test('"use my location" sends rounded coordinates, and typing a place drops them
   assert.equal(typed.self.geo, null);
   assert.equal(getText(typed, 'self.place'), 'Lahr');
   assert.equal(setText(located, 'claim.age', '34').self.geo, located.self.geo, 'other fields leave the location alone');
-  assert.equal(setText(located, 'contact', '@b').contact, '@b');
+  assert.equal(setText(located, 'alias', 'B').alias, 'B');
   assert.equal(fieldId('claim.place'), 'f-claim-place');
 });
 
@@ -99,7 +99,7 @@ test('"Save and start searching": the twin\'s cards are enough, nothing about th
   assert.equal(quickSaveError(twin({ place: 'Lisbon' }), t), null, 'a place');
   assert.equal(quickSaveError(twin({ place: 'Lisbon', age: '12' }), t), t.errAge, 'a given age must still be valid');
   const payload = toPayload({ ...twin({ country: 'PT' }), adult: true, store: true }, 'en', fileIndex().index);
-  assert.equal(payload.contact, '');
+  assert.equal('contact' in payload, false, 'no contact is asked for');
   assert.equal(payload.self?.country, null);
   assert.equal(payload.self?.age, null);
   assert.doesNotThrow(() => normalizeEntry(payload), 'the server takes it as it is');
@@ -223,9 +223,9 @@ test('the match story: every picture is complete, in every language', () => {
   });
   const card: PublicCard = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: 'latin r&b', song: null }, gift: { title: 'Dry Spell', artist: 'Kacey Musgraves', plays: 4 } };
   const checks: Checks = { country: 'agree', place: 'agree', age: 'agree', sign: 'near', joined: 'disagree', linkArtist0: 'agree', giftSong: 'unknown' };
-  const link = (kind: Link['kind'], me: Link['me'], them: { confirm: 0 | 1 | null; open?: boolean }, contact: Link['contact'] = null): Link => {
+  const link = (kind: Link['kind'], me: Link['me'], them: { confirm: 0 | 1 | null; open?: boolean }): Link => {
     const open = Boolean(them.open ?? (them.confirm === 1 && me.share));
-    return { pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: kind === 'inbound' ? null : checks, contradictions: 1, me, them: { confirm: them.confirm, open }, connected: me.confirm === 1 && me.share && them.confirm === 1 && open, bits: 31.4, alias: null, together: [], contact };
+    return { pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: kind === 'inbound' ? null : checks, contradictions: 1, me, them: { confirm: them.confirm, open }, connected: me.confirm === 1 && me.share && them.confirm === 1 && open, bits: 31.4, alias: null, together: [] };
   };
   const open = { confirm: null, share: false } as const;
   const cases: [name: string, link: Link, slides: number, stage: number][] = [
@@ -233,7 +233,7 @@ test('the match story: every picture is complete, in every language', () => {
     ['inbound', link('inbound', open, { confirm: null }), 4, 1],
     ['outbound', link('outbound', open, { confirm: 1 }), 5, 1],
     ['both confirmed', link('mutual', { confirm: 1, share: false }, { confirm: 1 }), 5, 2],
-    ['found', link('mutual', { confirm: 1, share: true }, { confirm: 1 }, { alias: 'Bea', contact: '@bea' }), 2, 3],
+    ['found', link('mutual', { confirm: 1, share: true }, { confirm: 1 }), 2, 3],
   ];
   for (const locale of LOCALES) {
     for (const viewport of [{ W: 1440, H: 900 }, { W: 390, H: 844 }]) {
@@ -268,7 +268,7 @@ test('people seen before: none new on the first visit, then only the unknown one
 });
 
 test('connected twins: shared music, honest odds, and first lines from what they share', () => {
-  const base: Link = { pair: 'a:b', kind: 'mutual', aboutMe: null, myCard: {}, contradictions: 0, me: { confirm: 1, share: true }, them: { confirm: 1, open: true }, connected: false, bits: 30, alias: null, together: [], contact: null };
+  const base: Link = { pair: 'a:b', kind: 'mutual', aboutMe: null, myCard: {}, contradictions: 0, me: { confirm: 1, share: true }, them: { confirm: 1, open: true }, connected: false, bits: 30, alias: null, together: [] };
   const entry = { claim: { link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'latin r&b', song: { title: 'Bby Wow', artist: 'Karol G' } } } } as unknown as Entry;
   assert.deepEqual(sharedMusic(entry, base).artists, ['Trueno', 'Kacey Musgraves'], 'before connecting only what the connection card named');
   const music = sharedMusic(entry, { ...base, connected: true, together: ['trueno', 'Rosalía'] });
@@ -282,14 +282,15 @@ test('connected twins: shared music, honest odds, and first lines from what they
   assert.deepEqual(icebreakers({ artists: [], song: null, genre: null }, MESSAGES.de), [MESSAGES.de.chat.ice.time]);
 });
 
-test('the "My search" dot counts unanswered connections and unread messages of connected twins only', () => {
-  const base: Link = { pair: 'a:b', kind: 'mutual', aboutMe: null, myCard: {}, contradictions: 0, me: { confirm: null, share: false }, them: { confirm: null, open: false }, connected: false, bits: 30, alias: null, together: [], contact: null };
+test('the home dot counts unanswered connections, hellos and unread messages in every chat', () => {
+  const base: Link = { pair: 'a:b', kind: 'mutual', aboutMe: null, myCard: {}, contradictions: 0, me: { confirm: null, share: false }, them: { confirm: null, open: false }, connected: false, bits: 30, alias: null, together: [] };
   const links: Link[] = [
     base,
     { ...base, pair: 'a:c', me: { confirm: 0, share: false } },
     { ...base, pair: 'a:d', me: { confirm: 1, share: true } },
     { ...base, pair: 'a:e', me: { confirm: 1, share: true }, them: { confirm: 1, open: true }, connected: true },
   ];
-  assert.equal(attention({ status: { links } as unknown as MeResponse['status'], unread: { 'a:e': 3, 'a:d': 9 }, people: { visible: true, total: 5, hi: 2 } }), 6, 'one unanswered, three new messages, two hellos; a pair no longer connected does not count');
-  assert.equal(attention({ status: { links: [] } as unknown as MeResponse['status'], unread: {}, people: { visible: false, total: 0, hi: 0 } }), 0);
+  const chat = (pair: string, kind: 'twin' | 'person', unread: number) => ({ pair, kind, alias: null, photo: null, unread, shared: [], last: null });
+  assert.equal(attention({ status: { links } as unknown as MeResponse['status'], chats: [chat('a:e', 'twin', 3), chat('f:g', 'person', 1)], people: { visible: true, total: 5, hi: 2 } }), 7, 'one unanswered, four new messages (twin and person), two hellos');
+  assert.equal(attention({ status: { links: [] } as unknown as MeResponse['status'], chats: [], people: { visible: false, total: 0, hi: 0 } }), 0);
 });

@@ -60,7 +60,8 @@ test('both directions: an invisible card is not listed, and an invisible viewer 
   assert.deepEqual(peopleFor(me, [me, shown, hidden, old], none, new Set(), {}).people.map((p) => p.pair), ['a:m']);
   for (const query of [{}, { by: 'music' as const }, { q: 'radio' }, { country: 'DE' }]) {
     const off = peopleFor({ ...me, visible: false }, [me, shown], none, new Set(), query);
-    assert.deepEqual(off, { visible: false, total: 1, hi: 0, people: [], countries: [] });
+    assert.deepEqual([off.visible, off.total, off.hi, off.people, off.countries], [false, 1, 0, [], []]);
+    assert.deepEqual(off.teaser?.map((p) => [p.pair, p.age, p.place, p.sign, p.reasons, p.sharedArtists]), [['a:m', null, null, null, [], ['Radiohead']]], 'a first look: name and shared artists, nothing else');
   }
 });
 
@@ -91,18 +92,19 @@ test('filters, search and paging', () => {
   assert.deepEqual(run({ country: 'BR' }).people.map((p) => p.pair), ['m:z']);
 });
 
-test('said hi first, contact only when both said hi', () => {
+test('said hi first; two hellos are visible as such, never as a contact', () => {
   const me = card('m', { artists: ['Radiohead'] }, { contact: '@me' });
   const x = card('x', { artists: ['Radiohead'] }, { contact: '@x' }), y = card('y', { artists: ['Radiohead'] }, { contact: '@y' });
   const one = peopleFor(me, [me, x, y], new Map<string, HelloState>([['m:y|y', 1]]), new Set(), {}).people;
   assert.deepEqual(one.map((p) => p.pair), ['m:y', 'm:x'], 'whoever said hi comes first among equals');
-  assert.deepEqual([one[0]?.hi, one[0]?.contact], [{ me: false, them: true }, null]);
+  assert.deepEqual(one[0]?.hi, { me: false, them: true });
   // Someone who found the viewer through a search and said hi stays listed, even sharing nothing.
   const stranger = card('s', { artists: ['Fishmans'] });
   const r = peopleFor(me, [me, stranger], new Map<string, HelloState>([['m:s|s', 1]]), new Set(), {});
   assert.deepEqual([r.total, r.hi, r.people[0]?.pair], [1, 1, 'm:s']);
   const both = peopleFor(me, [me, x], new Map<string, HelloState>([['m:x|x', 1], ['m:x|m', 1]]), new Set(), {}).people[0];
-  assert.equal(both?.contact, '@x');
+  assert.deepEqual(both?.hi, { me: true, them: true });
+  assert.equal(JSON.stringify(both).includes('@x'), false);
 });
 
 test('a profile shows more of the card, under the same rules as the list', () => {
@@ -111,7 +113,7 @@ test('a profile shows more of the card, under the same rules as the list', () =>
   const p = profileFor(me, x, none, new Set());
   assert.ok(p);
   assert.deepEqual([p.artists.length, p.artists[0], p.artistsShared], [10, 'bjork', 1]);
-  assert.deepEqual([p.bio, p.genres, p.joined, p.contact], ['Hi there', ['Art Pop', 'trip hop'], { y: 2014, m: 2 }, null]);
+  assert.deepEqual([p.bio, p.genres, p.joined, p.twinFits], ['Hi there', ['Art Pop', 'trip hop'], { y: 2014, m: 2 }, false]);
   assert.deepEqual(p.reasons, ['artists', 'genres']);
   const text = JSON.stringify(p);
   for (const hidden of ['@x', 'x@example.org', '"lat"', 'claim']) assert.equal(text.includes(hidden), false, hidden);
@@ -122,7 +124,7 @@ test('a profile shows more of the card, under the same rules as the list', () =>
   assert.equal(profileFor(me, x, new Map<string, HelloState>([['m:x|x', 0]]), new Set()), null);
   // One's own profile shows what others see, without anything "in common".
   const own = profileFor(x, x, none, new Set());
-  assert.deepEqual([own?.pair, own?.reasons, own?.sharedArtists, own?.artistsShared, own?.contact, own?.bio, own?.artists.length], ['', [], [], 0, null, 'Hi there', 10]);
+  assert.deepEqual([own?.pair, own?.reasons, own?.sharedArtists, own?.artistsShared, own?.twinFits, own?.bio, own?.artists.length], ['', [], [], 0, false, 'Hi there', 10]);
   assert.equal(profileFor({ ...x, visible: false }, { ...x, visible: false }, none, new Set()), null);
 });
 

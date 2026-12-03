@@ -1,7 +1,7 @@
 // People like you: everyone who opted in and shares something with a card, ranked by what they share.
 // Both directions: only people who are listed themselves see the list.
 import { km, norm, pairKey, same } from './match.ts';
-import type { ClaimCard, PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry, TwinSummary } from './types.ts';
+import type { ClaimCard, GroupKind, PeopleGroup, PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry, TwinSummary } from './types.ts';
 
 export const PAGE = 20;
 export const MAX_OFFSET = 200;
@@ -49,7 +49,6 @@ function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): 
       sharedArtists, sharedGenres, reasons,
       score: ORDER.reduce((sum, r) => sum + why[r], 0),
       hi: { me, them },
-      contact: me && them && x.contact ? x.contact : null,
       photo: null, // filled in by the API, which reads photos only for the people listed
     },
   };
@@ -92,7 +91,7 @@ export function twinSummary(c: ClaimCard): TwinSummary | null {
 }
 
 /** The profile of `x` as `u` sees it, or null when `x` is not listed for `u`. `x` itself with `u === x`: how others see it. */
-export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinPairs: ReadonlySet<string>): PersonProfile | null {
+export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinPairs: ReadonlySet<string>, fits = false): PersonProfile | null {
   const own = u.id === x.id;
   if (own ? x.visible !== true : !listed(u, x, hellos, twinPairs)) return null;
   // Seen by someone who shares nothing: one's own profile shows exactly what others see, without "in common".
@@ -102,7 +101,7 @@ export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinP
   const a = geo(viewer.self.place), b = geo(x.self.place);
   return {
     ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(x.self.genres), joined: x.self.joined, songs,
-    distance: a && b ? roundKm(km(a, b)) : null, twin: twinSummary(x.claim),
+    distance: a && b ? roundKm(km(a, b)) : null, twin: twinSummary(x.claim), twinFits: !own && fits,
   };
 }
 
@@ -119,7 +118,7 @@ export function peopleFor(u: StoredEntry, entries: readonly StoredEntry[], hello
     if (x.self.country) countries.add(x.self.country);
     rows.push(compare(u, x, pair, hellos));
   }
-  if (u.visible !== true) return { visible: false, total: rows.filter((r) => r.person.score > 0).length, hi: 0, people: [], countries: [] };
+  if (u.visible !== true) return { visible: false, total: rows.filter((r) => r.person.score > 0).length, hi: 0, people: [], countries: [], teaser: teaserOf(rows) };
 
   // A search (text or country) also finds people who share nothing, and whoever said hi stays listed for the person
   // they said it to. The text is compared as text, never as a pattern.
@@ -132,5 +131,52 @@ export function peopleFor(u: StoredEntry, entries: readonly StoredEntry[], hello
     .sort((a, b) => b.score - a.score || Number(b.hi.them) - Number(a.hi.them) || (a.pair < b.pair ? -1 : 1));
   const offset = query.offset ?? 0;
   const hi = rows.filter((r) => r.person.hi.them && !r.person.hi.me).length;
+  if (query.rows) return { visible: true, total: found.length, hi, people: [], countries: [], groups: groupsOf(u, found) };
   return { visible: true, total: found.length, hi, people: found.slice(offset, offset + PAGE), countries: [...countries].sort() };
+}
+
+const TEASER = 3;
+/** Someone who is not listed yet gets a first look: up to three people who share artists, with name, photo and those artists. Nothing else. */
+function teaserOf(rows: readonly Row[]): Person[] {
+  return rows
+    .filter((r) => r.person.sharedArtists.length > 0)
+    .sort((p, q) => q.person.score - p.person.score || (p.person.pair < q.person.pair ? -1 : 1))
+    .slice(0, TEASER)
+    .map(({ person: p, ordered }) => ({
+      pair: p.pair, alias: p.alias, age: null, country: null, place: null, sign: null, listen: null,
+      artists: ordered.slice(0, p.artistsShared), artistsShared: p.artistsShared, sharedArtists: p.sharedArtists.slice(0, 3), sharedGenres: [],
+      reasons: [], score: p.score, hi: { me: false, them: false }, photo: null,
+    }));
+}
+
+const ROW_SIZE = 12, ARTIST_ROWS = 3;
+const BY_REASON: [Exclude<GroupKind, 'hi' | 'artist'>, PeopleReason][] = [['city', 'city'], ['country', 'country'], ['age', 'age'], ['sign', 'sign'], ['listen', 'listen']];
+/**
+ * The people as rows that name why they are there: whoever said hi first, then the artists most people share with the
+ * viewer, then the city, country, age, star sign and listening time. Whoever said hi shows only in the first row, and
+ * among the artist rows each person shows once. `found` is already ordered by what they share.
+ */
+export function groupsOf(u: StoredEntry, found: readonly Person[]): PeopleGroup[] {
+  const groups: PeopleGroup[] = [];
+  const said = found.filter((p) => p.hi.them && !p.hi.me), saidPairs = new Set(said.map((p) => p.pair));
+  const rest = found.filter((p) => !saidPairs.has(p.pair));
+  const add = (kind: GroupKind, members: readonly Person[], artist?: string): void => {
+    if (members.length) groups.push({ kind, ...(artist ? { artist } : {}), people: members.slice(0, ROW_SIZE) });
+  };
+  add('hi', said);
+  const artists = uniq(u.self.artists)
+    .map((name, order) => ({ name, order, members: rest.filter((p) => p.sharedArtists.some((s) => same(s, name))) }))
+    .filter((a) => a.members.length > 0)
+    .sort((a, b) => b.members.length - a.members.length || a.order - b.order);
+  const placed = new Set<string>();
+  let artistRows = 0;
+  for (const a of artists) {
+    const members = a.members.filter((p) => !placed.has(p.pair));
+    if (!members.length) continue;
+    for (const p of members.slice(0, ROW_SIZE)) placed.add(p.pair);
+    add('artist', members, a.name);
+    if (++artistRows === ARTIST_ROWS) break;
+  }
+  for (const [kind, reason] of BY_REASON) add(kind, rest.filter((p) => p.reasons.includes(reason) && (kind !== 'country' || !p.reasons.includes('city'))));
+  return groups;
 }

@@ -5,11 +5,12 @@ import { go } from '../client/hash-route.ts';
 import { squarePhoto } from '../client/photo.ts';
 import type { PhotoData } from '../client/photo.ts';
 import { regionName } from '../client/places.ts';
-import type { Joined, PersonProfile, Song, TwinSummary } from '../domain/types.ts';
+import type { Joined, MeResponse, PersonProfile, Song, TwinSummary } from '../domain/types.ts';
 import { listenName, signName } from '../i18n/index.ts';
 import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
+import { ChatHost } from './ChatHost.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { readingScene } from '../client/scenes.ts';
 import { PersonActions, personLine, reasonRows } from './People.tsx';
@@ -63,12 +64,13 @@ interface ProfileViewProps {
   own?: boolean;
   busy?: boolean;
   onHi?(): void;
+  onChat?(): void;
   onHide?(): void;
   onReport?(reason: 'photo' | 'profile'): void;
 }
 
 /** Everything a profile shows. The same for one's own preview and for someone else's page. */
-export function ProfileView({ profile: p, own = false, busy = false, onHi, onHide, onReport }: ProfileViewProps) {
+export function ProfileView({ profile: p, own = false, busy = false, onHi, onChat, onHide, onReport }: ProfileViewProps) {
   const [photoArmed, setPhotoArmed] = useState(false);
   const { t, locale } = useApp();
   const name = p.alias || t.pplSomeone;
@@ -92,7 +94,7 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onHid
         <button type="button" className="textlink" data-report-photo disabled={busy} onClick={() => (photoArmed ? onReport('photo') : setPhotoArmed(true))}>{photoArmed ? t.pplReportSure : t.profReportPhoto}</button>
       )}
       {p.bio && <p className="lede" data-bio>{p.bio}</p>}
-      {!own && onHi && onHide && <PersonActions person={p} busy={busy} hasContact onHi={onHi} onHide={onHide} {...(onReport ? { onReport: () => onReport('profile') } : {})} />}
+      {!own && onHi && onChat && onHide && <PersonActions person={p} busy={busy} onChat={onChat} onHi={onHi} onHide={onHide} {...(onReport ? { onReport: () => onReport('profile') } : {})} />}
       {!own && p.reasons.length > 0 && (
         <section aria-labelledby="prof-share">
           <h2 id="prof-share">{t.profShare}</h2>
@@ -149,6 +151,8 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [attempt, setAttempt] = useState(0);
+  // Two hellos open the chat: it needs what the home page knows about the pair.
+  const [chat, setChat] = useState<MeResponse | null>(null);
   const arrived = useEffectEvent((profile: PersonProfile) => setLoaded({ kind: 'ready', profile }));
   const failed = useEffectEvent((err: unknown) => setLoaded({ kind: 'gone', message: err instanceof ApiError && err.status === 404 ? gone : errorText(err, t) }));
   useEffect(() => {
@@ -175,12 +179,14 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
         <ProfileView
           profile={loaded.profile} busy={busy}
           onHi={() => act(() => api.sayHi(pair), () => setAttempt((n) => n + 1))}
+          onChat={() => act(() => api.me().then(setChat), () => undefined)}
           onHide={() => act(() => api.hidePerson(pair), () => go('#/me'))}
           onReport={(reason) => act(() => api.report(pair, reason), () => go('#/me'))}
         />
       )}
       <p className="status-live" aria-live="polite">{status}</p>
       <div className="row"><a className="btn-line" href="#/me" data-back>{t.profBack}</a></div>
+      {chat && <ChatHost pair={pair} data={chat} onClose={() => { setChat(null); setAttempt((n) => n + 1); }} onEnded={() => go('#/me')} />}
     </section>
   );
 }

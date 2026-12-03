@@ -8,7 +8,6 @@ import type { MeResponse, PeopleFilter, PeopleQuery, PeopleResponse, Person } fr
 import { listenName, signName } from '../i18n/index.ts';
 import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
-import { useCopy } from './hooks.ts';
 import { Invitation } from './Invitation.tsx';
 import { Avatar, OwnProfile } from './Profile.tsx';
 
@@ -16,14 +15,14 @@ interface PeopleProps {
   summary: MeResponse['people'];
   /** The twin search already found someone: the list is then an extra, not the answer. */
   hasTwin: boolean;
-  /** Saying hi needs a way to be reached once both said it. */
-  hasContact: boolean;
+  /** Opens the chat with someone who said hi back. */
+  onChat(pair: string): void;
 }
 
 type Loaded = { kind: 'idle' } | { kind: 'ready'; data: PeopleResponse };
 
 /** "People like you": everyone who opted in and shares something with this card. Both directions: switch on to see and be seen. */
-export function People({ summary, hasTwin, hasContact }: PeopleProps) {
+export function People({ summary, hasTwin, onChat }: PeopleProps) {
   const { t, sessionKey } = useApp();
   // People this browser had not shown for this card before; they keep their badge for this visit.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
@@ -106,8 +105,7 @@ export function People({ summary, hasTwin, hasContact }: PeopleProps) {
           <OwnProfile />
           <Filters query={query} countries={data?.countries ?? []} onQuery={setQuery} />
           {data && data.people.length === 0 && <p className="quiet" data-ppl-empty>{searching || query.by !== 'all' ? t.pplNoHit : t.pplEmpty}</p>}
-          {!hasContact && <p className="hint" data-need-contact>{t.pplNeedContact} <a className="textlink" href="#/edit">{t.edit}</a></p>}
-          {data && data.people.length > 0 && <ul className="people-list">{data.people.map((p) => <li key={p.pair}><PersonCard person={p} fresh={fresh.has(p.pair)} busy={busy} hasContact={hasContact} onHi={() => act(() => api.sayHi(p.pair))} /></li>)}</ul>}
+          {data && data.people.length > 0 && <ul className="people-list">{data.people.map((p) => <li key={p.pair}><PersonCard person={p} fresh={fresh.has(p.pair)} busy={busy} onChat={() => onChat(p.pair)} onHi={() => act(() => api.sayHi(p.pair))} /></li>)}</ul>}
           {data && data.people.length < data.total && <div className="row"><button type="button" className="btn-line" data-more disabled={busy} onClick={more}>{t.pplMore}</button></div>}
           {/* Few people yet: the way to more of them is more cards. */}
           {data && data.people.length < 3 && !searching && (query.by ?? 'all') === 'all' && (
@@ -177,27 +175,22 @@ export function reasonRows(p: Person, t: Messages, locale: string): { label: str
   });
 }
 
-interface PersonActionsProps { person: Person; busy: boolean; hasContact: boolean; onHi(): void; onHide(): void; onReport?(): void }
+interface PersonActionsProps { person: Person; busy: boolean; onChat(): void; onHi(): void; onHide(): void; onReport?(): void }
 
-/** Say hi, the answer to a hi, or the contact after two; and hiding for good, which takes a second click. */
-export function PersonActions({ person: p, busy, hasContact, onHi, onHide, onReport }: PersonActionsProps) {
+/** Say hi, the answer to a hi, or the chat after two; and hiding for good, which takes a second click. */
+export function PersonActions({ person: p, busy, onChat, onHi, onHide, onReport }: PersonActionsProps) {
   const { t } = useApp();
   const [hideArmed, setHideArmed] = useState(false);
   const [reportArmed, setReportArmed] = useState(false);
-  const [status, setStatus] = useState('');
-  const copy = useCopy(setStatus, t.copied);
   return (
     <>
-      {p.contact ? (
-        <div className="contact" data-contact>
-          <p className="hi-count" data-mutual>{t.pplMutual}</p>
-          <span className="who">{p.alias || t.pplSomeone}</span><span className="how">{p.contact}</span>
-          <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copy(p.contact ?? '')}>{t.copy}</button></div>
+      {p.hi.me && p.hi.them ? (
+        <div className="contact" data-mutual>
+          <p className="hi-count">{t.pplMutual}</p>
+          <div className="row"><button type="button" className="btn" data-chat onClick={onChat}>{t.chat.open}</button></div>
         </div>
       ) : p.hi.me ? (
         <p className="quiet" data-hi-sent>{t.pplHiSent}</p>
-      ) : !hasContact ? (
-        <p className="hint">{t.pplNeedContact} <a className="textlink" href="#/edit">{t.edit}</a></p>
       ) : (
         <>
           <div className="row"><button type="button" className="btn" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button></div>
@@ -208,7 +201,6 @@ export function PersonActions({ person: p, busy, hasContact, onHi, onHide, onRep
         <button type="button" className="btn-line btn-danger" data-hide disabled={busy} onClick={() => (hideArmed ? onHide() : setHideArmed(true))}>{hideArmed ? t.pplHideSure : t.pplHide}</button>
         {onReport && <button type="button" className="btn-line btn-danger" data-report disabled={busy} onClick={() => (reportArmed ? onReport() : setReportArmed(true))}>{reportArmed ? t.pplReportSure : t.pplReport}</button>}
       </div>
-      <p className="status-live" aria-live="polite">{status}</p>
     </>
   );
 }
@@ -220,7 +212,7 @@ export function whyLine(p: Person, t: Messages, locale: string): string {
 }
 
 /** One person in the list: face, name and line, and saying hi. Everything else of the card opens the profile. */
-function PersonCard({ person: p, fresh, busy, hasContact, onHi }: { person: Person; fresh: boolean; busy: boolean; hasContact: boolean; onHi(): void }) {
+function PersonCard({ person: p, fresh, busy, onChat, onHi }: { person: Person; fresh: boolean; busy: boolean; onChat(): void; onHi(): void }) {
   const { t, locale } = useApp();
   const name = p.alias || t.pplSomeone;
   const also = p.artists.slice(p.artistsShared);
@@ -233,14 +225,14 @@ function PersonCard({ person: p, fresh, busy, hasContact, onHi }: { person: Pers
         <p className="person-line">{personLine(p, t, locale)}</p>
       </div>
       <div className="person-act">
-        {p.contact ? <span className="person-contact" data-contact><span className="hi-count" data-mutual>{t.pplMutual}</span><span className="how">{p.contact}</span></span>
+        {p.hi.me && p.hi.them ? <button type="button" className="btn small" data-chat onClick={onChat}>{t.chat.open}</button>
           : p.hi.me ? <span className="hint" data-hi-sent>{t.pplHiSent}</span>
-            : hasContact ? <button type="button" className="btn small" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button> : null}
+            : <button type="button" className="btn small" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button>}
       </div>
-      {(why || (p.hi.them && !p.contact)) && (
+      {(why || (p.hi.them && !p.hi.me)) && (
         <p className="person-why">
-          {p.hi.them && !p.contact && <span className="note" data-hi-them>{t.pplHiThem}</span>}
-          {p.hi.them && !p.contact && why && ' · '}
+          {p.hi.them && !p.hi.me && <span className="note" data-hi-them>{t.pplHiThem}</span>}
+          {p.hi.them && !p.hi.me && why && ' · '}
           {why}
         </p>
       )}

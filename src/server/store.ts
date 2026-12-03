@@ -121,6 +121,8 @@ export interface Store {
   markSeen(pair: string, reader: string, now: number): Promise<void>;
   /** Unread messages per pair for one person. Pairs without any are left out. */
   unread(person: string): Promise<Record<string, number>>;
+  /** The newest message of every chat this person is in. */
+  lastMessages(person: string): Promise<Map<string, MessageRow>>;
   dropMessages(pair: string): Promise<void>;
   /** Keeps a copy of a chat for review. */
   report(pair: string, reporter: string, copy: string, now: number): Promise<void>;
@@ -267,6 +269,10 @@ export async function openStore(db: Driver): Promise<Store> {
     async unread(person) {
       const rows = await db.all<{ pair: string; n: number }>('SELECT pair, COUNT(*) AS n FROM messages WHERE (pair LIKE ? OR pair LIKE ?) AND sender <> ? AND seen IS NULL GROUP BY pair', [`${person}:%`, `%:${person}`, person]);
       return Object.fromEntries(rows.map((r) => [r.pair, Number(r.n)]));
+    },
+    async lastMessages(person) {
+      const rows = await db.all<MessageRow & Row>('SELECT m.* FROM messages m WHERE (m.pair LIKE ? OR m.pair LIKE ?) AND m.at = (SELECT MAX(l.at) FROM messages l WHERE l.pair = m.pair) ORDER BY m.id', [`${person}:%`, `%:${person}`]);
+      return new Map(rows.map((r) => [r.pair, { id: r.id, pair: r.pair, sender: r.sender, body: r.body, at: Number(r.at), seen: r.seen == null ? null : Number(r.seen) }]));
     },
     async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
     async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },

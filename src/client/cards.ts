@@ -48,9 +48,9 @@ export const outcomeText = (t: Messages, outcome: Outcome): string => ({ agree: 
 
 /** 1: found, not yet decided by both. 2: both confirmed. 3: connected, the chat is open. */
 export const stageOf = (link: Link): Exclude<Stage, 0> => (link.connected ? 3 : link.me.confirm === 1 && link.them.confirm === 1 ? 2 : 1);
-/** What waits on "My search": twins not answered yet, messages from connected twins not read yet, and hellos to answer. */
-export const attention = (me: Pick<MeResponse, 'status' | 'unread' | 'people'>): number =>
-  me.status.links.reduce((n, l) => n + (l.connected ? me.unread[l.pair] ?? 0 : l.me.confirm === null ? 1 : 0), me.people.hi);
+/** What waits at home: twins not answered yet, hellos to answer, and unread messages in any chat. */
+export const attention = (me: Pick<MeResponse, 'status' | 'chats' | 'people'>): number =>
+  me.status.links.reduce((n, l) => n + (!l.connected && l.me.confirm === null ? 1 : 0), me.people.hi) + me.chats.reduce((n, c) => n + c.unread, 0);
 export const titleOf = (link: Link, t: Messages): string => (link.connected ? t.foundTitle : { mutual: t.mutualTitle, inbound: t.inboundTitle, outbound: t.outboundTitle }[link.kind]);
 export const introOf = (link: Link, t: Messages): string => (link.connected ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);
 

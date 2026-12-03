@@ -32,7 +32,7 @@ export interface ClaimCard extends Profile {
 /** A validated card as it is stored. */
 export interface Entry {
   alias: string | null;
-  /** How to reach the person once both agreed. Empty when none was given yet: it is needed before contact can open. */
+  /** Kept for cards stored before chats existed. Never shown to anyone: people get in touch in the chat. */
   contact: string;
   /** Only for match notifications. Never shown to another person. */
   email: string | null;
@@ -74,8 +74,6 @@ export interface Link {
   alias: string | null;
   /** Once connected: artists both put on their own card. Empty before. */
   together: string[];
-  /** Only once both are connected and the other person gave a contact detail. */
-  contact: { alias: string | null; contact: string } | null;
 }
 /**
  * A card that might describe the viewer but is not shown as a connection. The viewer sees what that card says about
@@ -104,7 +102,19 @@ export type PulseCell = [number, number, number];
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */
-export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number> }
+export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
+/** One open chat in the message list: with a connected twin or with someone who said hi back. Newest message first. */
+export interface ChatSummary {
+  pair: string;
+  kind: 'twin' | 'person';
+  alias: string | null;
+  /** A thumbnail, for people only. */
+  photo: string | null;
+  unread: number;
+  /** Up to three artists both have on their own card, for first lines. People only. */
+  shared: string[];
+  last: { body: string; mine: boolean; at: number } | null;
+}
 /** One message of the chat between two connected twins, as one of them sees it. */
 export interface ChatMessage { id: string; mine: boolean; body: string; at: number; seen: boolean }
 /** `open: false` means the pair is not (or no longer) connected; then there are no messages. */
@@ -117,7 +127,7 @@ export interface CandidateResponse { correct: boolean; status: Status }
 export interface MailActionResponse { state: 'ok' | 'stopped' }
 
 /** Stable machine-readable error codes. The browser translates the ones a person can run into. */
-export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'contact_missing' | 'not_found' | 'unavailable' | 'internal';
+export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'internal';
 export interface ErrorResponse { error: string; code: ErrorCode }
 
 /**
@@ -144,7 +154,7 @@ export interface EntryInput {
 export type PeopleReason = 'artists' | 'genres' | 'city' | 'country' | 'age' | 'sign' | 'listen' | 'joined';
 export const PEOPLE_FILTERS = ['all', 'music', 'country', 'age', 'sign', 'listen'] as const;
 export type PeopleFilter = (typeof PEOPLE_FILTERS)[number];
-/** Someone who shares something with the viewer, as the viewer sees them. Never contact (before two hellos), email, songs or coordinates. */
+/** Someone who shares something with the viewer, as the viewer sees them. Never contact, email, songs or coordinates. Two hellos open the same private chat as a twin connection. */
 export interface Person {
   /** Same pair id as for links: the handle for "say hi" and "hide". */
   pair: string;
@@ -165,8 +175,6 @@ export interface Person {
   reasons: PeopleReason[];
   score: number;
   hi: { me: boolean; them: boolean };
-  /** Only when both said hi and the other person gave a contact detail. */
-  contact: string | null;
   /** A data URL: the thumbnail in the list, the full image on a profile. */
   photo: string | null;
 }
@@ -183,6 +191,8 @@ export interface PersonProfile extends Person {
   distance: number | null;
   /** What their Wrapped showed about their twin, or null when it showed nothing of this. */
   twin: TwinSummary | null;
+  /** The viewer's own card could be the one that twin card describes. */
+  twinFits: boolean;
 }
 /**
  * "Who I'm looking for": the twin card without the second connection artist, which is the check question that keeps
@@ -202,10 +212,20 @@ export interface TwinSummary {
   song: Song | null;
   gift: { title: string; artist: string | null; plays: number | null } | null;
 }
-export interface PeopleQuery { by?: PeopleFilter; q?: string; country?: string; offset?: number }
+/** `rows`: group the people by the reason they are listed instead of returning one flat page. */
+export interface PeopleQuery { by?: PeopleFilter; q?: string; country?: string; offset?: number; rows?: boolean }
+/** What a row of people has in common: they said hi, listen to one artist, or share the city, country, age, star sign or listening time. */
+export type GroupKind = 'hi' | 'artist' | 'city' | 'country' | 'age' | 'sign' | 'listen';
+export interface PeopleGroup { kind: GroupKind; /** The shared artist, in the viewer's spelling, for `artist` rows. */ artist?: string; people: Person[] }
 /**
  * `visible: false`: the viewer is not listed, so they get only the count of people they would see.
  * `hi`: people who said hi to the viewer and wait for an answer.
  */
-export interface PeopleResponse { visible: boolean; total: number; hi: number; people: Person[]; countries: string[] }
+export interface PeopleResponse {
+  visible: boolean; total: number; hi: number; people: Person[]; countries: string[];
+  /** With `rows` in the query: the people grouped by reason (and `people` is empty). */
+  groups?: PeopleGroup[];
+  /** Only while the viewer is not listed: up to three people who share artists with them, name, photo and those artists only. */
+  teaser?: Person[];
+}
 export interface VisibleResponse { visible: boolean }

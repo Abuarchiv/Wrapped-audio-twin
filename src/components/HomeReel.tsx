@@ -73,6 +73,7 @@ export function HomeReel() {
           <div className="go">
             {startButton}
             <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link>
+            <Link className="textlink" href="/audio-twin-not-showing/" locale={locale}>{t.missingTwinHelp}</Link>
             <a className="textlink" href="#/key">{t.haveKey}</a>
             <a className="textlink" href="#/compare">{t.cmpNav}</a>
           </div>

@@ -120,6 +120,8 @@ test('guides: every language has its own readable page with links and structured
     const notShowing = guidePage(locale, 'audio-twin-not-showing');
     assert.ok(notShowing.html.includes(`href="${NEWSROOM}"`) && notShowing.html.includes('https://support.spotify.com/'), `${locale}: cites its sources`);
     assert.equal(notShowing.jsonLd['@type'], 'Article');
+    for (const slug of ['spotify-wrapped-2026', 'audio-twin-card-checklist']) assert.ok(notShowing.html.includes(`href="${home}${slug}/"`), `${locale}: links to ${slug}`);
+    assert.equal(notShowing.html.match(/<h2>/g)?.length, 5, `${locale}: five questions`);
     const headline = String(notShowing.jsonLd.headline);
     assert.ok(!headlines.has(headline), `${locale}: own headline`);
     headlines.add(headline);

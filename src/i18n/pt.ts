@@ -158,6 +158,7 @@ export const pt: Messages = {
   scanFail: 'O reconhecimento de texto não iniciou. Digite os dados, por favor.',
   scanDone: (list) => `Reconhecido: ${list}. Confira os campos antes de continuar.`,
   cardHelp: 'Quais cartões preciso salvar?',
+  missingTwinHelp: 'Seu Audio Twin não apareceu?',
   claimAgeHint: 'A idade do cartão do seu twin. Não a idade de escuta que o Spotify calcula separadamente.',
   myAgeHint: 'Sua idade real, não sua idade de escuta do Wrapped.',
   sumTitle: 'Importe seu resumo do Wrapped',

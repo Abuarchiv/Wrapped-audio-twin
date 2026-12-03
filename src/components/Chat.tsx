@@ -90,6 +90,9 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
   };
 
   const mine = messages?.filter((m) => m.mine).at(-1);
+  // A time under the last message of every run from one side; earlier days with their date.
+  const today = new Date().toDateString();
+  const when = (at: number): string => new Intl.DateTimeFormat(locale, new Date(at).toDateString() === today ? { timeStyle: 'short' } : { dateStyle: 'short', timeStyle: 'short' }).format(at);
   const ice = icebreakers(sharedMusic(entry, link), t);
   return (
     <dialog className="chat" ref={dialog} aria-labelledby="chat-name" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
@@ -117,12 +120,20 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
                 </div>
               )}
               <ol className="msgs" ref={list} aria-live="polite">
-                {messages?.map((m) => (
-                  <li key={m.id} className={m.mine ? 'msg mine' : 'msg'}>
-                    <p>{m.body}</p>
-                    {m === mine && <span className="state">{m.seen ? t.chat.seen : t.chat.delivered}</span>}
-                  </li>
-                ))}
+                {messages?.map((m, i) => {
+                  const runEnd = messages[i + 1]?.mine !== m.mine;
+                  return (
+                    <li key={m.id} className={m.mine ? 'msg mine' : 'msg'}>
+                      <p>{m.body}</p>
+                      {(runEnd || m === mine) && (
+                        <span className="state">
+                          {runEnd && <time dateTime={new Date(m.at).toISOString()}>{when(m.at)}</time>}
+                          {m === mine && <span data-state>{m.seen ? t.chat.seen : t.chat.delivered}</span>}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             </div>
             <form className="chat-form" onSubmit={send}>

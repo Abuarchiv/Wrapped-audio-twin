@@ -7,7 +7,7 @@ import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
-import { answersCandidate, buildStats, statusFor } from '../domain/match.ts';
+import { answersCandidate, buildStats, pairKey, statusFor } from '../domain/match.ts';
 import type { Stats } from '../domain/match.ts';
 import type { Snapshot, Store } from './store.ts';
 
@@ -70,6 +70,13 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
     const all = (): StoredEntry[] => [...db.entries.values()];
     const memo = (): typeof derived => (derived.gen === db.gen ? derived : (derived = { gen: db.gen }));
     const status = (u: StoredEntry) => statusFor(u, all(), db.verdicts, (memo().stats ??= buildStats(all())));
+    // Connected = both cards exist and both said yes and are open to contact. A pair both confirmed always stays a
+    // connection (statusFor pins it), so this needs no matching: a lookup, cheap enough for a chat that polls.
+    const connected = (u: StoredEntry, pair: string): boolean => {
+      const x = other(pair, u.id);
+      if (!x || !db.entries.has(x) || pairKey(u.id, x) !== pair) return false;
+      return [u.id, x].every((id) => { const v = db.verdicts.get(`${pair}|${id}`); return v?.confirm === 1 && v.share === 1; });
+    };
     const ip = hash(`${salt}|${req.ip}`).slice(0, 24);
     const trySend = async (mail: Parameters<Mailer>[0]): Promise<boolean> => {
       try { await send(mail); return true; } catch (e) { console.error(e instanceof Error ? e.message : e); return false; }
@@ -180,7 +187,7 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       const { pair, body } = b;
       if (typeof pair !== 'string' || (body !== undefined && typeof body !== 'string')) return error(400, 'invalid', 'pair (and body) expected');
       // Not (or no longer) connected, for whatever reason: the same answer, which reveals nothing about the pair.
-      if (!status(u).links.some((l) => l.pair === pair && l.connected)) return reply(200, { messages: [], open: false } satisfies MessagesResponse);
+      if (!connected(u, pair)) return reply(200, { messages: [], open: false } satisfies MessagesResponse);
       if (typeof body === 'string') {
         const text = checkMessage(body);
         if (text === null) return error(400, 'invalid', 'Messages are plain text up to 500 characters, without links, handles or numbers.');

@@ -449,7 +449,7 @@ main[data-view='story'] ~ .legal { display: none; }
 .msg p { padding: 0.65rem 0.9rem; border-radius: 1.1rem 1.1rem 1.1rem 0.3rem; background: #2c2d29; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; text-shadow: none; }
 .msg.mine { justify-self: end; text-align: right; }
 .msg.mine p { border-radius: 1.1rem 1.1rem 0.3rem 1.1rem; background: var(--lime); color: #0b0c08; text-align: left; }
-.msg .state { color: var(--dim); font-size: 0.72rem; }
+.msg .state { display: inline-flex; gap: 0.5rem; color: var(--dim); font-size: 0.72rem; }
 .chat-form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.5rem; padding: 0.45rem 0.45rem 0.45rem 1rem; border-radius: 1.6rem; background: #2c2d29; }
 .chat-form textarea { min-height: 2.6rem; max-height: 8rem; padding: 0.55rem 0; border: 0; background: none; color: var(--ink); font: inherit; resize: none; field-sizing: content; }
 .chat-form textarea:focus { outline: none; }

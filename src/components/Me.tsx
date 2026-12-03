@@ -101,6 +101,15 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
     return () => clearInterval(timer);
   }, [waitingOnTwin]);
 
+  // New messages show in the tab's title too, for a search left open in the background.
+  const unread = loaded.kind === 'ready' ? Object.values(loaded.data.unread).reduce((a, b) => a + b, 0) : 0;
+  useEffect(() => {
+    if (!unread) return;
+    const base = document.title.replace(/^\(\d+\) /, '');
+    document.title = `(${unread}) ${base}`;
+    return () => { document.title = base; };
+  }, [unread]);
+
   if (loaded.kind === 'loading') return <Pending />;
   if (loaded.kind === 'failed') return <Failed message={loaded.message} checking={checking} onRetry={refresh} />;
   const { data, fresh } = loaded;

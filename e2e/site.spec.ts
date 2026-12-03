@@ -344,13 +344,13 @@ test('two people type in their cards, find each other, and see contact only afte
   await a.locator('[data-ice]').first().click();
   await a.click('[data-chat-send]');
   await expect(a.locator('.msg.mine')).toHaveCount(1);
-  await expect(a.locator('.msg.mine .state')).toHaveText(MESSAGES.en.chat.delivered);
+  await expect(a.locator('.msg.mine [data-state]')).toHaveText(MESSAGES.en.chat.delivered);
   await b.reload();
   await expect(b.locator('[data-chat] .badge'), 'an unread message shows on the way in').toBeVisible();
   await b.click('[data-chat]');
   await expect(b.locator('.msg')).toHaveCount(1);
   await expect(b.locator('.msg.mine')).toHaveCount(0);
-  await expect(a.locator('.msg.mine .state'), 'the sender sees that it was read').toHaveText(MESSAGES.en.chat.seen, { timeout: 15_000 });
+  await expect(a.locator('.msg.mine [data-state]'), 'the sender sees that it was read').toHaveText(MESSAGES.en.chat.seen, { timeout: 15_000 });
   await b.fill('[data-chat-input]', 'insta @e2e_b');
   await b.click('[data-chat-send]');
   await expect(b.locator('.chat .status-live')).toHaveText(MESSAGES.de.chat.refused);

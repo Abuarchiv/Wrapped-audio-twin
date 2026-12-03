@@ -110,7 +110,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
     <SiteContext value={site}>
       <AppContext value={app}>
         <Head>
-          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
         </Head>
         <a className="skip" href="#main">{t.skip}</a>
         <canvas id="field" aria-hidden="true" ref={attachCanvas} />

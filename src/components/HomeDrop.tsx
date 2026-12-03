@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { go } from '../client/hash-route.ts';
@@ -15,7 +14,7 @@ let opened = false;
  * People arrive from Wrapped and know what an Audio Twin is, so nothing here explains it.
  */
 export function HomeDrop() {
-  const { t, locale, stage, layout, setNewCardStep } = useApp();
+  const { t, stage, layout, setNewCardStep } = useApp();
   const [over, setOver] = useState(false);
   const [note, setNote] = useState('');
   const picker = useRef<HTMLInputElement>(null);
@@ -84,14 +83,6 @@ export function HomeDrop() {
       </div>
       <p className="drop-note" role="status">{note || t.dropPromise}</p>
       <a className="textlink drop-back" href="#/key">{t.haveKey}</a>
-      <p className="drop-note">
-        <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link>
-        {' · '}<Link className="textlink" href="/audio-twin-not-showing/" locale={locale}>{t.missingTwinHelp}</Link>
-        {' · '}<Link className="textlink" href="/contact-audio-twin/" locale={locale}>{t.contactGuide}</Link>
-        {' · '}<Link className="textlink" href="/audio-twin-match/" locale={locale}>{t.matchGuide}</Link>
-        {' · '}<Link className="textlink" href="/spotify-wrapped-2026/" locale={locale}>Spotify Wrapped 2026</Link>
-        {' · '}<a className="textlink" href="#/compare">{t.cmpNav}</a>
-      </p>
     </section>
   );
 }

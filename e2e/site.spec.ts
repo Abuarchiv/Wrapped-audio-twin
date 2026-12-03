@@ -397,8 +397,7 @@ test('two people compare their cards privately: the card travels in the link, no
   const problems = [a, b].map(watch), sent: string[] = [];
   for (const page of [a, b]) page.on('request', (request) => { if (request.method() !== 'GET') sent.push(`${request.method()} ${request.url()}`); });
 
-  await a.goto('/');
-  await a.locator('.drop a[href="#/compare"]').click();
+  await a.goto('/#/compare');
   await expect(a.locator('#cmp-title')).toHaveText(t.cmpTitle);
   await expect(a.locator('#cmp-title')).toBeFocused();
   await expect(a.locator('.compare')).toContainText(t.cmpNoMine);
@@ -535,14 +534,12 @@ test('guides open from the home page and lead back into the app', async ({ page 
   // A card without a place may go on: the first step can be skipped while it is empty.
   await expect(page.locator('#next')).toHaveText(MESSAGES.fr.skipStep);
 
-  // Every home page leads straight to the guide that shows which cards to save, with our own pictures.
+  // The home page is one task: no guide links under the drop zone.
   await page.goto('/fr/');
-  await expect(page.locator('.drop a[href="/fr/audio-twin-card-checklist/"]')).toHaveText(MESSAGES.fr.cardHelp);
-  await expect(page.locator('.drop a[href="/fr/audio-twin-not-showing/"]')).toHaveText(MESSAGES.fr.missingTwinHelp);
-  await expect(page.locator('.drop a[href="/fr/contact-audio-twin/"]')).toHaveText(MESSAGES.fr.contactGuide);
-  await expect(page.locator('.drop a[href="/fr/audio-twin-match/"]')).toHaveText(MESSAGES.fr.matchGuide);
-  await page.goto('/');
-  await page.locator('.drop a[href="/audio-twin-card-checklist/"]').click();
+  await expect(page.locator('.drop a[href^="/fr/"]')).toHaveCount(0);
+  await expect(page.locator('footer a.source')).toHaveAttribute('href', 'https://github.com/Abuarchiv/Wrapped-audio-twin');
+  // The card checklist guide shows which cards to save, with our own pictures.
+  await page.goto('/audio-twin-card-checklist/');
   await expect(page).toHaveURL(/\/audio-twin-card-checklist\/$/);
   const pictures = page.locator('article.guide img.clue-art');
   await expect(pictures).toHaveCount(3);

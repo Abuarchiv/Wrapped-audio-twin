@@ -381,6 +381,13 @@ function renderFlow() {
   focusTitle();
 }
 
+// The public URL is deliberately built without a key, query string, or any card details.
+const publicInviteUrl = () => `https://wrappedaudiotwin.com${homePath(lang)}#/eintragen`;
+function invitationActions(withPoster = false) {
+  return `<div class="row"><button type="button" class="btn-line" data-invite>${esc(t.shareBtn)}</button><button type="button" class="btn-line" data-copy="${esc(publicInviteUrl())}">${esc(t.copyInvite)}</button>${withPoster ? `<button type="button" class="btn-line" data-poster disabled>${esc(t.savePoster)}</button>` : ''}</div>
+    <p class="status-live" aria-live="polite"></p>`;
+}
+
 const keyLink = () => `${location.origin}/#/ich?k=${getKey()}`;
 function renderSaved() {
   main.innerHTML = `
@@ -388,10 +395,12 @@ function renderSaved() {
       <h1 class="say">${esc(t.savedTitle)}</h1>
       <p class="quiet">${esc(t.savedText)}${lastMail === 'asked' ? ` ${esc(t.mailAsked)}` : lastMail === 'limit' || lastMail === 'failed' ? ` ${esc(t.mailFailed)}` : ''}</p>
       <div class="keybox">
+        <p class="hint">${esc(t.keyWarning)}</p>
         <code>${esc(keyLink())}</code>
-        <div class="row"><button type="button" class="btn-line" data-copy="${esc(keyLink())}">${esc(t.copy)}</button><a class="btn" href="#/ich">${esc(t.toMine)}</a></div>
+        <div class="row"><button type="button" class="btn-line" data-copy="${esc(keyLink())}">${esc(t.copyKey)}</button><a class="btn" href="#/ich">${esc(t.toMine)}</a></div>
         <p class="status-live" aria-live="polite"></p>
       </div>
+      <section class="panel share" aria-labelledby="inv"><div><h2 id="inv">${esc(t.invite)}</h2><p class="quiet">${esc(t.inviteText)}</p>${invitationActions()}</div></section>
     </section>`;
   scenePlain();
   focusTitle();
@@ -456,7 +465,7 @@ function linkCard(l, i, ownClaim) {
       <div class="row"><button type="button" class="btn-line" data-copy="${esc(l.contact.contact)}">${esc(t.copy)}</button></div></div>`;
   } else if (l.me.confirm == null) {
     actions = `${l.contradictions ? `<p class="callout">${esc(t.contradiction)}</p>` : ''}
-      <label class="check"><input type="checkbox" data-share checked><span>${esc(t.shareOnConfirm)}</span></label>
+      <label class="check"><input type="checkbox" data-share><span>${esc(t.shareOnConfirm)}</span></label>
       <div class="row"><button type="button" class="btn" data-yes="${esc(l.pair)}">${esc(t.yes)}</button><button type="button" class="btn-line btn-danger" data-no="${esc(l.pair)}">${esc(t.no)}</button></div>`;
   } else if (l.them.confirm !== 1) {
     actions = `<p class="quiet">${esc(t.waiting)}</p>`;
@@ -473,14 +482,6 @@ function linkCard(l, i, ownClaim) {
     <button type="button" class="textlink replay" data-replay="${esc(l.pair)}">${esc(t.yReplay)}</button>
   </article>`;
 }
-
-function claimLines(c) {
-  const where = c.place?.label ? `${t.nearPlace} ${c.place.label}` : c.country ? region(c.country) : '';
-  const who = [c.age, c.sign && t.signs[SIGN_KEYS.indexOf(c.sign)]].filter((x) => x != null && x !== '').join(', ');
-  const since = c.joined ? `${t.since} ${c.joined.m ? `${monthName(c.joined.m)} ` : ''}${c.joined.y}` : '';
-  return [where, who, since].filter(Boolean);
-}
-const describeClaim = (c) => claimLines(c).join(', ');
 
 const LOOKS = [{ sep: 1.85, twin: 0, heat: 0, warm: 0 }, { sep: 1.22, twin: 1, heat: 0.15, warm: 0.2 }, { sep: 0.95, twin: 1, heat: 0.5, warm: 0.55 }, { sep: 0.5, twin: 1, heat: 1, warm: 1 }];
 function sceneMe(stage, entry) {
@@ -511,7 +512,6 @@ function drawMe() {
   const seen = Number(localStorage.getItem('wat.seen')) || 0, fresh = status.search.entries - seen;
   localStorage.setItem('wat.seen', status.search.entries);
   const sub = stage === 0 ? `${t.openText} ${t.count(status.search.entries)}${seen && fresh > 0 ? ` ${t.newSince(fresh)}` : ''}` : '';
-  const inviteText = t.inviteMsg(describeClaim(entry.claim));
   main.innerHTML = `
     <section class="me">
       <div class="duo" aria-hidden="true">${stage === 3 ? '' : `<span class="a">${esc(t.you)}</span><span class="b${stage === 0 ? ' ghost' : ''}">${stage === 0 ? '?' : esc(t.twin)}</span>`}</div>
@@ -519,8 +519,7 @@ function drawMe() {
       ${stage === 0 && !status.search.hasRareDetail ? `<div class="callout"><p>${esc(t.thin)}</p><a class="textlink" href="#/bearbeiten">${esc(t.addDetail)}</a></div>` : ''}
       ${links.map((l, i) => linkCard(l, i, entry.claim)).join('')}
       ${stage < 3 ? `<section class="panel share" aria-labelledby="inv"><div><h2 id="inv">${esc(t.invite)}</h2><p class="quiet">${esc(t.inviteText)}</p>
-        <div class="row"><button type="button" class="btn" data-invite="${esc(inviteText)}">${esc(t.shareBtn)}</button><button type="button" class="btn-line" data-poster>${esc(t.savePoster)}</button></div>
-        <p class="status-live" aria-live="polite"></p></div>
+        ${invitationActions(true)}</div>
         <img class="poster" id="poster" alt="${esc(t.posterAlt)}" width="1080" height="1350" hidden></section>` : ''}
       <section class="panel" aria-labelledby="mng"><h2 id="mng">${esc(t.manage)}</h2>
         <div class="row">
@@ -528,10 +527,10 @@ function drawMe() {
           <button type="button" class="btn-line" data-copy="${esc(keyLink())}">${esc(t.copyKey)}</button>
           <button type="button" class="btn-line" data-logout>${esc(t.logout)}</button>
           <button type="button" class="btn-line btn-danger" data-delete>${esc(t.del)}</button>
-        </div><p class="hint mail-line">${esc(mailLine)}</p><p class="status-live" aria-live="polite"></p></section>
+        </div><p class="hint">${esc(t.keyWarning)}</p><p class="hint mail-line">${esc(mailLine)}</p><p class="status-live" aria-live="polite"></p></section>
     </section>`;
   sceneMe(stage, entry);
-  if (stage < 3) showPoster(entry);
+  if (stage < 3) showPoster();
   focusTitle();
 }
 
@@ -571,22 +570,32 @@ function renderLegal(which) {
 
 /* ---------- Suchbild: ein Bild zum Teilen, damit der Twin die Suche sieht ---------- */
 let posterBlob = null;
-async function makePoster(entry) {
+async function makePoster(labels) {
   const W = 1080, H = 1350;
   const glc = document.createElement('canvas');
   glc.width = W; glc.height = H;
   const f = createField(glc, { still: true });
-  if (!f.ok) return null;
-  await f.loaded;
-  const c = entry.claim, a = c.place?.lat != null ? [c.place.lon, c.place.lat] : null;
-  // Wie ein Bild aus Wrapped: die Erde in einer ruhigen Öffnung, außen fließt die Farbe.
-  f.set({ gx: W / 2, gy: 640, gr: 196, halo: 1, lon: a ? a[0] : 10, lat: a ? a[1] - 6 : 30, a: a || [0, 0], aS: a ? 1 : 0, ox: W / 2, oy: 690, orx: 470, ory: 590, lw: 330, snap: true });
-  f.frame(0);
+  if (f.ok) {
+    await f.loaded;
+    // Deliberately fixed geometry: no location, identifiers, or other card clues in pixels.
+    f.set({ gx: W / 2, gy: 690, gr: 206, halo: 1, lon: 10, lat: 30, aS: 0, ox: W / 2, oy: 690, orx: 470, ory: 590, lw: 330, snap: true });
+    f.frame(0);
+  }
   const out = document.createElement('canvas');
   out.width = W; out.height = H;
   const g = out.getContext('2d');
-  g.drawImage(glc, 0, 0);
-  f.destroy();
+  if (!g) return null;
+  if (f.ok) {
+    g.drawImage(glc, 0, 0);
+    f.destroy();
+  } else {
+    g.fillStyle = '#0b0e08';
+    g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(W / 2 - 85, 635, 15, W / 2, 690, 325);
+    glow.addColorStop(0, '#e8fd77'); glow.addColorStop(0.39, '#5e9825'); glow.addColorStop(0.62, '#263918'); glow.addColorStop(1, '#0b0e08');
+    g.fillStyle = glow;
+    g.fillRect(0, 365, W, 650);
+  }
   await document.fonts?.load('800 64px Anybody');
   const text = (str, y, size, { weight = 800, wide = true, color = '#d2f66a', lh = 1.14, max = W - 330 } = {}) => {
     g.font = `${weight} ${size}px Anybody, sans-serif`;
@@ -597,39 +606,43 @@ async function makePoster(entry) {
     rows.forEach((r, i) => g.fillText(r, W / 2, y + i * size * lh));
     return y + rows.length * size * lh;
   };
-  text(t.posterTitle, 300, 50, { max: 560 });
-  const [where, ...rest] = claimLines(c);
-  let y = text(where || '', 930, 40, { max: 640 }) + 8;
-  for (const r of rest) y = text(r, y, 28, { weight: 500, wide: false, color: '#eef2e2', lh: 1.4, max: 620 });
-  text(t.posterCall, 1118, 26, { weight: 700, wide: false, color: '#eef2e2', max: 520 });
-  text(location.host, 1160, 24, { max: 520 });
+  text(labels.posterTitle, 275, 62, { max: 680 });
+  text(labels.posterCall, 1085, 37, { weight: 700, wide: false, color: '#eef2e2', max: 650 });
+  text('wrappedaudiotwin.com', 1215, 34, { max: 640 });
   return new Promise((res) => out.toBlob(res, 'image/jpeg', 0.92)); // JPEG: das Korn macht ein PNG fast 3 MB groß
 }
-async function showPoster(entry) {
+let posterUrl = null;
+async function showPoster() {
+  const img = $('#poster'), button = $('[data-poster]');
   posterBlob = null;
+  if (posterUrl) { URL.revokeObjectURL(posterUrl); posterUrl = null; }
   try {
-    const blob = await makePoster(entry), img = $('#poster');
-    if (!blob || !img) return;
+    const blob = await makePoster(t);
+    if (!blob || !img?.isConnected || img !== $('#poster')) return;
     posterBlob = blob;
-    img.src = URL.createObjectURL(blob);
+    posterUrl = URL.createObjectURL(blob);
+    img.src = posterUrl;
     img.hidden = false;
-    if (route.current === 'me' && meData) sceneMe(meStage, meData.entry); // Seite ist länger geworden: Erde ans neue Ende
-  } catch { /* ohne Bild bleibt der Text zum Teilen */ }
+    if (button) button.disabled = false;
+    if (route.current === 'me' && meData) sceneMe(meStage, meData.entry);
+  } catch { /* the public link remains available */ }
 }
 function savePoster() {
-  if (!posterBlob) return;
+  if (!posterUrl) return;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(posterBlob);
+  a.href = posterUrl;
   a.download = 'wrapped-audio-twin.jpg';
   a.click();
 }
-async function shareSearch(textMsg, el) {
-  const file = posterBlob && typeof File === 'function' ? new File([posterBlob], 'wrapped-audio-twin.jpg', { type: 'image/jpeg' }) : null;
+async function shareSearch(el) {
+  const url = publicInviteUrl(), message = t.inviteMsg;
+  const file = el.closest('.share')?.querySelector('#poster') && posterBlob && typeof File === 'function'
+    ? new File([posterBlob], 'wrapped-audio-twin.jpg', { type: 'image/jpeg' }) : null;
   try {
-    if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text: `${textMsg} ${location.origin}` });
-    if (navigator.share) return await navigator.share({ text: textMsg, url: location.origin });
-  } catch (e) { if (e?.name === 'AbortError') return; } // abgebrochen heißt abgebrochen; bei jedem anderen Fehler bleibt der Text zum Kopieren
-  copy(`${textMsg} ${location.origin}`, el);
+    if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text: `${message} ${url}` });
+    if (navigator.share) return await navigator.share({ text: message, url });
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  await copy(`${message} ${url}`, el);
 }
 
 /* ---------- Server ---------- */
@@ -762,7 +775,7 @@ main.addEventListener('click', (e) => {
   }
   if ('back' in d) { if (flowStep === 0) location.hash = mode === 'edit' ? '#/ich' : '#/'; else { flowStep--; scrollTo(0, 0); renderFlow(); } }
   else if ('copy' in d) copy(d.copy, b);
-  else if ('invite' in d) shareSearch(d.invite, b);
+  else if ('invite' in d) shareSearch(b);
   else if ('poster' in d) savePoster();
   else if ('locate' in d) locate();
   else if (d.mailgo) mailGo(b);

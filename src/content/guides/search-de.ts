@@ -1,7 +1,6 @@
 // The guides that answer what people search for, in German. Links carry "{home}", which becomes the language root.
-import type { SearchGuideSlug } from '../../domain/locales.ts';
 import { NEWSROOM } from './not-showing.ts';
-import type { SearchGuide } from './types.ts';
+import type { CardGuideSlug, SearchGuide } from './types.ts';
 
 const link = (url: string, label: string): string => `<a class="textlink" href="${url}">${label}</a>`;
 
@@ -16,7 +15,7 @@ const card = (i: number): string => {
   return `<img class="clue-art" src="${src}" width="640" height="244" loading="lazy" decoding="async" alt="${alt}">`;
 };
 
-export const SEARCH_DE: Record<SearchGuideSlug, SearchGuide> = {
+export const SEARCH_DE: Record<CardGuideSlug, SearchGuide> = {
   'contact-audio-twin': {
     link: 'Audio Twin kontaktieren',
     title: 'Spotify Audio Twin kontaktieren: So geht’s (Wrapped 2026)',

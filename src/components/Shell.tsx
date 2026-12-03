@@ -9,7 +9,7 @@ import type { View } from '../client/hash-route.ts';
 import { keyFromHash, session } from '../client/session.ts';
 import { createStage } from '../client/stage.ts';
 import type { Stage } from '../client/stage.ts';
-import { LOCALES, LOCALE_NAMES, isLocale, pathInLanguage } from '../domain/locales.ts';
+import { LOCALES, LOCALE_NAMES, isLocale, pagePath } from '../domain/locales.ts';
 import type { Locale, PageSlug } from '../domain/locales.ts';
 import type { MailState, PulseResponse } from '../domain/types.ts';
 import { MESSAGES } from '../i18n/index.ts';
@@ -97,7 +97,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
 
   const changeLanguage = (value: string): void => {
     // A full page load: the address decides the language, and every text on the page changes with it.
-    if (isLocale(value) && value !== locale) location.assign(pathInLanguage(value, slug) + location.hash);
+    if (isLocale(value) && value !== locale) location.assign(pagePath(value, slug) + location.hash);
   };
 
   return (

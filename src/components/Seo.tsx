@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { OG_LOCALES, pageLocales, pagePath } from '../domain/locales.ts';
+import { DEFAULT_LOCALE, LOCALES, OG_LOCALES, pagePath } from '../domain/locales.ts';
 import type { Locale, PageSlug } from '../domain/locales.ts';
 import { MESSAGES } from '../i18n/index.ts';
 
@@ -28,8 +28,7 @@ function withUrls(jsonLd: Record<string, unknown>, origin: string, url: string):
 /** Everything search engines and link previews read: title, description, language alternates and structured data. */
 export function Seo({ locale, slug, title, description, origin, type, jsonLd }: SeoProps) {
   const url = origin + pagePath(locale, slug);
-  // A page names the languages it really exists in. The first of them is where every other reader is sent.
-  const alternates = pageLocales(slug), fallback = alternates[0] ?? locale;
+  const alternates = LOCALES, fallback = DEFAULT_LOCALE;
   // next/head keeps one element per key, across all element types: every key here is unique.
   return (
     <Head>

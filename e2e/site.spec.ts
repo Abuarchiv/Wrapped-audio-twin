@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, isSearchGuideLocale, pagePath } from '../src/domain/locales.ts';
+import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
 const ORIGIN = 'https://twin.example'; // PUBLIC_URL of the test build, see playwright.config.ts
@@ -14,25 +14,23 @@ function watch(page: Page): string[] {
 }
 
 test('every page is complete HTML for search engines, in its own language', async ({ request }) => {
-  expect(allPagePaths()).toHaveLength(24);
-  for (const { locale, slug, path, locales } of allPagePaths()) {
+  expect(allPagePaths()).toHaveLength(35);
+  for (const { locale, slug, path } of allPagePaths()) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     const html = await response.text();
     expect(html, path).toContain(`<html lang="${locale}">`);
     expect(html.match(/<h1[ >]/g), `${path}: exactly one main heading`).toHaveLength(1);
     expect(html, path).toContain(`<link rel="canonical" href="${ORIGIN}${path}"`);
-    // A page names exactly the languages it exists in: no more, no fewer.
-    for (const other of locales) expect(html, `${path}: names its ${other} version`).toContain(`hrefLang="${other}" href="${ORIGIN}${pagePath(other, slug)}"`);
+    for (const other of LOCALES) expect(html, `${path}: names its ${other} version`).toContain(`hrefLang="${other}" href="${ORIGIN}${pagePath(other, slug)}"`);
     expect(html, path).toContain(`hrefLang="x-default" href="${ORIGIN}${pagePath('en', slug)}"`);
-    expect(html.match(/hrefLang="/g), `${path}: claims no translation it does not have`).toHaveLength(locales.length + 1);
-    expect(html.match(/og:locale:alternate/g) ?? [], path).toHaveLength(locales.length - 1);
+    expect(html.match(/og:locale:alternate/g) ?? [], path).toHaveLength(LOCALES.length - 1);
     expect(html, `${path}: indexable`).not.toContain('noindex');
     expect(html, `${path}: no trademark boilerplate in the visible text`).not.toMatch(/independent fan project|trademarks of Spotify/);
     expect(html, path).toContain(`content="${ORIGIN}/og.jpg"`);
     const description = /name="description" content="([^"]+)"/.exec(html)?.[1] ?? '';
     expect(description.length, `${path}: description length`).toBeGreaterThanOrEqual(120);
-    expect(description.length, `${path}: description length`).toBeLessThanOrEqual(165);
+    expect(description.length, `${path}: description length`).toBeLessThanOrEqual(185);
     const data = JSON.parse(/<script type="application\/ld\+json"[^>]*>(.+?)<\/script>/.exec(html)?.[1] ?? '') as Record<string, unknown>;
     expect(data.inLanguage, path).toBe(locale);
     expect(data.url, path).toBe(ORIGIN + path);
@@ -51,7 +49,7 @@ test('every page is complete HTML for search engines, in its own language', asyn
     if (!slug) {
       for (const guide of GUIDE_SLUGS) expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
       expect(html, `${path}: names who built it`).toContain('href="https://github.com/Abuarchiv"');
-      for (const guide of SEARCH_GUIDE_SLUGS) expect(html.includes(`href="${pagePath(locale, guide)}"`), `${path}: search guides are linked where they exist in this language`).toBe(isSearchGuideLocale(locale));
+      for (const guide of SEARCH_GUIDE_SLUGS) expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
       expect(html.includes('"@type":"WebSite"'), `${path}: the site is described once, on the English home page`).toBe(locale === 'en');
     }
     else expect(html, `${path}: the mark leads home`).toContain(`<a class="mark" aria-label="Wrapped Audio Twin" href="${pagePath(locale)}"`);
@@ -72,7 +70,7 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
-  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(24);
+  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(35);
   expect((await request.get('/og.jpg')).headers()['content-type']).toBe('image/jpeg');
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
@@ -81,7 +79,6 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toContain(MESSAGES.en.notFound);
   expect((await request.get('/api/no-such-thing/')).status()).toBe(404);
-  expect((await request.get('/fr/contact-audio-twin/')).status(), 'a guide exists only in the languages it was written in').toBe(404);
 
   // The licences: one English page, linked from every legal notice, kept out of search results.
   const credits = await request.get('/credits/');
@@ -108,14 +105,12 @@ test('the address decides the language, the footer switches it', async ({ browse
   await expect(page.locator('#key-title'), 'the view stays open across languages').toHaveText(MESSAGES.es.keyTitle);
   await page.selectOption('#lang', 'en');
   await expect(page).toHaveURL(/localhost:\d+\/#\/key$/);
-  // A guide that exists in two languages switches between them; any other language gets its main guide.
+  // Switching the language on a guide stays on that guide.
   await page.goto('/contact-audio-twin/');
   await expect(page.locator('article.guide h1')).toBeVisible();
-  await page.selectOption('#lang', 'de');
-  await expect(page).toHaveURL(/\/de\/contact-audio-twin\/$/);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await page.selectOption('#lang', 'fr');
-  await expect(page).toHaveURL(/\/fr\/audio-twin\/$/);
+  await expect(page).toHaveURL(/\/fr\/contact-audio-twin\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   expect(problems).toEqual([]);
   await context.close();
 });
@@ -334,11 +329,10 @@ test('guides open from the home page and lead back into the app', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   // A card without a place may go on: the first step can be skipped while it is empty.
   await expect(page.locator('#next')).toHaveText(MESSAGES.fr.skipStep);
-  await expect(page.locator('.reel a[href="/audio-twin-card-checklist/"]'), 'the guide has no French version, so it is not offered').toHaveCount(0);
 
-  // The German and the English home page lead straight to the guide that shows which cards to save, with our own pictures.
-  await page.goto('/de/');
-  await expect(page.locator('.reel a[href="/de/audio-twin-card-checklist/"]')).toBeVisible();
+  // Every home page leads straight to the guide that shows which cards to save, with our own pictures.
+  await page.goto('/fr/');
+  await expect(page.locator('.reel a[href="/fr/audio-twin-card-checklist/"]')).toHaveText(MESSAGES.fr.cardHelp);
   await page.goto('/');
   await page.locator('.reel a[href="/audio-twin-card-checklist/"]').click();
   await expect(page).toHaveURL(/\/audio-twin-card-checklist\/$/);

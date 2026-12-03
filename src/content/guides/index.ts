@@ -1,7 +1,7 @@
 // The guides as ready-made pages: HTML for the article, plus what search engines read about it.
 // Runs at build time only (getStaticProps). The texts are our own static content, so they are trusted HTML.
-import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, homePath, isSearchGuideLocale, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
-import type { GuideSlug, Locale, SearchGuideLocale, SearchGuideSlug } from '../../domain/locales.ts';
+import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, homePath, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
+import type { GuideSlug, Locale, SearchGuideSlug } from '../../domain/locales.ts';
 import { MESSAGES } from '../../i18n/index.ts';
 import { HOME_EXTRAS } from './home-extras.ts';
 import type { HomeExtras } from './home-extras.ts';
@@ -11,7 +11,9 @@ import { MATCH, MATCH_SOURCE } from './match.ts';
 import { NEWSROOM, NOT_SHOWING } from './not-showing.ts';
 import { SEARCH_DE } from './search-de.ts';
 import { SEARCH_EN } from './search-en.ts';
+import { SEARCH_INTERNATIONAL } from './search-international.ts';
 import type { SearchGuide } from './types.ts';
+import { WRAPPED_2026 } from './wrapped-2026.ts';
 
 export interface GuidePage {
   title: string;
@@ -32,19 +34,24 @@ const article = (headline: string, description: string, locale: Locale, images?:
   author: { '@type': 'Organization', name: 'Wrapped Audio Twin' }, ...(images && { image: images }),
 });
 
-export const SEARCH_GUIDES: Record<SearchGuideLocale, Record<SearchGuideSlug, SearchGuide>> = { en: SEARCH_EN, de: SEARCH_DE };
-
-/** The search guides of a language, as links: all of them, or all but the one being read. Empty where the language has none. */
-const searchLinks = (locale: Locale, current?: string): { slug: SearchGuideSlug; text: string }[] =>
-  (isSearchGuideLocale(locale) ? SEARCH_GUIDE_SLUGS.filter((slug) => slug !== current).map((slug) => ({ slug, text: SEARCH_GUIDES[locale][slug].link })) : []);
-const searchResources = (locale: Locale, current: string): string => {
-  const links = searchLinks(locale, current).map(({ slug, text }) => `<a class="textlink" href="${pagePath(locale, slug)}">${esc(text)}</a>`);
-  return links.length ? `<p>${links.join(' · ')}</p>` : '';
+const SEARCH_GUIDES: Record<Locale, Record<SearchGuideSlug, SearchGuide>> = {
+  en: { ...SEARCH_EN, 'spotify-wrapped-2026': WRAPPED_2026.en },
+  de: { ...SEARCH_DE, 'spotify-wrapped-2026': WRAPPED_2026.de },
+  es: { ...SEARCH_INTERNATIONAL.es, 'spotify-wrapped-2026': WRAPPED_2026.es },
+  pt: { ...SEARCH_INTERNATIONAL.pt, 'spotify-wrapped-2026': WRAPPED_2026.pt },
+  fr: { ...SEARCH_INTERNATIONAL.fr, 'spotify-wrapped-2026': WRAPPED_2026.fr },
 };
+export const searchGuide = (locale: Locale, slug: SearchGuideSlug): SearchGuide => SEARCH_GUIDES[locale][slug];
+
+/** The search guides as links: all of them, or all but the one being read. */
+const searchLinks = (locale: Locale, current?: string): { slug: SearchGuideSlug; text: string }[] =>
+  SEARCH_GUIDE_SLUGS.filter((slug) => slug !== current).map((slug) => ({ slug, text: searchGuide(locale, slug).link }));
+const searchResources = (locale: Locale, current: string): string =>
+  `<p>${searchLinks(locale, current).map(({ slug, text }) => `<a class="textlink" href="${pagePath(locale, slug)}">${esc(text)}</a>`).join(' · ')}</p>`;
 
 function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | SearchGuideSlug): GuidePage {
   const t = MESSAGES[locale], home = homePath(locale), notShowing = slug === 'audio-twin-not-showing';
-  const search = isSearchGuideSlug(slug) ? SEARCH_GUIDES[isSearchGuideLocale(locale) ? locale : 'en'][slug] : null;
+  const search = isSearchGuideSlug(slug) ? searchGuide(locale, slug) : null;
   const guide = search ?? (notShowing ? NOT_SHOWING[locale] : HOW_TO[locale]);
   // The "not showing" guide answers people who have no card yet: it points to the main guide instead of the form.
   const related = notShowing
@@ -86,13 +93,13 @@ export interface HomeLinks {
   /** Texts of the links to the two guides that have their own link text. */
   notShowing: string;
   match: string;
-  /** Only in the languages that have search guides: what the home page adds, and links to those guides. */
+  /** What the plain home page adds in some languages, and links to the search guides. */
   extras: HomeExtras | null;
   searchGuides: { slug: SearchGuideSlug; text: string }[];
 }
 export const homeLinks = (locale: Locale): HomeLinks => ({
   notShowing: NOT_SHOWING[locale].link,
   match: MATCH[locale].link,
-  extras: isSearchGuideLocale(locale) ? HOME_EXTRAS[locale] : null,
+  extras: HOME_EXTRAS[locale] ?? null,
   searchGuides: searchLinks(locale),
 });

@@ -1,7 +1,6 @@
 // The guides that answer what people search for, in English.
-import type { SearchGuideSlug } from '../../domain/locales.ts';
 import { NEWSROOM } from './not-showing.ts';
-import type { SearchGuide } from './types.ts';
+import type { CardGuideSlug, SearchGuide } from './types.ts';
 
 const SPOTIFY_SUPPORT = 'https://support.spotify.com/us/article/spotify-wrapped/';
 const SPOTIFY_LISTENING = 'https://newsroom.spotify.com/2026-12-02/wrapped-explained-listening-receipts/';
@@ -19,7 +18,7 @@ const card = (i: number): string => {
   return `<img class="clue-art" src="${src}" width="640" height="244" loading="lazy" decoding="async" alt="${alt}">`;
 };
 
-export const SEARCH_EN: Record<SearchGuideSlug, SearchGuide> = {
+export const SEARCH_EN: Record<CardGuideSlug, SearchGuide> = {
   'contact-audio-twin': {
     link: 'Can you contact your Audio Twin?',
     title: 'Can You Contact Your Spotify Wrapped Audio Twin? (2026)',

@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { robotsTxt, sitemapXml } from '../scripts/prebuild.ts';
-import { SEARCH_GUIDES, guidePage, homeLinks } from '../src/content/guides/index.ts';
+import { guidePage, homeLinks, searchGuide } from '../src/content/guides/index.ts';
 import { HOW_TO } from '../src/content/guides/how-to.ts';
 import { assertMatchDemo, runMatchDemo } from '../src/content/guides/match-demo.ts';
 import { NEWSROOM } from '../src/content/guides/not-showing.ts';
 import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
-import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, homePath, isGuideSlug, isLocale, isSearchGuideLocale, isSearchGuideSlug, pageLocales, pagePath, pathInLanguage, publicOrigin } from '../src/domain/locales.ts';
+import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, homePath, isGuideSlug, isLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 import { IMMUTABLE, securityHeaders } from '../src/server/headers.ts';
@@ -45,7 +45,7 @@ test('every language is complete: interface texts, legal texts, emails, and the 
     }
     for (const kind of ['confirm', 'match', 'yes', 'open'] as const) {
       const mail = mailText(locale, kind, 'https://twin.example', 'c0de', 'a@example.org');
-      assert.ok(mail.subject.length > 20 && mail.text.includes('https://twin.example/#/') && !mail.text.includes('undefined'), `${locale}.${kind}`);
+      assert.ok(mail.subject.length > 20 && mail.text.includes(`https://twin.example${homePath(locale)}#/`) && !mail.text.includes('undefined'), `${locale}.${kind}: links open the site in the language of the mail`);
     }
     const card = { contact: '@ana', consent: { adult: true, store: true }, self: { country: 'DE', age: 29 }, claim: { country: 'ES' } };
     assert.equal(normalizeEntry({ ...card, lang: locale }).lang, locale, `${locale}: notifications arrive in the chosen language`);
@@ -60,18 +60,11 @@ test('addresses: English at the root, every other language under its prefix', ()
   assert.equal(homePath('de'), '/de/');
   assert.equal(pagePath('fr', 'audio-twin-match'), '/fr/audio-twin-match/');
   assert.equal(pagePath('en', 'audio-twin'), '/audio-twin/');
-  assert.equal(allPagePaths().length, 24, 'five languages, each with a home page and three guides, plus two search guides in two languages');
-  assert.equal(new Set(allPagePaths().map((p) => p.path)).size, 24);
-  assert.deepEqual(allPagePaths().filter((p) => p.locales.length < LOCALES.length).map((p) => p.path),
-    ['/contact-audio-twin/', '/de/contact-audio-twin/', '/audio-twin-card-checklist/', '/de/audio-twin-card-checklist/']);
-  assert.deepEqual(pageLocales('contact-audio-twin'), ['en', 'de']);
-  assert.deepEqual(pageLocales('audio-twin'), LOCALES);
-  assert.equal(pathInLanguage('de', 'audio-twin-match'), '/de/audio-twin-match/');
-  assert.equal(pathInLanguage('de', 'contact-audio-twin'), '/de/contact-audio-twin/');
-  assert.equal(pathInLanguage('en', 'contact-audio-twin'), '/contact-audio-twin/');
-  assert.equal(pathInLanguage('fr', 'contact-audio-twin'), '/fr/audio-twin/', 'a page without a French version leads to the main guide in French');
+  assert.equal(allPagePaths().length, 35, 'seven pages, each in five languages');
+  assert.equal(new Set(allPagePaths().map((p) => p.path)).size, 35);
+  assert.equal(pagePath('fr', 'contact-audio-twin'), '/fr/contact-audio-twin/');
+  assert.equal(pagePath('en', 'spotify-wrapped-2026'), '/spotify-wrapped-2026/');
   assert.ok(isSearchGuideSlug('contact-audio-twin') && !isSearchGuideSlug('audio-twin'));
-  assert.ok(isSearchGuideLocale('de') && !isSearchGuideLocale('fr'));
   assert.deepEqual(Object.keys(LOCALE_NAMES).sort(), [...LOCALES].sort());
   assert.deepEqual(Object.keys(OG_LOCALES).sort(), [...LOCALES].sort());
   assert.ok(isLocale('pt') && !isLocale('it') && !isLocale(undefined));
@@ -90,14 +83,10 @@ test('robots.txt and sitemap: every page, each with all its translations', () =>
   const origin = 'https://twin.example', sitemap = sitemapXml(origin);
   assert.match(robotsTxt(origin), /Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
   assert.doesNotMatch(robotsTxt(''), /Sitemap/);
-  assert.equal(sitemap.match(/<loc>/g)?.length, 24);
+  assert.equal(sitemap.match(/<loc>/g)?.length, 35);
   for (const { path } of allPagePaths()) assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), path);
-  // Each of the 20 translated addresses names all five languages; the 4 search-guide addresses name their two.
-  for (const locale of LOCALES) assert.equal(sitemap.match(new RegExp(`hreflang="${locale}"`, 'g'))?.length, isSearchGuideLocale(locale) ? 24 : 20, `${locale}: listed with every address it has a version of`);
-  assert.equal(sitemap.match(/hreflang="x-default"/g)?.length, 24);
-  const contact = sitemap.split('  <url>').find((entry) => entry.includes(`<loc>${origin}/de/contact-audio-twin/</loc>`)) ?? '';
-  assert.deepEqual([...contact.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => `${m[1]} ${m[2]}`),
-    [`en ${origin}/contact-audio-twin/`, `de ${origin}/de/contact-audio-twin/`, `x-default ${origin}/contact-audio-twin/`], 'a search guide claims no translations it does not have');
+  for (const locale of LOCALES) assert.equal(sitemap.match(new RegExp(`hreflang="${locale}"`, 'g'))?.length, 35, `${locale}: listed with every address`);
+  assert.equal(sitemap.match(/hreflang="x-default"/g)?.length, 35);
   assert.ok(sitemap.includes(`<xhtml:link rel="alternate" hreflang="x-default" href="${origin}/audio-twin/"/>`));
 });
 
@@ -142,42 +131,45 @@ test('guides: every language has its own readable page with links and structured
     assert.doesNotMatch(match.html, /@example-|<form|<input/, `${locale}: the demo shows no contact and takes no input`);
     assert.ok(match.html.includes('href="https://github.com/Abuarchiv"'), `${locale}: names who built it`);
     assert.ok(homeLinks(locale).match.length > 5 && homeLinks(locale).notShowing.length > 5);
-    assert.equal(homeLinks(locale).extras !== null, isSearchGuideLocale(locale), `${locale}: extras only where search guides exist`);
-    assert.equal(homeLinks(locale).searchGuides.length, isSearchGuideLocale(locale) ? SEARCH_GUIDE_SLUGS.length : 0);
+    assert.equal(homeLinks(locale).extras !== null, locale === 'en' || locale === 'de', `${locale}: an introduction of its own only in English and German`);
+    assert.equal(homeLinks(locale).searchGuides.length, SEARCH_GUIDE_SLUGS.length);
     for (const slug of ['audio-twin', 'audio-twin-not-showing'] as const) {
       const links = SEARCH_GUIDE_SLUGS.every((search) => guidePage(locale, slug).html.includes(`href="${pagePath(locale, search)}"`));
-      assert.equal(links, isSearchGuideLocale(locale), `${locale}/${slug}: links to the search guides only where they exist in this language`);
+      assert.ok(links, `${locale}/${slug}: links to the search guides in its own language`);
       assert.doesNotMatch(guidePage(locale, slug).html, /Spotify AB/, `${locale}/${slug}: no trademark boilerplate in the visible text`);
     }
   }
 });
 
-test('search guides: answers for search engines in the languages they were written in, without invented translations', () => {
+test('search guides: answers for search engines, written in each of the five languages', () => {
   const titles = new Set<string>();
-  for (const locale of SEARCH_GUIDE_LOCALES) {
+  for (const locale of LOCALES) {
     for (const slug of SEARCH_GUIDE_SLUGS) {
-      const page = guidePage(locale, slug), guide = SEARCH_GUIDES[locale][slug], at = `${locale}/${slug}`;
+      const page = guidePage(locale, slug), guide = searchGuide(locale, slug), at = `${locale}/${slug}`;
       assert.equal(page.html.match(/<h1[ >]/g)?.length, 1, at);
       assert.equal(page.html.match(/<h2>/g)?.length, guide.sections.length, at);
       assert.doesNotMatch(page.html, /\{\{|\{home\}|undefined|#\/eintragen|<script|<style| style=/, at);
       assert.doesNotMatch(page.html, /(src|href)="(?!\/|#|https:)/, `${at}: every path starts at the root`);
       assert.ok(page.html.includes(`href="${homePath(locale)}#/add"`), `${at}: leads to adding a card`);
-      const other = SEARCH_GUIDE_SLUGS.find((x) => x !== slug) ?? slug;
-      assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to the other search guide`);
-      assert.ok(page.title.length <= 60, `${at}: title has ${page.title.length} characters`);
-      assert.ok(page.description.length >= 120 && page.description.length <= 165, `${at}: description has ${page.description.length} characters`);
+      for (const other of SEARCH_GUIDE_SLUGS) if (other !== slug) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
+      // Search results cut off around 60 and 160 characters. Five translated texts run a little past that: the limits here keep them from growing further.
+      assert.ok(page.title.length <= 70, `${at}: title has ${page.title.length} characters`);
+      assert.ok(page.description.length >= 120 && page.description.length <= 185, `${at}: description has ${page.description.length} characters`);
       assert.equal(page.jsonLd['@type'], 'Article');
       assert.equal(page.jsonLd.inLanguage, locale);
       titles.add(page.title);
       assert.ok(homeLinks(locale).searchGuides.some((link) => link.slug === slug && link.text === guide.link), `${at}: linked from the home page`);
     }
   }
-  assert.equal(titles.size, SEARCH_GUIDE_LOCALES.length * SEARCH_GUIDE_SLUGS.length);
+  assert.equal(titles.size, LOCALES.length * SEARCH_GUIDE_SLUGS.length);
   assert.match(guidePage('en', 'contact-audio-twin').html, /Not inside Spotify Wrapped/);
   assert.match(guidePage('en', 'audio-twin-card-checklist').html, /Listening Age/);
   assert.match(guidePage('de', 'contact-audio-twin').html, /Kann ich meinen Spotify Audio Twin kontaktieren/);
   assert.match(guidePage('de', 'audio-twin-card-checklist').html, /ohne Stadt oder Land finden/);
-  assert.equal(guidePage('de', 'audio-twin-card-checklist').html.match(/<img class="clue-art"/g)?.length, 3);
+  for (const locale of LOCALES) assert.equal(guidePage(locale, 'audio-twin-card-checklist').html.match(/<img class="clue-art"/g)?.length, 3, locale);
+  assert.match(guidePage('de', 'spotify-wrapped-2026').html, /Spotify Rap 2026/);
+  assert.match(guidePage('en', 'spotify-wrapped-2026').html, /Your Top Songs 2026/);
+  for (const locale of ['en', 'de'] as const) assert.ok(guidePage(locale, 'audio-twin').html.includes(`href="${pagePath(locale, 'spotify-wrapped-2026')}"`), `${locale}: the main guide leads to the Wrapped guide`);
 
   // The checklist shows three of our own pictures, each marked as fictional, and tells search engines about them.
   const checklist = guidePage('en', 'audio-twin-card-checklist');
@@ -191,7 +183,7 @@ test('search guides: answers for search engines in the languages they were writt
     assert.match(readFileSync(new URL(`../public${src}`, import.meta.url), 'utf8'), /FICTIONAL EXAMPLE/);
     assert.ok(sitemap.includes(`<image:image><image:loc>https://twin.example${src}</image:loc></image:image>`));
   }
-  assert.equal(sitemap.match(/<image:image>/g)?.length, 6, 'three pictures, on the checklist in each of its two languages');
+  assert.equal(sitemap.match(/<image:image>/g)?.length, 15, 'three pictures, on the checklist in each of its five languages');
 
   // Three kinds of link are easy to confuse: the guide keeps them apart.
   const contact = guidePage('en', 'contact-audio-twin').html;

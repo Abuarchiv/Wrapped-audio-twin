@@ -495,3 +495,23 @@ test('Report: the operator hears about it, without a word of the chat', async ()
     await s.close();
   }
 });
+
+test('Confirming an address after connecting sends no late "someone fits your card"', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.pair ?? '';
+    for (const t of [ta, tb]) await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, t);
+    await s.call('PUT', '/api/me/email', { email: 'ana@example.org' }, ta);
+    const code = /[?&]c=([A-Za-z0-9_-]+)/.exec(sent.at(-1)?.text ?? '')?.[1] ?? '';
+    const before = sent.length;
+    await s.call('POST', '/api/mail', { code, action: 'ok' });
+    assert.equal(sent.length, before, 'no match mail for a pair that is already connected');
+    await s.call('POST', '/api/me/chat', { pair, body: 'hi' }, tb);
+    assert.equal(sent.length, before + 1, 'but a new message is told');
+  } finally {
+    await s.close();
+  }
+});

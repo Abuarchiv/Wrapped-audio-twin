@@ -1,12 +1,35 @@
-// The key to a person's card. There is no account and no password: the 43-character key from the link is the
-// only credential. It lives in localStorage on this device and never appears in a request URL.
+// The key to a person's card. There is no account and no password: the 43-character key is the only credential.
+// This device keeps every key it has made or opened in localStorage (the current one first) and never puts one in a
+// request URL. The server also keeps the current key in a first-party cookie (see keyCookie in server/api.ts): Safari
+// wipes script storage after seven days without a visit, and the cookie brings the card back.
 import { homePath } from '../domain/locales.ts';
 import type { Locale } from '../domain/locales.ts';
 
 const STORAGE_KEY = 'wat.key';
+const LIST_KEY = 'wat.keys';
+/** The cookie the server sets. Same name in server/api.ts. */
+export const KEY_COOKIE = 'wat_key';
 const KEY_PATTERN = /[A-Za-z0-9_-]{43}/;
+const WHOLE_KEY = new RegExp(`^${KEY_PATTERN.source}$`);
 const listeners = new Set<() => void>();
 const notify = (): void => { for (const listener of listeners) listener(); };
+
+const get = (name: string): string | null => { try { return localStorage.getItem(name); } catch { return null; } };
+const fromCookie = (): string | null => {
+  try { const v = new RegExp(`(?:^|;\\s*)${KEY_COOKIE}=([^;]*)`).exec(document.cookie)?.[1] ?? ''; return WHOLE_KEY.test(v) ? v : null; } catch { return null; }
+};
+const list = (): string[] => {
+  let keys: unknown = [];
+  try { keys = JSON.parse(get(LIST_KEY) ?? '[]'); } catch { /* a broken list starts over */ }
+  const valid = Array.isArray(keys) ? keys.filter((k): k is string => typeof k === 'string' && WHOLE_KEY.test(k)) : [];
+  const current = get(STORAGE_KEY);
+  return current && !valid.includes(current) ? [current, ...valid] : valid;
+};
+const save = (keys: string[]): void => {
+  if (keys[0]) { localStorage.setItem(STORAGE_KEY, keys[0]); localStorage.setItem(LIST_KEY, JSON.stringify(keys)); }
+  else { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LIST_KEY); }
+  notify();
+};
 
 export const session = {
   subscribe(listener: () => void): () => void {
@@ -14,11 +37,26 @@ export const session = {
     addEventListener('storage', listener); // signing out in another tab signs out here too
     return () => { listeners.delete(listener); removeEventListener('storage', listener); };
   },
+  /** The card this device shows now. After the browser wiped its storage, the server's cookie fills it in again. */
   key(): string | null {
-    try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
+    const current = get(STORAGE_KEY);
+    if (current) return current;
+    const kept = fromCookie();
+    if (kept) try { localStorage.setItem(STORAGE_KEY, kept); } catch { /* storage refused: the cookie still works */ }
+    return kept;
   },
-  set(key: string): void { localStorage.setItem(STORAGE_KEY, key); notify(); },
-  clear(): void { localStorage.removeItem(STORAGE_KEY); notify(); },
+  /** Every card known on this device, the current one first. */
+  keys(): string[] { this.key(); return list(); },
+  /** A new or reopened card becomes the current one; the others stay. */
+  set(key: string): void { save([key, ...this.keys().filter((k) => k !== key)]); },
+  /** Show another card of this device. */
+  use(key: string): void { if (this.keys().includes(key)) this.set(key); },
+  /** Sign the current card out of this device (its cookie too); the next card, if any, becomes current. */
+  clear(): void {
+    const rest = this.keys().slice(1);
+    try { document.cookie = `${KEY_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`; } catch { /* no document: nothing to clear */ }
+    save(rest);
+  },
 };
 
 /** The key at the end of a pasted link (or the bare key), or null. */

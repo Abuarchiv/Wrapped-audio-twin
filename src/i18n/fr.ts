@@ -227,6 +227,7 @@ export const fr: Messages = {
   copyKey: 'Copier la clé privée',
   keyWarning: 'Pour toi uniquement. Toute personne qui a cette clé peut ouvrir ta carte. Ne la partage pas.',
   logout: 'Se déconnecter sur cet appareil',
+  otherCard: (alias: string) => alias ? `Passer à ta carte « ${alias} »` : 'Passer à ton autre carte',
   del: 'Supprimer la carte',
   delSure: 'Vraiment supprimer ? Clique encore une fois.',
   deleted: 'Ta carte est supprimée.',

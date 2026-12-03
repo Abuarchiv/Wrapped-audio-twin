@@ -6,6 +6,7 @@ import type { MeResponse, PersonProfile } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy, useTitleFocus } from './hooks.ts';
 import { usePlainScene } from './Me.tsx';
+import { OtherCards } from './OtherCards.tsx';
 import { PhotoPicker, ProfileView } from './Profile.tsx';
 
 /** Behind one's own mark: the profile (photo, bio, who sees it) and everything that manages the card. */
@@ -73,7 +74,8 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
         <div className="row">
           <a className="btn-line" href="#/edit">{t.edit}</a>
           <a className="btn-line" href="#/compare">{t.cmpNav}</a>
-          <button type="button" className="btn-line" data-logout onClick={() => { session.clear(); go('#/'); }}>{t.logout}</button>
+          <OtherCards />
+          <button type="button" className="btn-line" data-logout onClick={() => { session.clear(); go(session.key() ? '#/card' : '#/'); }}>{t.logout}</button>
           <button type="button" className="btn-line btn-danger" data-delete onClick={remove}>{deleteArmed ? t.delSure : t.del}</button>
         </div>
         <p className="hint" data-signed-in>{t.signedIn}</p>

@@ -227,6 +227,7 @@ export const de: Messages = {
   copyKey: 'Privaten Schlüssel kopieren',
   keyWarning: 'Nur für dich. Mit diesem Schlüssel kann man deine Karte öffnen. Bitte nicht teilen.',
   logout: 'Auf diesem Gerät abmelden',
+  otherCard: (alias: string) => alias ? `Zu deiner Karte „${alias}“ wechseln` : 'Zu deiner anderen Karte wechseln',
   del: 'Karte löschen',
   delSure: 'Wirklich löschen? Nochmal klicken.',
   deleted: 'Deine Karte ist gelöscht.',

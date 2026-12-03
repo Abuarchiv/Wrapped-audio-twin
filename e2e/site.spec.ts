@@ -98,13 +98,40 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect((await request.post('/api/entries/', { data: 'x'.repeat(40_000), headers: { 'content-type': 'application/json' } })).status()).toBe(413);
 });
 
-test('the address decides the language, the footer switches it', async ({ browser }) => {
+test('the bare address follows the visitor (country, then device); a prefix or a choice in the footer outranks it', async ({ browser, request }) => {
+  // What the server answers at "/": the visitor's country first (the host reports it), then the device's language.
+  const ask = (path: string, visitor: { country?: string; language?: string; cookie?: string }) => request.get(path, {
+    maxRedirects: 0,
+    headers: { 'accept-language': visitor.language ?? '', ...(visitor.country ? { 'x-vercel-ip-country': visitor.country } : {}), ...(visitor.cookie ? { cookie: visitor.cookie } : {}) },
+  });
+  for (const [visitor, to] of [
+    [{ country: 'DE', language: 'en-US,en;q=0.9' }, '/de/'], [{ country: 'BR', language: 'en' }, '/pt/'], [{ country: 'MX' }, '/es/'], [{ country: 'FR', language: 'de' }, '/fr/'],
+    [{ country: 'CH', language: 'de-CH,de;q=0.9,fr;q=0.8' }, '/de/'], [{ language: 'pt-BR,pt;q=0.9' }, '/pt/'], [{ country: 'JP', language: 'ja,es;q=0.5' }, '/es/'],
+    [{ country: 'US', language: 'en-US', cookie: 'NEXT_LOCALE=fr' }, '/fr/'],
+  ] as const) {
+    const moved = await ask('/', visitor);
+    expect(moved.status(), JSON.stringify(visitor)).toBe(307);
+    expect(moved.headers().location, JSON.stringify(visitor)).toBe(to);
+    expect(moved.headers()['cache-control']).toBe('private, no-store');
+  }
+  for (const visitor of [{ country: 'US', language: 'de-DE,de;q=0.9' }, { country: 'JP', language: 'ja' }, {}, { country: 'DE', language: 'de-DE', cookie: 'NEXT_LOCALE=en' }]) {
+    expect((await ask('/', visitor)).status(), `${JSON.stringify(visitor)} gets English`).toBe(200);
+  }
+  expect((await ask('/?utm=x', { country: 'DE' })).headers().location, 'a query string survives').toBe('/de/?utm=x');
+  expect((await request.get('/', { maxRedirects: 0, headers: { 'x-vercel-ip-country': 'DE', 'sec-fetch-site': 'same-origin' } })).status(), 'a click inside the site keeps the language being read').toBe(200);
+  for (const path of ['/audio-twin/', '/fr/', '/es/contact-audio-twin/', '/credits/', '/api/pulse/']) expect((await ask(path, { country: 'DE', language: 'de-DE' })).status(), `${path} states its language`).toBe(200);
+
   const context = await browser.newContext({ locale: 'fr-FR' });
   const page = await context.newPage();
   const problems = watch(page);
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('.reel h1')).toHaveText(MESSAGES.en.r1);
+  await expect(page).toHaveURL(/\/fr\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('.reel h1')).toHaveText(MESSAGES.fr.r1);
+  // A shared link names no language: it opens in the receiver's, with the view behind the "#" intact.
+  await page.goto('/#/key');
+  await expect(page).toHaveURL(/\/fr\/#\/key$/);
+  await expect(page.locator('#key-title')).toHaveText(MESSAGES.fr.keyTitle);
   await page.goto('/de/#/key');
   await expect(page.locator('#key-title')).toHaveText(MESSAGES.de.keyTitle);
   await page.selectOption('#lang', 'es');
@@ -113,6 +140,9 @@ test('the address decides the language, the footer switches it', async ({ browse
   await expect(page.locator('#key-title'), 'the view stays open across languages').toHaveText(MESSAGES.es.keyTitle);
   await page.selectOption('#lang', 'en');
   await expect(page).toHaveURL(/localhost:\d+\/#\/key$/);
+  await page.reload();
+  await expect(page, 'English was chosen: the French device no longer moves the bare address').toHaveURL(/localhost:\d+\/#\/key$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   // Switching the language on a guide stays on that guide.
   await page.goto('/contact-audio-twin/');
   await expect(page.locator('article.guide h1')).toBeVisible();
@@ -181,7 +211,7 @@ async function addCard(page: Page, me: Person, twin: Person, contact: string): P
   await expect(page.locator('.keybox code')).toContainText(`/#/me?k=${key}`);
   // The invitation next to it is public: it carries neither the key nor anything from the card.
   const invitation = page.locator('.panel.share');
-  await expect(invitation.locator('[data-copy]')).toHaveAttribute('data-copy', /^https:\/\/wrappedaudiotwin\.com\/(de\/)?#\/add$/);
+  await expect(invitation.locator('[data-copy]')).toHaveAttribute('data-copy', 'https://wrappedaudiotwin.com/#/add');
   expect(await invitation.innerHTML()).not.toContain(key ?? '');
   return key ?? '';
 }

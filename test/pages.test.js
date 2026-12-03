@@ -191,7 +191,7 @@ test('Jede Sprache ist vollständig: Texte, Rechtstexte, Mails, und der Server n
     }
     for (const kind of ['confirm', 'match', 'yes', 'open']) {
       const m = mailText(l, kind, 'https://twin.example', 'c0de', 'a@example.org');
-      assert.ok(m.subject.length > 20 && m.text.includes('https://twin.example/#/') && !m.text.includes('undefined'), `${l}.${kind}`);
+      assert.ok(m.subject.length > 20 && m.text.includes(`https://twin.example${l === 'en' ? '' : `/${l}`}/#/`) && !m.text.includes('undefined'), `${l}.${kind}`);
     }
   }
   assert.notEqual(mailText('es', 'match', 'u', 'c', 'a').subject, mailText('de', 'match', 'u', 'c', 'a').subject, 'spanische Mail ist nicht die deutsche');

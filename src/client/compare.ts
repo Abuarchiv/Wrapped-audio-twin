@@ -2,8 +2,6 @@
 // For people who already found each other (on Reddit, in a group chat …). No account, no screenshot upload, nothing
 // stored on the server: the other person's card travels in the link fragment (#…), which browsers never send to a
 // server, and both directions are scored with the same code the search uses.
-import { homePath } from '../domain/locales.ts';
-import type { Locale } from '../domain/locales.ts';
 import { buildStats, prepare, score, strong } from '../domain/match.ts';
 import type { Score } from '../domain/match.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
@@ -63,8 +61,11 @@ const encode = (plain: string): string => btoa(Array.from(new TextEncoder().enco
 const decode = (code: string): string => new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
 
 export const compareCode = (card: CompareCard): string => encode(JSON.stringify({ v: 1, self: card.self, claim: card.claim }));
-/** The link to send to the other person. Whoever has it sees the card's details, so it carries no contact. */
-export const compareLink = (origin: string, locale: Locale, card: CompareCard): string => `${origin}${homePath(locale)}#/compare?c=${compareCode(card)}`;
+/**
+ * The link to send to the other person. Whoever has it sees the card's details, so it carries no contact.
+ * It names no language: the site opens in the language of the device that receives it.
+ */
+export const compareLink = (origin: string, card: CompareCard): string => `${origin}/#/compare?c=${compareCode(card)}`;
 /** A pasted link or bare code -> the card in it, or null when it is not one of ours. */
 export function readCompareCode(pasted: string): CompareCard | null {
   const code = /(?:[?&]c=)?([A-Za-z0-9_-]{16,})\s*$/.exec(pasted.trim())?.[1];

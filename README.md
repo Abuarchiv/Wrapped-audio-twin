@@ -58,22 +58,16 @@ In step 1 you can pick the images of the twin cards; in step 5 the image of your
 - Englisch ist Standard unter `/`. Deutsch, Spanisch, Portugiesisch (Brasilien) und Französisch liegen unter `/de/`, `/es/`, `/pt/`, `/fr/`. Unter `/` gilt: eigene Wahl (Auswahl in der Fußzeile), sonst die Sprache des Geräts, sonst Englisch. Eine Sprachadresse zeigt immer ihre Sprache.
 - Eine weitere Sprache braucht: einen Block in `public/i18n.js`, einen Eintrag in `PATHS` und `OG_LOCALE` in `tools/build-pages.js`, die Rechtstexte in `public/legal.js` und die Mailtexte in `lib/mail.js`. Der Test „Jede Sprache ist vollständig“ meldet, was fehlt.
 - Jede Einstiegsseite trägt Titel, Beschreibung, Open-Graph-Angaben, strukturierte Daten (`WebApplication`) und den Text der Story als normales HTML (für Leser ohne JavaScript).
-- Canonical, hreflang (`en`, `de`, `x-default`), absolute Vorschau-Adresse und `sitemap.xml` entstehen nur, wenn der Bau die öffentliche Adresse kennt: `PUBLIC_URL=https://… npm run build`. Auf Vercel und Netlify nimmt ein Produktionsbau die Adresse des Projekts, wenn `PUBLIC_URL` fehlt. Vorschauen bekommen keine.
+- Canonical, hreflang (`en`, `de`, `x-default`), absolute Vorschau-Adresse und `sitemap.xml` entstehen, wenn der Build die öffentliche Adresse kennt (`PUBLIC_URL=https://… npm run build`). Vercel-Produktionsbuilds können auf die Projektadresse zurückfallen. Für Preview bleibt `PUBLIC_URL` leer.
 - Die Dateien im Projekt sind der Bau ohne Adresse; ein Test schlägt an, wenn sie veraltet sind.
 
 ## Hosten
 
-1. Postgres-Datenbank (z. B. Neon) und ein Resend-Konto mit bestätigter Absender-Domain.
-2. Variablen aus `.env.example` setzen: `DATABASE_URL`, `PUBLIC_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `IP_SALT`.
-3. Bau-Befehl `npm run build`, veröffentlicht wird `public/`. Das steht in `vercel.json` (Einstieg `api/index.js`, Region Frankfurt) und in `netlify.toml` (Live-Seite: Netlify, Einstieg `netlify/functions/api.mjs`).
-4. Auf der Live-Seite darf kein `X-Robots-Tag: noindex` gesetzt sein, auf Vorschau-Seiten schon.
-5. Nach dem Start `sitemap.xml` in der Google Search Console und in den Bing Webmaster Tools einreichen.
+**Produktion.** Vercel baut `main` für [wrappedaudiotwin.com](https://wrappedaudiotwin.com). `vercel.json` legt `npm run build`, `public/` und die API-Region Frankfurt fest. Die API nutzt Supabase. In Vercel Production sind `DATABASE_URL`, `DB_SSL_CA_B64`, `PUBLIC_URL`, `IP_SALT`, `RESEND_API_KEY` und `MAIL_FROM` gesetzt. Details zur TLS-Konfiguration stehen in [`.env.example`](.env.example).
 
-Ohne `DATABASE_URL` antwortet die API mit 503. Ohne `RESEND_API_KEY` und `MAIL_FROM` bietet die Seite kein E-Mail-Feld an; alles andere läuft.
+**Preview.** Vercel schützt die Vorschauen per Anmeldung. Preview nutzt eine eigene Neon-Datenbank über `DATABASE_URL` und einen separaten `IP_SALT`. `PUBLIC_URL` und die Resend-Variablen sind für Production gesetzt. Dadurch bekommt die Vorschau keine Produktions-Canonical-URLs und verschickt keine Mails.
 
-Live: `https://wrappedaudiotwin.com` (Netlify-Seite `wrappedaudiotwin-544`, Datenbank: Neon-Projekt `wrappedaudiotwin-live` in Frankfurt). Veröffentlichen: auf `main` `netlify deploy --build --prod`.
-
-Netlify blendet im Gratis-Tarif auf jeder Seite eine „Powered by Netlify“-Plakette ein (unten rechts, nicht abschaltbar). Unsere CSP lässt ihren Inline-Inhalt nicht zu: Es bleibt ein leeres Feld von etwa 216 × 92 px unten rechts, und die Konsole meldet je Seitenaufruf zwei CSP-Verstöße. `styles.css` hält Fußzeile und Story-Knöpfe auf schmalen Bildschirmen aus diesem Feld heraus. Hashes in der CSP sind keine Lösung (passt nur einer, überdeckt die ungestaltete Plakette die Seite). Weg ist sie nur mit einem bezahlten Netlify-Tarif oder auf einem anderen Hoster (`vercel.json` ist vorbereitet).
+Nach Änderungen an Umgebungsvariablen die betroffene Umgebung neu deployen. Für den Produktionscheck müssen Startseite, `/sitemap.xml` und `/api/pulse` HTTP 200 liefern. `/api/pulse` meldet in Production `mail: true`, in der angemeldeten Preview `mail: false`. Bei HTTP 503 zuerst die Datenbankverbindung und die TLS-Konfiguration der betroffenen Umgebung prüfen.
 
 Geprüft ist lokal: derselbe Store-Test läuft gegen Postgres (`TEST_DATABASE_URL=… npm test`, zuletzt mit PGlite), und `api/index.js` wurde mit vorgeparstem Body und Rewrite nachgestellt.
 
@@ -101,8 +95,7 @@ Die Seite sieht aus wie eine Story aus Spotify Wrapped: Schwarz, in dem flüssig
 
 ## Grenzen und offene Punkte
 
-- **Öffentlich seit 2026-12-03** unter wrappedaudiotwin.com (Netlify + Neon, beides im Gratis-Tarif). Mailversand ist nicht eingerichtet; die Seite bietet dann kein E-Mail-Feld an.
-- **Rechtstexte sind ein Entwurf.** Im Impressum stehen Name und Kontaktadresse (`hallo@wrappedaudiotwin.com`, eine Weiterleitung), aber keine Postanschrift; Datenschutzerklärung nicht juristisch geprüft; als Anbieter sind Netlify, Neon und Resend eingetragen (`OPERATOR` in `public/legal.js`).
+- **Rechtstexte sind ein Entwurf.** Im Impressum stehen Name und die Kontaktweiterleitung `hallo@wrappedaudiotwin.com`. Die Datenschutzerklärung ist juristisch ungeprüft. `public/legal.js` nennt die aktiven Dienste.
 - Der Name enthält „Wrapped“ und „Audio Twin“. Vor einem öffentlichen Start die Markenrichtlinien von Spotify prüfen.
 - Im Browser geprüft: Chrome auf dem Desktop und WebKit (Safari-Engine) bei 390 px und 1280 px. Nicht geprüft: Firefox, echte Handys.
 - Gewichte `m` sind Annahmen. Sobald es bestätigte Paare gibt, sollten sie daraus geschätzt werden (EM wie bei Splink).
@@ -110,7 +103,6 @@ Die Seite sieht aus wie eine Story aus Spotify Wrapped: Schwarz, in dem flüssig
 - Texterkennung: getestet mit drei englischen Referenzkarten. Andere Sprachen, Zuschnitte und Fotos vom Bildschirm sind ungeprüft.
 - Welche Werte „Hört meistens“ in Wrapped annimmt, ist nicht belegt; die vier Optionen sind eine Annahme.
 - **Wie viele Karten der Abgleich trägt** (gemessen am 2026-12-03 auf einem Laptop, erfundene Karten, etwa 640 Byte je Karte): Alle Karten liegen je Instanz im Speicher, eine Statusabfrage liest sie alle. 1.000 Karten: 0,08 s. 10.000: 0,5 s. 50.000: 2,5 s. 200.000: 9,5 s und 900 MB, das trägt eine Funktion nicht mehr. Gut also bis etwa 10.000 Karten; darüber braucht der Abgleich eine Vorauswahl in der Datenbank (Land und Ortszelle als Index), das ist noch nicht gebaut. Nach fremden Änderungen lädt eine Instanz nur das Geänderte nach; alles lädt sie nur beim Start (je Kaltstart also Kartenzahl × 640 Byte aus der Datenbank).
-- **Kontingente der Gratis-Tarife** (Stand 2026-12-03, vor einem größeren Aufruf nachsehen): Netlify gibt 300 Credits im Monat, ohne Nachkauf; sind sie aufgebraucht, **pausiert die Seite bis zum nächsten Abrechnungsmonat**. Ein Produktions-Deploy kostet 15 Credits, 1 GB Übertragung 20, 10.000 Anfragen 2. Ein Besuch der Startseite überträgt rund 195 KB in 15 Anfragen, mit Formular kommen 426 KB Städteliste dazu: Das sind etwa 70 bis 150 Credits je 10.000 Besuche. Neon gibt je Monat 100 CU-Stunden (bei 0,25 CU rund 400 Stunden wache Datenbank, sie schläft nach 5 Minuten ohne Anfrage) und 5 GB Datenverkehr. Der Zähler der Startseite liegt deshalb 5 Minuten am CDN und weckt die Datenbank nicht bei jedem Besuch. Wer mit mehr als einigen tausend Besuchen rechnet, braucht einen bezahlten Tarif.
 - Die Städteliste lädt nach Anfangsbuchstaben: Wer einen Ort tippt, lädt nur `cities/<buchstabe>.txt` (im Schnitt 16 KB komprimiert, höchstens 49 KB bei S) statt der ganzen Liste (426 KB). Die ganze Liste laden nur die Texterkennung und „Standort verwenden“.
 - Sparpotenzial, noch nicht gebaut: die sieben Skripte zu einer Datei bündeln (sechs Anfragen weniger je Besuch).
 - Sprachen: Englisch, Deutsch, Spanisch, Portugiesisch, Französisch. Die drei neuen Übersetzungen hat kein Muttersprachler gegengelesen. Die Texterkennung liest nur englische und deutsche Karten; wer eine andere Wrapped-Sprache hat, tippt ab.

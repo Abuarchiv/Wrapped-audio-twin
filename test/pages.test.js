@@ -314,3 +314,14 @@ test('Der englische Kartenratgeber zeigt drei öffentlich verfügbare, klar mark
   }
   assert.equal((built['sitemap.xml'].match(/<image:image>/g) ?? []).length, 3);
 });
+
+test('Der englische Kontakt-Ratgeber verwechselt Spotify-Links, Einladungen und Privatlinks nicht', () => {
+  const built = buildPages('https://twin.example');
+  const contact = built['contact-audio-twin/index.html'];
+  assert.match(contact, /A share link is not a way to open the other listener’s Spotify profile/);
+  assert.match(contact, /takes screenshots or clues you type, not Spotify share links/);
+  assert.match(contact, /public invitation:<\/strong> opens a new search/);
+  assert.match(contact, /private search link:<\/strong> opens and manages your saved search/);
+  assert.match(contact, /href="\/#\/eintragen"/);
+  assert.match(built['audio-twin-card-checklist/index.html'], /href="\/contact-audio-twin\/">see what it can and can’t tell you/);
+});

@@ -11,7 +11,7 @@ export function LegalPage({ page }: { page: LegalPageName }) {
   const { t, locale, stage, layout } = useApp();
   const article = useRef<HTMLElement>(null);
   const [title, body] = LEGAL[locale][page];
-  useEffect(() => { stage.show(readingScene(stage.shots(), 140)); }, [stage, layout]); // only a sliver of the globe: this is for reading
+  useEffect(() => { stage.story('you'); stage.show(readingScene()); }, [stage, layout]); // only a breath of the rings: this is for reading
   useEffect(() => { article.current?.querySelector('h1')?.focus({ preventScroll: true }); }, [page]);
   const html = `<h1 class="title" tabindex="-1">${esc(title)}</h1>${body(legalOperator(locale))}<div class="row"><a class="btn-line" href="#/">${esc(t.back)}</a></div>`;
   return <article className="legal-page" ref={article} dangerouslySetInnerHTML={{ __html: html }} />;

@@ -4,22 +4,24 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
 import { parseSummary, parseWrapped, scanImages } from '../client/scan.ts';
-import { flowScene } from '../client/scenes.ts';
+import { flowCellsHeight, flowScene, readingCardsScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { AreaField, CheckField, FieldLabel, SelectField, TextField } from './fields.tsx';
 import type { FieldBinding } from './fields.tsx';
-import { usePlaces, useTitleFocus } from './hooks.ts';
+import { prefersReducedMotion, usePlaces, useTitleFocus } from './hooks.ts';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
-import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
+import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
+import { Reveal } from './Reveal.tsx';
+import type { Clue } from './Reveal.tsx';
 
 const YEARS: [string, string][] = Array.from({ length: 2026 - 2008 + 1 }, (_, i) => { const y = String(2026 - i); return [y, y]; });
 
@@ -32,7 +34,7 @@ type FlowProps = { mode: 'new' | 'compare'; initial?: Draft } | { mode: 'edit'; 
  */
 export function Flow(props: FlowProps) {
   const { mode } = props;
-  const { t, locale, stage, layout, mainRef, pulse, setLastMail, newCardStep, setNewCardStep } = useApp();
+  const { t, locale, stage, layout, pulse, setLastMail, newCardStep, setNewCardStep } = useApp();
   const index = usePlaces();
   const [draft, setDraft] = useState<Draft>(() => props.initial ?? loadDraft());
   const [ownStep, setOwnStep] = useState(0);
@@ -51,22 +53,40 @@ export function Flow(props: FlowProps) {
   const [birthdayStatus, setBirthdayStatus] = useState('');
   /** Fields filled from a screenshot stay marked until they are edited. */
   const [marks, setMarks] = useState<Partial<Record<TextPath, ScanMark>>>({});
-  const titleRef = useTitleFocus(step);
+  /** What the screenshots said, while it is told back as a story; 'reading' while text recognition is at work. */
+  const [telling, setTelling] = useState<Clue[] | 'reading' | null>(null);
+  const titleRef = useTitleFocus(`${step}-${telling === null}`);
+  const object = useRef<HTMLDivElement>(null);
 
   useEffect(() => { if (mode !== 'edit') saveDraft(draft); }, [draft, mode]);
   // A remembered draft or a person's own card: the coordinates of smaller cities arrive once their file has loaded.
   useEffect(() => { void index.ensure(draft.claim.place, draft.self.place); }, [index, step]); // eslint-disable-line react-hooks/exhaustive-deps -- typing loads its own file below
 
-  // The globe turns to the place that was just entered.
-  const twin = draftCoords(index, draft, 'claim'), self = draftCoords(index, draft, 'self');
-  const twinAt = twin?.join(), selfAt = self?.join();
+  // The screen speaks in the colour of whoever the step is about: coral for the twin, lime for you, ice for both.
+  const who = step < 3 ? 'twin' : step < 5 ? 'you' : 'match';
+  const whoName = t.who[step < 3 ? 0 : step < 5 ? 1 : 2] ?? '';
+  // A small object stands above every step and scrolls away with it: the twin far off, the two of you closer,
+  // a record for the gifted song, you, your music, both as one.
   useEffect(() => {
-    const main = mainRef.current;
-    const { target, tied, port } = flowScene(stage.shots(), step, twin, self);
-    main?.style.setProperty('--port', `${port}px`);
-    stage.show(target, { tied });
-    return () => { main?.style.removeProperty('--port'); };
-  }, [stage, layout, mainRef, step, twinAt, selfAt]); // eslint-disable-line react-hooks/exhaustive-deps -- twin and self are compared by value
+    if (telling !== null) { if (telling === 'reading') { stage.story('twin'); stage.show(readingCardsScene(stage.shots())); } return; }
+    const el = object.current, s = stage.shots(), height = flowCellsHeight(s);
+    el?.style.setProperty('--duo-h', `${height}px`);
+    // Measured in the layout, not on screen: while the view arrives it is still scaled.
+    let top = 0;
+    for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
+    stage.story(who);
+    stage.show(flowScene(s, step, top + height / 2), { tied: true });
+  }, [stage, layout, who, step, telling]);
+  // Moving on to another part of the card (the twin, you, both of you) is a scene change: the aura floods the picture
+  // and the name of the part crosses it. Within a part, the rings only swell.
+  const seen = useRef({ step, who });
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { step, who };
+    if (telling !== null) return;
+    if (before.who !== who) stage.flood(whoName);
+    else if (before.step !== step) { stage.field.flood(900, 0.5); stage.field.beat(0.5); }
+  }, [stage, step, who, whoName, telling]);
 
   const bind = (path: TextPath): FieldBinding => ({
     path,
@@ -160,15 +180,18 @@ export function Flow(props: FlowProps) {
     const startedAt = step;
     // Reading takes a while. A slow scan must not write into a step the person has moved on from.
     const active = (): boolean => live.current.open && live.current.step === startedAt;
-    const onStep = (i: number, n: number): void => { if (active()) setScanStatus(t.scanStep(i, n)); };
+    const onStep = (i: number, n: number): void => { if (active()) { setScanStatus(t.scanStep(i, n)); stage.field.beat(0.7); } };
     setScanStatus(t.scanLoading);
+    // A new twin card is told back as a story, the way Wrapped would. Everything else goes straight into the form.
+    const tell = mode === 'new' && who === 'claim' && stage.field.ok && !prefersReducedMotion();
+    if (tell) setTelling('reading');
     try {
       if (who === 'claim') await index.loadAll();
       const { fields, unclear }: { fields: Partial<Record<string, string>>; unclear: string[] } = who === 'claim'
         ? await scanImages(files.slice(0, 6), locale, (text, guessed) => parseWrapped(text, index, locale, guessed), onStep)
         : await scanImages(files.slice(0, 1), locale, parseSummary, onStep);
       if (!active()) return;
-      if (!Object.keys(fields).length) { setScanStatus(who === 'self' ? t.sumNone : t.scanNone); return; }
+      if (!Object.keys(fields).length) { setScanStatus(who === 'self' ? t.sumNone : t.scanNone); setTelling(null); return; }
       // Typed details win over the screenshot; in the music lists the screenshot adds what is new.
       const before = live.current.draft;
       const next: Draft = who === 'claim' ? { ...before, claim: mergeScan(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
@@ -188,10 +211,23 @@ export function Flow(props: FlowProps) {
       const names = (fieldNames: string[]): string => [...new Set(fieldNames.map((field) => labels[field]).filter(Boolean))].join(', ');
       const check = filled.filter((field) => fresh[`${who}.${field}` as TextPath] === 'check');
       setScanStatus(`${t.scanDone(names(filled.length ? filled : Object.keys(fields)))}${check.length ? ` ${t.scanUnclear(names(check))}` : ''}`);
+      const clues = tell ? cluesOf(next.claim) : [];
+      setTelling(clues.length ? clues : null);
     } catch (err) {
       console.error(err);
       if (active()) setScanStatus(t.scanFail);
+      setTelling(null);
     }
+  };
+  /** The clues of a twin card, each as a picture of the story that tells them back. Only what the card carries. */
+  const cluesOf = (c: Draft['claim']): Clue[] => {
+    const clues: Clue[] = [];
+    const sign = t.signs[(SIGNS as readonly string[]).indexOf(c.sign)], listen = t.listens[(LISTEN_TIMES as readonly string[]).indexOf(c.listen)];
+    if (c.place) clues.push({ label: t.exNear, value: c.place, cells: 'far' });
+    if (/^\d{2,3}$/.test(c.age)) clues.push({ label: t.age, value: c.age, count: Number(c.age), sub: [sign, listen].filter(Boolean).join(' · '), cells: 'swarm' });
+    if (c.a1 && c.a2) clues.push({ label: t.storyHop(c.a1), value: c.a2, cells: 'near' });
+    if (c.giftT) clues.push({ label: t.f.giftSong, value: c.giftA ? `${c.giftT} – ${c.giftA}` : c.giftT, cells: 'one' });
+    return clues;
   };
   // Screenshots dropped on the home page: read them as soon as the form is open.
   useEffect(() => {
@@ -249,6 +285,9 @@ export function Flow(props: FlowProps) {
       {joined(who)}
     </>
   );
+
+  if (telling === 'reading') return <section className="story reading"><div className="story-text"><p className="say" role="status">{scanStatus}</p></div></section>;
+  if (telling) return <Reveal clues={telling} onDone={() => setTelling(null)} />;
 
   const steps = [
     {
@@ -350,11 +389,16 @@ export function Flow(props: FlowProps) {
 
   return (
     <section className="flow" aria-labelledby="flow-title" data-who={step < 3 ? 'twin' : 'you'}>
-      <p className="count"><b>{t.who[step < 3 ? 0 : step < 5 ? 1 : 2]}</b>{t.stepOf(step + 1, stepCount)}</p>
+      <div className="duo" aria-hidden="true" ref={object} />
+      {/* The frame's live fact (brand book, chapter 10): whose part this is, and which step. */}
+      <p className="count"><span className="eq" aria-hidden="true"><i /><i /><i /></span><b>{whoName}</b>{t.stepOf(step + 1, stepCount)}</p>
       <div className="progress" aria-hidden="true">{steps.slice(0, stepCount).map((s, i) => <span key={s.title} className={i <= step ? 'on' : undefined} />)}</div>
-      <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{current.title}</h1>
-      {current.intro && <p className="quiet">{current.intro}</p>}
-      <form className="form" noValidate data-flow onSubmit={(e) => void submit(e)}>
+      {/* Keyed by step, so every step arrives like a new picture. */}
+      <div className="step" key={step}>
+        <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{current.title}</h1>
+        {current.intro && <p className="quiet">{current.intro}</p>}
+      </div>
+      <form className="form" noValidate data-flow key={`form-${step}`} onSubmit={(e) => void submit(e)}>
         {current.body}
         <p className="error" role="alert">{error}</p>
         <div className="flow-nav">
@@ -387,12 +431,12 @@ function DraftPosterPanel({ draft }: { draft: Draft }) {
   const { t, locale } = useApp();
   const index = usePlaces();
   const claim = useMemo(() => toPayload(draft, locale, index).claim, [draft, locale, index]);
-  const { poster, clues, setClues } = usePosterOffer(claim);
+  const offer = usePosterOffer(claim);
   return (
     <>
       <p className="quiet">{t.draftPosterHint}</p>
-      <PosterPreview poster={poster} clues={clues} onClues={setClues} />
-      <Invitation poster={poster} />
+      <PosterCard offer={offer} />
+      <Invitation poster={offer.poster} />
     </>
   );
 }

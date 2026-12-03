@@ -1,143 +1,169 @@
-// Where the colour bands, the globe and the cells stand in each view. Pure geometry: a viewport in, target values out.
-import type { PulseCell } from '../domain/types.ts';
-import type { FieldTarget, LonLat } from './field.ts';
+// What the field shows in each view: where the eight cells of the mark go, in which colour, and which of the three
+// looks of Wrapped the picture has (sound rings, echo bands in the corners, streaks of light).
+// Pure geometry: a viewport in, target values out.
+import type { Cell, FieldTarget, Rgb } from './field.ts';
 
 export interface Viewport { W: number; H: number }
 
-/** Barcelona and Berlin: the example on the home page. */
-export const EX_A: LonLat = [2.17, 41.39];
-export const EX_B: LonLat = [13.4, 52.52];
-/** The axis the two cells sit on unless a scene says otherwise. */
-export const CDIR: readonly [number, number] = [0.62, 0.78];
+/** The four story colours (brand book, chapter 07). A screen speaks in exactly one of them. */
+export const STORIES = ['you', 'twin', 'proof', 'match'] as const;
+export type Story = (typeof STORIES)[number];
+const rgb = (hex: string): Rgb => [0, 2, 4].map((i) => parseInt(hex.slice(i + 1, i + 3), 16) / 255) as unknown as Rgb;
+// "You" speaks in lavender blue, as the opening stories of Wrapped do. Lime is left to the rings: as a colour for
+// type or for the mark it reads as neon.
+export const STORY_HEX: Record<Story, string> = { you: '#a1a2f7', twin: '#f7948b', proof: '#b4ccfc', match: '#ccfcfc' };
+export const STORY_INK: Record<Story, Rgb> = { you: rgb(STORY_HEX.you), twin: rgb(STORY_HEX.twin), proof: rgb(STORY_HEX.proof), match: rgb(STORY_HEX.match) };
+/** The stage itself, as ink: what the cells are made of while they stand on the aura. */
+export const STAGE_INK: Rgb = rgb('#1f1f1f');
 
 export const isMobile = (W: number): boolean => W < 860;
-export const mid = (a: LonLat, b: LonLat): LonLat => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
-export const ease = (x: number): number => { const c = clamp01(x); return c * c * (3 - 2 * c); };
 
-type Opening = Required<Pick<FieldTarget, 'ox' | 'oy' | 'orx' | 'ory' | 'lw'>>;
+// ---------- The cells ----------
+// Units are those of the mark's drawing (416 × 346), measured from its opening.
+
+/** The mark: eight circles, four melted into one body, one opening off centre. */
+export const MARK: readonly Cell[] = [
+  { x: -7, y: 23, r: 80 }, { x: 138, y: 4, r: 56 }, { x: 67, y: 122, r: 44 }, { x: -65, y: 127, r: 33 },
+  { x: -130, y: -70, r: 52 }, { x: -165, y: 64, r: 44 }, { x: 81, y: -105, r: 42 }, { x: -13, y: -143, r: 29 },
+];
+/** Eight cells on a circle. With a `size` near 0.42 they melt into a ring, with a smaller one they stay beads. */
+export const ringCells = (radius = 150, size = 0.42, from = -Math.PI / 2): Cell[] => MARK.map((_, i) => {
+  const a = (i / MARK.length) * Math.PI * 2 + from;
+  return { x: Math.cos(a) * radius, y: Math.sin(a) * radius, r: radius * size * (i % 2 ? 0.8 : 1) };
+});
+export interface Point { x: number; y: number }
+/** Two bodies of four cells each, around `a` and `b`: you and whoever listens like you. */
+export const bodiesAt = (a: Point, b: Point): Cell[] => [
+  { x: a.x - 4, y: a.y + 6, r: 62 }, { x: a.x - 52, y: a.y - 44, r: 40 }, { x: a.x + 34, y: a.y + 58, r: 34 }, { x: a.x - 46, y: a.y + 60, r: 28 },
+  { x: b.x + 6, y: b.y - 4, r: 58 }, { x: b.x + 54, y: b.y + 46, r: 38 }, { x: b.x - 30, y: b.y - 58, r: 32 }, { x: b.x + 50, y: b.y - 52, r: 26 },
+];
+/** The two bodies side by side, their centres `gap` units from the middle. */
+export const pairCells = (gap: number): Cell[] => bodiesAt({ x: -gap, y: 0 }, { x: gap, y: 0 });
+/** How far apart the two bodies of the home page stand, and how close they must come to melt for good. */
+export const homeGap = (s: Pick<Shots, 'm'>, beat = 0): number => (s.m ? 118 : 190) * (beat % 2 ? 0.72 : 1);
+export const MELT = 118;
+/** All eight in one place: a single disc. */
+export const discCells = (r = 104): Cell[] => MARK.map(() => ({ x: 0, y: 0, r }));
+/** Scattered along the edges of the picture: the cards that are waiting. `spots` are fractions of the viewport. */
+const SWARM: readonly (readonly [x: number, y: number, r: number])[] = [
+  [0.1, 0.3, 26], [0.88, 0.25, 34], [0.17, 0.74, 30], [0.84, 0.71, 22], [0.045, 0.53, 16], [0.955, 0.49, 18], [0.3, 0.17, 14], [0.7, 0.83, 20],
+];
+// On a narrow screen the middle belongs to the text: there the cells keep to the edges and the corners.
+const SWARM_NARROW: typeof SWARM = [
+  [0.05, 0.2, 20], [0.95, 0.15, 28], [0.03, 0.5, 14], [0.98, 0.46, 16], [0.08, 0.93, 24], [0.93, 0.9, 18], [0.3, 0.09, 12], [0.7, 0.07, 15],
+];
+const swarmCells = ({ W, H }: Viewport, cx: number, cy: number, cs: number): Cell[] => (isMobile(W) ? SWARM_NARROW : SWARM).map(([x, y, r]) => ({ x: (x * W - cx) / cs, y: (y * H - cy) / cs, r: r / cs }));
+
 export interface Shots extends Viewport {
   /** Narrow screens get their own composition. */
   m: boolean;
-  /** Radius of the globe when only its horizon is in view. */
-  big: number;
-  /** The globe as a horizon whose top edge sits at `top` (fraction of the height). */
-  horizon(top: number): FieldTarget;
-  /** The globe fully out of view, below the picture. */
-  below: FieldTarget;
-  /** The opening in the colour bands: centre and semi-axes. Colour flows outside it. */
-  open(ox: number, oy: number, orx: number, ory: number, lw?: number): Opening;
-  /** Working pages: colour only in the corners. */
-  frame: Opening;
-  /** On a phone the colour comes in from the corners. */
-  tight: Opening;
+  /** The cells as the picture's main object: centre and scale. */
+  hero: Required<Pick<FieldTarget, 'cx' | 'cy' | 'cs'>>;
 }
 
 export function shots({ W, H }: Viewport): Shots {
   const m = isMobile(W);
-  const big = Math.max(W * (m ? 1.3 : 0.74), H * (m ? 0.9 : 1.15));
-  const open = (ox: number, oy: number, orx: number, ory: number, lw = m ? 170 : Math.max(300, H * 0.46)): Opening => ({ ox, oy, orx, ory, lw });
-  const frame = open(W / 2, H / 2, W * (m ? 0.86 : 0.58), H * (m ? 0.62 : 0.64));
-  return {
-    W, H, m, big, open, frame,
-    horizon: (top) => ({ gx: W / 2, gy: H * top + big, gr: big, pitch: 50, lat: 38, halo: 0.2 }),
-    below: { gx: W / 2, gy: H * 1.5 + big, gr: big, pitch: 50, lat: 38 },
-    tight: m ? open(W / 2, H / 2, W * 0.7, H * 0.44) : frame,
-  };
+  // The mark is 416 × 346 units: it takes about a third of the height and never more than 60 % of the width.
+  const cs = Math.min((H * (m ? 0.26 : 0.31)) / 346, (W * 0.6) / 416);
+  return { W, H, m, hero: { cx: W / 2, cy: H * (m ? 0.33 : 0.345), cs } };
 }
 
-// The home page is a Wrapped story to scroll through: seven pictures on a fixed stage.
-// Between two pictures the opening closes, colour floods the picture and releases the next one.
-export const REEL = ['intro', 'place', 'card', 'two', 'meet', 'rules', 'now'] as const;
-export type ReelShot = (typeof REEL)[number];
+const shown = (story: Story, o: FieldTarget): FieldTarget => ({ cshow: 1, free: 1, ink: STORY_INK[story], ...o });
 
-const pair = (s: Shots, o: FieldTarget): FieldTarget => ({ cx: s.W / 2, cy: s.H * (s.m ? 0.3 : 0.33), cr: Math.min(s.W * 0.15, s.H * 0.1, 96), cshow: 1, twin: 1, cdir: [1, 0], ...o });
-
-/** "meet": scrolling itself pushes the two cells into each other. `f` is the position within the picture, 0 to 1. */
-export function meetAt(f: number): Required<Pick<FieldTarget, 'sep' | 'heat' | 'warm' | 'twin'>> {
-  const k = ease((f - 0.22) / 0.5);
-  return { sep: 1.75 - 1.25 * k, heat: k, warm: k, twin: 0.12 + 0.88 * ease(k * 1.6) };
+// ---------- Home: a story of four pictures, one per story colour ----------
+export const HOME_PLATES: readonly Story[] = STORIES;
+/**
+ * `beat` counts up while a picture stands, so that each picture can play a small scene of its own:
+ * the two bodies look for each other, and the match is two bodies before it is one disc.
+ */
+export function homeScene(s: Shots, plate: number, beat = 0): FieldTarget {
+  const { hero } = s;
+  // Each picture has a look of its own, as each story of Wrapped has: rings, echo bands, streaks of light, rings again.
+  if (plate === 1) return shown('twin', { ...hero, rings: 0, echo: 1, cells: pairCells(homeGap(s, beat)), hole: 0, blend: 30 });
+  if (plate === 2) return shown('proof', { ...hero, rings: 0, warp: 1, glow: 0, cy: s.H * 0.5, cells: swarmCells(s, hero.cx, s.H * 0.5, hero.cs), hole: 0, drift: 3.2, free: 0.7 });
+  if (plate === 3) return shown('match', beat === 0 ? { ...hero, cells: pairCells(86), hole: 0, blend: 30 } : { ...hero, cells: discCells(), hole: 30, blend: 12 });
+  return shown('you', { ...hero, cells: MARK });
+}
+/** The very first picture: the cells come in from the edges and gather into the mark. */
+export const introScene = (s: Shots): FieldTarget => shown('you', { ...s.hero, cells: swarmCells(s, s.hero.cx, s.hero.cy, s.hero.cs), flood: 1, calm: 0.6 });
+/** Files hover over the window: the aura takes the picture, and the cells stand around the word as beads of stage ink. */
+export function dropScene(s: Shots): FieldTarget {
+  // None of the beads sits level with the word: turned by a sixteenth, they leave its line free.
+  const cs = s.hero.cs, radius = Math.min(s.H * 0.4, s.W * 0.47) / cs;
+  return { cx: s.W / 2, cy: s.H * 0.46, cs, cshow: 1, free: 1, chrome: 0, glow: 0, ink: STAGE_INK, cells: ringCells(radius, 0.1, Math.PI / 8), hole: 0, top: 1.4, lift: 0.85, rings: 0, drift: 3.5 };
 }
 
-export const HOME_SHOTS: Record<ReelShot, (s: Shots, f: number) => FieldTarget> = {
-  intro: (s) => ({ ...s.below, ...s.open(s.W / 2, s.H / 2, s.W * 1.5, s.H * (s.m ? 0.25 : 0.29)) }),
-  place: (s) => {
-    const gr = Math.min(s.W * 0.32, s.H * 0.23), gy = s.H * 0.6;
-    return { gx: s.W / 2, gy, gr, halo: 1, lon: EX_A[0], lat: EX_A[1] - 8, a: EX_A, aS: 1, ...s.open(s.W / 2, gy - gr * 0.25, gr * (s.m ? 2.6 : 2.25), gr * 2.25) };
-  },
-  card: (s) => ({
-    ...s.horizon(s.m ? 0.9 : 0.86), lon: EX_A[0], lat: EX_A[1], a: EX_A, aS: 1,
-    ...pair(s, { cy: s.H * (s.m ? 0.17 : 0.2), cr: Math.min(34, s.H * 0.045), sep: 0.62, heat: 0.3 }),
-    ...s.open(s.W / 2, s.H * 0.46, s.m ? s.W * 0.7 : Math.min(s.W * 0.36, s.H * 0.72), s.H * (s.m ? 0.44 : 0.66)),
-  }),
-  two: (s) => ({
-    ...s.horizon(s.m ? 0.9 : 0.86), lon: mid(EX_A, EX_B)[0], lat: mid(EX_A, EX_B)[1], a: EX_A, b: EX_B, aS: 1, bS: 1, arc: 1,
-    ...pair(s, { sep: 1.75, twin: 0.12 }),
-    ...s.open(s.W / 2, s.H * 0.46, s.m ? s.W * 0.7 : Math.min(s.W * 0.4, s.H * 0.8), s.H * (s.m ? 0.44 : 0.68)),
-  }),
-  meet: (s, f) => ({
-    ...s.horizon(s.m ? 0.94 : 0.9), lon: mid(EX_A, EX_B)[0], lat: mid(EX_A, EX_B)[1], a: EX_A, b: EX_B, aS: 1, bS: 1, arc: 1,
-    ...pair(s, meetAt(f)),
-    ...s.open(s.W / 2, s.H * 0.46, s.m ? s.W * 0.7 : Math.min(s.W * 0.4, s.H * 0.8), s.H * (s.m ? 0.44 : 0.68)),
-  }),
-  rules: (s) => ({
-    ...s.below, ...pair(s, { cy: s.H * (s.m ? 0.2 : 0.23), cr: Math.min(s.W * 0.11, s.H * 0.075, 70), sep: 0.42, heat: 1 }), warm: 1,
-    ...s.open(s.W / 2, s.H * 0.6, s.m ? s.W * 0.7 : Math.min(s.W * 0.36, s.H * 0.74), s.H * (s.m ? 0.44 : 0.6)),
-  }),
-  now: (s) => ({ ...s.below, ...s.open(s.W / 2, s.H * 0.5, s.m ? s.W * 0.52 : Math.min(s.W * 0.3, s.H * 0.52), s.H * (s.m ? 0.4 : 0.44), Math.max(190, s.H * 0.27)) }),
-};
-
-/** Where the reel stands for a scroll position: which picture, how far into it, and how open the opening is. */
-export function reelPosition(reelTop: number, H: number, reducedMotion: boolean): { act: number; f: number; k: number } {
-  // Each picture has one window height of scrolling; its calm centre is where scrolling snaps.
-  const n = REEL.length, p = Math.max(0.5, Math.min(n - 0.5, -reelTop / H + 0.5));
-  const act = Math.min(n - 1, Math.floor(p)), f = p - act;
-  return { act, f, k: reducedMotion ? 1 : ease(f / 0.24) * ease((1 - f) / 0.24) };
+// ---------- Working pages: the middle belongs to the content, the cells step aside ----------
+/** Forms and "my search": the outermost ring above, no cells. The middle is all calm. */
+export const workScene = (story: Story = 'you'): FieldTarget => ({ rings: 1, calm: 0.36, low: 0, ink: STORY_INK[story] });
+/** Reading pages (guides, legal texts): only a breath of the rings. */
+export const readingScene = (): FieldTarget => ({ rings: 0.7, calm: 0.42, low: 0, ink: STORY_INK.you });
+/**
+ * A guide on a wide screen: next to the text stands a small object, a different one from guide to guide (`pick`),
+ * and it scrolls away with the page. On narrow screens the text has the picture to itself.
+ */
+export function guideScene(s: Shots, pick: number): FieldTarget {
+  const margin = (s.W - 640) / 2;
+  if (margin < 250) return readingScene();
+  const cells = [{ cells: MARK }, { cells: pairCells(96), hole: 0, blend: 30 }, { cells: ringCells(132, 0.26), hole: 0 }, { cells: discCells(), hole: 30, blend: 12 }][pick % 4] ?? { cells: MARK };
+  return shown('you', { ...readingScene(), cx: s.W - margin / 2, cy: Math.min(s.H * 0.42, 380), cs: Math.min(s.hero.cs * 0.62, margin / 520), ...cells });
 }
 
-/** Adding or editing a card: the globe turns to the place that was just entered. */
-export function flowScene(s: Shots, step: number, twin: LonLat | null, self: LonLat | null): { target: FieldTarget; tied: boolean; port: number } {
-  const gr = Math.min(84, s.H * 0.11);
-  const port: FieldTarget = s.m ? { gx: s.W / 2, gy: 68 + gr * 1.55, gr, halo: 1 } : { gx: s.W * 0.73, gy: s.H * 0.5, gr: Math.min(s.W * 0.16, s.H * 0.28), halo: 1 };
-  const mine = step >= 3, both = step === 5 && twin && self ? mid(twin, self) : null;
-  const focus = both ?? (mine ? self ?? twin : twin ?? self) ?? [10, 34];
-  return {
-    target: {
-      ...port, lon: focus[0], lat: focus[1] - 5, a: twin ?? [0, 0], b: self ?? [0, 0], aS: twin ? 1 : 0, bS: self && mine ? 1 : 0, arc: both ? 1 : 0,
-      ...(s.m ? {} : s.open(s.W * 0.36, s.H * 0.5, s.W * 0.72, s.H * 0.86)),
-    },
-    tied: s.m,
-    port: Math.round(68 + gr * 3.2),
-  };
-}
-
-/** Quiet pages: a horizon of the slowly turning globe with the waiting cards on it. */
-export const plainScene = (s: Shots, lon: number, pts: readonly PulseCell[]): FieldTarget => ({ ...s.horizon(s.m ? 0.8 : 0.74), lon, spin: 1.2, pts });
-/** Reading pages (guides, legal texts): only a sliver of the globe. */
-export const readingScene = (s: Shots, lon: number): FieldTarget => ({ ...s.horizon(0.93), lon, spin: 1.2 });
-
-/** How close the two cells are at each stage of a search: 0 alone, 1 found, 2 both confirmed, 3 contact open. */
-export const LOOKS = [
-  { sep: 1.85, twin: 0, heat: 0, warm: 0 },
-  { sep: 1.22, twin: 1, heat: 0.15, warm: 0.2 },
-  { sep: 0.95, twin: 1, heat: 0.5, warm: 0.55 },
-  { sep: 0.5, twin: 1, heat: 1, warm: 1 },
-] as const;
+/** How close the two bodies are at each stage of a search: 0 alone, 1 found, 2 both confirmed, 3 contact open. */
 export type Stage = 0 | 1 | 2 | 3;
+const STAGE_STORY: Record<Stage, Story> = { 0: 'you', 1: 'twin', 2: 'proof', 3: 'match' };
+export const storyOfStage = (stage: Stage): Story => STAGE_STORY[stage];
+const stageCells = (stage: Stage): Pick<FieldTarget, 'cells' | 'hole' | 'blend'> =>
+  stage === 0 ? { cells: MARK } : stage === 3 ? { cells: discCells(), hole: 30, blend: 12 } : { cells: pairCells(stage === 1 ? 150 : 96), hole: 0, blend: 30 };
 
-export interface MeLayout { cr: number; duoHeight: number; ox: number; oy: number }
-export function meLayout(s: Shots, stage: Stage): MeLayout {
-  const cr = s.m ? 50 : 62, look = LOOKS[stage];
-  return { cr, duoHeight: Math.round(cr * 5.5), ox: CDIR[0] * look.sep * cr, oy: CDIR[1] * look.sep * cr };
+/** "My search": the cells stand at the top of the page (at `cellsY`, document coordinates) and scroll away with it. */
+export function meScene(s: Shots, stage: Stage, cellsY: number): FieldTarget {
+  return shown(storyOfStage(stage), { cx: s.W / 2, cy: cellsY, cs: s.hero.cs * (s.m ? 0.62 : 0.56), calm: 0.36, low: 0, ...stageCells(stage) });
 }
-/** "My search": the cells sit in the page (at `cellsY`, document coordinates), the globe at the end of it. */
-export function meScene(s: Shots, stage: Stage, twin: LonLat | null, self: LonLat | null, cellsY: number, docHeight: number): FieldTarget {
-  const look = LOOKS[stage], { cr } = meLayout(s, stage);
-  // As long as nobody is there: look to where the twin is supposed to be.
-  const focus = (stage > 0 && twin && self ? mid(twin, self) : twin ?? self) ?? [10, 40];
-  return {
-    gx: s.W / 2, gy: Math.max(docHeight, s.H) - s.H * 0.24 + s.big, gr: s.big, pitch: 50, lon: focus[0], lat: focus[1], halo: 0.2, warm: look.warm,
-    a: twin ?? [0, 0], b: self ?? [0, 0], aS: twin ? 1 : 0, bS: self ? 1 : 0, arc: twin && self && stage > 0 ? 1 : 0,
-    cx: s.W / 2, cy: cellsY, cr, cshow: 1, sep: look.sep, twin: look.twin, heat: look.heat,
-  };
+/** Looking for matches: the cells fly apart among the waiting cards, and light streaks past. */
+export function lookingScene(s: Shots, stage: Stage, cellsY: number): FieldTarget {
+  const cs = s.hero.cs * (s.m ? 0.62 : 0.56);
+  return shown(storyOfStage(stage), { cx: s.W / 2, cy: cellsY, cs, rings: 0, warp: 1, glow: 0, low: 0, cells: swarmCells(s, s.W / 2, cellsY, cs), hole: 0, drift: 3.2 });
 }
+/** The height the cells need in the page for `meScene`. */
+export const meCellsHeight = (s: Shots): number => Math.round(346 * s.hero.cs * (s.m ? 0.62 : 0.56) + 56);
+
+/** One picture of the match story. */
+export function storyScene(s: Shots, story: Story, cells: 'far' | 'near' | 'one' | 'swarm' | 'small' | 'none'): FieldTarget {
+  const { hero } = s;
+  // The avatars or the covers of the page stand where the bodies would: only the rings and their light.
+  if (cells === 'none') return shown(story, { ...hero, cshow: 0 });
+  if (cells === 'swarm') return shown(story, { ...hero, rings: 0, warp: 1, glow: 0, cy: s.H * 0.5, cells: swarmCells(s, hero.cx, s.H * 0.5, hero.cs), hole: 0, drift: 3.2 });
+  if (cells === 'one') return shown(story, { ...hero, cells: discCells(), hole: 30, blend: 12 });
+  // Next to a list of facts the bodies move up and shrink.
+  if (cells === 'small') return shown(story, { ...hero, low: 0, calm: 0.3, cy: s.H * (s.m ? 0.17 : 0.2), cs: hero.cs * 0.42, cells: pairCells(118), hole: 0, blend: 30 });
+  if (cells === 'far') return shown(story, { ...hero, rings: 0, echo: 1, cells: pairCells(s.m ? 118 : 190), hole: 0, blend: 30 });
+  return shown(story, { ...hero, cells: pairCells(92), hole: 0, blend: 30 });
+}
+
+
+/** Adding a card: a small object above each step. `cellsY` is where it stands in the page (document coordinates). */
+export function flowScene(s: Shots, step: number, cellsY: number): FieldTarget {
+  const story: Story = step < 3 ? 'twin' : step < 5 ? 'you' : 'match';
+  // The twin far away, the two of you closer, a record for the gifted song, you, your music as beads, both as one.
+  const cells = [
+    { cells: pairCells(150), hole: 0, blend: 30 }, { cells: pairCells(96), hole: 0, blend: 30 }, { cells: discCells(), hole: 30, blend: 12 },
+    { cells: MARK }, { cells: ringCells(132, 0.26), hole: 0 }, { cells: discCells(), hole: 30, blend: 12 },
+  ][step] ?? { cells: MARK };
+  return shown(story, { cx: s.W / 2, cy: cellsY, cs: s.hero.cs * FLOW_SCALE, calm: 0.38, low: 0, free: 0, ...cells });
+}
+const FLOW_SCALE = 0.4;
+/** The height that object needs in the page. */
+export const flowCellsHeight = (s: Shots): number => Math.round(346 * s.hero.cs * FLOW_SCALE + 28);
+export type EmblemShape = 'mark' | 'ring' | 'pair' | 'one' | 'lost';
+/** A quiet view with one object above its title: a ring of beads, two bodies, both as one, or the cells flown apart. */
+export function emblemScene(s: Shots, story: Story, shape: EmblemShape, cellsY: number): FieldTarget {
+  const cs = s.hero.cs * FLOW_SCALE;
+  if (shape === 'lost') return shown(story, { cx: s.W / 2, cy: cellsY, cs, rings: 0, warp: 1, glow: 0, low: 0, cells: swarmCells(s, s.W / 2, cellsY, cs), hole: 0, drift: 3.2 });
+  const cells = shape === 'ring' ? { cells: ringCells(132, 0.26), hole: 0 } : shape === 'pair' ? { cells: pairCells(96), hole: 0, blend: 30 } : shape === 'one' ? { cells: discCells(), hole: 30, blend: 12 } : { cells: MARK };
+  return shown(story, { cx: s.W / 2, cy: cellsY, cs, calm: 0.38, low: 0, free: 0, ...cells });
+}
+/** A card was just saved: light streaks past, as when a story jumps ahead. */
+export const savedScene = (): FieldTarget => ({ rings: 0, warp: 0.6, ink: STORY_INK.match });
+/** Text recognition is at work: the mark waits in the middle of the rings. */
+export const readingCardsScene = (s: Shots): FieldTarget => shown('twin', { ...s.hero, cells: MARK, free: 0 });

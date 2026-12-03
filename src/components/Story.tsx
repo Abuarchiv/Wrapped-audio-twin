@@ -4,13 +4,11 @@ import { api, ApiError, errorText } from '../client/api.ts';
 import { coincidence, oddsText, outcomeText } from '../client/cards.ts';
 import type { Music } from '../client/cards.ts';
 import { storySlides } from '../client/story.ts';
-import type { Entry, Link, PulseCell, Status } from '../domain/types.ts';
+import type { Entry, Link, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { prefersReducedMotion } from './hooks.ts';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
-
-const NO_CELLS: readonly PulseCell[] = [];
 
 /**
  * A match as a short story to tap through, as in Wrapped. Tapping right goes on, tapping left goes back;
@@ -29,14 +27,13 @@ interface StoryProps {
 }
 
 export function Story({ link: first, entry, total, onDone, onStatus, onChat }: StoryProps) {
-  const { t, locale, stage, layout, pulse } = useApp();
-  const cells = pulse?.cells ?? NO_CELLS;
+  const { t, locale, stage, layout } = useApp();
   // Connecting inside the story changes the connection: the story follows it.
   const [link, setLink] = useState(first);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- layout stands for "the window size changed"
-  const slides = useMemo(() => storySlides(link, entry, stage.shots(), cells, t, locale), [link, entry, stage, layout, cells, t, locale]);
+  const slides = useMemo(() => storySlides(link, entry, stage.shots(), t, locale), [link, entry, stage, layout, t, locale]);
   const [position, setPosition] = useState(0);
   const index = Math.min(position, slides.length - 1), slide = slides[index];
   const auto = Boolean(slide) && !slide?.last && !prefersReducedMotion();
@@ -58,8 +55,13 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat }: S
   // Every picture comes out of the colour, as in Wrapped.
   useEffect(() => {
     if (!slide) return;
-    stage.field.flood();
+    stage.field.flood(1000, 0.62);
+    stage.story(slide.story);
     stage.show(slide.scene);
+    // "It's mutual": the rings swell at the moment the two avatars meet.
+    if (slide.kind !== 'mutual' || prefersReducedMotion()) return;
+    const meet = setTimeout(() => { stage.field.beat(1.4); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([14, 60, 22]); }, 1150); // browsers refuse to vibrate before the first tap
+    return () => clearTimeout(meet);
   }, [stage, slide]);
   useEffect(() => {
     if (!auto) return;
@@ -95,7 +97,7 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat }: S
   const odds = t.cn.odds(oddsText(coincidence(link.bits, total), locale));
   const pair = <TwinPair t={t} me={entry.alias} twin={link.alias} meOpen={link.me.confirm === 1 && link.me.share} twinOpen={link.them.open} />;
   const tap = (e: MouseEvent<HTMLElement>): void => {
-    if (stage.wasDragged() || (e.target as Element).closest('button, a')) return; // turning the globe is not a tap
+    if ((e.target as Element).closest('button, a')) return;
     if (slide.kind === 'connect' && e.clientX >= innerWidth * 0.3) return; // deciding takes a button, never a stray tap
     step(e.clientX < innerWidth * 0.3 ? -1 : 1);
   };

@@ -332,3 +332,5 @@ main[data-view='story'] ~ .legal { display: none; }
 
 /* Original illustrations for the screenshot checklist. */
 .guide .clue-art { display: block; width: min(100%, 40rem); height: auto; margin: 0.75rem 0 1.25rem; }
+.notify { display: grid; gap: 1rem; }
+.notify .row .input { flex: 1 1 16rem; min-width: 0; }

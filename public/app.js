@@ -401,6 +401,23 @@ function invitationActions(withPoster = false) {
 }
 
 const keyLink = () => `${location.origin}${homePath(lang)}#/ich?k=${getKey()}`;
+// "Tell me when my twin shows up": only offered while a delivery route exists and no address is stored yet.
+const canNotify = (mail) => pulseData.mail !== false && mail == null;
+const notifyPanel = () => `<section class="panel" aria-labelledby="ntf"><form class="notify" data-notify novalidate>
+    <h2 id="ntf">${esc(t.notifyTitle)}</h2><p class="quiet">${esc(t.notifyText)}</p>
+    <div class="row"><label class="sr" for="notify-in">${esc(t.email)}</label><input class="input" id="notify-in" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="${esc(t.email)}"><button class="btn" type="submit">${esc(t.notifyBtn)}</button></div>
+    <p class="status-live" aria-live="polite"></p></form></section>`;
+async function notify(form) {
+  const v = form.querySelector('input').value.trim(), live = form.querySelector('.status-live'), btn = form.querySelector('button');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { live.textContent = t.errEmail; return; }
+  btn.disabled = true;
+  try {
+    const { mail } = await api('PUT', '/api/me/email', { email: v });
+    lastMail = mail;
+    if (meData) { meData.mail = 'asked'; meData.entry.email = v.toLowerCase(); }
+    form.innerHTML = `<h2>${esc(t.notifyTitle)}</h2><p class="quiet">${esc(mail === 'asked' ? t.mailAsked : t.mailFailed)}</p>`;
+  } catch (e) { live.textContent = e.message; btn.disabled = false; }
+}
 function renderSaved() {
   main.innerHTML = `
     <section class="flow solo">
@@ -412,6 +429,7 @@ function renderSaved() {
         <div class="row"><button type="button" class="btn-line" data-copy="${esc(keyLink())}">${esc(t.copyKey)}</button><a class="btn" href="#/ich">${esc(t.toMine)}</a></div>
         <p class="status-live" aria-live="polite"></p>
       </div>
+      ${canNotify(lastMail) ? notifyPanel() : ''}
       <section class="panel share" aria-labelledby="inv"><div><h2 id="inv">${esc(t.invite)}</h2><p class="quiet">${esc(t.inviteText)}</p>${invitationActions()}</div></section>
     </section>`;
   scenePlain();
@@ -542,7 +560,8 @@ function drawMe() {
   const links = [...status.links].sort((a, b) => stageOf(b) - stageOf(a));
   const stage = (meStage = links.length ? stageOf(links[0]) : 0);
   if (links.length && storyDue(links[0])) return playStory(links[0], entry, drawMe); // erst die Geschichte, dann die Übersicht
-  const mailLine = meData.mail === 'ok' ? t.mailOn(entry.email) : meData.mail === 'asked' ? t.mailWait(entry.email) : pulseData.mail === false ? t.mailUnavailable : t.mailOff;
+  const offer = stage < 3 && canNotify(meData.mail);
+  const mailLine = meData.mail === 'ok' ? t.mailOn(entry.email) : meData.mail === 'asked' ? t.mailWait(entry.email) : pulseData.mail === false ? t.mailUnavailable : offer ? '' : t.mailOff;
   const head = stage === 0 ? t.openTitle : titleOf(links[0]);
   const seen = Number(localStorage.getItem('wat.seen')) || 0, fresh = status.search.entries - seen;
   localStorage.setItem('wat.seen', status.search.entries);
@@ -555,6 +574,7 @@ function drawMe() {
         <p class="status-live" id="refresh-status" role="status"></p></header>
       ${stage === 0 && !status.search.hasRareDetail ? `<div class="callout"><p>${esc(t.thin)}</p><a class="textlink" href="#/bearbeiten">${esc(t.addDetail)}</a></div>` : ''}
       ${links.map((l, i) => linkCard(l, i, entry.claim)).join('')}
+      ${offer ? notifyPanel() : ''}
       ${stage < 3 ? `<section class="panel share" aria-labelledby="inv"><div><h2 id="inv">${esc(t.invite)}</h2><p class="quiet">${esc(t.inviteText)}</p>
         ${invitationActions(true)}</div>
         <img class="poster" id="poster" alt="${esc(t.posterAlt)}" width="1080" height="1350" hidden></section>` : ''}
@@ -800,6 +820,7 @@ main.addEventListener('submit', (e) => {
     if (location.hash === '#/ich') renderMe(); else location.hash = '#/ich';
     return;
   }
+  if (form.matches('[data-notify]')) return void notify(form);
   if (!form.matches('[data-flow]')) return;
   const err = STEPS[flowStep].check();
   if (err) { form.querySelector('.error').textContent = err; return; }

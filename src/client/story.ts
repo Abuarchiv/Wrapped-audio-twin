@@ -39,10 +39,11 @@ export function markStorySeen(key: string | null, link: Link): void {
   try { localStorage.setItem(SEEN_KEY, JSON.stringify({ ...seen(), [storyId(key, link)]: stageOf(link) === 3 ? 3 : 1 })); } catch { /* it simply plays again */ }
 }
 
-export function storySlides(link: Link, entry: Entry, s: Shots, t: Messages, locale: string): Slide[] {
+/** `shared`: the music to show when it is not the twin's (people who said hi to each other). */
+export function storySlides(link: Link, entry: Entry, s: Shots, t: Messages, locale: string, shared?: Music): Slide[] {
   const slide = (story: Story, cells: Parameters<typeof storyScene>[2], rest: Omit<Slide, 'story' | 'scene'>): Slide => ({ ...rest, story, scene: storyScene(s, story, cells) });
   if (stageOf(link) === 3) {
-    const music = sharedMusic(entry, link);
+    const music = shared ?? sharedMusic(entry, link);
     const hasMusic = music.artists.length > 0 || music.song !== null;
     // The two avatars stand in for the bodies here: they meet in the middle of the rings.
     const mutual = slide('match', 'none', { kind: 'mutual', title: t.cn.mutual, text: t.cn.mutualText });

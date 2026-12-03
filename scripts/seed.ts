@@ -24,14 +24,22 @@ const profile = (): object => {
   const [country, label, lat, lon] = pick(CITIES);
   return { country, place: { label, lat, lon }, age: int(18, 44), sign: pick(SIGNS), listen: pick(LISTEN_TIMES), joined: { y: int(2012, 2025), m: int(1, 12) } };
 };
+const NAMES = ['Lina', 'Jonas', 'Mara', 'Theo', 'Nia', 'Elias', 'Sofía', 'Kenji', 'Amara', 'Luca', 'Ida', 'Omar'];
+const BIOS = ['Vinyl on Sundays.', 'Concert buddy wanted.', 'Night bus playlists.', 'Always one more song.', null];
+const some = <T>(a: readonly T[], n: number): T[] => [...a].sort(() => Math.random() - 0.5).slice(0, n);
 const CROWD = 70;
 const ARTISTS = ['Trueno', 'Karol G', 'Rosalía', 'Bad Bunny', 'Kacey Musgraves', 'Tame Impala', 'Fred again..', 'Charli xcx'];
 const GENRES = ['latin r&b', 'reggaeton', 'indie pop', 'house', 'country pop'];
 const DAY = 86_400_000;
-// A third of the crowd came in the last day, the rest over three weeks.
+// A third of the crowd came in the last day, the rest over three weeks. Every second card is listed for people like
+// you, with a name and music that overlaps with the others.
 for (let i = 0; i < CROWD; i++) {
-  const self = { ...profile(), artists: [pick(ARTISTS), pick(ARTISTS)], genres: [pick(GENRES)] };
-  await add({ contact: `demo${i}@example.org`, consent: { adult: true, store: true }, self, claim: profile() }, Date.now() - Math.random() * (i % 3 ? 21 : 1) * DAY);
+  const listed = i % 2 === 0;
+  const self = { ...profile(), artists: listed ? some(ARTISTS, int(3, 6)) : [pick(ARTISTS), pick(ARTISTS)], genres: listed ? some(GENRES, int(1, 3)) : [pick(GENRES)] };
+  await add({
+    consent: { adult: true, store: true }, self, claim: profile(), visible: listed,
+    ...(listed ? { alias: NAMES[i % NAMES.length], bio: pick(BIOS) } : {}),
+  }, Date.now() - Math.random() * (i % 3 ? 21 : 1) * DAY);
 }
 
 const ana = await add({
@@ -45,8 +53,8 @@ const bea = await add({
   claim: { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: 'latin r&b' } },
 });
 const open = await add({
-  alias: 'Cem', contact: '@cem', lang: 'en', consent: { adult: true, store: true },
-  self: { country: 'DE', place: { label: 'Offenburg, Germany', lat: 48.47, lon: 7.94 }, age: 24, sign: 'leo', listen: 'latenight', joined: { y: 2019, m: 3 } },
+  alias: 'Cem', contact: '@cem', lang: 'en', consent: { adult: true, store: true }, visible: true,
+  self: { country: 'DE', place: { label: 'Offenburg, Germany', lat: 48.47, lon: 7.94 }, age: 24, sign: 'leo', listen: 'latenight', joined: { y: 2019, m: 3 }, artists: ['Rosalía', 'Bad Bunny', 'Radiohead', 'Mitski'], genres: ['reggaeton', 'alt rock'] },
   claim: { country: 'BR', place: { label: 'São Paulo, Brazil', lat: -23.55, lon: -46.63 }, age: 26, sign: 'gemini', listen: 'morning', joined: { y: 2018, m: 11 }, gift: { title: 'Evidências', artist: 'Chitãozinho & Xororó', plays: 41 } },
 });
 await store.close();

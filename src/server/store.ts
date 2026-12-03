@@ -4,6 +4,8 @@
 // ponytail: matching reads all cards per status request (O(N)), fine up to about 10,000. Beyond that, preselect in SQL.
 import type { Entry, StoredEntry } from '../domain/types.ts';
 import type { Verdict } from '../domain/match.ts';
+import type { HelloState } from '../domain/people.ts';
+import type { PhotoReason } from './photo.ts';
 
 type Param = string | number | null;
 type Row = Record<string, unknown>;
@@ -11,6 +13,11 @@ export interface Driver {
   all<T extends Row = Row>(sql: string, params?: readonly Param[]): Promise<T[]>;
   close(): Promise<void>;
 }
+
+/** A photo that this many different people reported is shown to no one until its owner uploads a new one. */
+export const PHOTO_REPORTS = 3;
+/** How many different people reported photo `p` since it was uploaded (SQL, for a row `p` of photos). */
+const REPORTS = `(SELECT COUNT(DISTINCT f.reporter) FROM flags f WHERE (f.pair LIKE p.id || ':%' OR f.pair LIKE '%:' || p.id) AND f.reporter <> p.id AND f.reason = 'photo' AND f.at >= p.at)`;
 
 const DDL = [
   'CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, data TEXT NOT NULL, created BIGINT NOT NULL, updated BIGINT NOT NULL)',
@@ -20,6 +27,13 @@ const DDL = [
   'CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at BIGINT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS entries_updated ON entries (updated)',
+  // People like you: who said hi to (1) or hid (0) whom. Read per request, not part of the snapshot.
+  'CREATE TABLE IF NOT EXISTS hellos (pair TEXT NOT NULL, person TEXT NOT NULL, state INTEGER NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
+  // Profile photos as data URLs: outside the card and the snapshot, read only for the people who may see them.
+  // "full" is quoted: it is a reserved word in Postgres.
+  'CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, thumb TEXT NOT NULL, "full" TEXT NOT NULL, at BIGINT NOT NULL)',
+  // Reported profiles and photos, kept for review. Not called "reports": that name is taken on another branch.
+  'CREATE TABLE IF NOT EXISTS flags (pair TEXT NOT NULL, reporter TEXT NOT NULL, reason TEXT NOT NULL, at BIGINT NOT NULL)',
   // The chat between two connected twins. seen = when the other person read it.
   'CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, pair TEXT NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, at BIGINT NOT NULL, seen BIGINT)',
   'CREATE INDEX IF NOT EXISTS messages_pair ON messages (pair, at)',
@@ -85,6 +99,18 @@ export interface Store {
   /** Removes every card not changed since `cutoff`. Returns how many. */
   purge(cutoff: number): Promise<number>;
   setVerdict(pair: string, person: string, confirm: 0 | 1, share: 0 | 1, now: number): Promise<void>;
+  /** Every hello and hide that involves this person, keyed `${pair}|${personId}`. */
+  hellos(person: string): Promise<Map<string, HelloState>>;
+  setHello(pair: string, person: string, state: HelloState, now: number): Promise<void>;
+  setPhoto(id: string, thumb: string, full: string, now: number): Promise<void>;
+  delPhoto(id: string): Promise<void>;
+  /** `hidden`: reported (reason photo) by PHOTO_REPORTS different people since it was uploaded. */
+  photo(id: string): Promise<{ thumb: string; full: string; hidden: boolean } | null>;
+  /** The thumbnails of these cards, for those that have one that is not hidden. */
+  thumbs(ids: readonly string[]): Promise<Map<string, string>>;
+  flag(pair: string, reporter: string, reason: PhotoReason, now: number): Promise<void>;
+  /** Every flag on a pair this person is part of. */
+  flags(person: string): Promise<{ pair: string; reporter: string; reason: string }[]>;
   /** A rate limit that holds across instances: at most `max` hits per key within the window. */
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
@@ -97,6 +123,8 @@ export interface Store {
   markSeen(pair: string, reader: string, now: number): Promise<void>;
   /** Unread messages per pair for one person. Pairs without any are left out. */
   unread(person: string): Promise<Record<string, number>>;
+  /** The newest message of every chat this person is in. */
+  lastMessages(person: string): Promise<Map<string, MessageRow>>;
   dropMessages(pair: string): Promise<void>;
   /** Keeps a copy of a chat for review. */
   report(pair: string, reporter: string, copy: string, now: number): Promise<void>;
@@ -154,6 +182,9 @@ export async function openStore(db: Driver): Promise<Store> {
   async function remove(id: string): Promise<void> {
     await db.all('DELETE FROM entries WHERE id = ?', [id]);
     await db.all('DELETE FROM verdicts WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
+    await db.all('DELETE FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
+    await db.all('DELETE FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
+    await db.all('DELETE FROM photos WHERE id = ?', [id]);
     await db.all('DELETE FROM mail WHERE id = ?', [id]);
     await db.all('DELETE FROM messages WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
     drop(id);
@@ -188,6 +219,29 @@ export async function openStore(db: Driver): Promise<Store> {
       cache.verdicts.set(`${pair}|${person}`, { confirm, share });
       await bump();
     },
+    async hellos(person) {
+      const rows = await db.all<{ pair: string; person: string; state: HelloState }>('SELECT pair, person, state FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]);
+      return new Map(rows.map((r) => [`${r.pair}|${r.person}`, Number(r.state) as HelloState]));
+    },
+    async setHello(pair, person, state, now) {
+      await db.all('INSERT INTO hellos VALUES (?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET state = excluded.state, at = excluded.at', [pair, person, state, now]);
+    },
+    async setPhoto(id, thumb, full, now) {
+      await db.all('INSERT INTO photos VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET thumb = excluded.thumb, "full" = excluded."full", at = excluded.at', [id, thumb, full, now]);
+    },
+    async delPhoto(id) { await db.all('DELETE FROM photos WHERE id = ?', [id]); },
+    async photo(id) {
+      const row = (await db.all<{ thumb: string; full: string; reports: number | string }>(`SELECT thumb, "full", ${REPORTS} AS reports FROM photos p WHERE id = ?`, [id]))[0];
+      return row ? { thumb: row.thumb, full: row.full, hidden: Number(row.reports) >= PHOTO_REPORTS } : null;
+    },
+    async thumbs(ids) {
+      if (!ids.length) return new Map();
+      const rows = await db.all<{ id: string; thumb: string }>(`SELECT id, thumb FROM photos p WHERE id IN (${ids.map(() => '?').join(', ')}) AND ${REPORTS} < ${PHOTO_REPORTS}`, ids);
+      return new Map(rows.map((r) => [r.id, r.thumb]));
+    },
+    async flag(pair, reporter, reason, now) { await db.all('INSERT INTO flags VALUES (?, ?, ?, ?)', [pair, reporter, reason, now]); },
+    flags: async (person) => (await db.all<{ pair: string; reporter: string; reason: string }>('SELECT pair, reporter, reason FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]))
+      .map(({ pair, reporter, reason }) => ({ pair, reporter, reason })),
     async allow(key, max, windowMs, now) {
       await db.all('DELETE FROM hits WHERE at < ?', [now - DAY_MS]);
       const n = Number((await db.all<{ n: number }>('SELECT COUNT(*) AS n FROM hits WHERE k = ? AND at > ?', [key, now - windowMs]))[0]?.n ?? 0);
@@ -220,6 +274,10 @@ export async function openStore(db: Driver): Promise<Store> {
     async unread(person) {
       const rows = await db.all<{ pair: string; n: number }>('SELECT pair, COUNT(*) AS n FROM messages WHERE (pair LIKE ? OR pair LIKE ?) AND sender <> ? AND seen IS NULL GROUP BY pair', [`${person}:%`, `%:${person}`, person]);
       return Object.fromEntries(rows.map((r) => [r.pair, Number(r.n)]));
+    },
+    async lastMessages(person) {
+      const rows = await db.all<MessageRow & Row>('SELECT m.* FROM messages m WHERE (m.pair LIKE ? OR m.pair LIKE ?) AND m.at = (SELECT MAX(l.at) FROM messages l WHERE l.pair = m.pair) ORDER BY m.id', [`${person}:%`, `%:${person}`]);
+      return new Map(rows.map((r) => [r.pair, { id: r.id, pair: r.pair, sender: r.sender, body: r.body, at: Number(r.at), seen: r.seen == null ? null : Number(r.seen) }]));
     },
     async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
     async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },

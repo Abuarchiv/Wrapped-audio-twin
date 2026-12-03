@@ -55,7 +55,7 @@ export function HomeDrop() {
   const picked = (e: ChangeEvent<HTMLInputElement>): void => { open([...(e.target.files ?? [])]); e.target.value = ''; };
   return (
     <section className={over ? 'drop over' : 'drop'} aria-labelledby="drop-title">
-      <h1 className="sr" id="drop-title">{t.dropTitle}</h1>
+      <h1 className="sr" id="drop-title">{t.dropKicker}: {t.dropTitle}</h1>
       <HomeStory over={over} note={note} pick={() => picker.current?.click()} />
       <input ref={picker} className="sr" type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" onChange={picked} />
     </section>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
@@ -222,8 +222,11 @@ test('"Install app" appears only where it can work, and says so in every languag
     const page = await context.newPage();
     await page.goto(pagePath(locale));
     await page.locator('#install').click();
-    await expect(page.locator('#install-hint')).toHaveText(MESSAGES[locale].installHint);
-    await expect(page.locator('#install-hint')).toBeInViewport();
+    const hint = page.locator('#install-hint');
+    await expect(hint).toHaveText(MESSAGES[locale].installHint);
+    // The footer sits at the end of the page, and the hint with it: bring it into view first, then ask whether it is seen.
+    await hint.scrollIntoViewIfNeeded();
+    await expect(hint).toBeInViewport();
     await context.close();
   }
   const home = await (await browser.newContext({ userAgent: iphone })).newPage();
@@ -262,7 +265,7 @@ test('the bare address follows the visitor (country, then device); a prefix or a
   await page.goto('/');
   await expect(page).toHaveURL(/\/fr\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await expect(page.locator('#drop-title')).toHaveText(MESSAGES.fr.dropTitle);
+  await expect(page.locator('#drop-title')).toHaveText(`${MESSAGES.fr.dropKicker}: ${MESSAGES.fr.dropTitle}`);
   // A shared link names no language: it opens in the receiver's, with the view behind the "#" intact.
   await page.goto('/#/key');
   await expect(page).toHaveURL(/\/fr\/#\/key$/);
@@ -313,7 +316,7 @@ test('without JavaScript the page stays readable', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.static h1')).toHaveText(MESSAGES.en.dropTitle);
+  await expect(page.locator('.static h1')).toHaveText(`${MESSAGES.en.dropKicker} ${MESSAGES.en.dropTitle}`);
   await expect(page.locator('.static')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.static-intro h1')).toBeInViewport();
   await expect(page.locator('.static-intro [data-go]')).toBeInViewport();
@@ -331,7 +334,7 @@ async function skipStory(page: Page): Promise<void> {
 }
 
 /** Types in a card the way a person would, through all six steps. Returns the key the browser keeps. */
-async function addCard(page: Page, me: Person, twin: Person, contact: string): Promise<string> {
+async function addCard(page: Page, me: Person, twin: Person): Promise<string> {
   await page.locator('.drop a[href="#/add"]').first().click();
   const place = async (id: string, typed: string): Promise<void> => {
     await page.fill(id, typed);
@@ -360,21 +363,22 @@ async function addCard(page: Page, me: Person, twin: Person, contact: string): P
   await page.fill('#f-self-artists', 'Sigur Rós\nFat Freddy’s Drop');
   await page.fill('#f-self-genres', 'post-rock');
   await page.click('#next');
-  await page.fill('#f-contact', contact);
   await page.check('[data-k="consent"]');
   await page.click('#next');
   await expect(page).toHaveURL(/#\/saved$/);
+  // What the saving earned is told as story panels: the twin (found or not yet), then the way back. Escape goes there.
+  await expect(page.locator('.story, [data-feed]').first()).toBeVisible();
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-story="done"]'), 'the last panel is the way back').toBeVisible({ timeout: 500 });
+  }).toPass();
   const key = await page.evaluate(() => localStorage.getItem('wat.key'));
   expect(key).toBeTruthy();
   await expect(page.locator('.keybox code')).toContainText(`/#/me?k=${key}`);
-  // The invitation next to it is public: it carries neither the key nor anything from the card.
-  const invitation = page.locator('.panel.share');
-  await expect(invitation.locator('[data-copy]')).toHaveAttribute('data-copy', 'https://wrappedaudiotwin.com/#/add');
-  expect(await invitation.innerHTML()).not.toContain(key ?? '');
   return key ?? '';
 }
 
-test('two people type in their cards, find each other, and see contact only after two yeses', async ({ browser }) => {
+test('two people type in their cards, find each other, and talk in a private chat only after two yeses', async ({ browser }) => {
   test.setTimeout(480_000);
   const reykjavik: Person = { city: 'Reykjav', cc: 'IS', age: 47, sign: 'virgo' }, wellington: Person = { city: 'Wellington', cc: 'NZ', age: 52, sign: 'pisces' };
   // Reduced motion: stories do not advance by themselves, so every step below happens when the test says so.
@@ -385,7 +389,7 @@ test('two people type in their cards, find each other, and see contact only afte
   await a.goto('/');
   await b.goto('/de/');
 
-  const keyA = await addCard(a, wellington, reykjavik, '@e2e-a');
+  const keyA = await addCard(a, wellington, reykjavik);
   // No address was typed into the form: it can still be left afterwards, and only a real one is taken.
   await a.fill('#notify-in', 'not an address');
   await a.click('[data-notify] button');
@@ -394,8 +398,12 @@ test('two people type in their cards, find each other, and see contact only afte
   await a.click('[data-notify] button');
   await expect(a.locator('.notify')).toContainText(MESSAGES.en.mailAsked);
   await expect(a.locator('#notify-in')).toHaveCount(0);
-  await a.goto('/#/me');
+  await a.click('[data-story="done"]');
   await expect(a.locator('.me h1'), 'alone so far: the search is open').toHaveText(MESSAGES.en.openTitle);
+  // The invitation next to the poster is public: it carries neither the key nor anything from the card.
+  const invitation = a.locator('.panel.share');
+  await expect(invitation.locator('[data-copy]')).toHaveAttribute('data-copy', 'https://wrappedaudiotwin.com/#/add');
+  expect(await invitation.innerHTML()).not.toContain(keyA);
   await expect(a.locator('#poster'), 'the poster to share is drawn').toBeVisible();
   await expect(a.locator('[data-poster]')).toBeEnabled();
   const posterOptIn = a.locator('[data-poster-clues]');
@@ -404,25 +412,19 @@ test('two people type in their cards, find each other, and see contact only afte
   await posterOptIn.check();
   await expect(a.locator('#poster')).toBeVisible();
   await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.storyAlt);
-  await expect(a.locator('.mail-line'), 'the address is stored and waits for its confirmation').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
   await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
-  await expect(a.locator('#mine'), 'no link to "my search" while it is open').toBeHidden();
+  await expect(a.locator('.tabs a'), 'Twin, People, Messages').toHaveCount(3);
+  await a.click('#mine');
+  await expect(a.locator('.mail-line'), 'the address is stored and waits for its confirmation').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
+  await a.click('.tabs [data-tab="me"]');
 
-  await addCard(b, reykjavik, wellington, '@e2e-b');
+  await addCard(b, reykjavik, wellington);
   await expect(b.locator('.keybox code'), 'the private link keeps the language').toContainText('/de/#/me?k=');
   await expect(b.locator('[data-notify] h2')).toHaveText(MESSAGES.de.notifyTitle);
-  // A new match is told as a story first; Escape skips it.
-  const openMatch = async (page: Page): Promise<void> => {
-    // Only the hash changes, so the page stays: the story plays once, and loading again would find it already seen.
-    await page.goto(new URL(page.url()).pathname + '#/me');
-    await expect(page.locator('.story')).toBeVisible();
-    await expect(page.locator('main')).toHaveAttribute('data-view', 'story');
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('[data-yes]')).toBeVisible();
-    await expect(page.locator('main')).toHaveAttribute('data-view', 'me');
-  };
-  await openMatch(b);
+  // B's match was told right after saving, so the home shows it at once, and does not tell it again.
+  await b.click('[data-story="done"]');
+  await expect(b.locator('[data-yes]')).toBeVisible();
+  await expect(b.locator('main')).toHaveAttribute('data-view', 'me');
   await expect(b.locator('.me h1')).toHaveText(MESSAGES.de.mutualTitle);
   await expect(b.locator('.facts li').first()).toBeVisible();
   // A never left the page: looking again brings the match, told as a story.
@@ -436,27 +438,26 @@ test('two people type in their cards, find each other, and see contact only afte
 
   // One tap connects, as in the story: the button says that it opens a chat. Nothing opens until the twin says yes too.
   await expect(a.locator('[data-yes]')).toHaveText(MESSAGES.en.cn.yes);
-  await expect(a.locator('.link-card'), 'connecting says that the contact on the card will be shown').toContainText(MESSAGES.en.cn.footWith('@e2e-a'));
   await a.click('[data-yes]');
   await expect(a.locator('[data-waiting]')).toHaveText(MESSAGES.en.cn.sent);
-  await expect(a.locator('.contact')).toHaveCount(0);
+  await expect(a.locator('[data-chat]'), 'no chat until the twin says yes too').toHaveCount(0);
   await b.reload();
   await expect(b.locator('.link-card .quiet').nth(1), 'B sees that A is open to a chat').toHaveText(MESSAGES.de.cn.text);
   await b.click('[data-yes]');
   // Connecting is told as a story again.
   await skipStory(b);
   await expect(b.locator('[data-notify] h2'), 'without an address, the page offers to tell about new messages').toHaveText(MESSAGES.de.notifyChatTitle);
-  await expect(b.locator('.contact .how')).toHaveText('@e2e-a');
+  await expect(b.locator('[data-chat]')).toBeVisible();
   await a.reload();
   await skipStory(a);
-  await expect(a.locator('.contact .how')).toHaveText('@e2e-b');
+  await expect(a.locator('[data-chat]')).toBeVisible();
 
   // Coming back with the link on a fresh device, using the German hash from links already sent.
   const contextC = await browser.newContext(calm);
   const c = await contextC.newPage();
   await c.goto(`/#/ich?k=${keyA}`);
   await skipStory(c);
-  await expect(c.locator('.contact .how')).toHaveText('@e2e-b');
+  await expect(c.locator('[data-chat]')).toBeVisible();
   await expect(c, 'the key leaves the address bar').toHaveURL(/#\/me$/);
 
   // The moment can be shared as a picture: drawn in the browser, nothing about either person but the music.
@@ -469,10 +470,11 @@ test('two people type in their cards, find each other, and see contact only afte
   await expect(a.locator('.msg.mine')).toHaveCount(1);
   await expect(a.locator('.msg.mine [data-state]')).toHaveText(MESSAGES.en.chat.delivered);
   // Away from "my search", its link carries a dot for the message waiting there.
-  await b.goto('/de/');
+  await b.goto('/de/audio-twin/');
   await expect(b.locator('#mine .dot'), 'the header says that something waits').toBeVisible();
   await expect(b.locator('#mine')).toContainText(MESSAGES.de.chat.unread(1));
   await b.click('#mine');
+  await expect(b.locator('.tabs [data-tab="messages"] .dot'), 'and the messages tab says where').toBeVisible();
   await expect(b.locator('[data-chat] .badge'), 'an unread message shows on the way in').toBeVisible();
   await b.click('[data-chat]');
   await expect(b.locator('.msg')).toHaveCount(1);
@@ -488,9 +490,12 @@ test('two people type in their cards, find each other, and see contact only afte
   await expect(a.locator('.chat-ended'), 'the other side learns that it ended').toBeVisible({ timeout: 15_000 });
 
   // Editing keeps the card; deleting takes two clicks and removes it for good.
+  await c.click('#mine');
+  await expect(c.locator('.card-admin')).toBeVisible();
   await c.click('a[href="#/edit"]');
   await expect(c.locator('#f-claim-place')).toHaveValue(/Reykjav/);
   await c.click('[data-back]');
+  await c.click('#mine');
   await c.click('[data-delete]');
   await expect(c.locator('[data-delete]')).toHaveText(MESSAGES.en.delSure);
   await c.click('[data-delete]');
@@ -504,6 +509,189 @@ test('two people type in their cards, find each other, and see contact only afte
 });
 
 /** Fills in the card for the private comparison: the same form, five steps, nothing about contact. */
+/** A card typed in through the API: its twin search finds nobody, its owner likes two shared artists. Returns the key. */
+async function listedCard(request: APIRequestContext, alias: string, extra: object = {}): Promise<string> {
+  const res = await request.post('/api/entries/', { data: {
+    alias, lang: 'en', consent: { adult: true, store: true },
+    self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: ['E2E Lantern', 'E2E Harbour', `${alias} Own`], genres: ['e2e folk'] },
+    claim: { country: 'JP', age: 70, link: { artists: [`${alias} Twin One`, `${alias} Twin Two`] } },
+    ...extra,
+  } });
+  expect(res.status()).toBe(201);
+  return ((await res.json()) as { token: string }).token;
+}
+
+const listOf = (items: string[]): string => new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(items);
+
+test('no twin: two people who share artists find each other in the People feed, say hi, and talk in the same chat as twins', async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  const en = MESSAGES.en;
+  const keyA = await listedCard(request, 'Elif'), keyB = await listedCard(request, 'Noor');
+  const calm = { locale: 'en-US', reducedMotion: 'reduce' } as const;
+  const contextA = await browser.newContext(calm), contextB = await browser.newContext(calm);
+  const a = await contextA.newPage(), b = await contextB.newPage();
+  const problems = [a, b].map(watch);
+
+  // 1. Elif is alone so far: nobody to show, and no number that says how few there are.
+  await a.goto(`/#/me?k=${keyA}`);
+  await expect(a.locator('.me h1')).toHaveText(en.openTitle);
+  await a.click('.tabs [data-tab="people"]');
+  await expect(a.locator('[data-ppl-empty]')).toHaveText(en.pplEmpty);
+  await expect(a.locator('[data-person]')).toHaveCount(0);
+  // She shows herself from her card (the switch lives there).
+  await a.click('#mine');
+  await a.locator('[data-visible]').check();
+
+  // 2. Noor first sees Elif and what they share, nothing else of her. Hi is behind the gate: "show me too".
+  await b.goto(`/#/me?k=${keyB}`);
+  await b.click('.tabs [data-tab="people"]');
+  const first = b.locator('[data-person]');
+  await expect(first).toHaveCount(1);
+  await expect(first.locator('.name')).toContainText('Elif');
+  await expect(first.locator('[data-shared] span:not(.with)')).toHaveText(['E2E Lantern', 'E2E Harbour']);
+  await expect(first.locator('[data-reason]')).toHaveText(en.pplRowArtist('E2E Lantern'));
+  await expect(first.locator('[data-open]'), 'no profile before showing oneself').toHaveCount(0);
+  const gate = b.locator('[data-ask]');
+  await expect(gate.locator('[data-ask-title]')).toHaveText(en.gateTitle);
+  await gate.locator('[data-show-me]').click();
+  await expect(gate.locator('[data-ask-title]')).toHaveText(en.gateOn);
+  await expect(b.locator('[data-feed-end]'), 'the end has no counts').toContainText(en.feedEnd);
+
+  // 3. Noor says hi: a tap is enough. Elif has not said hi yet, so it only says so.
+  await b.locator('[data-person] [data-hi]').click();
+  await expect(b.locator('[data-moment="said"]')).toContainText(en.feedSaidText('Elif'));
+  await b.locator('[data-moment-next]').click();
+  await expect(b.locator('[data-person] [data-hi-sent]')).toHaveText(en.feedHiDone);
+
+  // 4. Elif finds Noor first in her People tab, with the ring of light, and says hi back: "You both said hi", then the chat.
+  await a.reload();
+  await expect(a.locator('.tabs [data-tab="people"] .dot'), 'the tab says that someone said hi').toBeVisible();
+  await a.click('.tabs [data-tab="people"]');
+  await expect(a.locator('[data-person]').first().locator('[data-waved]')).toHaveText(en.pplHiThem);
+  await a.locator('[data-person]').first().locator('[data-hi]').click();
+  await expect(a.locator('[data-moment="mutual"]')).toContainText(en.feedMutual);
+  await a.locator('[data-moment-chat]').click();
+  await expect(a.locator('.chat')).toBeVisible();
+  await expect(a.locator('.chat')).not.toContainText('@');
+  await a.locator('[data-chat-input]').fill('Hello Noor');
+  await a.click('[data-chat-send]');
+  await expect(a.locator('.msg.mine')).toHaveCount(1);
+
+  // 5. The same chat as with a twin: it is in Noor's messages with an unread mark, and the dot is on the tab.
+  await b.reload();
+  await skipStory(b); // the mutual yes is told as a story to whoever was not there when it happened
+  await expect(b.locator('.tabs [data-tab="messages"] .dot')).toBeVisible();
+  await b.click('.tabs [data-tab="messages"]');
+  await expect(b.locator('[data-chat-row][data-kind="person"] [data-unread]')).toBeVisible();
+  await b.locator('[data-chat-row]').click();
+  await expect(b.locator('.msg')).toHaveCount(1);
+  await expect(b.locator('.chat')).not.toContainText('@');
+  await b.keyboard.press('Escape');
+
+  // 6. Searching sits behind the magnifier.
+  await b.click('.tabs [data-tab="people"]');
+  await b.locator('[data-search-toggle]').click();
+  await b.locator('#ppl-q').fill('zzzz');
+  await b.locator('#ppl-q').press('Enter');
+  await expect(b.locator('[data-ppl-empty]')).toHaveText(en.pplNoHit);
+  await b.locator('[data-search-toggle]').click();
+
+  // 7. Hiding lives behind "...", takes two clicks and works both ways.
+  await b.locator('[data-person] [data-more] summary').click();
+  const hide = b.locator('[data-person] [data-hide]');
+  await hide.click();
+  await expect(hide).toHaveText(en.pplHideSure);
+  await hide.click();
+  await expect(b.locator('[data-person]')).toHaveCount(0);
+  await a.reload();
+  await a.click('.tabs [data-tab="people"]');
+  await expect(a.locator('[data-person]')).toHaveCount(0);
+  expect(problems.flat()).toEqual([]);
+  await contextA.close(); await contextB.close();
+});
+
+test('the feed: a person\'s profile opens from the name, the card flips to what they look for, keys work', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  const en = MESSAGES.en;
+  const keyR = await listedCard(request, 'Rui', { visible: true, bio: 'Fado at midnight', self: { country: 'PT', place: { label: 'Lisbon', lat: 38.72, lon: -9.14 }, age: 34, artists: ['E2E Lantern', 'E2E Harbour', 'Rui Own'], genres: ['e2e folk', 'fado'], joined: { y: 2016, m: 9 } } });
+  const keyS = await listedCard(request, 'Sana', { visible: true });
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const problems = watch(page);
+  await page.goto(`/#/me?k=${keyS}`);
+  await page.click('.tabs [data-tab="people"]');
+  const rui = page.locator('[data-person]').filter({ hasText: 'Rui' });
+  await expect(rui.locator('.cell b')).toHaveText('R');
+  await expect(rui.locator('.name small')).toHaveText('34');
+  await expect(rui.locator('[data-hide]'), 'hiding is behind the dots, not in the list').toBeHidden();
+  // Keys: the feed has focus, arrow down moves one screen.
+  await expect(page.locator('[data-feed]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('[data-feed-end], [data-ask]').first()).toBeAttached();
+
+  // The card turns around: what Rui looks for, and whether Sana could be it.
+  await rui.locator('[data-flip]').click();
+  await expect(rui.locator('.flipcard.on')).toContainText('Rui Twin One');
+  await expect(rui.locator('.flipcard.on'), 'never the second connection artist').not.toContainText('Rui Twin Two');
+  await rui.locator('.flipcard .fpill').click();
+
+  await rui.locator('[data-open]').click();
+  await expect(page).toHaveURL(/#\/p\/[^/]+:[^/]+$/);
+  const profile = page.locator('.profile-page [data-profile]');
+  await expect(profile.locator('.profile-name')).toHaveText('Rui');
+  await expect(profile.locator('[data-bio]')).toHaveText('Fado at midnight');
+  await expect(profile.locator('[data-match]'), 'one sentence on why you fit').toHaveText(en.profMatchArtists(listOf(['E2E Lantern', 'E2E Harbour'])));
+  await expect(profile.locator('[data-stats]')).toContainText(en.profSince('Sep 2016'));
+  await expect(profile.locator('[data-stats]'), 'Lisbon to Porto, about 274 km, in steps of 50').toContainText(en.profDistance(300));
+  const twin = profile.locator('[data-twin]');
+  await expect(twin.locator('h2')).toHaveText(en.profLooking);
+  await expect(twin).toContainText('Japan');
+  await expect(profile.locator('[data-artists] li.shared')).toHaveCount(2);
+  await expect(profile.locator('[data-genres] li')).toHaveCount(2);
+  await expect(profile).not.toContainText('@e2e-rui');
+  await expect(profile.locator('[data-hi]'), 'one button').toHaveCount(1);
+  await profile.locator('[data-hi]').click();
+  await expect(profile.locator('[data-hi-sent]')).toHaveText(en.pplHiSent);
+  await page.locator('[data-back]').click();
+  await expect(page).toHaveURL(/#\/people$/);
+  // One's own profile, exactly as others see it, behind one's own mark.
+  await page.click('#mine');
+  await expect(page.locator('.card-admin .profile-name')).toHaveText('Sana');
+  await page.locator('[data-bio-input]').fill('Hello from Porto');
+  await page.locator('[data-bio-save]').click();
+  await expect(page.locator('.card-admin [data-bio]')).toHaveText('Hello from Porto');
+
+  // A photo: drawn here as a 400×300 PNG, cropped and re-encoded in the browser, shown to Rui as well.
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400; canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    if (ctx) { ctx.fillStyle = '#cded74'; ctx.fillRect(0, 0, 400, 300); ctx.fillStyle = '#f7948b'; ctx.fillRect(100, 50, 200, 200); }
+    return canvas.toDataURL('image/png').split(',')[1] ?? '';
+  });
+  await page.locator('.card-admin [data-photo]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.locator('.card-admin [data-avatar] img')).toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
+  const ruiPage = await context.newPage();
+  problems.push(...watch(ruiPage));
+  await ruiPage.goto(`/#/me?k=${keyR}`);
+  await ruiPage.click('.tabs [data-tab="people"]');
+  const sana = ruiPage.locator('[data-person]').filter({ hasText: 'Sana' });
+  await expect(sana.locator('.cell img'), 'the photo in the cell').toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
+  await expect(sana.locator('[data-waved]'), 'Sana said hi first, so she comes first with the ring').toHaveText(en.pplHiThem);
+  // Reporting the photo takes two clicks and hides Sana for good.
+  await sana.locator('[data-open]').click();
+  await expect(ruiPage.locator('.profile-page [data-avatar] img'), 'the full image on the profile').toBeVisible();
+  await ruiPage.locator('.profile-page [data-more] summary').click();
+  const report = ruiPage.locator('[data-report-photo]');
+  await report.click();
+  await expect(report).toHaveText(en.pplReportSure);
+  await report.click();
+  await expect(ruiPage).toHaveURL(/#\/people$/);
+  await expect(ruiPage.locator('[data-person]').filter({ hasText: 'Sana' })).toHaveCount(0);
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
 async function fillCompareCard(page: Page, me: Person, twin: Person): Promise<void> {
   const place = async (id: string, typed: string): Promise<void> => {
     await page.fill(id, typed);
@@ -597,9 +785,8 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
   await page.click('#next');
   await page.fill('#f-claim-a1', 'Sigur Rós');
   await page.click('[data-save-now]');
-  // Only one box, no contact needed. The optional fields are folded away.
+  // Only one box. Nothing about the person is asked.
   await expect(page.locator('[data-k="consent"]')).toBeVisible();
-  await expect(page.locator('#f-contact')).toBeHidden();
   await page.click('#next');
   await expect(page.locator('.error'), 'the box has to be ticked').toHaveText(MESSAGES.en.errConsentOne);
   // Going back leads to where the shortcut was taken, and the self steps are still there.
@@ -622,15 +809,16 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
   await page.check('[data-k="consent"]');
   await page.click('#next');
   await expect(page).toHaveURL(/#\/saved$/);
-  await expect(page.locator('a[href="#/edit"]'), 'the details can be added afterwards').toBeVisible();
+  await expect(page.locator('a[href="#/edit"]', { hasText: MESSAGES.en.addDetails }), 'the details can be added afterwards').toBeAttached();
   expect(sent.join('\n'), 'the birthday itself is never sent').not.toContain('1990');
   expect(problems).toEqual([]);
 });
 
 test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
+  // A stored key takes the home page to "my search" by itself, so the key is there from the first moment and the
+  // request is held back from the first moment too.
   await page.route('**/api/me/', (route) => route.abort());
+  await page.addInitScript(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
   await page.goto('/#/me');
   await expect(page.locator('main [role="alert"]')).toBeVisible();
   await expect(page.locator('main h1')).toHaveText(MESSAGES.en.mine);
@@ -720,7 +908,7 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   });
   await page.goto('/');
   const home = page.locator('.drop');
-  await expect(home.locator('h1')).toHaveText(MESSAGES.en.dropTitle);
+  await expect(home.locator('h1')).toHaveText(`${MESSAGES.en.dropKicker}: ${MESSAGES.en.dropTitle}`);
   await expect(home.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 

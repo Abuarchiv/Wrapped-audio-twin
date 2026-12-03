@@ -12,7 +12,7 @@ function card(claim: Partial<ClaimDraft>, self: Partial<SelfDraft>): CompareCard
   const draft = blankDraft();
   Object.assign(draft.claim, claim);
   Object.assign(draft.self, self);
-  return cleanCard(toPayload({ ...draft, alias: 'Secret', contact: '@secret', email: 'secret@example.org' }, 'en', index));
+  return cleanCard(toPayload({ ...draft, alias: 'Secret', email: 'secret@example.org' }, 'en', index));
 }
 const ana = card(
   { place: 'Barcelona, Spain', country: 'ES', age: '33', sign: 'virgo', listen: 'latenight', jm: '6', jy: '2020', a1: 'Trueno', a2: 'Kacey Musgraves', giftT: 'Bby Wow', giftA: 'Karol G' },

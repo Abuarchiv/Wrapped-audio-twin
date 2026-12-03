@@ -350,7 +350,7 @@ export const strong = (r: Score, n: number): boolean =>
   r.bits >= threshold(n) && r.contradictions <= 1 && ((r.demoAgree >= 3 && r.rareAgree >= 1) || (r.cardAgree && r.contradictions === 0));
 
 /** Does this score make `target` a plausible person behind the claim, even though it is not strong? */
-const plausible = (r: Score, n: number): boolean =>
+export const plausible = (r: Score, n: number): boolean =>
   r.cardAgree ? r.contradictions === 0 : r.contradictions <= 1 && r.bits >= Math.max(12, threshold(n) - CANDIDATE_SLACK);
 
 /** Does a card carry enough detail to be found unambiguously at all? */
@@ -382,7 +382,7 @@ interface Found { out: Score | null; in: Score | null }
 
 /**
  * Everything person `u` may see. Never another person's data, except what that person's Wrapped says about `u`,
- * and their contact only once both confirmed and both agreed to share.
+ * and the chat only once both confirmed and both agreed to share.
  */
 export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdicts: Verdicts, st: Stats = buildStats(entries)): Status {
   const v = (pair: string, person: string): Verdict | null => verdicts.get(`${pair}|${person}`) ?? null;
@@ -443,7 +443,6 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
       bits: Math.round(Math.max(l.in?.bits ?? 0, l.out?.bits ?? 0) * 10) / 10,
       alias: connected ? x.alias : null,
       together: connected ? u.self.artists.filter((a) => x.self.artists.some((b) => same(a, b))) : [],
-      contact: connected && x.contact ? { alias: x.alias, contact: x.contact } : null,
     });
   }
   // Cards that might describe u but are not shown as a connection (yet): u can claim one by naming the hidden artist.
@@ -472,3 +471,9 @@ export const answersCandidate = (x: StoredEntry, answer: string): boolean => has
 const checks = (r: Score): Checks => Object.fromEntries(r.fields.map((f) => [f.f, f.o]));
 
 const publicCard = (c: ClaimCard): PublicCard => ({ ...c, place: c.place?.label ?? null });
+
+/**
+ * Could the twin card of `claimant` describe `target`? Weaker than a match (nothing is shown as a connection), enough for
+ * "this could be you" on a profile.
+ */
+export const couldDescribe = (claimant: StoredEntry, target: StoredEntry, st: Stats): boolean => plausible(score(prepare(claimant, st), target), st.n);

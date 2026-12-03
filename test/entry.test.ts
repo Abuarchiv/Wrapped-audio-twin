@@ -75,3 +75,16 @@ test('details that are given are kept, a contact is trimmed and optional', () =>
   assert.equal(normalizeEntry({ consent, claim: { country: 'PT' }, self: { age: 18 } }).self.age, 18, 'only the age, no country');
   assert.equal(normalizeEntry({ consent, claim: { country: 'PT' }, self: { country: 'DE' } }).self.age, null, 'only the country, no age');
 });
+
+test('the card is listed for people like you only when that was sent as true', () => {
+  assert.equal(normalizeEntry({ ...ANA, visible: true }).visible, true);
+  for (const visible of [undefined, false, 'true', 1, null]) assert.equal(normalizeEntry({ ...ANA, visible }).visible, false, String(visible));
+});
+
+test('the bio is optional, at most 160 characters, without control characters', () => {
+  assert.equal(normalizeEntry(ANA).bio, null);
+  assert.equal(normalizeEntry({ ...ANA, bio: '  Late-night\u0007 listener\n from Berlin  ' }).bio, 'Late-night listener from Berlin');
+  assert.equal(normalizeEntry({ ...ANA, bio: 'x'.repeat(160) }).bio?.length, 160);
+  refused({ ...ANA, bio: 'x'.repeat(161) }, /Bio/);
+  refused({ ...ANA, bio: 42 }, /Bio/);
+});

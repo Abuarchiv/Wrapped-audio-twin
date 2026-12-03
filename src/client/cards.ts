@@ -1,6 +1,6 @@
 // Turning cards and connections into the words shown on screen.
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
-import type { Checks, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
+import type { Checks, ChatSummary, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { regionName } from './places.ts';
 import type { Stage } from './scenes.ts';
@@ -48,9 +48,9 @@ export const outcomeText = (t: Messages, outcome: Outcome): string => ({ agree: 
 
 /** 1: found, not yet decided by both. 2: both confirmed. 3: connected, the chat is open. */
 export const stageOf = (link: Link): Exclude<Stage, 0> => (link.connected ? 3 : link.me.confirm === 1 && link.them.confirm === 1 ? 2 : 1);
-/** What waits on "My search": twins not answered yet, and messages from connected twins not read yet. */
-export const attention = (me: Pick<MeResponse, 'status' | 'unread'>): number =>
-  me.status.links.reduce((n, l) => n + (l.connected ? me.unread[l.pair] ?? 0 : l.me.confirm === null ? 1 : 0), 0);
+/** What waits at home: twins not answered yet, hellos to answer, and unread messages in any chat. */
+export const attention = (me: Pick<MeResponse, 'status' | 'chats' | 'people'>): number =>
+  me.status.links.reduce((n, l) => n + (!l.connected && l.me.confirm === null ? 1 : 0), me.people.hi) + me.chats.reduce((n, c) => n + c.unread, 0);
 export const titleOf = (link: Link, t: Messages): string => (link.connected ? t.foundTitle : { mutual: t.mutualTitle, inbound: t.inboundTitle, outbound: t.outboundTitle }[link.kind]);
 export const introOf = (link: Link, t: Messages): string => (link.connected ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);
 
@@ -68,3 +68,9 @@ export const coincidence = (bits: number, n: number): number => 2 ** bits / Math
 /** The odds as a short number in the reader's language, e.g. "4.2 million". Beyond a trillion: "1 trillion+". */
 export const oddsText = (odds: number, locale: string): string =>
   new Intl.NumberFormat(locale, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 2 }).format(Math.max(2, Math.min(odds, 1e12))) + (odds > 1e12 ? '+' : '');
+
+/** A chat with someone who said hi back, shaped like a connected link so the "It's mutual" story can tell it. */
+export const personLink = (c: Pick<ChatSummary, 'pair' | 'alias' | 'shared'>): Link => ({
+  pair: c.pair, kind: 'mutual', aboutMe: null, myCard: null, contradictions: 0, me: { confirm: 1, share: true }, them: { confirm: 1, open: true },
+  connected: true, bits: 0, alias: c.alias, together: c.shared,
+});

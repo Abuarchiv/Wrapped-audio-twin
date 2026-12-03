@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PulseResponse, VerdictResponse } from '../src/domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
+import { createHash } from 'node:crypto';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
 
-test('API: add a card, get matched, confirm, contact only after two yeses, delete', async () => {
+test('API: add a card, get matched, confirm, the chat only after two yeses, delete', async () => {
   const s = await startApi();
   try {
     const bad = await s.call<ErrorResponse>('POST', '/api/entries', { ...ANA, self: { ...ANA.self, age: 16 } });
@@ -25,8 +26,7 @@ test('API: add a card, get matched, confirm, contact only after two yeses, delet
     const link = me.json.status.links[0];
     assert.ok(link);
     assert.equal(link.kind, 'mutual');
-    assert.equal(link.contact, null);
-    assert.equal(JSON.stringify(me.json).includes('bea.listens'), false, 'no contact before both agree');
+    assert.equal(link.connected, false);
 
     const foreign = await s.call<ErrorResponse>('POST', '/api/me/verdict', { pair: 'someone:else', confirm: true, share: true }, ta);
     assert.equal(foreign.code, 404);
@@ -35,12 +35,14 @@ test('API: add a card, get matched, confirm, contact only after two yeses, delet
     await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta);
     const bme = await s.call<MeResponse>('GET', '/api/me', undefined, tb);
     assert.equal(bme.json.status.links[0]?.them.confirm, 1);
-    assert.equal(bme.json.status.links[0]?.contact, null);
 
     const after = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, tb);
-    assert.equal(after.json.status.links[0]?.contact?.contact, 'ana@example.org');
+    assert.equal(after.json.status.links[0]?.connected, true);
     me = await s.call<MeResponse>('GET', '/api/me', undefined, ta);
-    assert.equal(me.json.status.links[0]?.contact?.contact, '@bea.listens');
+    assert.equal(me.json.status.links[0]?.connected, true);
+    // Contact details are never sent: people get in touch in the chat.
+    for (const body of [after.json.status, me.json.status]) for (const hidden of ['ana@example.org', 'bea.listens']) assert.equal(JSON.stringify(body).includes(hidden), false, hidden);
+    assert.deepEqual(me.json.chats.map((c) => [c.kind, c.alias, c.unread]), [['twin', 'Bea', 0]]);
 
     const unknownKey = await s.call<ErrorResponse>('GET', '/api/me', undefined, 'x'.repeat(43));
     assert.equal(unknownKey.code, 401);
@@ -172,7 +174,7 @@ test('Rate limit: at most 8 new cards per hour and connection', async () => {
   }
 });
 
-test('API: music clues are enough to add a card without a location, never enough to open contact', async () => {
+test('API: music clues are enough to add a card without a location, never enough to open the chat', async () => {
   const s = await startApi();
   try {
     const add = (claim: unknown) => s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, claim });
@@ -186,13 +188,12 @@ test('API: music clues are enough to add a card without a location, never enough
     assert.equal((await s.call('POST', '/api/entries', BEA)).code, 201);
     const [link] = (await me()).json.status.links;
     assert.equal(link?.kind, 'inbound', 'the twin whose card describes this person still finds them');
-    assert.equal(link?.contact, null);
   } finally {
     await s.close();
   }
 });
 
-test('API: a card can be saved without contact and details; contact opens only once there is one to show', async () => {
+test('API: a card can be saved without details; the chat needs no contact detail', async () => {
   const s = await startApi();
   try {
     const bare = { ...ANA, contact: '', self: { ...ANA.self, country: null, age: null } };
@@ -215,20 +216,17 @@ test('API: a card can be saved without contact and details; contact opens only o
     await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, tb);
     const both = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
     assert.equal(both?.connected, true);
-    assert.equal(both?.contact, null, 'an empty contact is never shown');
     assert.ok((both?.bits ?? 0) > 20, 'the evidence travels along, as a number');
     assert.equal(both?.alias, 'Ana', 'the name appears once connected');
     assert.deepEqual(both?.together, ['Trueno', 'Kacey Musgraves'], 'and the artists both put on their own card');
     assert.equal(seen?.alias, null, 'but not before');
     assert.deepEqual(seen?.together, []);
 
-    // A contact detail added later appears; taking it away hides it again but keeps the connection.
+    // A contact detail on the card is legacy: it changes nothing and is never shown.
     assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '@ana' }, ta)).code, 200);
-    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.contact?.contact, '@ana');
-    assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '' }, ta)).code, 200);
-    const closed = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
-    assert.equal(closed?.contact, null);
-    assert.equal(closed?.connected, true);
+    const closed = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json;
+    assert.equal(JSON.stringify(closed).includes('@ana'), false);
+    assert.equal(closed.status.links[0]?.connected, true);
   } finally {
     await s.close();
   }
@@ -282,7 +280,7 @@ test('candidates: Una is offered Xavi\'s card with the first artist only, never 
   }
 });
 
-test('candidates: the right second artist confirms for Una, Xavi then sees her and the two-yes flow opens contact', async () => {
+test('candidates: the right second artist confirms for Una, Xavi then sees her and the two-yes flow opens the chat', async () => {
   const { s, tx, tu, me } = await candidateSetup();
   try {
     const pair = me.status.candidates[0]?.pair ?? '';
@@ -301,16 +299,14 @@ test('candidates: the right second artist confirms for Una, Xavi then sees her a
     const link = right.json.status.links[0];
     assert.equal(link?.kind, 'inbound');
     assert.equal(link?.me.confirm, 1);
-    assert.equal(link?.contact, null);
 
     const xavi = (await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.links[0];
     assert.equal(xavi?.pair, pair);
     assert.equal(xavi?.them.confirm, 1, 'Xavi sees that she said "that is me"');
-    assert.equal(xavi?.contact, null);
     await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tx);
     const done = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tu);
-    assert.equal(done.json.status.links[0]?.contact?.contact, 'xavi-private@example.org');
-    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.links[0]?.contact?.contact, 'una@example.org');
+    assert.equal(done.json.status.links[0]?.connected, true);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.links[0]?.connected, true);
   } finally {
     await s.close();
   }
@@ -348,6 +344,294 @@ test('candidates: "not me" hides the card for good, for both people', async () =
     // A later change to the card does not bring it back.
     await s.call('PUT', '/api/me', UNA, tu);
     assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates, []);
+  } finally {
+    await s.close();
+  }
+});
+
+// People like you: cards whose twin searches find nothing, but whose owners share artists.
+const hashOf = (token: string): string => createHash('sha256').update(token).digest('hex');
+const other = (pair: string, id: string): string | undefined => pair.split(':').find((x) => x !== id);
+const PERSON = (alias: string, extra: object = {}) => ({
+  alias, contact: `@${alias.toLowerCase()}`, lang: 'en', consent: { adult: true, store: true }, visible: true,
+  self: { country: 'DE', age: 30, artists: ['Shared Star', 'Common Band', `${alias} Solo`], genres: ['dream pop'] },
+  claim: { country: 'NZ', place: { label: 'Auckland', lat: -36.85, lon: 174.76 }, age: 80, link: { artists: [`${alias} Twin One`, `${alias} Twin Two`] } },
+  ...extra,
+});
+const listOf = (s: Server, token: string, query: object = {}) => s.call<PeopleResponse>('POST', '/api/me/people', query, token);
+const pairOf = (r: PeopleResponse, alias: string): string => r.people.find((p) => p.alias === alias)?.pair ?? '';
+const addPerson = async (s: Server, alias: string, extra: object = {}): Promise<string> => (await s.call<CreateEntryResponse>('POST', '/api/entries', PERSON(alias, extra))).json.token;
+
+test('people: both directions, say hi, a private chat after two hellos, mail once, switching off and on', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const ta = await addPerson(s, 'Alma');
+    const tb = await addPerson(s, 'Bruno', { email: 'bruno@example.org' });
+    const tc = await addPerson(s, 'Cleo', { visible: false });
+    const code = /[?&]c=([A-Za-z0-9_-]+)/.exec(sent[0]?.text ?? '')?.[1];
+    assert.equal((await s.call<MailActionResponse>('POST', '/api/mail', { code, action: 'ok' })).json.state, 'ok');
+
+    // 1. Only listed people are seen, and only listed people see.
+    const a1 = (await listOf(s, ta)).json;
+    assert.deepEqual([a1.visible, a1.total, a1.people.map((p) => p.alias)], [true, 1, ['Bruno']]);
+    assert.deepEqual(a1.people[0]?.sharedArtists, ['Shared Star', 'Common Band']);
+    assert.equal(JSON.stringify(a1).includes('@bruno'), false, 'contact details are never in the list');
+    for (const query of [{}, { by: 'music' }, { q: 'a' }]) {
+      const off = await listOf(s, tc, query);
+      assert.equal(off.code, 200);
+      assert.deepEqual([off.json.visible, off.json.total, off.json.hi, off.json.people, off.json.countries], [false, 2, 0, [], []]);
+    }
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tc)).json.people, { visible: false, total: 2, hi: 0 });
+
+    // 2. Cleo switches on and appears.
+    assert.deepEqual((await s.call<VisibleResponse>('PUT', '/api/me/visible', { on: true }, tc)).json, { visible: true });
+    assert.equal((await s.call('PUT', '/api/me/visible', { on: 'yes' }, tc)).code, 400);
+    assert.deepEqual((await listOf(s, ta)).json.people.map((p) => p.alias).sort(), ['Bruno', 'Cleo']);
+
+    // 3. Alma says hi to Bruno: Bruno sees it and gets one mail without card data.
+    const pair = pairOf((await listOf(s, ta)).json, 'Bruno');
+    const hi = await s.call<PeopleResponse>('POST', '/api/me/hello', { pair }, ta);
+    assert.equal(hi.code, 200);
+    assert.deepEqual(hi.json.people.find((p) => p.pair === pair)?.hi, { me: true, them: false });
+    const b1 = (await listOf(s, tb)).json, alma = b1.people.find((p) => p.alias === 'Alma');
+    assert.deepEqual([b1.people[0]?.alias, alma?.hi], ['Alma', { me: false, them: true }]);
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.people, { visible: true, total: 2, hi: 1 });
+    const hellos = (): Mail[] => sent.filter((m) => m.subject === 'Wrapped Audio Twin: Someone said hi');
+    assert.equal(hellos().length, 1);
+    assert.equal(hellos()[0]?.to, 'bruno@example.org');
+    assert.match(hellos()[0]?.text ?? '', /twin\.example\/#\/people\n/);
+    assert.doesNotMatch(JSON.stringify(hellos()[0]), /Alma|@alma|Shared Star|Common Band|dream pop/i, 'no card data in the mail');
+    await s.call('POST', '/api/me/hello', { pair }, ta);
+    assert.equal(hellos().length, 1, 'a second hi sends no second mail');
+
+    // 4. Bruno says hi back: the same private chat as for twins opens for both, and Alma hears about it.
+    const back = await s.call<PeopleResponse>('POST', '/api/me/hello', { pair }, tb);
+    assert.deepEqual(back.json.people.find((p) => p.pair === pair)?.hi, { me: true, them: true });
+    assert.deepEqual((await listOf(s, ta)).json.people.find((p) => p.pair === pair)?.hi, { me: true, them: true });
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.people.hi, 0);
+    const mutuals = sent.filter((m) => m.subject === 'Wrapped Audio Twin: You both said hi');
+    assert.equal(mutuals.length, 0, 'Alma has no confirmed address: no mail');
+    const chatOf = (token: string) => s.call<MessagesResponse>('POST', '/api/me/chat', { pair }, token);
+    assert.deepEqual((await chatOf(ta)).json, { messages: [], open: true });
+
+    // 5. Alma switches off: gone from Bruno's list at once, without an error. The chat they share stays.
+    await s.call('PUT', '/api/me/visible', { on: false }, ta);
+    const b2 = await listOf(s, tb);
+    assert.equal(b2.code, 200);
+    assert.equal(JSON.stringify(b2.json).includes('Alma'), false);
+    assert.equal((await listOf(s, ta)).json.visible, false);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.entry.visible, false);
+    assert.equal((await chatOf(tb)).json.open, true);
+
+    // 6. On again: the connection is back.
+    await s.call('PUT', '/api/me/visible', { on: true }, ta);
+    assert.deepEqual((await listOf(s, tb)).json.people.find((p) => p.pair === pair)?.hi, { me: true, them: true });
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: two hellos open the same chat as twins: messages, unread, the message list, block and report', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ send: async (m) => { sent.push(m); } });
+  try {
+    const ta = await addPerson(s, 'Greta', { email: 'greta@example.org' });
+    const tb = await addPerson(s, 'Hugo');
+    const tc = await addPerson(s, 'Ivo');
+    const code = /[?&]c=([A-Za-z0-9_-]+)/.exec(sent[0]?.text ?? '')?.[1];
+    await s.call('POST', '/api/mail', { code, action: 'ok' });
+    const pair = pairOf((await listOf(s, ta)).json, 'Hugo');
+    const chat = (token: string, body?: string, p = pair) => s.call<MessagesResponse & ErrorResponse>('POST', '/api/me/chat', body === undefined ? { pair: p } : { pair: p, body }, token);
+
+    // One hello is not a chat. Nobody else may read or write it either.
+    await s.call('POST', '/api/me/hello', { pair }, tb);
+    assert.deepEqual((await chat(ta)).json, { messages: [], open: false });
+    assert.equal((await chat(tb, 'hi there')).json.open, false);
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.chats, []);
+    await s.call('POST', '/api/me/hello', { pair }, ta);
+    assert.deepEqual((await chat(tc)).json, { messages: [], open: false }, 'a third person sees nothing');
+    assert.deepEqual((await chat(tc, 'let me in')).json, { messages: [], open: false });
+
+    // Two hellos: the chat is open, with the same rules as the twin chat (text only).
+    assert.equal((await chat(tb, 'Hey Greta, Shared Star fan here')).json.messages.length, 1);
+    assert.equal((await chat(tb, 'write me at @hugo')).code, 400, 'handles stay out');
+    const asked = await chat(ta);
+    assert.deepEqual(asked.json.messages.map((m) => [m.mine, m.body]), [[false, 'Hey Greta, Shared Star fan here']]);
+
+    // The message list names both kinds of chat. Unread counts the messages the person has not opened.
+    const hugo = await s.call<MeResponse>('GET', '/api/me', undefined, tb);
+    assert.deepEqual(hugo.json.chats.map((c) => [c.kind, c.alias, c.unread, c.shared, c.last?.mine, c.last?.body]), [['person', 'Greta', 0, ['Shared Star', 'Common Band'], true, 'Hey Greta, Shared Star fan here']]);
+    assert.equal(sent.filter((m) => m.subject === 'Wrapped Audio Twin: You have a new message').length, 1, 'Greta gets one mail for the new message');
+    assert.match(sent.at(-1)?.text ?? '', /\/#\/messages/);
+    const unread = async (): Promise<number> => (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.chats[0]?.unread ?? -1;
+    await chat(tb, 'Are you around?');
+    assert.equal(await unread(), 1, 'the first message was read above, this one was not');
+    await chat(tb, 'Hello?');
+    assert.equal(await unread(), 2);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.unread[pair], 2);
+    await chat(ta);
+    assert.equal(await unread(), 0);
+
+    // Block and report work on this chat as on a twin chat: it ends for both, for good, and a report keeps a copy.
+    assert.equal((await s.call('POST', '/api/me/block', { pair: 'someone:else', report: false }, ta)).code, 404);
+    assert.equal((await s.call('POST', '/api/me/block', { pair, report: true }, tc)).code, 404, 'a third person cannot end it');
+    assert.equal((await s.call('POST', '/api/me/block', { pair, report: true }, ta)).code, 200);
+    assert.deepEqual((await chat(ta)).json, { messages: [], open: false });
+    assert.deepEqual((await chat(tb)).json, { messages: [], open: false });
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.chats, []);
+    assert.equal(JSON.stringify((await listOf(s, tb)).json).includes('Greta'), false, 'and they never see each other again');
+    assert.equal((await s.store.messages(pair)).length, 0);
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: rows by reason, a first look for someone who is not listed yet, and "this could be you"', async () => {
+  const s = await startApi();
+  try {
+    const tm = await addPerson(s, 'Mona', { visible: false, self: { ...PERSON('Mona').self, artists: ['Shared Star', 'Common Band', 'Other One'], age: 31 } });
+    await addPerson(s, 'Nils', { self: { ...PERSON('Nils').self, artists: ['Shared Star', 'Nils Solo'], age: 30 } });
+    await addPerson(s, 'Olga', { self: { ...PERSON('Olga').self, artists: ['Common Band', 'Olga Solo'], age: 40, country: 'FR' } });
+    await addPerson(s, 'Pia', { self: { ...PERSON('Pia').self, artists: ['Shared Star', 'Pia Solo'], age: 32 } });
+
+    // Not listed: a first look at up to three people, with name, photo and the artists you share, and nothing else.
+    const off = (await listOf(s, tm)).json;
+    assert.deepEqual([off.visible, off.people], [false, []]);
+    assert.deepEqual(off.teaser?.map((p) => [p.alias, p.age, p.place, p.country, p.reasons, p.hi]).sort(), [['Nils', null, null, null, [], { me: false, them: false }], ['Olga', null, null, null, [], { me: false, them: false }], ['Pia', null, null, null, [], { me: false, them: false }]]);
+    assert.deepEqual(off.teaser?.find((p) => p.alias === 'Nils')?.sharedArtists, ['Shared Star']);
+    assert.equal((await s.call('POST', '/api/me/profile', { pair: off.teaser?.[0]?.pair }, tm)).code, 404, 'a first look is no profile');
+    assert.equal((await s.call('POST', '/api/me/hello', { pair: off.teaser?.[0]?.pair }, tm)).code, 404, 'and no hello');
+
+    // Switching on turns that into rows. The artist most people share comes first and names itself.
+    await s.call('PUT', '/api/me/visible', { on: true }, tm);
+    const rows = (await listOf(s, tm, { rows: true })).json;
+    assert.equal(rows.teaser, undefined);
+    assert.deepEqual(rows.people, []);
+    const named = rows.groups?.map((g) => [g.kind, g.artist ?? '', g.people.map((p) => p.alias).sort()]);
+    assert.deepEqual(named?.slice(0, 2), [['artist', 'Shared Star', ['Nils', 'Pia']], ['artist', 'Common Band', ['Olga']]]);
+    assert.deepEqual(named?.find(([kind]) => kind === 'age'), ['age', '', ['Nils', 'Pia']], 'within two years of 31');
+    assert.equal((await listOf(s, tm, { rows: 'yes' })).code, 400);
+
+    // Someone who said hi to Mona comes first, once.
+    const tn = (await s.call<CreateEntryResponse>('POST', '/api/entries', PERSON('Quinn'))).json.token;
+    const quinn = pairOf((await listOf(s, tn)).json, 'Mona');
+    await s.call('POST', '/api/me/hello', { pair: quinn }, tn);
+    const first = (await listOf(s, tm, { rows: true })).json.groups?.[0];
+    assert.deepEqual([first?.kind, first?.people.map((p) => p.alias)], ['hi', ['Quinn']]);
+    assert.equal(rows.groups?.flatMap((g) => g.people).filter((p) => p.alias === 'Quinn').length, 0);
+    assert.equal((await listOf(s, tm, { rows: true })).json.groups?.slice(1).flatMap((g) => g.people).some((p) => p.alias === 'Quinn'), false);
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: what it refuses', async () => {
+  const s = await startApi();
+  try {
+    const td = await addPerson(s, 'Dora', { contact: '' });
+    const te = await addPerson(s, 'Emil');
+    const tf = await addPerson(s, 'Fritz');
+    const de = pairOf((await listOf(s, td)).json, 'Emil');
+    const fe = pairOf((await listOf(s, tf)).json, 'Emil');
+
+    // No contact detail is needed to say hi.
+    assert.equal((await s.call('POST', '/api/me/hello', { pair: de }, td)).code, 200);
+
+    const foreign = await s.call<ErrorResponse>('POST', '/api/me/hello', { pair: 'someone:else' }, tf);
+    assert.deepEqual([foreign.code, foreign.json.code], [404, 'link_gone']);
+    for (const body of [{}, { pair: 1 }, { pair: fe, hide: false }, { pair: 'x'.repeat(201) }]) assert.equal((await s.call('POST', '/api/me/hello', body, tf)).code, 400);
+    for (const query of [{ q: 'x'.repeat(81) }, { q: 5 }, { by: 'x' }, { offset: 201 }, { offset: -1 }, { offset: 1.5 }, { country: 'de' }]) {
+      const bad = await s.call<ErrorResponse>('POST', '/api/me/people', query, tf);
+      assert.deepEqual([bad.code, bad.json.code], [400, 'invalid'], JSON.stringify(query));
+    }
+    assert.equal((await listOf(s, tf, { q: '(.*)[' })).code, 200, 'regex characters are plain text');
+
+    // With the own switch off, nobody can be greeted or hidden.
+    await s.call('PUT', '/api/me/visible', { on: false }, tf);
+    for (const body of [{ pair: fe }, { pair: fe, hide: true }]) assert.equal((await s.call<ErrorResponse>('POST', '/api/me/hello', body, tf)).json.code, 'link_gone');
+    await s.call('PUT', '/api/me/visible', { on: true }, tf);
+
+    // A card deleted while it is on someone's screen.
+    await s.call('DELETE', '/api/me', undefined, te);
+    const gone = await s.call<ErrorResponse>('POST', '/api/me/hello', { pair: fe }, tf);
+    assert.deepEqual([gone.code, gone.json.code], [404, 'link_gone']);
+    const after = await listOf(s, tf);
+    assert.deepEqual([after.code, after.json.people.map((p) => p.alias)], [200, ['Dora']]);
+
+    // Hide: both lose each other for good.
+    const fd = pairOf(after.json, 'Dora');
+    assert.equal((await s.call<PeopleResponse>('POST', '/api/me/hello', { pair: fd, hide: true }, tf)).json.total, 0);
+    assert.equal((await listOf(s, td)).json.total, 0);
+    assert.equal((await s.call('POST', '/api/me/hello', { pair: fd }, tf)).code, 404);
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: at most 30 hellos per hour, and twins are never listed', async () => {
+  const s = await startApi();
+  try {
+    const ti = await addPerson(s, 'Ines');
+    await addPerson(s, 'Jonas');
+    const pair = pairOf((await listOf(s, ti)).json, 'Jonas');
+    for (let i = 0; i < 30; i++) assert.equal((await s.call('POST', '/api/me/hello', { pair }, ti)).code, 200);
+    const limited = await s.call<ErrorResponse>('POST', '/api/me/hello', { pair }, ti);
+    assert.deepEqual([limited.code, limited.json.code], [429, 'rate_limited']);
+
+    // Ana and Bea are each other's twin and share artists: the twin search shows them, the people list does not.
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, visible: true })).json.token;
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...BEA, visible: true })).json.token;
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links.length, 1);
+    for (const t of [ta, tb]) assert.equal(JSON.stringify((await listOf(s, t)).json.people).match(/"alias":"(Ana|Bea)"/), null);
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: a profile shows more of the card under the same rules, and one\'s own shows what others see', async () => {
+  const s = await startApi();
+  try {
+    const tk = await addPerson(s, 'Kira', { bio: 'Night bus playlists', email: 'kira@example.org', self: { ...PERSON('Kira').self, genres: ['dream pop', 'shoegaze'], joined: { y: 2015, m: 4 } } });
+    const tl = await addPerson(s, 'Lou');
+    const pair = pairOf((await listOf(s, tl)).json, 'Kira');
+    const p = await s.call<PersonProfile>('POST', '/api/me/profile', { pair }, tl);
+    assert.equal(p.code, 200);
+    assert.deepEqual([p.json.alias, p.json.bio, p.json.genres, p.json.joined, p.json.artistsShared], ['Kira', 'Night bus playlists', ['dream pop', 'shoegaze'], { y: 2015, m: 4 }, 2]);
+    assert.deepEqual(p.json.artists.slice(0, 2), ['Shared Star', 'Common Band']);
+    const text = JSON.stringify(p.json);
+    for (const hidden of ['@kira', 'kira@example.org', '"lat"', '"lon"', 'Kira Twin Two', '174.76']) assert.equal(text.includes(hidden), false, hidden);
+    assert.deepEqual([p.json.twin?.country, p.json.twin?.place, p.json.twin?.age, p.json.twin?.artist], ['NZ', 'Auckland', 80, 'Kira Twin One'], 'who Kira is looking for, without the second connection artist');
+    // Own profile: exactly what others see, nothing "in common".
+    const own = await s.call<PersonProfile>('POST', '/api/me/profile', {}, tk);
+    assert.deepEqual([own.json.alias, own.json.bio, own.json.reasons, own.json.twinFits], ['Kira', 'Night bus playlists', [], false]);
+    // Refused like a hello.
+    for (const body of [{ pair: 'someone:else' }, { pair: pair.split(':').reverse().join(':') }]) assert.equal((await s.call<ErrorResponse>('POST', '/api/me/profile', body, tl)).json.code, 'link_gone');
+    assert.equal((await s.call('POST', '/api/me/profile', { pair: 7 }, tl)).code, 400);
+    await s.call('PUT', '/api/me/visible', { on: false }, tk);
+    assert.equal((await s.call('POST', '/api/me/profile', { pair }, tl)).code, 404, 'switched off: gone');
+    assert.equal((await s.call('POST', '/api/me/profile', {}, tk)).code, 404, 'and not shown as one\'s own either');
+    await s.call('PUT', '/api/me/visible', { on: true }, tk);
+    await s.call('POST', '/api/me/hello', { pair, hide: true }, tk);
+    assert.equal((await s.call('POST', '/api/me/profile', { pair }, tl)).code, 404, 'hidden: gone');
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: a pair the twin search of either side claims cannot be greeted or opened', async () => {
+  const s = await startApi();
+  try {
+    // Una is offered Xavi's card as a possible twin. Xavi's own search does not show Una.
+    const tx = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...XAVI, visible: true })).json.token;
+    const tu = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...UNA, visible: true })).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates[0]?.pair ?? '';
+    assert.ok(pair);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.candidates.length, 0);
+    for (const [path, body] of [['/api/me/hello', { pair }], ['/api/me/profile', { pair }]] as const) {
+      const r = await s.call<ErrorResponse>('POST', path, body, tx);
+      assert.deepEqual([r.code, r.json.code], [404, 'link_gone'], path);
+    }
   } finally {
     await s.close();
   }
@@ -449,7 +733,7 @@ test('Chat mail: "your twin wrote" at most once per window, never the message it
     await s.call('POST', '/api/me/chat', { pair, body: 'and more' }, tb);
     const mails = sent.slice(before);
     assert.equal(mails.length, 1);
-    assert.match(mails[0]?.subject ?? '', /Twin hat dir geschrieben/);
+    assert.match(mails[0]?.subject ?? '', /Du hast eine neue Nachricht/);
     assert.doesNotMatch(JSON.stringify(mails), /secret|Trueno|Bea/);
   } finally {
     await s.close();
@@ -493,6 +777,130 @@ test('Report: the operator hears about it, without a word of the chat', async ()
     } finally {
       await s2.close();
     }
+  } finally {
+    await s.close();
+  }
+});
+
+// Bytes that start like a real WebP or JPEG. The server checks the type, the size and the first bytes, nothing more.
+const WEBP = (pad: number): string => `data:image/webp;base64,${Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(pad)]).toString('base64')}`;
+const JPEG = (pad: number): string => `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(pad)]).toString('base64')}`;
+
+test('people: a profile photo is checked, shown only to people who may see the person, and gone with the card', async () => {
+  const s = await startApi();
+  try {
+    const tm = await addPerson(s, 'Mona');
+    const tn = await addPerson(s, 'Nils');
+    const thumb = WEBP(300), full = WEBP(3000);
+    for (const body of [
+      { thumb, full: full.replace('image/webp', 'image/png') },
+      { thumb: thumb.replace('webp', 'gif'), full },
+      { thumb: WEBP(4000), full },
+      { thumb, full: WEBP(17_000) },
+      { thumb, full: `${full.slice(0, -4)}!!!!` },
+      { thumb, full: `data:image/webp;base64,${Buffer.from('not an image at all, just text').toString('base64')}` },
+      { thumb: JPEG(300).replace('image/jpeg', 'image/webp'), full },
+      { thumb, full: 42 },
+      {},
+    ]) {
+      const r = await s.call<ErrorResponse>('PUT', '/api/me/photo', body, tm);
+      assert.deepEqual([r.code, r.json.code], [400, 'invalid'], JSON.stringify(body).slice(0, 80));
+    }
+    assert.equal((await s.call('PUT', '/api/me/photo', { thumb, full }, tm)).code, 200);
+    assert.equal((await s.call('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, tn)).code, 200, 'JPEG too');
+
+    // The thumbnail in the list, the full image on the profile, nowhere else.
+    const pair = pairOf((await listOf(s, tn)).json, 'Mona');
+    assert.equal((await listOf(s, tn)).json.people.find((p) => p.pair === pair)?.photo, thumb);
+    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', { pair }, tn)).json.photo, full);
+    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', {}, tm)).json.photo, full, 'one\'s own');
+    assert.equal(JSON.stringify((await s.call('GET', '/api/pulse')).json).includes('base64'), false);
+    assert.equal(JSON.stringify((await s.call('GET', '/api/me', undefined, tn)).json).includes('base64'), false);
+
+    // Switched off: gone for others at once.
+    await s.call('PUT', '/api/me/visible', { on: false }, tm);
+    assert.equal(JSON.stringify((await listOf(s, tn)).json).includes(thumb), false);
+    await s.call('PUT', '/api/me/visible', { on: true }, tm);
+    assert.equal(JSON.stringify((await listOf(s, tn)).json).includes(thumb), true);
+
+    // Removed, and gone with the card.
+    assert.equal((await s.call('DELETE', '/api/me/photo', undefined, tm)).code, 200);
+    assert.equal((await listOf(s, tn)).json.people.find((p) => p.pair === pair)?.photo, null);
+    await s.call('PUT', '/api/me/photo', { thumb, full }, tm);
+    await s.call('DELETE', '/api/me', undefined, tm);
+    assert.equal(await s.store.photo(other(pair, (await s.store.idByToken(hashOf(tn))) ?? '') ?? ''), null);
+    for (let i = 0; i < 19; i++) await s.call('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, tn);
+    assert.equal((await s.call<ErrorResponse>('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, tn)).json.code, 'rate_limited', '20 per hour');
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: reporting hides both ways and keeps a note for review', async () => {
+  const s = await startApi();
+  try {
+    const to = await addPerson(s, 'Olga');
+    const tp = await addPerson(s, 'Pim');
+    const pair = pairOf((await listOf(s, to)).json, 'Pim');
+    assert.equal((await s.call('POST', '/api/me/hello', { pair, report: 'spam' }, to)).code, 400);
+    const r = await s.call<PeopleResponse>('POST', '/api/me/hello', { pair, report: 'photo' }, to);
+    assert.deepEqual([r.code, r.json.total], [200, 0]);
+    assert.equal((await listOf(s, tp)).json.total, 0, 'both ways');
+    const olga = (await s.store.idByToken(hashOf(to))) ?? '';
+    assert.deepEqual(await s.store.flags(olga), [{ pair, reporter: olga, reason: 'photo' }]);
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: when the second person says hi back, only the first gets one "you both said hi" mail', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const tq = await addPerson(s, 'Quinn', { email: 'quinn@example.org' });
+    const tr = await addPerson(s, 'Rosa', { email: 'rosa@example.org' });
+    for (const m of [...sent]) {
+      const code = /[?&]c=([A-Za-z0-9_-]+)/.exec(m.text)?.[1];
+      assert.equal((await s.call<MailActionResponse>('POST', '/api/mail', { code, action: 'ok' })).json.state, 'ok');
+    }
+    const pair = pairOf((await listOf(s, tq)).json, 'Rosa');
+    const mutual = (): Mail[] => sent.filter((m) => m.subject === 'Wrapped Audio Twin: You both said hi');
+    await s.call('POST', '/api/me/hello', { pair }, tq);
+    assert.equal(mutual().length, 0, 'one hello is not mutual');
+    await s.call('POST', '/api/me/hello', { pair }, tr);
+    await s.call('POST', '/api/me/hello', { pair }, tr);
+    await s.call('POST', '/api/me/hello', { pair }, tq);
+    assert.deepEqual(mutual().map((m) => m.to), ['quinn@example.org'], 'once, to the one who said hi first');
+    assert.doesNotMatch(`${mutual()[0]?.subject} ${mutual()[0]?.text}`, /Quinn|Rosa|@quinn|@rosa|Shared Star|Common Band/i, 'no card data in the mail');
+    assert.equal(sent.filter((m) => m.to === 'rosa@example.org' && /hi/i.test(m.subject)).length, 1, 'Rosa only got the first hello');
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: a photo reported by three different people is hidden from everyone until a new one is uploaded', async () => {
+  const s = await startApi();
+  try {
+    const to = await addPerson(s, 'Owen');
+    const viewers = [await addPerson(s, 'Vera'), await addPerson(s, 'Walt'), await addPerson(s, 'Xena'), await addPerson(s, 'Yuri')];
+    const thumb = WEBP(300), full = WEBP(3000);
+    await s.call('PUT', '/api/me/photo', { thumb, full }, to);
+    const yuri = viewers[3] ?? '';
+    const owenFor = async (t: string): Promise<Person | undefined> => (await listOf(s, t)).json.people.find((p) => p.alias === 'Owen');
+    const report = async (t: string): Promise<void> => { await s.call('POST', '/api/me/hello', { pair: (await owenFor(t))?.pair, report: 'photo' }, t); };
+    await report(viewers[0] ?? '');
+    await report(viewers[1] ?? '');
+    assert.equal((await owenFor(yuri))?.photo, thumb, 'two reports: still shown');
+    await report(viewers[2] ?? '');
+    const owen = await owenFor(yuri);
+    assert.equal(owen?.photo, null, 'three different people: hidden in the list');
+    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', { pair: owen?.pair }, yuri)).json.photo, null, 'and on the profile');
+    const own = (await s.call<PersonProfile>('POST', '/api/me/profile', {}, to)).json;
+    assert.deepEqual([own.photo, own.photoHidden], [null, true], 'the owner sees why');
+    await new Promise((r) => setTimeout(r, 5));
+    await s.call('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, to);
+    assert.match((await owenFor(yuri))?.photo ?? '', /^data:image\/jpeg/, 'a new photo is shown again');
+    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', {}, to)).json.photoHidden, false);
   } finally {
     await s.close();
   }

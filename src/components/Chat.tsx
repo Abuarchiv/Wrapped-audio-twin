@@ -1,30 +1,33 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { coincidence, oddsText, sharedMusic } from '../client/cards.ts';
-import { icebreakers } from '../client/icebreakers.ts';
 import { checkMessage, MAX_MESSAGE } from '../domain/chat.ts';
-import type { ChatMessage, Entry, Link, Status } from '../domain/types.ts';
+import type { ChatMessage, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 
 /** How often an open chat looks for new messages, while the page is in view. */
 const POLL_MS = 4000;
 
 interface ChatProps {
-  link: Link;
-  entry: Entry;
-  /** Cards stored in all, for the odds of a coincidence. */
-  total: number;
+  /** The pair id: twins and people who said hi to each other share one chat per pair. */
+  pair: string;
+  name: string;
+  /** The line under the name. */
+  sub: string;
+  /** The odds of a coincidence, for twins. */
+  odds?: { short: string; long: string };
+  /** First lines to offer while nothing has been written. */
+  ice: string[];
   onClose(): void;
   /** The connection ended: blocked here (with the new status), or ended by the other side (without). */
   onEnded(status?: Status): void;
 }
 
 /**
- * The chat with a connected twin, as a sheet over the page. Text only; first lines come from the music both share.
+ * The chat with a connected twin or with someone who said hi back, as a sheet over the page. Text only; first lines come from the music both share.
  * ponytail: polling every few seconds while open, no push. Enough for two people; a socket only if chats get busy.
  */
-export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
+export function Chat({ pair, name, sub, odds, ice, onClose, onEnded }: ChatProps) {
   const { t, locale } = useApp();
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [ended, setEnded] = useState(false);
@@ -34,7 +37,6 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
   const [safety, setSafety] = useState<'closed' | 'open' | 'block' | 'report'>('closed');
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const name = link.alias || t.twin;
 
   // Answers can arrive out of order (a poll that started before a send). Only the newest request may set the list.
   const latest = useRef(0);
@@ -58,14 +60,14 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
     const look = (): void => {
       if (document.visibilityState !== 'visible' || over.current) return;
       const seq = ++asked.current;
-      api.chat(link.pair).then((res) => { if (live) onLook(res, seq); }, (err: unknown) => { if (live) onLookFail(err); });
+      api.chat(pair).then((res) => { if (live) onLook(res, seq); }, (err: unknown) => { if (live) onLookFail(err); });
     };
     look();
     const timer = setInterval(look, POLL_MS);
     // Coming back to the tab: look at once instead of waiting for the next tick.
     document.addEventListener('visibilitychange', look);
     return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', look); };
-  }, [link.pair]);
+  }, [pair]);
   // With a mouse, the cursor waits in the field. On a phone the keyboard would hide the first lines, so it does not.
   useEffect(() => { if (matchMedia('(pointer: fine)').matches) input.current?.focus(); }, []);
   // New messages scroll into view.
@@ -90,13 +92,13 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
     // The field empties at once, so whatever is typed while sending is kept; a failed message comes back.
     setSending(true); setProblem(''); setText('');
     const seq = ++asked.current;
-    api.chat(link.pair, body).then((res) => take(res, seq), (err: unknown) => {
+    api.chat(pair, body).then((res) => take(res, seq), (err: unknown) => {
       setText((now) => now || body);
       if (err instanceof ApiError && err.code === 'invalid') setProblem(t.chat.refused); else fail(err);
     }).finally(() => { setSending(false); input.current?.focus(); });
   };
   const block = (report: boolean): void => {
-    api.block(link.pair, report).then((res) => onEnded(res.status), (err: unknown) => {
+    api.block(pair, report).then((res) => onEnded(res.status), (err: unknown) => {
       if (err instanceof ApiError && err.status === 404) onEnded(); else setProblem(errorText(err, t));
     });
   };
@@ -105,15 +107,14 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
   // A time under the last message of every run from one side; earlier days with their date.
   const today = new Date().toDateString();
   const when = (at: number): string => new Intl.DateTimeFormat(locale, new Date(at).toDateString() === today ? { timeStyle: 'short' } : { dateStyle: 'short', timeStyle: 'short' }).format(at);
-  const ice = icebreakers(sharedMusic(entry, link), t);
   return (
     <dialog className="chat" ref={dialog} aria-labelledby="chat-name" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
       <section className="chat-in">
         <header className="chat-head">
           <span className="av-mini" aria-hidden="true">{[...name][0]?.toUpperCase()}</span>
           <div className="chat-who">
-            <h2 id="chat-name">{name}<span className="pill" title={t.cn.odds(oddsText(coincidence(link.bits, total), locale))}>{t.cn.oddsShort(oddsText(coincidence(link.bits, total), locale))}</span></h2>
-            <p>{t.chat.sub(entry.claim.place?.label ?? null)}</p>
+            <h2 id="chat-name">{name}{odds && <span className="pill" title={odds.long}>{odds.short}</span>}</h2>
+            <p>{sub}</p>
           </div>
           <button type="button" className="chat-x" aria-label={t.chat.close} data-chat-close onClick={() => dialog.current?.close()}>×</button>
         </header>

@@ -24,16 +24,18 @@ interface StoryProps {
   onStatus(status: Status): void;
   /** "Say hi": open the chat with this twin. */
   onChat(link: Link): void;
+  /** Someone who said hi back, not a twin: no odds of a coincidence, no picture to share, and this is the music to show. */
+  shared?: Music;
 }
 
-export function Story({ link: first, entry, total, onDone, onStatus, onChat }: StoryProps) {
+export function Story({ link: first, entry, total, onDone, onStatus, onChat, shared }: StoryProps) {
   const { t, locale, stage, layout } = useApp();
   // Connecting inside the story changes the connection: the story follows it.
   const [link, setLink] = useState(first);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- layout stands for "the window size changed"
-  const slides = useMemo(() => storySlides(link, entry, stage.shots(), t, locale), [link, entry, stage, layout, t, locale]);
+  const slides = useMemo(() => storySlides(link, entry, stage.shots(), t, locale, shared), [link, entry, stage, layout, t, locale, shared]);
   const [position, setPosition] = useState(0);
   const index = Math.min(position, slides.length - 1), slide = slides[index];
   const auto = Boolean(slide) && !slide?.last && !prefersReducedMotion();
@@ -113,9 +115,9 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat }: S
           {(slide.kind === 'connect' || slide.kind === 'mutual') && pair}
           <h1 className={slide.facts || slide.kind === 'shared' ? 'title' : 'say'}>{slide.title}</h1>
           {slide.text && <p className="lede">{waiting ? t.cn.sent : slide.text}</p>}
-          {slide.kind === 'mutual' && <p className="odds">{odds}</p>}
+          {slide.kind === 'mutual' && !shared && <p className="odds">{odds}</p>}
           {slide.music && <SharedMusic music={slide.music} />}
-          {slide.kind === 'shared' && <FoundShare link={link} entry={entry} total={total} quiet />}
+          {slide.kind === 'shared' && !shared && <FoundShare link={link} entry={entry} total={total} quiet />}
           {slide.facts && (
             <ul className="story-facts">
               {slide.facts.map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}
@@ -133,7 +135,7 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat }: S
               <button type="button" className="btn-line btn-wide" data-story="next" disabled={busy} onClick={onDone}>{t.cn.not}</button>
             </>
           )}
-          <p className="hint">{entry.contact ? t.cn.footWith(entry.contact) : t.cn.foot}</p>
+          <p className="hint">{t.cn.foot}</p>
           <p className="status-live" aria-live="polite">{problem}</p>
         </div>
       ) : (

@@ -11,7 +11,7 @@ const fail = (message: string): never => { throw new ValidationError(message); }
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const record = (v: unknown): Record<string, unknown> => (isRecord(v) ? v : {});
 
-function str(v: unknown, max: number, field: string): string | null {
+export function str(v: unknown, max: number, field: string): string | null {
   if (v == null || v === '') return null;
   if (typeof v !== 'string') return fail(`${field}: text expected`);
    
@@ -121,7 +121,7 @@ export function normalizeEntry(input: unknown): Entry {
   const contact = str(input.contact, 120, 'Contact');
   const entry: Entry = {
     alias: str(input.alias, 40, 'Name'),
-    // Optional when the card is saved: the verdict endpoint asks for it before contact can open. '' means none.
+    // Legacy field: no longer asked for and never shown. '' means none.
     contact: contact ?? '',
     email: email(input.email, 'Email for notifications'),
     lang: isLocale(input.lang) ? input.lang : 'en',
@@ -137,6 +137,9 @@ export function normalizeEntry(input: unknown): Entry {
       songs: list(s.songs, 10, 'Your songs', 240).map(splitSong).filter((x) => x.title),
     },
     claim,
+    // Only an explicit yes lists the card for people like this person.
+    visible: input.visible === true,
+    bio: str(input.bio, 160, 'Bio'),
   };
 
   // A card without a location is still worth storing when it carries a clue that can single someone out.

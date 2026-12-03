@@ -82,24 +82,25 @@ test('one-way: the described person sees the request first, the searching person
   const c = st(C, list, verdicts);
   assert.equal(c.links.length, 1);
   assert.equal(c.links[0]?.kind, 'outbound');
-  assert.equal(c.links[0]?.contact, null, 'contact only once C agrees as well');
+  assert.equal(c.links[0]?.connected, false, 'the chat only once C agrees as well');
 
   verdicts.set(`${pairKey('B', 'C')}|C`, { confirm: 1, share: 1 });
-  assert.deepEqual(st(C, list, verdicts).links[0]?.contact, { alias: 'B', contact: '@B' });
+  assert.equal(st(C, list, verdicts).links[0]?.connected, true);
 });
 
-test('contact only when both confirm and both share', () => {
+test('connected only when both confirm and both share; no contact detail is ever part of a link', () => {
   const list = [...crowd, A, B];
   const v = new Map<string, Verdict>();
   const p = pairKey('A', 'B');
   v.set(`${p}|A`, { confirm: 1, share: 1 });
-  assert.equal(st(A, list, v).links[0]?.contact, null);
+  assert.equal(st(A, list, v).links[0]?.connected, false);
   v.set(`${p}|B`, { confirm: 1, share: 0 });
-  assert.equal(st(A, list, v).links[0]?.contact, null);
-  assert.equal(st(B, list, v).links[0]?.contact, null);
+  assert.equal(st(A, list, v).links[0]?.connected, false);
+  assert.equal(st(B, list, v).links[0]?.connected, false);
   v.set(`${p}|B`, { confirm: 1, share: 1 });
-  assert.equal(st(A, list, v).links[0]?.contact?.contact, '@B');
-  assert.equal(st(B, list, v).links[0]?.contact?.contact, '@A');
+  assert.equal(st(A, list, v).links[0]?.connected, true);
+  assert.equal(st(B, list, v).links[0]?.connected, true);
+  assert.equal(JSON.stringify(st(A, list, v)).includes('@B'), false);
 });
 
 test('"That is not me" blocks the pair for good, in both directions', () => {

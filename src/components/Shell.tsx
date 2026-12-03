@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { ReactNode } from 'react';
 import { api } from '../client/api.ts';
 import { attention } from '../client/cards.ts';
-import { hashStore } from '../client/hash-route.ts';
+import { hashStore, isHomeView } from '../client/hash-route.ts';
 import type { View } from '../client/hash-route.ts';
 import { keyFromHash, session } from '../client/session.ts';
 import { createStage } from '../client/stage.ts';
@@ -25,7 +25,9 @@ import { MailAction } from './MailAction.tsx';
 import { NowPill, Pulse } from './Pulse.tsx';
 import { Mark } from './Mark.tsx';
 import { Me } from './Me.tsx';
-import { Saved } from './Saved.tsx';
+import { initialsOf } from './Profile.tsx';
+import { ProfilePage } from './Profile.tsx';
+import { SavedStory } from './SavedStory.tsx';
 
 // The legal texts of all five languages are only fetched when someone opens them, and so is the private comparison
 // with the matching code it runs in the browser.
@@ -79,21 +81,28 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
     hashStore.replace('#/me');
   }, [route]);
 
-  // Away from "My search", its link says when something waits there: a twin to answer or a message to read.
-  const away = Boolean(sessionKey) && route.view !== 'me';
-  const [waiting, setWaiting] = useState(0);
+  // Someone with a card lands on their home, not on the first page again.
   useEffect(() => {
-    if (!away) return;
+    if (home && sessionKey && route.view === null && !keyFromHash(hashStore.get())) hashStore.replace('#/me');
+  }, [home, sessionKey, route]);
+
+  // One's own mark opens the card. Away from the home, a dot on it says when something waits there: a twin to
+  // answer, a hello, or a message to read.
+  const away = Boolean(sessionKey) && !isHomeView(route.view);
+  const [waiting, setWaiting] = useState(0);
+  const [markText, setMarkText] = useState('');
+  useEffect(() => {
+    if (!sessionKey) return;
     let live = true;
     const look = (): void => {
       if (document.visibilityState !== 'visible') return;
-      api.me().then((data) => { if (live) setWaiting(attention(data)); }, () => { /* no dot is the quiet default */ });
+      api.me().then((data) => { if (live) { setWaiting(attention(data)); setMarkText(initialsOf(data.entry.alias, data.entry.self.artists)); } }, () => { /* no dot is the quiet default */ });
     };
     look();
-    const timer = setInterval(look, AWAY_MS);
+    const timer = away ? setInterval(look, AWAY_MS) : undefined;
     document.addEventListener('visibilitychange', look);
-    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', look); setWaiting(0); };
-  }, [away]);
+    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', look); };
+  }, [sessionKey, away, route.view]);
 
   const refreshPulse = useCallback(() => {
     api.pulse().then((data) => {
@@ -135,30 +144,38 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
       <AppContext value={app}>
         <Head>
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+          {/* Views behind the "#" replace the page and its <title>: they need one of their own. */}
+          {view !== null && <title>{isHomeView(view) || view === 'profile' ? `${t.mine} · Wrapped Audio Twin` : 'Wrapped Audio Twin'}</title>}
         </Head>
         <a className="skip" href="#main">{t.skip}</a>
         <p className="flood-word poster" aria-hidden="true" ref={wordRef} />
         <canvas id="field" aria-hidden="true" ref={attachCanvas} />
-        {/* The story frame of the brand book (chapter 10): the way back on the left, a live fact in the middle, the mark in the story colour on the right. */}
+        {/* The story frame of the brand book (chapter 10): the way in on the left, the mark in the story colour and one's own mark on the right. */}
         <header className="bar">
           <nav className="bar-nav" aria-label="Wrapped Audio Twin">
-            <a className="bar-link" href="#/me" id="mine" hidden={!sessionKey || view === 'me'}>{t.mine}{waiting > 0 && <span className="dot" data-waiting-count={waiting}><span className="sr">{t.chat.unread(waiting)}</span></span>}</a>
             {shown === 'home' && !sessionKey && <a className="bar-link" href="#/key">{t.haveKey}</a>}
           </nav>
           {pulse.data && pulse.data.entries > 0 && shown === 'home' && (
             <NowPill pulse={pulse.data} t={t} locale={locale} />
           )}
-          {!home
-            ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
-            : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
+          <div className="bar-end">
+            {!home
+              ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
+              : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
+            <a className="own-mark" href={away && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
+              <span aria-hidden="true">{sessionKey && markText ? markText : '·'}</span>
+              {away && waiting > 0 && <span className="dot" data-waiting-count={waiting}><span className="sr">{t.chat.unread(waiting)}</span></span>}
+            </a>
+          </div>
         </header>
         <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
           {view === null ? children
             : view === 'add' ? <Flow key="new" mode="new" />
               : view === 'edit' ? <EditFlow />
-                : view === 'me' ? <Me />
+                : isHomeView(view) ? <Me tab={view} params={route.params} />
+                  : view === 'profile' ? <ProfilePage pair={route.params.get('pair') ?? ''} />
                   : view === 'key' ? <KeyForm />
-                    : view === 'saved' ? (sessionKey ? <Saved /> : children)
+                    : view === 'saved' ? (sessionKey ? <SavedStory /> : children)
                       : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop'} code={route.params.get('c') ?? ''} />
                         : view === 'compare' ? <Compare code={route.params.get('c')} />
                           : view === 'compare/card' ? <Flow key="compare" mode="compare" />

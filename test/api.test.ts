@@ -374,6 +374,9 @@ test('Chat: only between connected twins, text only, limited, gone on block or d
     assert.equal(refused.json.code, 'invalid');
     const foreign = await s.call<MessagesResponse>('POST', '/api/me/chat', { pair: 'some:one', body: 'hi' }, ta);
     assert.deepEqual([foreign.code, foreign.json.open, foreign.json.messages.length], [200, false, 0], 'someone else\'s pair: nothing, and nothing stored');
+    const [x, y] = pair.split(':');
+    const flipped = await s.call<MessagesResponse>('POST', '/api/me/chat', { pair: `${y}:${x}`, body: 'hi' }, ta);
+    assert.equal(flipped.json.open, false, 'the same two ids in the other order are not a pair');
 
     assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.unread, { [pair]: 1 });
     const read = await chat(tb);

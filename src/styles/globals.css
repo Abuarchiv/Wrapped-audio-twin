@@ -330,10 +330,13 @@ main[data-view='home'] ~ .legal .legal-guides { position: absolute; inset: auto 
 main:not([data-view='home'], [data-view='guide']) ~ .legal .legal-guides { display: none; }
 .flow.solo > .row { margin-top: 1.5rem; }
 .legal a { padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); }
-.legal a:hover, .legal select:hover { color: var(--lime); }
+.legal a:hover, .legal select:hover, .legal button:hover { color: var(--lime); }
 .legal .source { display: inline-flex; align-items: center; gap: 0.35em; }
 .legal .source svg { flex: none; }
 @media (max-width: 30rem) { .legal .source-text { display: none; } } /* on phones the mark alone keeps the footer on one line */
+/* "Install app" and its hint (the one-line hint is shown on iPhone and iPad): a line of their own just above the footer, which has no room left for them. */
+.legal button, .legal #install-hint { position: absolute; inset-inline: 0; bottom: 100%; width: max-content; max-width: calc(100% - 2 * var(--gut)); margin: 0 auto; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-align: center; white-space: normal; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); }
+.legal button { text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 /* The language select looks like the links next to it; the list itself is drawn by the device. */
 .legal select { appearance: none; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); cursor: pointer; }
 .legal select option { background: #12140e; color: var(--ink); }

@@ -11,6 +11,7 @@ import { SEARCH_DE } from './search-de.ts';
 import { SEARCH_EN } from './search-en.ts';
 import { SEARCH_INTERNATIONAL } from './search-international.ts';
 import type { SearchGuide } from './types.ts';
+import { WHAT_IS } from './what-is.ts';
 import { WRAPPED_2026 } from './wrapped-2026.ts';
 
 export interface GuidePage {
@@ -35,11 +36,11 @@ const article = (headline: string, description: string, locale: Locale, images?:
 });
 
 const SEARCH_GUIDES: Record<Locale, Record<SearchGuideSlug, SearchGuide>> = {
-  en: { ...SEARCH_EN, 'spotify-wrapped-2026': WRAPPED_2026.en },
-  de: { ...SEARCH_DE, 'spotify-wrapped-2026': WRAPPED_2026.de },
-  es: { ...SEARCH_INTERNATIONAL.es, 'spotify-wrapped-2026': WRAPPED_2026.es },
-  pt: { ...SEARCH_INTERNATIONAL.pt, 'spotify-wrapped-2026': WRAPPED_2026.pt },
-  fr: { ...SEARCH_INTERNATIONAL.fr, 'spotify-wrapped-2026': WRAPPED_2026.fr },
+  en: { ...SEARCH_EN, 'spotify-wrapped-2026': WRAPPED_2026.en, 'what-is-audio-twin': WHAT_IS.en },
+  de: { ...SEARCH_DE, 'spotify-wrapped-2026': WRAPPED_2026.de, 'what-is-audio-twin': WHAT_IS.de },
+  es: { ...SEARCH_INTERNATIONAL.es, 'spotify-wrapped-2026': WRAPPED_2026.es, 'what-is-audio-twin': WHAT_IS.es },
+  pt: { ...SEARCH_INTERNATIONAL.pt, 'spotify-wrapped-2026': WRAPPED_2026.pt, 'what-is-audio-twin': WHAT_IS.pt },
+  fr: { ...SEARCH_INTERNATIONAL.fr, 'spotify-wrapped-2026': WRAPPED_2026.fr, 'what-is-audio-twin': WHAT_IS.fr },
 };
 export const searchGuide = (locale: Locale, slug: SearchGuideSlug): SearchGuide => SEARCH_GUIDES[locale][slug];
 

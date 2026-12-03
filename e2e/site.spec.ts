@@ -14,7 +14,7 @@ function watch(page: Page): string[] {
 }
 
 test('every page is complete HTML for search engines, in its own language', async ({ request }) => {
-  expect(allPagePaths()).toHaveLength(35);
+  expect(allPagePaths()).toHaveLength(40);
   for (const { locale, slug, path } of allPagePaths()) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
@@ -72,6 +72,9 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
   expect(csp).not.toMatch(/'unsafe-inline'|'unsafe-eval'/);
+  expect(csp).toContain("manifest-src 'self'");
+  expect(csp).toContain("worker-src 'self'");
+  expect(csp).toContain("connect-src 'self'");
   expect(home.headers()['referrer-policy']).toBe('no-referrer');
   expect(home.headers()['x-content-type-options']).toBe('nosniff');
   expect(home.headers()['x-powered-by']).toBeUndefined();
@@ -80,7 +83,7 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
-  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(35);
+  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(40);
   expect((await request.get('/og.jpg')).headers()['content-type']).toBe('image/jpeg');
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
@@ -118,6 +121,116 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   for (const file of ['/fonts/OFL.txt', '/fonts/OFL-Figtree.txt', '/vendor/tesseract/LICENSE-tesseract.js.md']) expect((await request.get(file)).status(), file).toBe(200);
   expect((await request.get('/de/credits/')).status()).toBe(404);
   expect((await request.post('/api/entries/', { data: 'x'.repeat(40_000), headers: { 'content-type': 'application/json' } })).status()).toBe(413);
+});
+
+test('the site can be installed: manifest, icons and worker are served from its own origin', async ({ request }) => {
+  const home = await (await request.get('/')).text();
+  for (const tag of ['<link rel="manifest" href="/manifest.webmanifest"', '<link rel="apple-touch-icon" href="/apple-touch-icon.png"', '<meta name="apple-mobile-web-app-capable" content="yes"', '<meta name="mobile-web-app-capable" content="yes"', '<meta name="theme-color" content="#070806"']) expect(home).toContain(tag);
+
+  const response = await request.get('/manifest.webmanifest');
+  expect(response.headers()['content-type']).toContain('application/manifest+json');
+  const manifest = await response.json() as Record<string, unknown> & { icons: { src: string; sizes: string; type: string; purpose: string }[] };
+  expect(manifest).toMatchObject({ name: 'Wrapped Audio Twin', start_url: '/', scope: '/', display: 'standalone', background_color: '#070806', theme_color: '#070806' });
+  expect(String(manifest.short_name).length).toBeGreaterThan(0);
+  expect(manifest.icons.map((icon) => `${icon.sizes} ${icon.purpose}`).sort()).toEqual(['192x192 any', '512x512 any', '512x512 maskable']);
+  const pngSize = (png: Buffer): string => `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;
+  for (const icon of manifest.icons) {
+    const file = await request.get(icon.src);
+    expect(file.status(), icon.src).toBe(200);
+    expect(file.headers()['content-type'], icon.src).toBe(icon.type);
+    expect(pngSize(await file.body()), icon.src).toBe(icon.sizes);
+  }
+  const apple = await request.get('/apple-touch-icon.png');
+  expect(pngSize(await apple.body())).toBe('180x180');
+
+  const worker = await request.get('/sw.js');
+  expect(worker.status()).toBe(200);
+  expect(worker.headers()['content-type']).toMatch(/javascript/);
+  expect(worker.headers()['cache-control'], 'a new worker must reach installed apps').toBe('no-cache');
+  const source = await worker.text();
+  expect(source.split('\n').length).toBeLessThan(80);
+  expect(source, 'the API is never handled').toContain("url.pathname.startsWith('/api/')");
+
+  // Launching the installed app opens "/" without a referring page: the language rules still apply.
+  const launched = await request.get('/', { maxRedirects: 0, headers: { 'sec-fetch-site': 'none', 'x-vercel-ip-country': 'DE', 'accept-language': 'en' } });
+  expect(launched.status()).toBe(307);
+  expect(launched.headers().location).toBe('/de/');
+});
+
+test('the service worker keeps the shell available offline and never handles /api/', async ({ page, context }) => {
+  const problems = watch(page);
+  await page.goto('/audio-twin/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.scope))).toBe(new URL('/', page.url()).href);
+  // A page that is controlled by the worker: pages come through it, the API does not.
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  const answered = page.waitForResponse((r) => new URL(r.url()).pathname.startsWith('/api/me'));
+  await page.evaluate(() => fetch('/api/me/', { headers: { authorization: 'Bearer test-key' } }).then((r) => r.status));
+  expect((await answered).fromServiceWorker(), '/api/me/ with a key').toBe(false);
+  const pulse = page.waitForResponse((r) => new URL(r.url()).pathname.startsWith('/api/pulse'));
+  await page.evaluate(() => fetch('/api/pulse/'));
+  expect((await pulse).fromServiceWorker(), '/api/pulse/').toBe(false);
+  const stored = await page.evaluate(async () => {
+    const urls: string[] = [];
+    for (const name of await caches.keys()) for (const request of await (await caches.open(name)).keys()) urls.push(new URL(request.url).pathname);
+    return urls;
+  });
+  expect(stored).toContain('/audio-twin/');
+  expect(stored.filter((url) => url.startsWith('/api/')), 'nothing from the API is cached').toEqual([]);
+
+  // Offline: a page seen before opens from the copy, a page never seen gets the offline page.
+  await context.setOffline(true);
+  await page.goto('/audio-twin/');
+  await expect(page.locator('article h1')).toBeVisible();
+  for (const path of ['/credits/', '/']) {
+    await page.goto(path);
+    await expect(page.locator('main p:not([hidden])'), path).toHaveText(/offline/i);
+  }
+  await context.setOffline(false);
+
+  // A fresh install of the worker removes the caches of an older version.
+  await page.evaluate(async () => {
+    await caches.open('wat-from-an-older-version');
+    await (await navigator.serviceWorker.getRegistration())?.unregister();
+  });
+  await page.close();
+  const next = await context.newPage();
+  await next.goto('/credits/');
+  await next.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => next.evaluate(() => caches.keys())).toEqual(['wat-v1']);
+  // Expected noise: the offline visits, and the 401 the fake key above earns.
+  expect(problems.filter((message) => !/ERR_INTERNET_DISCONNECTED|status of 401/.test(message))).toEqual([]);
+});
+
+test('"Install app" appears only where it can work, and says so in every language', async ({ browser }) => {
+  // Chrome, Edge and Android: the browser's own prompt, opened by the button.
+  const chrome = await (await browser.newContext()).newPage();
+  await chrome.goto('/');
+  await expect(chrome.locator('#install')).toHaveCount(0);
+  await chrome.evaluate(() => {
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: () => { (window as unknown as { prompted: boolean }).prompted = true; return Promise.resolve(); } });
+    dispatchEvent(event);
+  });
+  await chrome.locator('#install').click();
+  expect(await chrome.evaluate(() => (window as unknown as { prompted?: boolean }).prompted)).toBe(true);
+  await expect(chrome.locator('#install')).toHaveCount(0);
+
+  // iPhone and iPad: no prompt exists, so the button names the menu entry. Once opened from the home screen it is gone.
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+  for (const locale of LOCALES) {
+    const context = await browser.newContext({ userAgent: iphone });
+    const page = await context.newPage();
+    await page.goto(pagePath(locale));
+    await page.locator('#install').click();
+    await expect(page.locator('#install-hint')).toHaveText(MESSAGES[locale].installHint);
+    await expect(page.locator('#install-hint')).toBeInViewport();
+    await context.close();
+  }
+  const home = await (await browser.newContext({ userAgent: iphone })).newPage();
+  await home.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await home.goto('/');
+  await expect(home.locator('footer #lang')).toBeVisible();
+  await expect(home.locator('#install')).toHaveCount(0);
 });
 
 test('the bare address follows the visitor (country, then device); a prefix or a choice in the footer outranks it', async ({ browser, request }) => {
@@ -706,6 +819,7 @@ test('views behind the "#": legal texts, mail links, the old German addresses', 
   await page.fill('#key-in', 'nonsense');
   await page.click('[data-keyform] button[type=submit]');
   await expect(page.locator('.error')).toHaveText(MESSAGES.en.keyBad);
+  // Expected noise: the offline visits, and the 401 the fake key above earns.
   expect(problems.filter((p) => !/400|404/.test(p)), 'nothing but the expected failed request').toEqual([]);
 });
 

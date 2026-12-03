@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Wrapped Audio Twin",
+  "short_name": "Audio Twin",
+  "description": "Find the person behind the anonymous Audio Twin that Spotify Wrapped showed you.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#070806",
+  "theme_color": "#070806",
+  "categories": ["music", "social"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

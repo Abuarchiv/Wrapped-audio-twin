@@ -1,5 +1,6 @@
 // Fills the local development database with invented cards so the prototype has something to show: dots on the
-// globe, one open search and one pair that mirror each other. For local demos only.
+// globe, one open search, one pair that mirror each other, and people who share music for the people list.
+// For local demos only.
 // Usage: npm run seed   (then start the dev server: npm run dev)
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -23,8 +24,20 @@ const profile = (): object => {
   const [country, label, lat, lon] = pick(CITIES);
   return { country, place: { label, lat, lon }, age: int(18, 44), sign: pick(SIGNS), listen: pick(LISTEN_TIMES), joined: { y: int(2012, 2025), m: int(1, 12) } };
 };
+const ARTISTS = ['Trueno', 'Kacey Musgraves', 'Karol G', 'Rosalía', 'Bad Bunny', 'Radiohead', 'SZA', 'Fred again..', 'Peso Pluma', 'Charli xcx', 'Tame Impala', 'Mitski'];
+const GENRES = ['latin r&b', 'indie pop', 'reggaeton', 'alt rock', 'hyperpop', 'bedroom pop'];
+const NAMES = ['Lina', 'Jonas', 'Mara', 'Theo', 'Nia', 'Elias', 'Sofía', 'Kenji', 'Amara', 'Luca', 'Ida', 'Omar'];
+const some = <T>(a: readonly T[], n: number): T[] => [...a].sort(() => Math.random() - 0.5).slice(0, n);
 const CROWD = 70;
-for (let i = 0; i < CROWD; i++) await add({ contact: `demo${i}@example.org`, consent: { adult: true, store: true }, self: profile(), claim: profile() });
+// Every second card is listed for people like you, with a name and music that overlaps with the others.
+for (let i = 0; i < CROWD; i++) {
+  const listed = i % 2 === 0;
+  await add({
+    contact: `demo${i}@example.org`, consent: { adult: true, store: true }, claim: profile(), visible: listed,
+    ...(listed ? { alias: NAMES[i % NAMES.length] } : {}),
+    self: { ...profile(), ...(listed ? { artists: some(ARTISTS, int(3, 6)), genres: some(GENRES, int(1, 3)) } : {}) },
+  });
+}
 
 const ana = await add({
   alias: 'Ana', contact: 'ana@example.org', lang: 'de', consent: { adult: true, store: true },
@@ -37,8 +50,8 @@ const bea = await add({
   claim: { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: 'latin r&b' } },
 });
 const open = await add({
-  alias: 'Cem', contact: '@cem', lang: 'en', consent: { adult: true, store: true },
-  self: { country: 'DE', place: { label: 'Offenburg, Germany', lat: 48.47, lon: 7.94 }, age: 24, sign: 'leo', listen: 'latenight', joined: { y: 2019, m: 3 } },
+  alias: 'Cem', contact: '@cem', lang: 'en', consent: { adult: true, store: true }, visible: true,
+  self: { country: 'DE', place: { label: 'Offenburg, Germany', lat: 48.47, lon: 7.94 }, age: 24, sign: 'leo', listen: 'latenight', joined: { y: 2019, m: 3 }, artists: ['Rosalía', 'Bad Bunny', 'Radiohead', 'Mitski'], genres: ['reggaeton', 'alt rock'] },
   claim: { country: 'BR', place: { label: 'São Paulo, Brazil', lat: -23.55, lon: -46.63 }, age: 26, sign: 'gemini', listen: 'morning', joined: { y: 2018, m: 11 }, gift: { title: 'Evidências', artist: 'Chitãozinho & Xororó', plays: 41 } },
 });
 await store.close();

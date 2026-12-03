@@ -8,7 +8,7 @@ How Wrapped Audio Twin is built and why. The [README](../README.md) has the shor
 |---|---|---|
 | Screenshots never leave the device | Tesseract.js reads them in the browser. The Content Security Policy allows connections to the site's own origin only. | [`src/client/scan.ts`](../src/client/scan.ts), [`src/server/headers.ts`](../src/server/headers.ts) |
 | No accounts | Saving returns a random 32-byte key that is stored only as a SHA-256 hash. It travels after the `#` of the link, which browsers never send to a server. | [`src/server/api.ts`](../src/server/api.ts), [`src/client/session.ts`](../src/client/session.ts) |
-| Cards cannot be browsed | There is no list or search endpoint. The public `/api/pulse` returns a count and at most 40 centres of a 5° grid. | [`src/server/api.ts`](../src/server/api.ts) |
+| Cards cannot be browsed unless their owner opts in | Only people who switched on “Show me to people like me” appear in the people list, and only people who switched it on see it. It never shows a contact before both said hi, never an email, never coordinates. The public `/api/pulse` returns a count and at most 40 centres of a 5° grid. | [`src/domain/people.ts`](../src/domain/people.ts), [`src/server/api.ts`](../src/server/api.ts) |
 | Your own location stays coarse | It is rounded to 0.1° (about 10 km) before it is stored. | [`src/server/entry.ts`](../src/server/entry.ts) |
 | Contact needs two yeses | Both sides confirm the match, and both opt in to sharing, before either sees the other's contact. | [`src/domain/match.ts`](../src/domain/match.ts) |
 | Nothing is kept forever | A card is deleted after 180 days without a change, or at once by its owner. | [`src/server/api.ts`](../src/server/api.ts) |
@@ -102,6 +102,9 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `PUT /api/me/email` | Set or remove the address for notifications |
 | `POST /api/me/verdict` | Confirm or reject a match, share contact |
 | `POST /api/me/candidate` | Answer the check question of a possible match, or dismiss it |
+| `POST /api/me/people` | People like you: filtered (`by`), searched (`q`, `country`), 20 at a time (`offset`) |
+| `PUT /api/me/visible` | Switch “Show me to people like me” on or off |
+| `POST /api/me/hello` | Say hi to someone in the list, or hide them for good (`hide: true`) |
 | `POST /api/mail` | Confirm an email address or unsubscribe |
 | `GET /api/pulse` | Public: number of cards and coarse grid cells |
 

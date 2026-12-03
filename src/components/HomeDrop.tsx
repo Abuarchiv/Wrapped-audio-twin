@@ -72,16 +72,16 @@ export function HomeDrop() {
 
   return (
     <section className={`drop${over ? ' over' : ''}`} aria-labelledby="drop-title">
-      <h1 className="say" id="drop-title">{over ? t.dropRelease : t.dropTitle}</h1>
-      <ul className="drop-screens" aria-label={t.dropScreens}>
-        {t.dropScreenNames.map((name) => <li key={name}><span aria-hidden="true" />{name}</li>)}
-      </ul>
+      <h1 className="drop-h1" id="drop-title">
+        <span className="kicker">{t.dropKicker}</span>
+        <span className="voice who-you">{over ? t.dropRelease : t.dropTitle}</span>
+      </h1>
       <div className="go">
         <button type="button" className="btn" onClick={() => picker.current?.click()}>{t.dropPick}</button>
         <input ref={picker} className="sr" type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" onChange={picked} />
-        <a className="textlink" href="#/add" data-go>{t.dropType}</a>
       </div>
-      <p className="drop-note" role="status">{note || t.dropPromise}</p>
+      <p className="drop-twin">{t.dropNoTwin}</p>
+      <p className="drop-small" role="status">{note ? <span>{note}</span> : <><a className="textlink" href="#/add" data-go>{t.dropType}</a><span className="drop-note">{t.dropPromise}</span></>}</p>
       <a className="textlink drop-back" href="#/key">{t.haveKey}</a>
     </section>
   );

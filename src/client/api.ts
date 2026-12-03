@@ -66,6 +66,7 @@ export const api = {
   /** Hides two people from each other's lists for good, and keeps a note for review. */
   report: (pair: string, reason: 'photo' | 'profile') => request<PeopleResponse>('POST', '/api/me/hello', { pair, report: reason }),
   setPhoto: (photo: { thumb: string; full: string }) => request<{ ok: true }>('PUT', '/api/me/photo', photo),
+  setBio: (bio: string | null) => request<{ ok: true }>('PUT', '/api/me/bio', { bio }),
   deletePhoto: () => request<{ ok: true }>('DELETE', '/api/me/photo'),
   /** Hides two people from each other's lists for good. */
   hidePerson: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair, hide: true }),

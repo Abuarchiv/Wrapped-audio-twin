@@ -5,7 +5,7 @@ import { PEOPLE_FILTERS } from '../domain/types.ts';
 import type { CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
 import { OPERATOR } from '../content/legal.ts';
-import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
+import { email as normalizeEmail, normalizeEntry, str, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
@@ -338,6 +338,14 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = 8 
       const { id, ...own } = u;
       await store.update(id, { ...own, visible: on }, now);
       return reply(200, { visible: on } satisfies VisibleResponse);
+    }
+    // The short text on one's profile, changed on its own: the rest of the card stays as it is.
+    if (route === 'PUT /api/me/bio') {
+      const text = isRecord(req.body) ? req.body.bio : undefined;
+      if (text !== null && typeof text !== 'string') return error(400, 'invalid', 'bio expected (text or null)');
+      const { id, ...own } = u;
+      await store.update(id, { ...own, bio: str(text, 160, 'Bio') }, now);
+      return reply(200, { ok: true });
     }
     // Say hi to someone in the list, or hide them for good (both ways). Two hellos open a private chat.
     if (route === 'POST /api/me/hello') {

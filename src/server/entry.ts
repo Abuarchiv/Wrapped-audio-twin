@@ -11,7 +11,7 @@ const fail = (message: string): never => { throw new ValidationError(message); }
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const record = (v: unknown): Record<string, unknown> => (isRecord(v) ? v : {});
 
-function str(v: unknown, max: number, field: string): string | null {
+export function str(v: unknown, max: number, field: string): string | null {
   if (v == null || v === '') return null;
   if (typeof v !== 'string') return fail(`${field}: text expected`);
    

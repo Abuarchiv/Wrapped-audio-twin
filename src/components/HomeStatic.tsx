@@ -1,24 +1,27 @@
 import Link from 'next/link';
 import { Fragment } from 'react';
-import type { MouseEventHandler } from 'react';
 import type { HomeLinks } from '../content/guides/index.ts';
 import { AUTHOR_URL } from '../domain/locales.ts';
 import { useSite } from './app-context.ts';
 
-/** Finder introduction with a manual entry link that works before the interactive view loads. */
-export function HomeIntro({ onStart, title }: { onStart?: MouseEventHandler<HTMLAnchorElement>; title?: string }) {
+/** The first screen without scripts: the same line, one way in, and the way back for people who have a key. */
+export function HomeIntro() {
   const { t, locale } = useSite();
   return (
     <>
-      <h1 className="say">{title ?? t.r1}</h1>
+      <h1 className="drop-h1">
+        <span className="kicker">{t.dropKicker}</span>
+        <span className="voice who-you">{t.dropTitle}</span>
+      </h1>
       <p className="sub">{t.r1s}</p>
       <div className="go">
-        <a className="btn" data-go onClick={onStart} href="#/add">{t.start}</a>
+        <a className="btn" data-go href="#/add">{t.start}</a>
         <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link>
         <Link className="textlink" href="/audio-twin-not-showing/" locale={locale}>{t.missingTwinHelp}</Link>
         <a className="textlink" href="#/key">{t.haveKey}</a>
         <a className="textlink" href="#/compare">{t.cmpNav}</a>
       </div>
+      <p className="drop-twin">{t.dropNoTwin}</p>
     </>
   );
 }
@@ -28,7 +31,7 @@ export function HomeStatic({ links }: { links: HomeLinks }) {
   const { t, locale } = useSite();
   return (
     <section className="static">
-      <div className="static-intro"><HomeIntro title={t.dropTitle} /></div>
+      <div className="static-intro"><HomeIntro /></div>
       <div className="static-detail">
         <h2>{t.r2}</h2><p>{t.r2s}</p>
         <h2>{t.r4}</h2><p>{t.r4s}</p>

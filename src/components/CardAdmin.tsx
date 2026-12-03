@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react';
+import { api, errorText } from '../client/api.ts';
+import { go } from '../client/hash-route.ts';
+import { keyLink, session } from '../client/session.ts';
+import type { MeResponse, PersonProfile } from '../domain/types.ts';
+import { useApp } from './app-context.ts';
+import { useCopy, useTitleFocus } from './hooks.ts';
+import { usePlainScene } from './Me.tsx';
+import { PhotoPicker, ProfileView } from './Profile.tsx';
+
+/** Behind one's own mark: the profile (photo, bio, who sees it) and everything that manages the card. */
+export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; onDeleted(): void; onChanged(): void }) {
+  const { t, locale, sessionKey, refreshPulse } = useApp();
+  const titleRef = useTitleFocus();
+  usePlainScene();
+  const [profile, setProfile] = useState<PersonProfile | null>(null);
+  const [bio, setBio] = useState(data.entry.bio ?? '');
+  const [visible, setVisible] = useState(data.people.visible);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [deleteArmed, setDeleteArmed] = useState(false);
+  const copyKey = useCopy(setStatus, t.copied);
+  const load = (): void => { api.profile().then(setProfile, (err: unknown) => setStatus(errorText(err, t))); };
+  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the card opens
+
+  const run = (call: () => Promise<unknown>, done: string, after?: () => void): void => {
+    setBusy(true);
+    setStatus('');
+    call().then(() => { setStatus(done); load(); after?.(); }, (err: unknown) => setStatus(errorText(err, t))).finally(() => setBusy(false));
+  };
+  const toggle = (on: boolean): void => {
+    setVisible(on); // the box follows the click at once
+    setBusy(true);
+    setStatus('');
+    api.setVisible(on).then((res) => { setVisible(res.visible); load(); onChanged(); }, (err: unknown) => { setVisible(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
+  };
+  const remove = (): void => {
+    if (!deleteArmed) { setDeleteArmed(true); return; }
+    api.deleteEntry().then(() => { session.clear(); refreshPulse(); onDeleted(); }, (err: unknown) => setStatus(errorText(err, t)));
+  };
+  const link = keyLink(location.origin, locale, sessionKey ?? '');
+  const { entry } = data;
+  const mailLine = data.mail === 'ok' ? t.mailOn(entry.email ?? '') : data.mail === 'asked' ? t.mailWait(entry.email ?? '') : t.mailOff;
+  return (
+    <section className="home-tab card-admin" aria-labelledby="card-title">
+      <h1 className="title" id="card-title" tabIndex={-1} ref={titleRef}>{t.manage}</h1>
+      <label className="check">
+        <input type="checkbox" data-visible checked={visible} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
+        <span>{t.pplSwitch}</span>
+      </label>
+      <details className="more" data-who-sees>
+        <summary>{t.pplWhoSees}</summary>
+        <p className="hint">{t.pplSwitchHint}</p>
+      </details>
+      {profile?.photoHidden && <p className="callout" data-photo-hidden>{t.profPhotoHidden}</p>}
+      {profile && <ProfileView profile={profile} own />}
+      <form className="bio-form" noValidate onSubmit={(e) => { e.preventDefault(); run(() => api.setBio(bio.trim() || null), t.bioSaved); }}>
+        <label htmlFor="card-bio">{t.profBio}</label>
+        <input className="input" id="card-bio" data-bio-input maxLength={160} autoComplete="off" value={bio} onChange={(e) => setBio(e.target.value)} />
+        <p className="hint">{t.profBioHint}</p>
+        <div className="row"><button type="submit" className="btn-line" data-bio-save disabled={busy}>{t.saveShort}</button></div>
+      </form>
+      <div className="row">
+        <PhotoPicker busy={busy} onPhoto={(photo) => run(() => api.setPhoto(photo), t.profPhotoSaved)} onProblem={setStatus} />
+        {profile?.photo && <button type="button" className="btn-line" data-photo-remove disabled={busy} onClick={() => run(() => api.deletePhoto(), '')}>{t.profPhotoRemove}</button>}
+      </div>
+      <p className="hint">{t.profPhotoHint}</p>
+      <section className="panel" aria-label={t.edit}>
+        <div className="row">
+          <a className="btn-line" href="#/edit">{t.edit}</a>
+          <button type="button" className="btn-line" data-copy onClick={() => void copyKey(link)}>{t.copyKey}</button>
+          <a className="btn-line" href="#/compare">{t.cmpNav}</a>
+          <button type="button" className="btn-line" data-logout onClick={() => { session.clear(); go('#/'); }}>{t.logout}</button>
+          <button type="button" className="btn-line btn-danger" data-delete onClick={remove}>{deleteArmed ? t.delSure : t.del}</button>
+        </div>
+        <p className="hint">{t.keyWarning}</p>
+        <p className="hint mail-line">{mailLine}</p>
+      </section>
+      <p className="status-live" aria-live="polite">{status}</p>
+    </section>
+  );
+}

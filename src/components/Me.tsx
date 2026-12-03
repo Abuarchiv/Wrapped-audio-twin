@@ -1,14 +1,18 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
 import { coincidence, introOf, linkRows, oddsText, outcomeText, personLink, stageOf, titleOf } from '../client/cards.ts';
-import { go } from '../client/hash-route.ts';
+import { hashStore } from '../client/hash-route.ts';
+import type { HomeView } from '../client/hash-route.ts';
 import { meLayout, meScene, plainScene } from '../client/scenes.ts';
 import type { Stage as SearchStage } from '../client/scenes.ts';
-import { keyLink, session } from '../client/session.ts';
+import { session } from '../client/session.ts';
 import { entryCoords, markStorySeen, storyDue } from '../client/story.ts';
 import type { ChatSummary, ClaimCard, Entry, Link, MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
-import { useCopy, useTitleFocus } from './hooks.ts';
+import { useTitleFocus } from './hooks.ts';
+import { CardAdmin } from './CardAdmin.tsx';
+import { HomeTabs } from './HomeTabs.tsx';
+import { Messages } from './Messages.tsx';
 import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
@@ -21,7 +25,6 @@ import { Story } from './Story.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
-const SEEN_ENTRIES = 'wat.seen';
 /** How often "my search" looks again by itself while waiting on the twin. */
 const LIVE_MS = 20_000;
 /** Connections furthest along come first. */
@@ -30,11 +33,10 @@ const byStage = (links: Link[]): Link[] => [...links].sort((a, b) => stageOf(b) 
 type Loaded =
   | { kind: 'loading' }
   | { kind: 'failed'; message: string }
-  /** `fresh`: cards added since the last look, or 0 on a first visit. */
-  | { kind: 'ready'; data: MeResponse; fresh: number };
+  | { kind: 'ready'; data: MeResponse };
 
 /** "My search": what has happened to a person's card, and everything they can do with it. */
-export function Me() {
+export function Me({ tab, params }: { tab: HomeView; params: URLSearchParams }) {
   const { t, sessionKey } = useApp();
   const [gone, setGone] = useState<'deleted' | 'rejected' | null>(null);
   if (gone === 'deleted') return <Notice title={t.deleted} />;
@@ -43,13 +45,15 @@ export function Me() {
   return (
     <Search
       key={sessionKey}
+      tab={tab}
+      open={params.get('c')}
       onRejected={() => { setGone('rejected'); session.clear(); }} // the key is no good any more: the card was deleted or the link mistyped
       onDeleted={() => setGone('deleted')}
     />
   );
 }
 
-function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): void }) {
+function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: string | null; onRejected(): void; onDeleted(): void }) {
   const { t, setStoryOpen } = useApp();
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [story, setStory] = useState<Link | null>(null);
@@ -57,6 +61,10 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
   const [mutual, setMutual] = useState<ChatSummary | null>(null);
   // The pair whose chat is open, if any.
   const [chat, setChat] = useState<string | null>(null);
+  // "#/messages?c=<pair>" opens that chat straight away (from a mail or from the end of a story).
+  const [opened, setOpened] = useState<string | null>(null);
+  if (open && open !== opened) { setOpened(open); setChat(open); }
+  useEffect(() => { if (open) hashStore.replace('#/messages'); }, [open]);
   // Looking again: `attempt` counts the requests, `checking` is true while one is under way.
   const [attempt, setAttempt] = useState(0);
   const [checking, setChecking] = useState(true);
@@ -74,11 +82,9 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
   useEffect(() => () => setStoryOpen(false), [setStoryOpen]);
 
   const arrived = useEffectEvent((data: MeResponse): void => {
-    const seen = Number(localStorage.getItem(SEEN_ENTRIES)) || 0;
-    localStorage.setItem(SEEN_ENTRIES, String(data.status.search.entries));
     setChecking(false);
     setRefreshProblem('');
-    setLoaded({ kind: 'ready', data, fresh: seen ? Math.max(0, data.status.search.entries - seen) : 0 });
+    setLoaded({ kind: 'ready', data });
     playIfDue(data);
   });
   const failed = useEffectEvent((err: unknown): void => {
@@ -121,8 +127,8 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
 
   if (loaded.kind === 'loading') return <Pending />;
   if (loaded.kind === 'failed') return <Failed message={loaded.message} checking={checking} onRetry={refresh} />;
-  const { data, fresh } = loaded;
-  const setStatus = (status: Status): void => { generation.current++; setLoaded({ kind: 'ready', data: { ...data, status }, fresh }); };
+  const { data } = loaded;
+  const setStatus = (status: Status): void => { generation.current++; setLoaded({ kind: 'ready', data: { ...data, status } }); };
   // Connecting inside the story already tells the "It's mutual" part: it does not play again afterwards.
   const connectedInStory = (status: Status): void => {
     for (const l of status.links) if (l.connected) markStorySeen(session.key(), l);
@@ -139,12 +145,19 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
         onEnded={(status) => { setChat(null); if (status) setStatus(status); refresh(); }}
       />
     )}
-    <Overview
-      data={data} fresh={fresh} onReplay={play} onDeleted={onDeleted} onChat={setChat}
-      onStatus={(status) => { setStatus(status); playIfDue({ ...data, status }); }}
-      onEmail={(email) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', entry: { ...data.entry, email } }, fresh })}
-      onRefresh={refresh} checking={checking} refreshNote={checking ? t.checkingSearch : refreshProblem}
-    />
+    <HomeTabs tab={tab} data={data} />
+    {tab === 'me' && (
+      <Overview
+        data={data} onReplay={play}
+        onStatus={(status) => { setStatus(status); playIfDue({ ...data, status }); }}
+        onEmail={(email) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', entry: { ...data.entry, email } } })}
+        onRefresh={refresh} checking={checking} refreshNote={checking ? t.checkingSearch : refreshProblem}
+        onChat={setChat}
+      />
+    )}
+    {tab === 'people' && <People summary={data.people} hasTwin={data.status.links.length > 0} onChat={setChat} onMutual={refresh} />}
+    {tab === 'messages' && <Messages chats={data.chats} onOpen={setChat} />}
+    {tab === 'card' && <CardAdmin data={data} onDeleted={onDeleted} onChanged={refresh} />}
     </>
   );
 }
@@ -189,10 +202,8 @@ function Notice({ title }: { title: string }) {
 
 interface OverviewProps {
   data: MeResponse;
-  fresh: number;
   onStatus(status: Status): void;
   onReplay(link: Link): void;
-  onDeleted(): void;
   /** Opens the chat of a connected pair. */
   onChat(pair: string): void;
   /** An address for notifications was just stored. */
@@ -204,19 +215,16 @@ interface OverviewProps {
   refreshNote: string;
 }
 
-function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail, onRefresh, checking, refreshNote }: OverviewProps) {
-  const { t, locale, stage, layout, pulse, sessionKey, refreshPulse } = useApp();
+function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checking, refreshNote }: OverviewProps) {
+  const { t, stage, layout } = useApp();
   const { entry, status } = data;
   const links = byStage(status.links);
   const first = links[0];
   const searchStage: SearchStage = first ? stageOf(first) : 0;
   const duo = useRef<HTMLDivElement>(null);
   const titleRef = useTitleFocus();
-  const [manageStatus, setManageStatus] = useState('');
-  const [deleteArmed, setDeleteArmed] = useState(false);
   // While a decision is on its way to the server, nothing else may be decided or reloaded.
   const [deciding, setDeciding] = useState(false);
-  const copyKey = useCopy(setManageStatus, t.copied);
 
   const wantsPoster = searchStage < 3;
   const { poster, clues, setClues } = usePosterOffer(wantsPoster ? entry.claim : undefined);
@@ -234,14 +242,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
     stage.show(meScene(s, searchStage, twin, self, (rect.top + rect.height / 2 || box.cr * 3.4) + scrollY, document.documentElement.scrollHeight), { tied: true });
   }, [stage, layout, searchStage, entry, posterUrl]);
 
-  const remove = (): void => {
-    if (!deleteArmed) { setDeleteArmed(true); return; }
-    api.deleteEntry().then(() => { session.clear(); refreshPulse(); onDeleted(); }, (err: unknown) => setManageStatus(errorText(err, t)));
-  };
-
-  const mailLine = data.mail === 'ok' ? t.mailOn(entry.email ?? '') : data.mail === 'asked' ? t.mailWait(entry.email ?? '') : pulse?.mail === false ? t.mailUnavailable : wantsPoster ? '' : t.mailOff;
-  const lede = searchStage === 0 ? `${t.openText} ${t.count(status.search.entries)}${fresh > 0 ? ` ${t.newSince(fresh)}` : ''}` : '';
-  const link = keyLink(location.origin, locale, sessionKey ?? '');
+  const lede = searchStage === 0 ? t.openText : '';
   return (
     <section className="me">
       <div className="duo" aria-hidden="true" ref={duo}>
@@ -260,8 +261,6 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
       {searchStage === 3 && <Notify stored={data.mail != null} onStored={onEmail} forChat />}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
-      {/* No twin yet: people like you come right after the search. With a twin they wait further down. */}
-      {searchStage === 0 && <People summary={data.people} hasTwin={false} onChat={onChat} onMutual={onRefresh} />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
       {wantsPoster && (
@@ -270,20 +269,6 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
           <PosterPreview poster={poster} clues={clues} onClues={setClues} />
         </section>
       )}
-      {searchStage > 0 && <People summary={data.people} hasTwin onChat={onChat} onMutual={onRefresh} />}
-      <section className="panel" aria-labelledby="mng">
-        <h2 id="mng">{t.manage}</h2>
-        <div className="row">
-          <a className="btn-line" href="#/edit">{t.edit}</a>
-          <button type="button" className="btn-line" data-copy onClick={() => void copyKey(link)}>{t.copyKey}</button>
-          <a className="btn-line" href="#/compare">{t.cmpNav}</a>
-          <button type="button" className="btn-line" data-logout onClick={() => { session.clear(); go('#/'); }}>{t.logout}</button>
-          <button type="button" className="btn-line btn-danger" data-delete onClick={remove}>{deleteArmed ? t.delSure : t.del}</button>
-        </div>
-        <p className="hint">{t.keyWarning}</p>
-        <p className="hint mail-line">{mailLine}</p>
-        <p className="status-live" aria-live="polite">{manageStatus}</p>
-      </section>
     </section>
   );
 }

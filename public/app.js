@@ -20,12 +20,14 @@ const fold = (s) => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerC
 const DN = {};
 const region = (cc, l = lang) => { try { return (DN[l] ??= new Intl.DisplayNames([l], { type: 'region' })).of(cc); } catch { return cc; } };
 const monthName = (m) => new Intl.DateTimeFormat(lang, { month: 'long' }).format(new Date(2020, m - 1, 1));
-const cityName = (p) => (lang === 'en' && p.names[1] ? p.names[1] : p.names[0]);
+const cityName = (p) => (lang !== 'de' && p.names[1] ? p.names[1] : p.names[0]); // names[0] deutsch/örtlich, names[1] international
 const placeLabel = (p) => `${cityName(p)}, ${region(p.cc)}`;
 
 const byName = new Map(); // gefalteter Stadtname -> Orte
 const byRegion = new Map(); // Ländername (deutsch, englisch) oder Code -> Code
 for (const cc of COUNTRIES) for (const k of [cc, region(cc, 'de'), region(cc, 'en')]) byRegion.set(fold(k), cc);
+// Die übrigen Sprachen füllen nur Lücken, damit kein fremder Name einen deutschen oder englischen umbiegt.
+for (const l of Object.keys(T)) for (const cc of COUNTRIES) { const k = fold(region(cc, l)); if (!byRegion.has(k)) byRegion.set(k, cc); }
 function indexPlaces(list) {
   // Je Stadt jeder gefaltete Name nur einmal: "Zürich" und "Zurich" sind derselbe Schlüssel, nicht zwei Treffer.
   for (const p of list) for (const k of new Set(p.names.map(fold))) { if (!byName.has(k)) byName.set(k, []); byName.get(k).push(p); }
@@ -819,19 +821,19 @@ function updateChrome() {
   document.title = t.metaTitle;
   $('meta[name="description"]')?.setAttribute('content', t.metaDesc);
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t[el.dataset.t];
-  // Die Sprache kommt vom Gerät. Wer die andere will, findet sie unten neben Impressum und Datenschutz.
-  const other = $('#lang'), to = lang === 'de' ? 'en' : 'de';
-  other.textContent = to === 'de' ? 'Deutsch' : 'English';
-  other.lang = other.hreflang = to;
-  other.setAttribute('href', to === 'de' ? '/de/' : '/');
+  // Die Sprache kommt vom Gerät. Wer eine andere will, findet die Auswahl unten neben Impressum und Datenschutz.
+  $('#lang').value = lang;
+  $('#lang').setAttribute('aria-label', t.language);
   $('#mine').hidden = !getKey() || route.current === 'me';
   main.dataset.view = route.current || 'home';
 }
-$('#lang').addEventListener('click', (e) => {
-  e.preventDefault(); // ohne JavaScript führt der Link einfach auf / oder /de/
-  const to = lang === 'de' ? 'en' : 'de';
+$('#lang').addEventListener('change', (e) => {
+  const to = known(e.target.value) || 'en';
   localStorage.setItem('wat.lang', to);
-  if (known(pathLang) && to !== pathLang) return void (location.href = `/${location.hash}`); // die deutsche Adresse zeigt nie Englisch
+  // Jede Sprache hat ihre Adresse (/de/, /es/ …). Nur unter / wechselt Englisch an Ort und Stelle,
+  // weil dieselbe Adresse mit # nicht neu lädt.
+  const toPath = to === 'en' ? '/' : `/${to}/`;
+  if (toPath !== location.pathname) return void (location.href = toPath + location.hash);
   lang = to;
   t = T[lang];
   endStory(false);

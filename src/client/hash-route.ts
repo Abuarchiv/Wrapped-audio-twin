@@ -1,0 +1,53 @@
+// The app's views live behind the "#": the server never sees which view is open, and the key in "#/me?k=…" never
+// reaches it either. The page itself (home or a guide) shows when the hash names no view.
+
+export const VIEWS = ['add', 'edit', 'me', 'key', 'saved', 'mail', 'imprint', 'privacy', 'compare', 'compare/card'] as const;
+export type View = (typeof VIEWS)[number];
+
+// The site started out with German hashes. Emails that were already sent and links people saved keep working.
+const LEGACY: Record<string, View> = {
+  eintragen: 'add', bearbeiten: 'edit', ich: 'me', schluessel: 'key', gespeichert: 'saved', impressum: 'imprint', datenschutz: 'privacy',
+  vergleichen: 'compare', 'vergleichen/karte': 'compare/card',
+};
+
+export interface HashRoute {
+  /** The app view the hash names, or null for the page's own content. */
+  view: View | null;
+  /** Parameters after the "?" inside the hash. */
+  params: URLSearchParams;
+}
+
+export function parseHash(hash: string): HashRoute {
+  const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?');
+  const name = path.replace(/\/$/, '');
+  const view = (VIEWS as readonly string[]).includes(name) ? (name as View) : LEGACY[name] ?? null;
+  return { view, params: new URLSearchParams(query) };
+}
+
+const listeners = new Set<() => void>();
+let current = '';
+const notify = (): void => { for (const listener of listeners) listener(); };
+
+export const hashStore = {
+  subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    // Moving between pages with next/link needs no event: the page renders again and reads the hash anew.
+    if (listeners.size === 1) addEventListener('hashchange', notify);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size === 0) removeEventListener('hashchange', notify);
+    };
+  },
+  /** The current hash. "#main" is the skip link's target, not a view: whatever was showing stays. */
+  get(): string {
+    if (location.hash !== '#main') current = location.hash;
+    return current;
+  },
+  /** Rewrites the hash without a history entry, e.g. to take the key out of the address bar. */
+  replace(hash: string): void {
+    history.replaceState(history.state, '', hash);
+    notify();
+  },
+};
+
+export const go = (hash: string): void => { location.hash = hash; };

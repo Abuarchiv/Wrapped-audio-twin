@@ -1,0 +1,38 @@
+import type { GetStaticProps } from 'next';
+import Head from 'next/head';
+import { useOptionalApp, useSite } from '../components/app-context.ts';
+import { HomeReel } from '../components/HomeReel.tsx';
+import { HomeStatic } from '../components/HomeStatic.tsx';
+import { Seo } from '../components/Seo.tsx';
+import { homeLinks } from '../content/guides/index.ts';
+import type { HomeLinks } from '../content/guides/index.ts';
+import { DEFAULT_LOCALE, isLocale, publicOrigin } from '../domain/locales.ts';
+
+interface HomeProps { origin: string; links: HomeLinks }
+
+export const getStaticProps: GetStaticProps<HomeProps> = ({ locale }) => ({
+  props: { origin: publicOrigin(), links: homeLinks(isLocale(locale) ? locale : DEFAULT_LOCALE) },
+});
+
+// Proves to Bing Webmaster Tools that the site is ours. Public by nature, and only valid on the real address.
+const BING_VERIFICATION = { origin: 'https://wrappedaudiotwin.com', content: 'C8B021B8FABF8A235B1BCDDBACD5B39B' };
+
+export default function Home({ origin, links }: HomeProps) {
+  const { t, locale } = useSite();
+  const interactive = useOptionalApp() !== null;
+  const app = {
+    '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Wrapped Audio Twin', description: t.metaDesc,
+    applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
+    inLanguage: locale, isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+  };
+  // The site as a whole is described once, on the page search engines treat as its front door.
+  const site = origin && locale === DEFAULT_LOCALE ? [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wrapped Audio Twin' }] : [];
+  return (
+    <>
+      <Seo locale={locale} slug="" origin={origin} type="website" title={t.metaTitle} description={t.metaDesc} jsonLd={[app, ...site]} />
+      {origin === BING_VERIFICATION.origin && locale === DEFAULT_LOCALE && <Head><meta name="msvalidate.01" content={BING_VERIFICATION.content} /></Head>}
+      {/* The server sends the plain page; the scrolling story takes over once the scene behind it exists. */}
+      {interactive ? <HomeReel /> : <HomeStatic links={links} />}
+    </>
+  );
+}

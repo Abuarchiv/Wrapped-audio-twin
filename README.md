@@ -39,13 +39,16 @@ written to `data/outbox.log` instead of being sent.
 - **No accounts.** Saving a card returns a random key (32 bytes, stored only as a SHA-256 hash). It lives in the
   link `#/me?k=…`; the part after `#` never reaches a server log.
 - **Matching** follows the Fellegi-Sunter model of record linkage: each field of a card adds or removes evidence,
-  and a pair is only reported when it is clearly ahead of every alternative. `src/server/match.ts` has the details,
+  and a pair is only reported when it is clearly ahead of every alternative. `src/domain/match.ts` has the details,
   `test/stress.test.ts` measures it on thousands of invented cards.
 - **Privacy by construction.** Cards cannot be browsed. `/api/pulse` returns a count and at most 40 centres of a 5°
   grid, never an entered place. Your own location is rounded to about 10 km before it is stored. Cards expire after
   180 days without a change.
-- **Screenshots stay on the device.** Tesseract.js reads the Wrapped cards in the browser and fills in the form;
-  only the form values are submitted.
+- **Screenshots stay on the device.** Tesseract.js reads the twin cards and a person's own Wrapped summary in the
+  browser, in English plus the language of the page, and fills in the form. Fields it was unsure about are marked
+  for a second look. Only the form values are submitted.
+- **Private comparison.** Two people who already found each other can compare their cards at `#/compare`. A card
+  travels in the link fragment and is scored in the browser by the same code the search uses; nothing is stored.
 - **Email is opt-in.** An address must be confirmed before anything is sent, each event is mailed once, and no
   card detail ever appears in a mail.
 
@@ -58,9 +61,9 @@ SQLite locally, both behind the same SQL.
 |---|---|
 | `src/pages/` | The routes: home, guides, licences, 404, and `api/[...route].ts` as the single API entry |
 | `src/components/` | The interface: page shell, scrolling home story, the six-step form, "my search", the match story |
-| `src/client/` | Browser logic without React: the WebGL scene, places, screenshot import, form draft, share poster |
-| `src/server/` | The API, validation of untrusted input, matching, storage (`pg` / `node:sqlite`), email, security headers |
-| `src/domain/` | Types and constants shared by browser and server: languages, addresses, card data |
+| `src/client/` | Browser logic without React: the WebGL scene, places, screenshot import, form draft, private comparison, share poster |
+| `src/server/` | The API, validation of untrusted input, storage (`pg` / `node:sqlite`), email, security headers |
+| `src/domain/` | What browser and server share: languages, addresses, card data, and the matching rules |
 | `src/i18n/` | Interface texts in English, German, Spanish, Portuguese and French |
 | `src/content/` | Guides and legal texts |
 | `scripts/` | `prebuild.ts` (city files, `robots.txt`, sitemap), `seed.ts`, `indexnow.ts`, `build-cities.py` |
@@ -72,10 +75,10 @@ Some decisions worth knowing:
   scripts or styles). The Pages Router renders static HTML that needs no inline script, so the policy works without
   nonces and every page can be served from the CDN.
 - **App views live behind the `#`.** The form, "my search" and the legal texts are views of the page you are on
-  (`#/add`, `#/me`, `#/privacy`, …), so the server never learns which one is open. The German hash names the site
+  (`#/add`, `#/me`, `#/compare`, `#/privacy`, …), so the server never learns which one is open. The German hash names the site
   started with (`#/eintragen`, `#/ich`, …) keep working, because emails with those links are already out there.
 - **The address decides the language.** English is the default at `/`; the other languages live under `/de/`,
-  `/es/`, `/pt/` and `/fr/`. Two guides exist in English and German only, and tell search engines exactly that.
+  `/es/`, `/pt/` and `/fr/`. Every page exists in all five and names the other four to search engines.
 - **Links in emails come from configuration** (`PUBLIC_URL`), never from a request header.
 
 ### API

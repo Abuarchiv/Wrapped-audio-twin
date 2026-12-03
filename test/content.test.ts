@@ -128,6 +128,8 @@ test('guides: every language has its own readable page with links and structured
     assert.equal(match.className, 'match-demo');
     assert.equal(match.html.match(/<details class="case">/g)?.length, 4, `${locale}: four cases`);
     assert.ok(match.html.includes(`href="${home}#/add"`), `${locale}: the demo leads to adding a card`);
+    assert.ok(match.html.includes(`href="${home}#/compare"`), `${locale}: and to the private comparison`);
+    assert.equal(match.html.match(/<ol><li>.*?<\/ol>/g)?.length, 1, `${locale}: the comparison is explained in steps`);
     assert.doesNotMatch(match.html, /@example-|<form|<input/, `${locale}: the demo shows no contact and takes no input`);
     assert.ok(match.html.includes('href="https://github.com/Abuarchiv"'), `${locale}: names who built it`);
     assert.ok(homeLinks(locale).match.length > 5 && homeLinks(locale).notShowing.length > 5);
@@ -165,7 +167,8 @@ test('search guides: answers for search engines, written in each of the five lan
   assert.match(guidePage('en', 'contact-audio-twin').html, /Not inside Spotify Wrapped/);
   assert.match(guidePage('en', 'audio-twin-card-checklist').html, /Listening Age/);
   assert.match(guidePage('de', 'contact-audio-twin').html, /Kann ich meinen Spotify Audio Twin kontaktieren/);
-  assert.match(guidePage('de', 'audio-twin-card-checklist').html, /ohne Stadt oder Land finden/);
+  assert.match(guidePage('de', 'audio-twin-card-checklist').html, /ohne den Ort meines Twins suchen/);
+  assert.match(guidePage('de', 'audio-twin-card-checklist').html, /meine eigene Wrapped-Zusammenfassung einlesen/);
   for (const locale of LOCALES) assert.equal(guidePage(locale, 'audio-twin-card-checklist').html.match(/<img class="clue-art"/g)?.length, 3, locale);
   assert.match(guidePage('de', 'spotify-wrapped-2026').html, /Spotify Rap 2026/);
   assert.match(guidePage('en', 'spotify-wrapped-2026').html, /Your Top Songs 2026/);

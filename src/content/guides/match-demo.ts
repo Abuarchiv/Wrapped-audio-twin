@@ -1,8 +1,8 @@
 // The four cases of the match guide, evaluated by the real matcher. Invented cards only: no user data, no API.
 import type { StoredEntry } from '../../domain/types.ts';
 import { normalizeEntry } from '../../server/entry.ts';
-import { pairKey, statusFor } from '../../server/match.ts';
-import type { Verdict } from '../../server/match.ts';
+import { pairKey, statusFor } from '../../domain/match.ts';
+import type { Verdict } from '../../domain/match.ts';
 
 const paris = { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31, sign: 'virgo', listen: 'latenight', joined: { y: 2018, m: 11 } };
 const berlin = { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.41 }, age: 29, sign: 'pisces', listen: 'morning', joined: { y: 2016, m: 4 } };

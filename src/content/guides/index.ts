@@ -80,6 +80,8 @@ function matchPage(locale: Locale): GuidePage {
   return {
     title: guide.title, description: guide.desc, className: 'match-demo',
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)} <a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>.</p>`
+      + `<h2>${esc(guide.compareTitle)}</h2><p>${esc(guide.compareIntro)}</p><ol>${guide.compareSteps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol>`
+      + `<p>${esc(guide.comparePrivacy)}</p><p><a class="btn" href="${homePath(locale)}#/compare">${esc(guide.compareLink)}</a></p>`
       + `<h2>${esc(guide.demoTitle)}</h2><p>${esc(guide.demoIntro)}</p>${cases}<p class="quiet">${esc(guide.caveat)}</p>`
       + `<p>${esc(t.builtBy)} <a class="textlink" href="${AUTHOR_URL}">Abuarchiv</a>. <a class="textlink" href="${MATCH_SOURCE}">${esc(guide.source)}</a></p>`
       + `<div class="row"><a class="btn" href="${homePath(locale)}#/add">${esc(t.start)}</a><a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(guide.next)}</a></div>`,

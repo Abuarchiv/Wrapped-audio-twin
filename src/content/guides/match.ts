@@ -3,15 +3,24 @@
 import type { Locale } from '../../domain/locales.ts';
 import type { MatchGuide } from './types.ts';
 
-export const MATCH_SOURCE = 'https://github.com/Abuarchiv/Wrapped-audio-twin/blob/main/src/server/match.ts';
+export const MATCH_SOURCE = 'https://github.com/Abuarchiv/Wrapped-audio-twin/blob/main/src/domain/match.ts';
 
 export const MATCH: Record<Locale, MatchGuide> = {
   en: {
     title: 'Does your Spotify Audio Twin see you too? Match demo',
-    desc: 'Does your Spotify Wrapped Audio Twin get you back? Try four fictional cases to see why similar clues aren’t enough and when contact details unlock.',
+    desc: 'Does your Spotify Wrapped Audio Twin get you back? Compare two cards privately or explore four examples of clues that fit, conflict or remain inconclusive.',
     h1: 'Does your Spotify Audio Twin see you too?',
     link: 'Try the Audio Twin match demo',
     lede: 'Spotify says Audio Twin pairs you anonymously with someone in another country. It hasn’t confirmed that both stories always show the same pair. A match on this site is a comparison of the cards people choose to enter, not access to Spotify’s records.',
+    compareTitle: 'How do I compare two Spotify Audio Twin cards?',
+    compareIntro: 'Use the private comparison if you already have someone in mind. The tool checks the clues in both directions in your browser and does not add either card to the finder’s matching pool.',
+    compareSteps: [
+      'Open the comparison and fill in your card, or use a card you have already saved.',
+      'Ask the other person for their comparison link. Open it or paste the link in the comparison.',
+      'Check both directions. Compare distinctive clues such as the two artists on the connection card, the gifted track and the Spotify join month. Missing clues can leave the result inconclusive.',
+    ],
+    comparePrivacy: 'Anyone with a copy of the comparison link can read the card details about you and your Twin. Share it only with the person you want to compare with. Your private search key and contact details are excluded. A fit alone cannot confirm someone’s identity.',
+    compareLink: 'Compare two cards privately',
     demoTitle: 'Try four cases with invented cards',
     demoIntro: 'These results are calculated by the same matching code the site uses. Nobody in the example is real. Open each case to see the result.',
     choices: [
@@ -27,10 +36,19 @@ export const MATCH: Record<Locale, MatchGuide> = {
   },
   de: {
     title: 'Sieht mein Spotify Audio Twin auch mich? Matching-Demo',
-    desc: 'Sieht dein Spotify Wrapped Audio Twin dich auch? Vier erfundene Beispiele zeigen, was bei einer passenden Karte, einem Doppelgänger und zwei Zusagen passiert.',
+    desc: 'Sieht dein Spotify Wrapped Audio Twin dich auch? Vergleiche zwei Karten privat oder sieh an vier Beispielen, welche Hinweise für einen Treffer zählen.',
     h1: 'Sieht mein Spotify Audio Twin auch mich?',
     link: 'Audio-Twin-Abgleich ausprobieren',
     lede: 'Spotify zeigt dir anonym einen Audio Twin aus einem anderen Land. Ob beide Wrapped-Storys immer dasselbe Paar zeigen, hat Spotify nicht bestätigt. Wir können nur die Karten vergleichen, die Menschen hier freiwillig eintragen.',
+    compareTitle: 'Wie kann ich zwei Spotify-Audio-Twin-Karten vergleichen?',
+    compareIntro: 'Wenn du schon eine mögliche Person gefunden hast, kannst du eure Karten privat vergleichen. Der Abgleich läuft in deinem Browser und fügt keine der Karten zur allgemeinen Suche hinzu.',
+    compareSteps: [
+      'Öffne den Vergleich und fülle deine Karte aus oder verwende eine Karte, die du bereits gespeichert hast.',
+      'Bitte die andere Person um ihren Vergleichslink. Öffne den Link direkt oder füge ihn im Vergleich ein.',
+      'Prüfe beide Richtungen. Achte besonders auf das Künstlerpaar, den geschenkten Song und den Spotify-Beitrittsmonat. Wenn Hinweise fehlen, kann das Ergebnis offenbleiben.',
+    ],
+    comparePrivacy: 'Wer eine Kopie des Vergleichslinks hat, kann die Kartenangaben zu dir und zu deinem Twin lesen. Teile ihn nur mit der Person, mit der du vergleichen willst. Dein privater Suchschlüssel und deine Kontaktdaten sind darin nicht enthalten. Eine Übereinstimmung allein bestätigt keine Identität.',
+    compareLink: 'Zwei Karten privat vergleichen',
     demoTitle: 'Vier Beispiele mit erfundenen Karten',
     demoIntro: 'Die Ergebnisse kommen aus demselben Abgleich, den die Seite für echte Suchen nutzt. Klapp ein Beispiel auf, um das Ergebnis zu sehen.',
     choices: [
@@ -46,10 +64,19 @@ export const MATCH: Record<Locale, MatchGuide> = {
   },
   es: {
     title: '¿Tu Audio Twin de Spotify también te ve? Prueba el buscador',
-    desc: '¿Sales en el Wrapped de tu Audio Twin? Cuatro ejemplos inventados muestran cómo se comparan las tarjetas y cuándo se comparten los datos de contacto.',
+    desc: '¿Sales en el Wrapped de tu Audio Twin? Compara dos tarjetas en privado y mira cuatro ejemplos para entender cuándo encajan las pistas.',
     h1: '¿Tu Audio Twin de Spotify también te ve?',
     link: 'Prueba cómo se comparan las tarjetas',
     lede: 'Spotify te muestra de forma anónima a alguien de otro país. No ha confirmado que ambas historias muestren siempre a la misma pareja. Aquí solo comparamos las tarjetas que cada persona decide aportar.',
+    compareTitle: '¿Cómo comparo dos tarjetas de Audio Twin de Spotify?',
+    compareIntro: 'Si ya tienes a alguien en mente, podéis comparar las tarjetas en privado. La herramienta revisa las pistas en ambos sentidos en tu navegador y no añade las tarjetas a la búsqueda general.',
+    compareSteps: [
+      'Abre la comparación y rellena tu tarjeta o usa una que ya hayas guardado.',
+      'Pide a la otra persona su enlace de comparación. Ábrelo directamente o pégalo en la herramienta.',
+      'Revisa los dos sentidos. Fíjate en la pareja de artistas, la canción regalada y el mes de alta en Spotify. Si faltan pistas, el resultado puede quedar sin resolver.',
+    ],
+    comparePrivacy: 'Cualquiera que tenga una copia del enlace puede leer los datos de la tarjeta sobre ti y tu Audio Twin. Compártelo solo con la persona con la que quieras comparar. Tu clave privada y tus datos de contacto quedan fuera. Una coincidencia por sí sola no confirma la identidad.',
+    compareLink: 'Comparar dos tarjetas en privado',
     demoTitle: 'Prueba cuatro casos con tarjetas inventadas',
     demoIntro: 'Los resultados salen del mismo código que usa la búsqueda. Ninguna de estas personas es real. Abre cada caso para ver qué pasa.',
     choices: [
@@ -65,10 +92,19 @@ export const MATCH: Record<Locale, MatchGuide> = {
   },
   pt: {
     title: 'Seu Audio Twin do Spotify também vê você? Teste a busca',
-    desc: 'Você aparece no Wrapped do seu Audio Twin? Explore quatro exemplos fictícios e veja quando as pistas batem e quando o contato fica disponível.',
+    desc: 'Você aparece no Wrapped do seu Audio Twin? Compare dois cartões em particular e descubra, com quatro exemplos, quais pistas fazem diferença.',
     h1: 'Seu Audio Twin do Spotify também vê você?',
     link: 'Teste como a busca compara os cartões',
     lede: 'O Spotify mostra anonimamente alguém de outro país. Não confirmou que as duas histórias sempre mostram a mesma dupla. Aqui, só comparamos os cartões que as pessoas escolhem cadastrar.',
+    compareTitle: 'Como comparar dois cartões de Audio Twin do Spotify?',
+    compareIntro: 'Se você já tem alguém em mente, comparem os cartões em particular. A ferramenta verifica as pistas dos dois lados no seu navegador e não adiciona os cartões à busca geral.',
+    compareSteps: [
+      'Abra a comparação e preencha seu cartão ou use um cartão que você já salvou.',
+      'Peça à outra pessoa o link de comparação dela. Abra o link ou cole-o na ferramenta.',
+      'Confira os dois sentidos. Observe a dupla de artistas, a música presenteada e o mês em que a pessoa entrou no Spotify. Se faltarem pistas, o resultado pode ficar inconclusivo.',
+    ],
+    comparePrivacy: 'Quem tiver uma cópia do link pode ler os dados do cartão sobre você e seu Audio Twin. Envie apenas à pessoa com quem quer comparar. Sua chave privada de busca e seus dados de contato ficam de fora. Uma combinação sozinha não confirma a identidade.',
+    compareLink: 'Comparar dois cartões com privacidade',
     demoTitle: 'Teste quatro casos com cartões inventados',
     demoIntro: 'Os resultados vêm do mesmo código que o site usa nas buscas. Ninguém nos exemplos é real. Abra cada caso para ver o resultado.',
     choices: [
@@ -84,10 +120,19 @@ export const MATCH: Record<Locale, MatchGuide> = {
   },
   fr: {
     title: 'Ton Audio Twin Spotify te voit-il aussi ? Test de recherche',
-    desc: 'Apparais-tu dans le Wrapped de ton Audio Twin ? Quatre cas fictifs montrent comment les cartes sont comparées et quand les coordonnées sont dévoilées.',
+    desc: 'Apparais-tu dans le Wrapped de ton Audio Twin ? Compare deux cartes en privé et découvre quels indices concordent à travers quatre exemples.',
     h1: 'Ton Audio Twin Spotify te voit-il aussi ?',
     link: 'Teste la comparaison des cartes',
     lede: 'Spotify te présente une personne anonyme d’un autre pays. Spotify n’a pas confirmé que les deux stories montrent toujours la même paire. Ici, on compare seulement les cartes que les personnes choisissent de saisir.',
+    compareTitle: 'Comment comparer deux cartes Audio Twin Spotify ?',
+    compareIntro: 'Si tu as déjà une personne en tête, comparez vos cartes en privé. La comparaison vérifie les indices dans les deux sens dans ton navigateur, sans ajouter les cartes à la recherche générale.',
+    compareSteps: [
+      'Ouvre la comparaison et remplis ta carte, ou utilise une carte que tu as déjà enregistrée.',
+      'Demande à l’autre personne son lien de comparaison. Ouvre-le ou colle-le dans l’outil.',
+      'Vérifie les deux sens. Regarde notamment le duo d’artistes, le morceau offert et le mois d’inscription à Spotify. S’il manque des indices, le résultat peut rester incertain.',
+    ],
+    comparePrivacy: 'Toute personne qui a une copie du lien peut lire les informations de la carte sur toi et ton Audio Twin. Partage-le seulement avec la personne avec qui tu veux comparer. Ta clé de recherche privée et tes coordonnées en sont exclues. Une concordance seule ne confirme pas une identité.',
+    compareLink: 'Comparer deux cartes en privé',
     demoTitle: 'Teste quatre cas avec des cartes fictives',
     demoIntro: 'Les résultats viennent du même code que celui utilisé pour les vraies recherches. Personne n’est réel dans les exemples. Ouvre chaque cas pour voir le résultat.',
     choices: [

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { StoredEntry } from '../src/domain/types.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
-import { buildStats, pairKey, statusFor } from '../src/server/match.ts';
+import { buildStats, pairKey, statusFor } from '../src/domain/match.ts';
 
 let seed = 42;
 const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);

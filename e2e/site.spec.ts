@@ -274,6 +274,86 @@ test('two people type in their cards, find each other, and see contact only afte
   await Promise.all([contextA, contextB, contextC].map((context) => context.close()));
 });
 
+/** Fills in the card for the private comparison: the same form, five steps, nothing about contact. */
+async function fillCompareCard(page: Page, me: Person, twin: Person): Promise<void> {
+  const place = async (id: string, typed: string): Promise<void> => {
+    await page.fill(id, typed);
+    const option = page.locator(`#cities option[value^="${typed}" i]`).first();
+    await option.waitFor({ state: 'attached' });
+    await page.fill(id, (await option.getAttribute('value')) ?? '');
+    await page.locator(id).blur();
+  };
+  await expect(page.locator('.flow .count')).toContainText(MESSAGES.en.stepOf(1, 5));
+  await expect(page.locator('#f-claim-age-h'), 'the twin card’s age is not the listening age').toHaveText(MESSAGES.en.claimAgeHint);
+  await place('#f-claim-place', twin.city);
+  await page.fill('#f-claim-age', String(twin.age));
+  await page.selectOption('#f-claim-sign', twin.sign);
+  await page.selectOption('#f-claim-jm', '6');
+  await page.selectOption('#f-claim-jy', '2019');
+  await page.click('#next');
+  await page.fill('#f-claim-a1', 'Sigur Rós');
+  await page.fill('#f-claim-a2', 'Fat Freddy’s Drop');
+  await page.click('#next');
+  await page.click('#next');
+  await page.selectOption('#f-self-country', me.cc);
+  await place('#f-self-place', me.city);
+  await page.fill('#f-self-age', String(me.age));
+  await page.selectOption('#f-self-sign', me.sign);
+  await page.selectOption('#f-self-jm', '6');
+  await page.selectOption('#f-self-jy', '2019');
+  await page.click('#next');
+  await expect(page.locator('[data-scan="self"]'), 'the own Wrapped summary can be imported here').toBeAttached();
+  await page.fill('#f-self-artists', 'Sigur Rós\nFat Freddy’s Drop');
+  await expect(page.locator('#next')).toHaveText(MESSAGES.en.cmpUse);
+  await page.click('#next');
+  await expect(page).toHaveURL(/#\/compare$/);
+}
+
+test('two people compare their cards privately: the card travels in the link, nothing is sent to the server', async ({ browser }) => {
+  const t = MESSAGES.en;
+  const reykjavik: Person = { city: 'Reykjav', cc: 'IS', age: 47, sign: 'virgo' }, wellington: Person = { city: 'Wellington', cc: 'NZ', age: 52, sign: 'pisces' };
+  const contextA = await browser.newContext({ reducedMotion: 'reduce' }), contextB = await browser.newContext({ reducedMotion: 'reduce' });
+  const a = await contextA.newPage(), b = await contextB.newPage();
+  const problems = [a, b].map(watch), sent: string[] = [];
+  for (const page of [a, b]) page.on('request', (request) => { if (request.method() !== 'GET') sent.push(`${request.method()} ${request.url()}`); });
+
+  await a.goto('/');
+  await a.locator('.reel a[href="#/compare"]').click();
+  await expect(a.locator('#cmp-title')).toHaveText(t.cmpTitle);
+  await expect(a.locator('#cmp-title')).toBeFocused();
+  await expect(a.locator('.compare')).toContainText(t.cmpNoMine);
+  await a.fill('#cmp-in', 'https://example.org/not-a-comparison');
+  await a.click('[data-cmpform] button[type=submit]');
+  await expect(a.locator('[data-cmpform] .error')).toHaveText(t.cmpBad);
+  await a.locator('a[href="#/compare/card"]').click();
+  await fillCompareCard(a, wellington, reykjavik);
+  const link = (await a.locator('.compare [data-copy]').getAttribute('data-copy')) ?? '';
+  expect(link).toMatch(/^http:\/\/localhost:\d+\/#\/compare\?c=[A-Za-z0-9_-]+$/);
+
+  // The other person opens the link: the card stays in the tab, the code leaves the address bar.
+  await b.goto(link);
+  await expect(b).toHaveURL(/#\/compare$/);
+  await expect(b.locator('.compare')).toContainText(t.cmpHaveTheirs);
+  await b.locator('a[href="#/compare/card"]').click();
+  await fillCompareCard(b, reykjavik, wellington);
+  await expect(b.locator('.cmp-verdict')).toContainText(t.cmpBoth);
+  await expect(b.locator('.compare .link-card')).toHaveCount(2);
+  await expect(b.locator('.compare .link-card .facts .s.disagree')).toHaveCount(0);
+  await b.reload();
+  await expect(b.locator('.cmp-verdict'), 'the comparison survives a reload within the tab').toContainText(t.cmpBoth);
+  await b.click('[data-cmpclear]');
+  await expect(b.locator('.cmp-verdict')).toHaveCount(0);
+  await expect(b.locator('#cmp-in')).toBeVisible();
+
+  // A link saved before the views got English names opens the same comparison.
+  await b.goto(link.replace('#/compare', '#/vergleichen'));
+  await expect(b.locator('.cmp-verdict')).toContainText(t.cmpBoth);
+  expect(sent, 'no card ever leaves the browser').toEqual([]);
+  expect(problems.flat()).toEqual([]);
+  await contextA.close();
+  await contextB.close();
+});
+
 test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('wat.key', 'A'.repeat(43)));

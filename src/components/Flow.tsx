@@ -16,7 +16,9 @@ import { useApp } from './app-context.ts';
 import { AreaField, CheckField, FieldLabel, SelectField, TextField } from './fields.tsx';
 import type { FieldBinding } from './fields.tsx';
 import { usePlaces, useTitleFocus } from './hooks.ts';
+import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
+import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
 
 const YEARS: [string, string][] = Array.from({ length: 2026 - 2008 + 1 }, (_, i) => { const y = String(2026 - i); return [y, y]; });
 
@@ -357,8 +359,34 @@ export function Flow(props: FlowProps) {
           </div>
         </div>
       </form>
+      {quickOffered && <DraftPoster draft={draft} />}
       <datalist id="cities">{suggestions.map((label) => <option key={label} value={label} />)}</datalist>
     </section>
+  );
+}
+
+function DraftPoster({ draft }: { draft: Draft }) {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="more draft-poster" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{t.draftPoster}</summary>
+      {open && <DraftPosterPanel draft={draft} />}
+    </details>
+  );
+}
+
+function DraftPosterPanel({ draft }: { draft: Draft }) {
+  const { t, locale } = useApp();
+  const index = usePlaces();
+  const claim = useMemo(() => toPayload(draft, locale, index).claim, [draft, locale, index]);
+  const { poster, clues, setClues } = usePosterOffer(claim);
+  return (
+    <>
+      <p className="quiet">{t.draftPosterHint}</p>
+      <PosterPreview poster={poster} clues={clues} onClues={setClues} />
+      <Invitation poster={poster} />
+    </>
   );
 }
 

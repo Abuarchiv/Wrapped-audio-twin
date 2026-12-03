@@ -39,6 +39,8 @@ export interface Entry {
   lang: Locale;
   self: SelfCard;
   claim: ClaimCard;
+  /** Listed for people like this person, and sees them. Cards stored before this existed have no value: not listed. */
+  visible?: boolean;
 }
 export interface StoredEntry extends Entry { id: string }
 
@@ -90,7 +92,8 @@ export type MailState = 'ok' | 'asked' | 'limit' | 'failed' | null;
 export type PulseCell = [number, number, number];
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean }
 export interface CreateEntryResponse { token: string; mail: MailState }
-export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null }
+/** `people.hi`: people who said hi to this person and wait for an answer. */
+export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number } }
 export interface UpdateEntryResponse { ok: true; mail: MailState }
 export interface EmailResponse { mail: MailState }
 export interface VerdictResponse { status: Status }
@@ -112,6 +115,7 @@ export interface EntryInput {
   email?: string | null;
   lang?: string;
   consent?: { adult?: boolean; store?: boolean };
+  visible?: boolean;
   self?: Partial<Omit<SelfCard, 'place' | 'songs'>> & { place?: Partial<Place> | null; songs?: string[] };
   claim?: Partial<Omit<ClaimCard, 'place' | 'link' | 'gift'>> & {
     place?: Partial<Place> | null;
@@ -119,3 +123,34 @@ export interface EntryInput {
     gift?: Partial<ClaimCard['gift']>;
   };
 }
+
+/** Why someone is listed for a person. */
+export type PeopleReason = 'artists' | 'genres' | 'city' | 'country' | 'age' | 'sign' | 'listen' | 'joined';
+export const PEOPLE_FILTERS = ['all', 'music', 'country', 'age', 'sign', 'listen'] as const;
+export type PeopleFilter = (typeof PEOPLE_FILTERS)[number];
+/** Someone who shares something with the viewer, as the viewer sees them. Never contact (before two hellos), email, songs or coordinates. */
+export interface Person {
+  /** Same pair id as for links: the handle for "say hi" and "hide". */
+  pair: string;
+  alias: string | null;
+  age: number | null;
+  country: string | null;
+  place: string | null;
+  sign: Sign | null;
+  listen: ListenTime | null;
+  /** Their top artists, shared ones first, at most five. */
+  artists: string[];
+  /** In the viewer's own spelling. */
+  sharedArtists: string[];
+  sharedGenres: string[];
+  /** Strongest first. Empty only for a search hit that shares nothing. */
+  reasons: PeopleReason[];
+  score: number;
+  hi: { me: boolean; them: boolean };
+  /** Only when both said hi and the other person gave a contact detail. */
+  contact: string | null;
+}
+export interface PeopleQuery { by?: PeopleFilter; q?: string; country?: string; offset?: number }
+/** `visible: false`: the viewer is not listed, so they get only the count of people they would see. */
+export interface PeopleResponse { visible: boolean; total: number; people: Person[]; countries: string[] }
+export interface VisibleResponse { visible: boolean }

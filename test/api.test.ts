@@ -215,6 +215,10 @@ test('API: a card can be saved without contact and details; contact opens only o
     assert.equal(both?.connected, true);
     assert.equal(both?.contact, null, 'an empty contact is never shown');
     assert.ok((both?.bits ?? 0) > 20, 'the evidence travels along, as a number');
+    assert.equal(both?.alias, 'Ana', 'the name appears once connected');
+    assert.deepEqual(both?.together, ['Trueno', 'Kacey Musgraves'], 'and the artists both put on their own card');
+    assert.equal(seen?.alias, null, 'but not before');
+    assert.deepEqual(seen?.together, []);
 
     // A contact detail added later appears; taking it away hides it again but keeps the connection.
     assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '@ana' }, ta)).code, 200);

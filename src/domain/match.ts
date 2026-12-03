@@ -441,6 +441,8 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
       them: { confirm: them?.confirm ?? null, open: them?.confirm === 1 && Boolean(them.share) },
       connected,
       bits: Math.round(Math.max(l.in?.bits ?? 0, l.out?.bits ?? 0) * 10) / 10,
+      alias: connected ? x.alias : null,
+      together: connected ? u.self.artists.filter((a) => x.self.artists.some((b) => same(a, b))) : [],
       contact: connected && x.contact ? { alias: x.alias, contact: x.contact } : null,
     });
   }

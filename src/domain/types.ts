@@ -66,6 +66,10 @@ export interface Link {
   connected: boolean;
   /** The evidence for this pair in bits (the stronger direction), rounded to 0.1. */
   bits: number;
+  /** Once connected: the other person's name, if they gave one. */
+  alias: string | null;
+  /** Once connected: artists both put on their own card. Empty before. */
+  together: string[];
   /** Only once both are connected and the other person gave a contact detail. */
   contact: { alias: string | null; contact: string } | null;
 }

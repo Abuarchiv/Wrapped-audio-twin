@@ -1,7 +1,8 @@
 // Browser-side logic that needs no browser: the form's draft, the views behind the "#", the match story.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stageOf } from '../src/client/cards.ts';
+import { coincidence, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
+import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
@@ -11,7 +12,7 @@ import { shots } from '../src/client/scenes.ts';
 import { keyFromHash, keyFromLink, keyLink } from '../src/client/session.ts';
 import { storySlides } from '../src/client/story.ts';
 import { LOCALES } from '../src/domain/locales.ts';
-import type { Checks, Link, PublicCard } from '../src/domain/types.ts';
+import type { Checks, Entry, Link, PublicCard } from '../src/domain/types.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 import { fileIndex } from './helpers/places.ts';
@@ -212,7 +213,7 @@ test('the match story: every picture is complete, in every language', () => {
   const checks: Checks = { country: 'agree', place: 'agree', age: 'agree', sign: 'near', joined: 'disagree', linkArtist0: 'agree', giftSong: 'unknown' };
   const link = (kind: Link['kind'], me: Link['me'], them: { confirm: 0 | 1 | null; open?: boolean }, contact: Link['contact'] = null): Link => {
     const open = Boolean(them.open ?? (them.confirm === 1 && me.share));
-    return { pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: kind === 'inbound' ? null : checks, contradictions: 1, me, them: { confirm: them.confirm, open }, connected: me.confirm === 1 && me.share && them.confirm === 1 && open, bits: 31.4, contact };
+    return { pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: kind === 'inbound' ? null : checks, contradictions: 1, me, them: { confirm: them.confirm, open }, connected: me.confirm === 1 && me.share && them.confirm === 1 && open, bits: 31.4, alias: null, together: [], contact };
   };
   const open = { confirm: null, share: false } as const;
   const cases: [name: string, link: Link, slides: number, stage: number][] = [
@@ -238,4 +239,19 @@ test('the match story: every picture is complete, in every language', () => {
       }
     }
   }
+});
+
+test('connected twins: shared music, honest odds, and first lines from what they share', () => {
+  const base: Link = { pair: 'a:b', kind: 'mutual', aboutMe: null, myCard: {}, contradictions: 0, me: { confirm: 1, share: true }, them: { confirm: 1, open: true }, connected: false, bits: 30, alias: null, together: [], contact: null };
+  const entry = { claim: { link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'latin r&b', song: { title: 'Bby Wow', artist: 'Karol G' } } } } as unknown as Entry;
+  assert.deepEqual(sharedMusic(entry, base).artists, ['Trueno', 'Kacey Musgraves'], 'before connecting only what the connection card named');
+  const music = sharedMusic(entry, { ...base, connected: true, together: ['trueno', 'Rosalía'] });
+  assert.deepEqual(music.artists, ['Trueno', 'Kacey Musgraves', 'Rosalía'], 'no artist twice, whatever the spelling');
+  assert.equal(coincidence(30, 1000), 1073741.824);
+  assert.equal(oddsText(coincidence(30, 1000), 'en'), '1.1 million');
+  assert.equal(oddsText(1e40, 'de'), '1 Billion+', 'capped at a trillion, and says so');
+  const lines = icebreakers(music, MESSAGES.en);
+  assert.equal(lines.length, 3);
+  assert.match(lines[0] ?? '', /Bby Wow/);
+  assert.deepEqual(icebreakers({ artists: [], song: null, genre: null }, MESSAGES.de), [MESSAGES.de.chat.ice.time]);
 });

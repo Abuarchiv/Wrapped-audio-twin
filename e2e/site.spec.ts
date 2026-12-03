@@ -194,14 +194,25 @@ test('two people type in their cards, find each other, and see contact only afte
   await b.goto('/de/');
 
   const keyA = await addCard(a, wellington, reykjavik, '@e2e-a');
+  // No address was typed into the form: it can still be left afterwards, and only a real one is taken.
+  await a.fill('#notify-in', 'not an address');
+  await a.click('[data-notify] button');
+  await expect(a.locator('[data-notify] .status-live')).toHaveText(MESSAGES.en.errEmail);
+  await a.fill('#notify-in', 'a@e2e.example');
+  await a.click('[data-notify] button');
+  await expect(a.locator('.notify')).toContainText(MESSAGES.en.mailAsked);
+  await expect(a.locator('#notify-in')).toHaveCount(0);
   await a.goto('/#/me');
   await expect(a.locator('.me h1'), 'alone so far: the search is open').toHaveText(MESSAGES.en.openTitle);
   await expect(a.locator('#poster'), 'the poster to share is drawn').toBeVisible();
   await expect(a.locator('[data-poster]')).toBeEnabled();
+  await expect(a.locator('.mail-line'), 'the address is stored and waits for its confirmation').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
+  await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
   await expect(a.locator('#mine'), 'no link to "my search" while it is open').toBeHidden();
 
   await addCard(b, reykjavik, wellington, '@e2e-b');
   await expect(b.locator('.keybox code'), 'the private link keeps the language').toContainText('/de/#/me?k=');
+  await expect(b.locator('[data-notify] h2')).toHaveText(MESSAGES.de.notifyTitle);
   // A new match is told as a story first; Escape skips it.
   const openMatch = async (page: Page): Promise<void> => {
     await page.goto(new URL(page.url()).pathname + '#/me');

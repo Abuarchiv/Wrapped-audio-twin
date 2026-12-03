@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { CreateEntryResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PulseResponse, UpdateEntryResponse, VerdictResponse } from '../domain/types.ts';
+import type { CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PulseResponse, UpdateEntryResponse, VerdictResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -50,6 +50,7 @@ export const api = {
   me: () => request<MeResponse>('GET', '/api/me'),
   updateEntry: (entry: EntryInput) => request<UpdateEntryResponse>('PUT', '/api/me', entry),
   deleteEntry: () => request<{ ok: true }>('DELETE', '/api/me'),
+  setEmail: (email: string) => request<EmailResponse>('PUT', '/api/me/email', { email }),
   verdict: (pair: string, confirm: boolean, share: boolean) => request<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm, share }),
   mail: (code: string, action: 'ok' | 'stop') => request<MailActionResponse>('POST', '/api/mail', { code, action }),
 };

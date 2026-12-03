@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CreateEntryResponse, ErrorResponse, MailActionResponse, MeResponse, PulseResponse, VerdictResponse } from '../src/domain/types.ts';
+import type { CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PulseResponse, VerdictResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
@@ -110,7 +110,8 @@ test('Email notifications: only after confirmation, each event once, never card 
     assert.equal((await s.call<MailActionResponse>('POST', '/api/mail', { code: codeOf(sent[0]), action: 'ok' })).json.state, 'ok');
     assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, a.json.token)).json.mail, 'ok');
 
-    // Bea saves her card again: now exactly one match mail goes to Ana, and none on the second save.
+    // The match already existed before Ana confirmed: confirming reports it once, and Bea saving again does not repeat it.
+    assert.equal(sent.length, 2);
     await s.call('PUT', '/api/me', BEA, tb);
     await s.call('PUT', '/api/me', BEA, tb);
     assert.equal(sent.length, 2);
@@ -130,6 +131,29 @@ test('Email notifications: only after confirmation, each event once, never card 
     assert.equal(me.mail, null);
     assert.equal(me.entry.email, null);
     assert.equal(JSON.stringify((await s.call('GET', '/api/me', undefined, tb)).json).includes('ana@example.org'), false, 'nobody else ever sees the address');
+  } finally {
+    await s.close();
+  }
+});
+
+test('notify me later: only the notification address is added, changed or removed, the card stays as it is', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    assert.equal(sent.length, 0, 'no address, no mail');
+    assert.equal((await s.call('PUT', '/api/me/email', { email: 'Ana@Example.org' })).code, 401);
+    assert.equal((await s.call('PUT', '/api/me/email', { email: 'nope' }, token)).code, 400);
+    assert.equal((await s.call<EmailResponse>('PUT', '/api/me/email', { email: 'Ana@Example.org' }, token)).json.mail, 'asked');
+    assert.equal(sent.length, 1);
+    assert.match(sent[0]?.text ?? '', /do=ok&c=/, 'the first mail asks to confirm the address');
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.equal(me.entry.email, 'ana@example.org');
+    assert.equal(me.entry.claim.gift.title, 'Bby Wow', 'the card itself is unchanged');
+    assert.equal(me.mail, 'asked');
+    assert.equal((await s.call<EmailResponse>('PUT', '/api/me/email', { email: '' }, token)).json.mail, null);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.mail, null);
+    assert.equal((await s.call<EmailResponse>('PUT', '/api/me/email', {}, token)).json.mail, null, 'no address given is no address');
   } finally {
     await s.close();
   }

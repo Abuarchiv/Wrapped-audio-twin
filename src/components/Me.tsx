@@ -12,6 +12,7 @@ import { useApp } from './app-context.ts';
 import { useCopy, useTitleFocus } from './hooks.ts';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
+import { Notify } from './Notify.tsx';
 import { Story } from './Story.tsx';
 
 const SEEN_ENTRIES = 'wat.seen';
@@ -88,6 +89,7 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
     <Overview
       data={data} fresh={fresh} onReplay={play} onDeleted={onDeleted}
       onStatus={(status) => { setLoaded({ kind: 'ready', data: { ...data, status }, fresh }); playIfDue(status); }}
+      onEmail={(email) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', entry: { ...data.entry, email } }, fresh })}
       onRefresh={refresh} checking={checking} refreshNote={checking ? t.checkingSearch : refreshProblem}
     />
   );
@@ -137,6 +139,8 @@ interface OverviewProps {
   onStatus(status: Status): void;
   onReplay(link: Link): void;
   onDeleted(): void;
+  /** An address for notifications was just stored. */
+  onEmail(email: string): void;
   /** Asks the server again. */
   onRefresh(): void;
   checking: boolean;
@@ -144,7 +148,7 @@ interface OverviewProps {
   refreshNote: string;
 }
 
-function Overview({ data, fresh, onStatus, onReplay, onDeleted, onRefresh, checking, refreshNote }: OverviewProps) {
+function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefresh, checking, refreshNote }: OverviewProps) {
   const { t, locale, stage, layout, pulse, sessionKey, refreshPulse } = useApp();
   const { entry, status } = data;
   const links = byStage(status.links);
@@ -190,7 +194,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onRefresh, check
     api.deleteEntry().then(() => { session.clear(); refreshPulse(); onDeleted(); }, (err: unknown) => setManageStatus(errorText(err, t)));
   };
 
-  const mailLine = data.mail === 'ok' ? t.mailOn(entry.email ?? '') : data.mail === 'asked' ? t.mailWait(entry.email ?? '') : pulse?.mail === false ? t.mailUnavailable : t.mailOff;
+  const mailLine = data.mail === 'ok' ? t.mailOn(entry.email ?? '') : data.mail === 'asked' ? t.mailWait(entry.email ?? '') : pulse?.mail === false ? t.mailUnavailable : wantsPoster ? '' : t.mailOff;
   const lede = searchStage === 0 ? `${t.openText} ${t.count(status.search.entries)}${fresh > 0 ? ` ${t.newSince(fresh)}` : ''}` : '';
   const link = keyLink(location.origin, locale, sessionKey ?? '');
   return (
@@ -206,6 +210,8 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onRefresh, check
       </header>
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
       {links.map((l, i) => <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
+      {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
+      {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
       {wantsPoster && (
         <section className="panel share" aria-labelledby="inv">
           <Invitation poster={poster} />

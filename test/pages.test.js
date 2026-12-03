@@ -291,6 +291,9 @@ test('Spezialisierte Ratgeber haben passende Sprachalternativen und interne Link
       assert.ok(page.includes(`<link rel="canonical" href="${origin + route}">`));
       assert.doesNotMatch(page, /<meta name="robots" content="noindex|\{\{/);
       assert.ok(page.includes(`href="${home}#/eintragen"`));
+      if (slug === 'contact-audio-twin/') {
+        assert.ok(page.includes(`href="${home}#/vergleichen"`), route);
+      }
       assert.ok(built[home.slice(1) + 'index.html'].includes(`href="${route}"`));
       assert.ok(built[(home + GUIDE_SLUG).slice(1) + 'index.html'].includes(`href="${route}"`));
       const entry = built['sitemap.xml'].split('  <url>').find(part => part.includes(`<loc>${origin + route}</loc>`));

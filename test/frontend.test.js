@@ -350,3 +350,11 @@ test('Private comparison: the link carries only the card, survives the round tri
     }
   }
 });
+
+test('Gerenderte Startseiten behalten die Kontakt- und Abgleich-Ratgeber ihrer Sprache', () => {
+  for (const [lang, prefix] of [['en', '/'], ['de', '/de/'], ['es', '/es/'], ['pt', '/pt/'], ['fr', '/fr/']]) {
+    const { main } = boot(lang, lang, prefix);
+    assert.ok(main.innerHTML.includes(`href="${prefix}contact-audio-twin/"`), lang);
+    assert.ok(main.innerHTML.includes(`href="${prefix}audio-twin-match/"`), lang);
+  }
+});

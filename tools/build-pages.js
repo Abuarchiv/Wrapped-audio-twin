@@ -1,6 +1,5 @@
-// Baut je Sprache zwei Seiten aus tools/page.html, den Texten in public/i18n.js und tools/guide.js:
-// die Einstiegsseite (public/index.html, public/de/index.html …) und den Ratgeber (public/audio-twin/index.html,
-// public/de/audio-twin/index.html …), dazu public/robots.txt.
+// Baut Startseite und Ratgeber je Sprache aus tools/page.html, den Texten in public/i18n.js und tools/guide.js:
+// die Einstiegsseite und zwei Ratgeber je Sprache, dazu public/robots.txt.
 // Kennt der Bau die öffentliche Adresse (PUBLIC_URL, sonst die Produktionsadresse von Vercel oder Netlify),
 // kommen Canonical, hreflang, absolute Vorschau-Adressen und public/sitemap.xml dazu.
 // Aufruf: npm run build
@@ -10,10 +9,11 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { GUIDE, GUIDE_SLUG } from './guide.js';
+import { MISSING, MISSING_SLUG } from './missing-guide.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PATHS = { en: '/', de: '/de/', es: '/es/', pt: '/pt/', fr: '/fr/' }; // erste Sprache = Standard (x-default)
-export const PAGES = { home: '', guide: GUIDE_SLUG };                              // Seite -> Adresse unterhalb der Sprache
+export const PAGES = { home: '', guide: GUIDE_SLUG, missing: MISSING_SLUG };                              // Seite -> Adresse unterhalb der Sprache
 const NAMES = { en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français' }; // jede Sprache in ihrer eigenen Schreibweise
 const OG_LOCALE = { en: 'en_US', de: 'de_DE', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -46,15 +46,19 @@ const HOME_MAIN = `    <section class="static">
       <h2>{{r5}}</h2><p>{{r5s}}</p>
       <h2>{{r6}}</h2>
       <ul><li>{{v1k}}: {{v1}}</li><li>{{v2k}}: {{v2}}</li><li>{{v3k}}: {{v3}}</li><li>{{v4k}}: {{v4}}</li></ul>
+      <p><a class="textlink" href="{{guideHref}}">{{guide}}</a> · <a class="textlink" href="{{missingHref}}">{{missingLink}}</a></p>
       <p>{{noscript}}</p>
       <p>{{footer}}</p>
     </section>`;
 
 // Der Ratgeber steht fertig im HTML und bleibt dort stehen; die App legt nur ihre Kulisse dahinter.
-function guideMain(g, t, home) {
+function guideMain(g, t, home, missing) {
+  const related = missing
+    ? `<a class="textlink" href="${home + GUIDE_SLUG}">${esc(t.guide)}</a>`
+    : `<a class="textlink" href="${home + MISSING_SLUG}">${esc(MISSING[g.lang].link)}</a>`;
   const cta = `<div class="row"><a class="btn" href="${home}#/eintragen">${esc(t.start)}</a></div>`;
-  const parts = g.sections.map(([q, html], i) => `      <h2>${esc(q)}</h2>\n      ${html.replaceAll('{home}', home)}${i === 3 ? `\n      ${cta}` : ''}`);
-  return `    <article class="legal-page guide">\n      <h1 class="title">${esc(g.h1)}</h1>\n      <p class="quiet">${esc(g.lede)}</p>\n${parts.join('\n')}\n      ${cta}\n    </article>`;
+  const parts = g.sections.map(([q, html], i) => `      <h2>${esc(q)}</h2>\n      ${html.replaceAll('{home}', home)}${i === 3 && !missing ? `\n      ${cta}` : ''}`);
+  return `    <article class="legal-page guide">\n      <h1 class="title">${esc(g.h1)}</h1>\n      <p class="quiet">${esc(g.lede)}</p>\n${parts.join('\n')}\n      <div class="row">${related}</div>${missing ? '' : `\n      ${cta}`}\n    </article>`;
 }
 
 export function buildPages(origin = '') {
@@ -69,10 +73,16 @@ export function buildPages(origin = '') {
     return esc(t[k]);
   });
   for (const [page, slug] of Object.entries(PAGES)) for (const lang of langs) {
-    const t = ctx.T[lang], g = GUIDE[lang], guide = page === 'guide', url = origin + PATHS[lang] + slug;
+    const t = ctx.T[lang], guide = page !== 'home', missing = page === 'missing', g = missing ? MISSING[lang] : GUIDE[lang], url = origin + PATHS[lang] + slug;
     if (!t || !g) throw new Error(`Texte fehlen: ${lang}`);
     const title = guide ? g.title : t.metaTitle, desc = guide ? g.desc : t.metaDesc;
-    const ld = guide
+    const ld = missing
+      ? {
+        '@context': 'https://schema.org', '@type': 'Article', headline: g.h1, description: desc, inLanguage: lang,
+        author: { '@type': 'Organization', name: 'Wrapped Audio Twin', ...(origin && { url: origin + '/' }) },
+        ...(origin && { url, mainEntityOfPage: url, image: origin + '/og.jpg' }),
+      }
+      : guide
       ? {
         '@context': 'https://schema.org', '@type': 'FAQPage', name: g.h1, inLanguage: lang, ...(origin && { url }),
         mainEntity: g.sections.map(([q, html]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(html) } })),
@@ -105,7 +115,7 @@ export function buildPages(origin = '') {
     const langOptions = langs.map((l) => `<option value="${l}" lang="${l}"${l === lang ? ' selected' : ''}>${NAMES[l]}</option>`).join('');
     const vars = {
       lang, langOptions, seo, title: esc(title), desc: esc(desc),
-      main: guide ? guideMain(g, t, PATHS[lang]) : fill(HOME_MAIN, {}, t, lang),
+      main: guide ? guideMain({ ...g, lang }, t, PATHS[lang], missing) : fill(HOME_MAIN, { guideHref: PATHS[lang] + GUIDE_SLUG, missingHref: PATHS[lang] + MISSING_SLUG, missingLink: esc(MISSING[lang].link) }, t, lang),
       markHref: guide ? PATHS[lang] : '#/', guideHref: PATHS[lang] + GUIDE_SLUG,
     };
     out[`${(PATHS[lang] + slug).slice(1)}index.html`] = stamped(fill(tpl, vars, t, lang));

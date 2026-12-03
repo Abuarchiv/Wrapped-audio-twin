@@ -5,16 +5,15 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const main = $('#main');
 // Der Ratgeber hat eine eigene Adresse (/audio-twin/, /de/audio-twin/ …). Sein Text steht fertig im HTML,
 // seine Sprache ist die der Adresse. Die App legt nur Kulisse, Kopf- und Fußzeile dazu.
-const GUIDE_PAGE = /(^|\/)audio-twin\/?$/.test(location.pathname || '');
+const GUIDE_SLUG = /(?:^|\/)(audio-twin(?:-not-showing)?)\/?$/.exec(location.pathname)?.[1];
+const GUIDE_PAGE = Boolean(GUIDE_SLUG);
 const guideHtml = GUIDE_PAGE ? main.innerHTML : '';
 const field = createField($('#field'));
 const mobile = () => innerWidth < 860;
 
-// Sprache: Eine Adresse wie /de/ legt sie fest. Sonst gilt die eigene Wahl, dann die Sprache des Geräts, sonst Englisch.
-const pathLang = (location.pathname || '/').split('/')[1];
+// Jeder indexierbare Pfad hat eine feste Sprache, auch nach dem Laden des Skripts.
 const known = (l) => (l && Object.hasOwn(T, l) ? l : null);
-const deviceLang = () => (navigator.languages || [navigator.language || '']).map((l) => known(String(l).toLowerCase().slice(0, 2))).find(Boolean);
-let lang = (GUIDE_PAGE && known(document.documentElement.lang)) || (pathLang !== 'en' && known(pathLang)) || known(localStorage.getItem('wat.lang')) || deviceLang() || 'en';
+let lang = known(document.documentElement.lang) || 'en';
 let t = T[lang];
 const homePath = (l) => (l === 'en' ? '/' : `/${l}/`);
 const KEY = 'wat.key';
@@ -848,10 +847,8 @@ document.addEventListener('pointerleave', () => field.pointer(null));
 /* ---------- Kopfzeile, Sprache ---------- */
 function updateChrome() {
   document.documentElement.lang = lang;
-  document.title = t.metaTitle;
-  $('meta[name="description"]')?.setAttribute('content', t.metaDesc);
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t[el.dataset.t];
-  // Die Sprache kommt vom Gerät. Wer eine andere will, findet die Auswahl unten neben Impressum und Datenschutz.
+  // Die Fußzeile zeigt die Sprache der aktuellen Seite.
   $('#lang').value = lang;
   $('#lang').setAttribute('aria-label', t.language);
   $('#guide').setAttribute('href', `${homePath(lang)}audio-twin/`);
@@ -860,10 +857,8 @@ function updateChrome() {
 }
 $('#lang').addEventListener('change', (e) => {
   const to = known(e.target.value) || 'en';
-  localStorage.setItem('wat.lang', to);
-  // Jede Sprache hat ihre Adresse (/de/, /es/ …). Nur unter / wechselt Englisch an Ort und Stelle,
-  // weil dieselbe Adresse mit # nicht neu lädt.
-  const toPath = homePath(to) + (GUIDE_PAGE ? 'audio-twin/' : '');
+  // Beim Sprachwechsel bleiben Ratgeber und Hash-Ansicht erhalten.
+  const toPath = homePath(to) + (GUIDE_PAGE ? GUIDE_SLUG + '/' : '');
   if (toPath !== location.pathname) return void (location.href = toPath + location.hash);
   lang = to;
   t = T[lang];

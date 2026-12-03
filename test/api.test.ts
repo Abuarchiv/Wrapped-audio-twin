@@ -97,7 +97,7 @@ test('Email notifications: only after confirmation, each event once, never card 
     assert.equal(a.json.mail, 'asked');
     assert.equal(sent.length, 1);
     assert.equal(sent[0]?.to, 'ana@example.org');
-    assert.match(sent[0]?.text ?? '', /https:\/\/twin\.example\/#\/mail\?do=ok&c=/, 'the link comes from the configured public URL, not from a request header');
+    assert.match(sent[0]?.text ?? '', /https:\/\/twin\.example\/de\/#\/mail\?do=ok&c=/, 'the link comes from the configured public URL, not from a request header, and opens the site in the language of the card');
 
     // Unconfirmed: the match triggers no mail.
     const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
@@ -117,7 +117,7 @@ test('Email notifications: only after confirmation, each event once, never card 
     assert.equal(sent.length, 2);
     assert.match(sent[1]?.subject ?? '', /passt zu deiner Karte/, 'in the language of the recipient');
     assert.doesNotMatch(JSON.stringify(sent[1]), /Bea|bea\.listens|Barcelona|Trueno|virgo/i, 'no card data in the mail');
-    assert.match(sent[1]?.text ?? '', /twin\.example\/#\/me\n/);
+    assert.match(sent[1]?.text ?? '', /twin\.example\/de\/#\/me\n/);
     assert.match(sent[1]?.text ?? '', /do=stop&c=/);
 
     const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.pair;

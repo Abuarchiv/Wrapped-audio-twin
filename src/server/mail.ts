@@ -2,6 +2,7 @@
 // outbox file. No mail ever contains data from a card: only the note that something happened, and the unsubscribe link.
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { DEFAULT_LOCALE, homePath, isLocale } from '../domain/locales.ts';
 import type { Locale } from '../domain/locales.ts';
 
 export type MailKind = 'confirm' | 'match' | 'yes' | 'open';
@@ -49,8 +50,11 @@ const TEXT: Record<Locale, Texts> = {
 
 /** Builds one mail. Every mail but the confirmation request ends with the unsubscribe link. */
 export function mailText(lang: Locale, kind: MailKind, url: string, code: string, to: string): Mail {
-  const t = TEXT[lang] ?? TEXT.en, [subject, body] = t[kind];
-  return { to, subject: `Wrapped Audio Twin: ${subject}`, text: kind === 'confirm' ? body(url, code) : `${body(url, code)}\n\n${t.stop(url, code)}` };
+  // A card stored without a known language gets the default one, in the text and in the links alike.
+  const known = isLocale(lang) ? lang : DEFAULT_LOCALE, t = TEXT[known], [subject, body] = t[kind];
+  // Links open the site in the language of the mail. The texts append "/#/…" themselves, so the root comes without its slash.
+  const home = url + homePath(known).replace(/\/$/, '');
+  return { to, subject: `Wrapped Audio Twin: ${subject}`, text: kind === 'confirm' ? body(home, code) : `${body(home, code)}\n\n${t.stop(home, code)}` };
 }
 
 export interface Mailer {

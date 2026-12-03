@@ -1,3 +1,5 @@
+import type { SearchGuideSlug } from '../../domain/locales.ts';
+
 /** A guide made of questions and answers. Answers are ready-made HTML written by us. */
 export interface FaqGuide {
   /** Page title and meta description, written for search results. */
@@ -7,6 +9,9 @@ export interface FaqGuide {
   lede: string;
   sections: [question: string, html: string][];
 }
+
+/** The search guides about the twin cards. The Wrapped guide has its own file. */
+export type CardGuideSlug = Exclude<SearchGuideSlug, 'spotify-wrapped-2026'>;
 
 /** A guide that answers a search query. */
 export interface SearchGuide extends FaqGuide {

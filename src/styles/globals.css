@@ -89,7 +89,7 @@ body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0
 .btn:disabled { opacity: 0.55; cursor: progress; }
 .btn-danger { color: #ffa9a8; border-color: rgb(255 109 108 / 0.4); }
 /* A filter that is on: the same lime as a hovered line button. */
-.chip { padding-block: 0.45rem; font-size: 0.88rem; }
+.chip { min-height: 0; padding: 0.4rem 0.95rem; font-size: 0.88rem; }
 .chip[aria-pressed='true'] { border-color: var(--lime); color: var(--lime); }
 /* People like you: a round face in the person's Wrapped colour, a profile like a social one, in the same material. */
 .avatar { --size: 2.9rem; display: grid; place-items: center; flex: none; width: var(--size); aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--tone, var(--lime)); color: #070806; font-family: var(--display); font-weight: 800; font-stretch: 130%; font-size: calc(var(--size) * 0.38); line-height: 1; }

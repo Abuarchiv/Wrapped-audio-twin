@@ -35,6 +35,11 @@ such a pair can find each other. An independent fan project, not affiliated with
 4. When you both say yes, a private chat opens on the site: text only, with first lines drawn from the music you
    share. A contact detail is shown only if you added one.
 
+## Install
+
+The site is an installable app. In Chrome, Edge or on Android use the “Install app” link in the footer; on iPhone and
+iPad tap Share, then Add to Home Screen. See [docs/architecture.md](docs/architecture.md#installable-app).
+
 ## Privacy
 
 - Screenshots are read in your browser and never uploaded.

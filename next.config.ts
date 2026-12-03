@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next';
 import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS } from './src/domain/locales.ts';
-import { IMMUTABLE, ONE_WEEK, securityHeaders } from './src/server/headers.ts';
+import { IMMUTABLE, NO_CACHE, ONE_WEEK, securityHeaders } from './src/server/headers.ts';
 
 const dev = process.env.NODE_ENV !== 'production';
 
@@ -25,6 +25,8 @@ const config: NextConfig = {
       { source: file('/cities/:path*'), locale: false, headers: [ONE_WEEK] },
       { source: file('/cities.txt'), locale: false, headers: [ONE_WEEK] },
       { source: file('/land.webp'), locale: false, headers: [ONE_WEEK] },
+      { source: file('/sw.js'), locale: false, headers: [NO_CACHE] },
+      { source: file('/manifest.webmanifest'), locale: false, headers: [NO_CACHE] },
     ];
   },
   async redirects() {

@@ -178,9 +178,8 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       const b = isRecord(req.body) ? req.body : {};
       const { pair, body } = b;
       if (typeof pair !== 'string' || (body !== undefined && typeof body !== 'string')) return error(400, 'invalid', 'pair (and body) expected');
-      const link = status(u).links.find((l) => l.pair === pair);
-      if (!link) return error(404, 'link_gone', 'This connection is not visible (any more).');
-      if (!link.connected) return reply(200, { messages: [], open: false } satisfies MessagesResponse);
+      // Not (or no longer) connected, for whatever reason: the same answer, which reveals nothing about the pair.
+      if (!status(u).links.some((l) => l.pair === pair && l.connected)) return reply(200, { messages: [], open: false } satisfies MessagesResponse);
       if (typeof body === 'string') {
         const text = checkMessage(body);
         if (text === null) return error(400, 'invalid', 'Messages are plain text up to 500 characters, without links, handles or numbers.');

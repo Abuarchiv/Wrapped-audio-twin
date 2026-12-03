@@ -372,7 +372,8 @@ test('Chat: only between connected twins, text only, limited, gone on block or d
     const refused = await s.call<ErrorResponse>('POST', '/api/me/chat', { pair, body: 'insta @ana_x' }, ta);
     assert.equal(refused.code, 400);
     assert.equal(refused.json.code, 'invalid');
-    assert.equal((await s.call('POST', '/api/me/chat', { pair: 'some:one', body: 'hi' }, ta)).code, 404);
+    const foreign = await s.call<MessagesResponse>('POST', '/api/me/chat', { pair: 'some:one', body: 'hi' }, ta);
+    assert.deepEqual([foreign.code, foreign.json.open, foreign.json.messages.length], [200, false, 0], 'someone else\'s pair: nothing, and nothing stored');
 
     assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.unread, { [pair]: 1 });
     const read = await chat(tb);
@@ -404,14 +405,14 @@ test('Chat: only between connected twins, text only, limited, gone on block or d
     const blocked = await s.call<VerdictResponse>('POST', '/api/me/block', { pair, report: true }, tb);
     assert.equal(blocked.code, 200);
     assert.equal(blocked.json.status.links.length, 0);
-    assert.equal((await chat(ta)).code, 404);
+    assert.equal((await chat(ta)).json.open, false);
     assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links.length, 0);
   } finally {
     await s.close();
   }
 });
 
-test('Chat: when one card is deleted the other side gets "gone", never an error', async () => {
+test('Chat: when one card is deleted the other side learns the chat ended, never an error', async () => {
   const s = await startApi();
   try {
     const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
@@ -420,9 +421,9 @@ test('Chat: when one card is deleted the other side gets "gone", never an error'
     for (const t of [ta, tb]) await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, t);
     await s.call('POST', '/api/me/chat', { pair, body: 'hi' }, ta);
     await s.call('DELETE', '/api/me', undefined, tb);
-    const gone = await s.call<ErrorResponse>('POST', '/api/me/chat', { pair }, ta);
-    assert.equal(gone.code, 404);
-    assert.equal(gone.json.code, 'link_gone');
+    const gone = await s.call<MessagesResponse>('POST', '/api/me/chat', { pair }, ta);
+    assert.equal(gone.code, 200);
+    assert.equal(gone.json.open, false);
   } finally {
     await s.close();
   }

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
 import { coincidence, oddsText, sharedMusic } from '../client/cards.ts';
 import { icebreakers } from '../client/icebreakers.ts';
-import { MAX_MESSAGE } from '../domain/chat.ts';
+import { checkMessage, MAX_MESSAGE } from '../domain/chat.ts';
 import type { ChatMessage, Entry, Link, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 
@@ -67,6 +67,8 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
     e?.preventDefault();
     const body = text.trim();
     if (!body || sending) return;
+    // The same rule as on the server, checked here first so a refused line never travels.
+    if (checkMessage(body) === null) { setProblem(t.chat.refused); return; }
     setSending(true); setProblem('');
     api.chat(link.pair, body).then((res) => { setText(''); take(res); }, (err: unknown) => {
       if (err instanceof ApiError && err.code === 'invalid') setProblem(t.chat.refused); else fail(err);

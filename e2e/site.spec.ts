@@ -338,6 +338,27 @@ test('two people type in their cards, find each other, and see contact only afte
   await expect(c.locator('.contact .how')).toHaveText('@e2e-b');
   await expect(c, 'the key leaves the address bar').toHaveURL(/#\/me$/);
 
+  // The chat: a first line built from the shared music, read on the other side, then ended by "Block & report".
+  await a.click('[data-chat]');
+  await a.locator('[data-ice]').first().click();
+  await a.click('[data-chat-send]');
+  await expect(a.locator('.msg.mine')).toHaveCount(1);
+  await expect(a.locator('.msg.mine .state')).toHaveText(MESSAGES.en.chat.delivered);
+  await b.reload();
+  await expect(b.locator('[data-chat] .badge'), 'an unread message shows on the way in').toBeVisible();
+  await b.click('[data-chat]');
+  await expect(b.locator('.msg')).toHaveCount(1);
+  await expect(b.locator('.msg.mine')).toHaveCount(0);
+  await expect(a.locator('.msg.mine .state'), 'the sender sees that it was read').toHaveText(MESSAGES.en.chat.seen, { timeout: 15_000 });
+  await b.fill('[data-chat-input]', 'insta @e2e_b');
+  await b.click('[data-chat-send]');
+  await expect(b.locator('.chat .status-live')).toHaveText(MESSAGES.de.chat.refused);
+  await b.click('[data-safety]');
+  await b.click('[data-report]');
+  await b.click('[data-block-sure]');
+  await expect(b.locator('.chat')).toHaveCount(0);
+  await expect(a.locator('.chat-ended'), 'the other side learns that it ended').toBeVisible({ timeout: 15_000 });
+
   // Editing keeps the card; deleting takes two clicks and removes it for good.
   await c.click('a[href="#/edit"]');
   await expect(c.locator('#f-claim-place')).toHaveValue(/Reykjav/);

@@ -10,7 +10,8 @@ How Wrapped Audio Twin is built and why. The [README](../README.md) has the shor
 | No accounts | Saving returns a random 32-byte key that is stored only as a SHA-256 hash. It travels after the `#` of the link, which browsers never send to a server. | [`src/server/api.ts`](../src/server/api.ts), [`src/client/session.ts`](../src/client/session.ts) |
 | Cards cannot be browsed | There is no list or search endpoint. The public `/api/pulse` returns a count and at most 40 centres of a 5° grid. | [`src/server/api.ts`](../src/server/api.ts) |
 | Your own location stays coarse | It is rounded to 0.1° (about 10 km) before it is stored. | [`src/server/entry.ts`](../src/server/entry.ts) |
-| Contact needs two yeses | Both sides confirm the match, and both opt in to sharing, before either sees the other's contact. | [`src/domain/match.ts`](../src/domain/match.ts) |
+| Contact needs two yeses | Both sides confirm the match and both say they are open to be contacted before the chat opens or either sees a name or contact detail. | [`src/domain/match.ts`](../src/domain/match.ts) |
+| The chat stays between the two | Text only: links, handles and phone numbers are refused in the browser and on the server. 30 messages an hour. Taking back the yes, blocking or deleting a card deletes the chat; "Block & report" keeps one copy for review. Mails say only that the twin wrote. | [`src/domain/chat.ts`](../src/domain/chat.ts), [`src/server/api.ts`](../src/server/api.ts) |
 | Nothing is kept forever | A card is deleted after 180 days without a change, or at once by its owner. | [`src/server/api.ts`](../src/server/api.ts) |
 | Email is opt-in | The address is confirmed first, and no card detail appears in a mail. | [`src/server/mail.ts`](../src/server/mail.ts) |
 | No tracking | No analytics and no third-party requests. The only cookie remembers a language picked in the footer. | [`src/server/headers.ts`](../src/server/headers.ts), [`src/proxy.ts`](../src/proxy.ts) |
@@ -100,7 +101,9 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `POST /api/entries` | Save a card. Returns the key. |
 | `GET` / `PUT` / `DELETE /api/me` | Read, change or delete your card and see its matches |
 | `PUT /api/me/email` | Set or remove the address for notifications |
-| `POST /api/me/verdict` | Confirm or reject a match, share contact |
+| `POST /api/me/verdict` | Confirm or reject a match, and say whether you are open to be contacted |
+| `POST /api/me/chat` | Read the chat with a connected twin (marks it read), and send a message if `body` is given |
+| `POST /api/me/block` | End a connection for good; `report: true` keeps a copy of the chat for review |
 | `POST /api/me/candidate` | Answer the check question of a possible match, or dismiss it |
 | `POST /api/mail` | Confirm an email address or unsubscribe |
 | `GET /api/pulse` | Public: number of cards and coarse grid cells |

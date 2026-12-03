@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DEFAULT_LOCALE, homePath, isLocale } from '../domain/locales.ts';
 import type { Locale } from '../domain/locales.ts';
 
-export type MailKind = 'confirm' | 'match' | 'yes' | 'open';
+export type MailKind = 'confirm' | 'match' | 'yes' | 'open' | 'message';
 export interface Mail { to: string; subject: string; text: string }
 type Body = (url: string, code: string) => string;
 type Texts = Record<MailKind, [subject: string, body: Body]> & { stop: Body };
@@ -15,35 +15,40 @@ const TEXT: Record<Locale, Texts> = {
     confirm: ['Bitte bestätige deine E-Mail-Adresse', (u, c) => `Du möchtest eine Nachricht bekommen, sobald sich bei deiner Suche auf Wrapped Audio Twin etwas tut.\n\nBestätige deine Adresse hier:\n${u}/#/mail?do=ok&c=${c}\n\nWarst du das nicht? Dann musst du nichts tun. Ohne Bestätigung schreiben wir dir nie wieder.`],
     match: ['Jemand passt zu deiner Karte', (u) => `Auf Wrapped Audio Twin hat jemand eine Karte abgetippt, die zu deiner passt.\n\nSchau sie dir an und entscheide, ob das dein Twin ist:\n${u}/#/me\n\nÖffne die Seite auf dem Gerät, mit dem du dich eingetragen hast, oder nimm deinen gespeicherten Link.`],
     yes: ['Die andere Hälfte hat Ja gesagt', (u) => `Die Person zu deinem Treffer auf Wrapped Audio Twin hat bestätigt.\n\nSchau nach, was jetzt noch fehlt:\n${u}/#/me`],
-    open: ['Ihr habt euch gefunden', (u) => `Ihr habt beide bestätigt und beide zugestimmt. Der Kontaktweg deines Twins ist jetzt sichtbar:\n${u}/#/me`],
+    open: ['Ihr habt euch gefunden', (u) => `Ihr habt beide Ja gesagt. Ihr könnt euch jetzt schreiben:\n${u}/#/me`],
+    message: ['Dein Twin hat dir geschrieben', (u) => `Auf Wrapped Audio Twin wartet eine neue Nachricht von deinem Twin:\n${u}/#/me`],
     stop: (u, c) => `Keine Mails mehr: ${u}/#/mail?do=stop&c=${c}`,
   },
   en: {
     confirm: ['Please confirm your email address', (u, c) => `You asked to be told when something happens with your search on Wrapped Audio Twin.\n\nConfirm your address here:\n${u}/#/mail?do=ok&c=${c}\n\nNot you? Then do nothing. Without confirmation we will never write again.`],
     match: ['Someone fits your card', (u) => `Someone on Wrapped Audio Twin typed in a card that fits yours.\n\nHave a look and decide whether this is your twin:\n${u}/#/me\n\nOpen the page on the device you signed up with, or use your saved link.`],
     yes: ['The other half said yes', (u) => `The person behind your match on Wrapped Audio Twin has confirmed.\n\nSee what is still missing:\n${u}/#/me`],
-    open: ['You found each other', (u) => `You both confirmed and both agreed. Your twin's contact is now visible:\n${u}/#/me`],
+    open: ['You found each other', (u) => `You both said yes. You can write to each other now:\n${u}/#/me`],
+    message: ['Your twin wrote to you', (u) => `A new message from your twin is waiting on Wrapped Audio Twin:\n${u}/#/me`],
     stop: (u, c) => `No more emails: ${u}/#/mail?do=stop&c=${c}`,
   },
   es: {
     confirm: ['Confirma tu dirección de correo', (u, c) => `Pediste que te avisemos cuando pase algo con tu búsqueda en Wrapped Audio Twin.\n\nConfirma tu dirección aquí:\n${u}/#/mail?do=ok&c=${c}\n\n¿No fuiste tú? Entonces no hagas nada. Sin confirmación no volveremos a escribirte.`],
     match: ['Alguien encaja con tu tarjeta', (u) => `En Wrapped Audio Twin alguien escribió una tarjeta que encaja con la tuya.\n\nMírala y decide si es tu twin:\n${u}/#/me\n\nAbre la página en el dispositivo con el que te registraste o usa tu enlace guardado.`],
     yes: ['La otra mitad dijo que sí', (u) => `La persona de tu coincidencia en Wrapped Audio Twin ha confirmado.\n\nMira qué falta todavía:\n${u}/#/me`],
-    open: ['Se encontraron', (u) => `Ambos confirmaron y ambos aceptaron. El contacto de tu twin ya está visible:\n${u}/#/me`],
+    open: ['Se encontraron', (u) => `Los dos dijeron que sí. Ya pueden escribirse:\n${u}/#/me`],
+    message: ['Tu twin te escribió', (u) => `Tienes un mensaje nuevo de tu twin en Wrapped Audio Twin:\n${u}/#/me`],
     stop: (u, c) => `No más correos: ${u}/#/mail?do=stop&c=${c}`,
   },
   pt: {
     confirm: ['Confirme seu endereço de e-mail', (u, c) => `Você pediu um aviso quando algo acontecer com a sua busca no Wrapped Audio Twin.\n\nConfirme seu endereço aqui:\n${u}/#/mail?do=ok&c=${c}\n\nNão foi você? Então não faça nada. Sem confirmação, nunca mais escreveremos.`],
     match: ['Alguém combina com seu cartão', (u) => `No Wrapped Audio Twin, alguém digitou um cartão que combina com o seu.\n\nDê uma olhada e decida se é o seu twin:\n${u}/#/me\n\nAbra a página no aparelho em que você se cadastrou ou use seu link salvo.`],
     yes: ['A outra metade disse sim', (u) => `A pessoa do seu match no Wrapped Audio Twin confirmou.\n\nVeja o que ainda falta:\n${u}/#/me`],
-    open: ['Vocês se encontraram', (u) => `Vocês dois confirmaram e concordaram. O contato do seu twin agora está visível:\n${u}/#/me`],
+    open: ['Vocês se encontraram', (u) => `Vocês dois disseram sim. Agora podem conversar:\n${u}/#/me`],
+    message: ['Seu twin te escreveu', (u) => `Uma nova mensagem do seu twin está esperando no Wrapped Audio Twin:\n${u}/#/me`],
     stop: (u, c) => `Chega de e-mails: ${u}/#/mail?do=stop&c=${c}`,
   },
   fr: {
     confirm: ['Confirme ton adresse e-mail', (u, c) => `Tu as demandé un message dès qu’il se passe quelque chose dans ta recherche sur Wrapped Audio Twin.\n\nConfirme ton adresse ici\u00a0:\n${u}/#/mail?do=ok&c=${c}\n\nCe n’était pas toi\u00a0? Alors ne fais rien. Sans confirmation, nous ne t’écrirons plus jamais.`],
     match: ['Quelqu’un correspond à ta carte', (u) => `Sur Wrapped Audio Twin, quelqu’un a recopié une carte qui correspond à la tienne.\n\nRegarde-la et décide si c’est ton twin\u00a0:\n${u}/#/me\n\nOuvre la page sur l’appareil utilisé pour ton inscription, ou prends ton lien enregistré.`],
     yes: ['L’autre moitié a dit oui', (u) => `La personne de ton match sur Wrapped Audio Twin a confirmé.\n\nRegarde ce qui manque encore\u00a0:\n${u}/#/me`],
-    open: ['Vous vous êtes trouvés', (u) => `Vous avez tous les deux confirmé et accepté. Le contact de ton twin est maintenant visible\u00a0:\n${u}/#/me`],
+    open: ['Vous vous êtes trouvés', (u) => `Vous avez dit oui tous les deux. Vous pouvez maintenant vous écrire\u00a0:\n${u}/#/me`],
+    message: ['Ton twin t’a écrit', (u) => `Un nouveau message de ton twin t’attend sur Wrapped Audio Twin\u00a0:\n${u}/#/me`],
     stop: (u, c) => `Plus d’e-mails\u00a0: ${u}/#/mail?do=stop&c=${c}`,
   },
 };

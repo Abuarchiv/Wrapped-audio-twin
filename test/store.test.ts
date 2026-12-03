@@ -44,7 +44,19 @@ test(`Store (${backend}): two instances see each other's changes`, async () => {
     assert.deepEqual([await one.allow(k, 2, 1000, now), await two.allow(k, 2, 1000, now), await one.allow(k, 2, 1000, now)], [true, true, false], 'the rate limit holds across instances');
     assert.equal(await one.allow(k, 2, 1000, now + 2000), true, 'free again after the window');
 
+    await one.addMessage({ id: `m-${id}`, pair, sender: other, body: 'hi', at: now, seen: null });
+    assert.deepEqual(await two.unread(id), { [pair]: 1 });
+    await two.markSeen(pair, id, now);
+    assert.deepEqual(await one.unread(id), {});
+    assert.equal((await one.messages(pair))[0]?.seen, now);
+    for (let i = 0; i < 205; i++) await one.addMessage({ id: `m-${id}-${String(i).padStart(3, '0')}`, pair, sender: id, body: `n${i}`, at: now + 1 + i, seen: null });
+    const kept = await two.messages(pair);
+    assert.equal(kept.length, 200, 'a chat keeps its newest 200 messages, in storage too');
+    assert.equal(kept.at(-1)?.body, 'n204');
+    assert.deepEqual(await one.unread(other), { [pair]: 200 }, 'the older ones are gone from storage, not just hidden');
+
     await two.remove(id);
+    assert.equal((await one.messages(pair)).length, 0, 'messages disappear with either card');
     const after = await one.sync();
     assert.equal(after.entries.has(id), false);
     assert.equal([...after.verdicts.keys()].some((x) => x.includes(id)), false, 'verdicts disappear with the card');

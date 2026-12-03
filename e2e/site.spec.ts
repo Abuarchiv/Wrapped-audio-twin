@@ -313,17 +313,16 @@ test('two people type in their cards, find each other, and see contact only afte
   await a.reload();
   await expect(a.locator('[data-yes]'), 'the story plays only once').toBeVisible();
 
-  await expect(a.locator('[data-share]'), 'sharing contact is never pre-selected').not.toBeChecked();
-  await a.check('[data-share]');
+  // One tap connects, as in the story: the button says that it opens a chat. Nothing opens until the twin says yes too.
+  await expect(a.locator('[data-yes]')).toHaveText(MESSAGES.en.cn.yes);
+  await expect(a.locator('.link-card'), 'connecting says that the contact on the card will be shown').toContainText(MESSAGES.en.cn.footWith('@e2e-a'));
   await a.click('[data-yes]');
-  await expect(a.locator('.link-card')).toContainText(MESSAGES.en.waiting);
+  await expect(a.locator('[data-waiting]')).toHaveText(MESSAGES.en.cn.sent);
   await expect(a.locator('.contact')).toHaveCount(0);
-  // B says yes without sharing contact: both have confirmed, but nothing opens until B decides to share.
+  await b.reload();
+  await expect(b.locator('.link-card .quiet').nth(1), 'B sees that A is open to a chat').toHaveText(MESSAGES.de.cn.text);
   await b.click('[data-yes]');
-  await expect(b.locator('.link-card')).toContainText(MESSAGES.de.waitShare);
-  await expect(b.locator('.contact')).toHaveCount(0);
-  await b.click('[data-sharenow]');
-  // Contact opening is told as a story again.
+  // Connecting is told as a story again.
   await skipStory(b);
   await expect(b.locator('.contact .how')).toHaveText('@e2e-a');
   await a.reload();
@@ -337,6 +336,30 @@ test('two people type in their cards, find each other, and see contact only afte
   await skipStory(c);
   await expect(c.locator('.contact .how')).toHaveText('@e2e-b');
   await expect(c, 'the key leaves the address bar').toHaveURL(/#\/me$/);
+
+  // The moment can be shared as a picture: drawn in the browser, nothing about either person but the music.
+  await expect(a.locator('[data-share-found]')).toBeVisible();
+
+  // The chat: a first line built from the shared music, read on the other side, then ended by "Block & report".
+  await a.click('[data-chat]');
+  await a.locator('[data-ice]').first().click();
+  await a.click('[data-chat-send]');
+  await expect(a.locator('.msg.mine')).toHaveCount(1);
+  await expect(a.locator('.msg.mine [data-state]')).toHaveText(MESSAGES.en.chat.delivered);
+  await b.reload();
+  await expect(b.locator('[data-chat] .badge'), 'an unread message shows on the way in').toBeVisible();
+  await b.click('[data-chat]');
+  await expect(b.locator('.msg')).toHaveCount(1);
+  await expect(b.locator('.msg.mine')).toHaveCount(0);
+  await expect(a.locator('.msg.mine [data-state]'), 'the sender sees that it was read').toHaveText(MESSAGES.en.chat.seen, { timeout: 15_000 });
+  await b.fill('[data-chat-input]', 'insta @e2e_b');
+  await b.click('[data-chat-send]');
+  await expect(b.locator('.chat .status-live')).toHaveText(MESSAGES.de.chat.refused);
+  await b.click('[data-safety]');
+  await b.click('[data-report]');
+  await b.click('[data-block-sure]');
+  await expect(b.locator('.chat')).toHaveCount(0);
+  await expect(a.locator('.chat-ended'), 'the other side learns that it ended').toBeVisible({ timeout: 15_000 });
 
   // Editing keeps the card; deleting takes two clicks and removes it for good.
   await c.click('a[href="#/edit"]');

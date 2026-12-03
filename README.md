@@ -32,7 +32,8 @@ such a pair can find each other. An independent fan project, not affiliated with
 1. Enter what your twin card says, from a screenshot or by hand.
 2. Keep the private link you get. There is no account and no password.
 3. When your twin enters their card, you both see the match.
-4. A contact detail is shared only after both of you say yes.
+4. When you both say yes, a private chat opens on the site: text only, with first lines drawn from the music you
+   share. A contact detail is shown only if you added one.
 
 ## Privacy
 

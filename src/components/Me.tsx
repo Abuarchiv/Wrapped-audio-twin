@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { introOf, linkRows, outcomeText, stageOf, titleOf } from '../client/cards.ts';
+import { coincidence, introOf, linkRows, oddsText, outcomeText, stageOf, titleOf } from '../client/cards.ts';
 import { go } from '../client/hash-route.ts';
 import { meLayout, meScene, plainScene } from '../client/scenes.ts';
 import type { Stage as SearchStage } from '../client/scenes.ts';
 import { keyLink, session } from '../client/session.ts';
 import { entryCoords, markStorySeen, storyDue } from '../client/story.ts';
-import type { ClaimCard, Link, MeResponse, Status } from '../domain/types.ts';
+import type { ClaimCard, Entry, Link, MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy, useTitleFocus } from './hooks.ts';
 import { Candidates } from './Candidates.tsx';
@@ -14,9 +14,14 @@ import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { Notify } from './Notify.tsx';
 import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
+import { Chat } from './Chat.tsx';
 import { Story } from './Story.tsx';
+import { FoundShare } from './FoundShare.tsx';
+import { TwinPair } from './TwinPair.tsx';
 
 const SEEN_ENTRIES = 'wat.seen';
+/** How often "my search" looks again by itself while waiting on the twin. */
+const LIVE_MS = 20_000;
 /** Connections furthest along come first. */
 const byStage = (links: Link[]): Link[] => [...links].sort((a, b) => stageOf(b) - stageOf(a));
 
@@ -46,6 +51,8 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
   const { t, setStoryOpen } = useApp();
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [story, setStory] = useState<Link | null>(null);
+  // The pair whose chat is open, if any.
+  const [chat, setChat] = useState<string | null>(null);
   // Looking again: `attempt` counts the requests, `checking` is true while one is under way.
   const [attempt, setAttempt] = useState(0);
   const [checking, setChecking] = useState(true);
@@ -81,18 +88,58 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
     return () => { live = false; };
   }, [attempt]);
   const refresh = (): void => { setChecking(true); setRefreshProblem(''); setAttempt((n) => n + 1); };
+  // While a connection is under way, the page keeps looking by itself: a yes or a message from the twin shows up
+  // (and is told as a story) without reloading. Only while the page is in view, and never during a story or chat.
+  const waitingOnTwin = loaded.kind === 'ready' && loaded.data.status.links.some((l) => l.me.confirm === 1 && l.me.share);
+  // Bumped by every decision on this page: an answer to a look that started earlier is older than what is shown.
+  const generation = useRef(0);
+  const quiet = useEffectEvent((): void => {
+    if (document.visibilityState !== 'visible' || story || chat) return;
+    const started = generation.current;
+    api.me().then((data) => { if (started === generation.current) arrived(data); }, () => { /* the next look will try again */ });
+  });
+  useEffect(() => {
+    if (!waitingOnTwin) return;
+    const timer = setInterval(quiet, LIVE_MS);
+    return () => clearInterval(timer);
+  }, [waitingOnTwin]);
+
+  // New messages show in the tab's title too, for a search left open in the background.
+  const unread = loaded.kind === 'ready' ? loaded.data.status.links.filter((l) => l.connected).reduce((n, l) => n + (loaded.data.unread[l.pair] ?? 0), 0) : 0;
+  useEffect(() => {
+    if (!unread) return;
+    const base = document.title.replace(/^\(\d+\) /, '');
+    document.title = `(${unread}) ${base}`;
+    return () => { document.title = base; };
+  }, [unread]);
 
   if (loaded.kind === 'loading') return <Pending />;
   if (loaded.kind === 'failed') return <Failed message={loaded.message} checking={checking} onRetry={refresh} />;
   const { data, fresh } = loaded;
-  if (story) return <Story link={story} entry={data.entry} onDone={endStory} />;
+  const setStatus = (status: Status): void => { generation.current++; setLoaded({ kind: 'ready', data: { ...data, status }, fresh }); };
+  // Connecting inside the story already tells the "It's mutual" part: it does not play again afterwards.
+  const connectedInStory = (status: Status): void => {
+    for (const l of status.links) if (l.connected) markStorySeen(session.key(), l);
+    setStatus(status);
+  };
+  if (story) return <Story link={story} entry={data.entry} total={data.status.search.entries} onDone={endStory} onStatus={connectedInStory} onChat={(l) => { endStory(); setChat(l.pair); }} />;
+  const chatLink = chat ? data.status.links.find((l) => l.pair === chat && l.connected) : undefined;
   return (
+    <>
+    {chatLink && (
+      <Chat
+        link={chatLink} entry={data.entry} total={data.status.search.entries}
+        onClose={() => { setChat(null); refresh(); }}
+        onEnded={(status) => { setChat(null); if (status) setStatus(status); else refresh(); }}
+      />
+    )}
     <Overview
-      data={data} fresh={fresh} onReplay={play} onDeleted={onDeleted}
-      onStatus={(status) => { setLoaded({ kind: 'ready', data: { ...data, status }, fresh }); playIfDue(status); }}
+      data={data} fresh={fresh} onReplay={play} onDeleted={onDeleted} onChat={setChat}
+      onStatus={(status) => { setStatus(status); playIfDue(status); }}
       onEmail={(email) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', entry: { ...data.entry, email } }, fresh })}
       onRefresh={refresh} checking={checking} refreshNote={checking ? t.checkingSearch : refreshProblem}
     />
+    </>
   );
 }
 
@@ -140,6 +187,8 @@ interface OverviewProps {
   onStatus(status: Status): void;
   onReplay(link: Link): void;
   onDeleted(): void;
+  /** Opens the chat of a connected pair. */
+  onChat(pair: string): void;
   /** An address for notifications was just stored. */
   onEmail(email: string): void;
   /** Asks the server again. */
@@ -149,7 +198,7 @@ interface OverviewProps {
   refreshNote: string;
 }
 
-function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefresh, checking, refreshNote }: OverviewProps) {
+function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail, onRefresh, checking, refreshNote }: OverviewProps) {
   const { t, locale, stage, layout, pulse, sessionKey, refreshPulse } = useApp();
   const { entry, status } = data;
   const links = byStage(status.links);
@@ -199,7 +248,9 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
-      {links.map((l, i) => <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
+      {links.map((l, i) => l.connected
+        ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
+        : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} ownContact={entry.contact} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
@@ -226,11 +277,41 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
   );
 }
 
+/** A connected pair: the two of you, the way in to the chat, and the contact detail if the twin gave one. */
+function Connected({ link, entry, showTitle, unread, total, onChat, onReplay }: { link: Link; entry: Entry; showTitle: boolean; unread: number; total: number; onChat(): void; onReplay(): void }) {
+  const { t, locale } = useApp();
+  const [status, setStatus] = useState('');
+  const copy = useCopy(setStatus, t.copied);
+  return (
+    <article className="link-card connected" aria-label={t.cn.connected}>
+      {showTitle && <h2>{t.cn.connected}</h2>}
+      <TwinPair t={t} me={entry.alias} twin={link.alias} meOpen twinOpen small />
+      <p className="odds">{t.cn.odds(oddsText(coincidence(link.bits, total), locale))}</p>
+      <div className="row">
+        <button type="button" className="btn" data-chat onClick={onChat}>{t.chat.open}{unread > 0 && <span className="badge">{t.chat.unread(unread)}</span>}</button>
+      </div>
+      {link.contact && (
+        <div className="contact">
+          <span className="who">{link.contact.alias || t.twin}</span><span className="how">{link.contact.contact}</span>
+          <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copy(link.contact?.contact ?? '')}>{t.copy}</button></div>
+        </div>
+      )}
+      <FoundShare link={link} entry={entry} total={total} />
+      <p className="status-live" aria-live="polite">{status}</p>
+      <button type="button" className="textlink replay" data-replay onClick={onReplay}>{t.yReplay}</button>
+    </article>
+  );
+}
+
 interface LinkCardProps {
   link: Link;
   /** The first connection is named by the page's heading; further ones carry their own. */
   showTitle: boolean;
   ownClaim: ClaimCard;
+  /** The viewer's own name, for their avatar. */
+  alias: string | null;
+  /** The contact on the viewer's card: connecting shows it to the twin, so the button says so. */
+  ownContact: string;
   /** A decision is on its way: every control that decides is locked. */
   busy: boolean;
   setBusy(busy: boolean): void;
@@ -241,13 +322,11 @@ interface LinkCardProps {
 }
 
 /** One connection: what fits, what differs, and the decision. Contact appears only after two yeses. */
-function LinkCard({ link, showTitle, ownClaim, busy, setBusy, onStatus, onGone, onReplay }: LinkCardProps) {
+function LinkCard({ link, showTitle, ownClaim, alias, ownContact, busy, setBusy, onStatus, onGone, onReplay }: LinkCardProps) {
   const { t, locale } = useApp();
   // Sharing one's contact is a choice of its own: never pre-selected.
-  const [shareOnConfirm, setShareOnConfirm] = useState(false);
   const [noArmed, setNoArmed] = useState(false);
   const [status, setStatus] = useState('');
-  const copy = useCopy(setStatus, t.copied);
   const decide = (confirm: boolean, share: boolean): void => {
     setBusy(true);
     api.verdict(link.pair, confirm, share).then((res) => onStatus(res.status), (err: unknown) => {
@@ -265,24 +344,25 @@ function LinkCard({ link, showTitle, ownClaim, busy, setBusy, onStatus, onGone, 
           {linkRows(link, ownClaim, t, locale).map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}
         </ul>
       )}
-      {link.kind === 'mutual' && !link.contact && <p className="note">{t.myCardFits}</p>}
-      {link.contact ? (
-        <div className="contact">
-          <span className="who">{link.contact.alias || t.twin}</span><span className="how">{link.contact.contact}</span>
-          <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copy(link.contact?.contact ?? '')}>{t.copy}</button></div>
-        </div>
-      ) : link.me.confirm == null ? (
+      {link.kind === 'mutual' && <p className="note">{t.myCardFits}</p>}
+      {link.me.confirm == null ? (
         <>
           {link.contradictions > 0 && <p className="callout">{t.contradiction}</p>}
-          <label className="check"><input type="checkbox" data-share disabled={busy} checked={shareOnConfirm} onChange={(e) => setShareOnConfirm(e.target.checked)} /><span>{t.shareOnConfirm}</span></label>
+          <TwinPair t={t} me={alias} twin={null} meOpen={false} twinOpen={link.them.open} small />
+          <p className="quiet">{link.them.open ? t.cn.text : t.cn.first}</p>
           <div className="row">
-            <button type="button" className="btn" data-yes disabled={busy} onClick={() => decide(true, shareOnConfirm)}>{t.yes}</button>
+            {/* One tap, as in the story: the button itself says that it opens a chat. */}
+            <button type="button" className="btn btn-connect" data-yes disabled={busy} onClick={() => decide(true, true)}>{t.cn.yes}</button>
             {/* Saying no is final, so it takes a second click. */}
             <button type="button" className="btn-line btn-danger" data-no disabled={busy} onClick={() => (noArmed ? decide(false, false) : setNoArmed(true))}>{noArmed ? t.noSure : t.no}</button>
           </div>
+          <p className="hint">{ownContact ? t.cn.footWith(ownContact) : t.cn.foot}</p>
         </>
-      ) : link.them.confirm !== 1 ? (
-        <p className="quiet">{t.waiting}</p>
+      ) : link.me.share ? (
+        <>
+          <TwinPair t={t} me={alias} twin={null} meOpen twinOpen={false} small />
+          <p className="quiet" data-waiting>{t.cn.sent}</p>
+        </>
       ) : (
         <>
           <p className="quiet">{t.waitShare}</p>

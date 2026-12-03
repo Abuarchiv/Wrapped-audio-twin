@@ -103,7 +103,7 @@ test('E-Mail-Bescheid: erst nach Bestätigung, jedes Ereignis einmal, nie Karten
     assert.equal(a.json.mail, 'asked');
     assert.equal(sent.length, 1);
     assert.equal(sent[0].to, 'ana@example.org');
-    assert.match(sent[0].text, /https:\/\/twin\.example\/#\/mail\?do=ok&c=/, 'Link kommt aus PUBLIC_URL, nicht aus dem Host-Header');
+    assert.match(sent[0].text, /https:\/\/twin\.example\/de\/#\/mail\?do=ok&c=/, 'link comes from PUBLIC_URL (not the Host header) and opens the German site');
 
     // Unbestätigt: Der Treffer löst keine Mail aus.
     const tb = (await call('POST', '/api/entries', B)).json.token;

@@ -284,6 +284,7 @@ export const pt: Messages = {
   pplEmpty: 'Ninguém tem nada em comum com seu cartão ainda. Volte logo.',
   pplNoHit: 'Ninguém combina com essa busca.',
   pplSwitch: 'Me mostrar para gente como eu',
+  pplWhoSees: 'Quem vê o quê?',
   pplSwitchHint: 'Elas veem seu perfil: nome, idade, cidade, país, signo, horário de ouvir, data de entrada, bio, foto, artistas, gêneros e músicas favoritos, o que o Wrapped mostrou sobre o seu twin e mais ou menos a que distância você está. Nunca seu contato ou e-mail.',
   pplOff: (n: number): string => n === 0 ? 'Ative para encontrar gente com a sua música, a sua cidade ou a sua idade, e para ser encontrado.' : n === 1 ? '1 pessoa tem algo em comum com seu cartão. Ative para ver e ser visto.' : `${n} pessoas têm algo em comum com seu cartão. Ative para ver e ser visto.`,
   pplFilters: ['Todos', 'Mesma música', 'Meu país', 'Minha idade', 'Meu signo', 'Meu horário'],

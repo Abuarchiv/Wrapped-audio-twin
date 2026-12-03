@@ -286,6 +286,7 @@ export const en = {
   pplEmpty: 'Nobody shares anything with your card yet. Come back soon.',
   pplNoHit: 'Nobody matches this search.',
   pplSwitch: 'Show me to people like me',
+  pplWhoSees: 'Who sees what?',
   pplSwitchHint: 'They see your profile: name, age, city, country, star sign, listening time, join date, bio, photo, top artists, genres and songs, what Wrapped showed about your twin, and roughly how far away you are. Never your contact or email.',
   pplOff: (n: number): string => n === 0 ? 'Switch this on to find people who share your music, your city or your age, and to be found.' : n === 1 ? '1 person shares something with your card. Switch this on to see them and be seen.' : `${n} people share something with your card. Switch this on to see them and be seen.`,
   pplFilters: ['All', 'Same music', 'My country', 'My age', 'My star sign', 'My listening time'],

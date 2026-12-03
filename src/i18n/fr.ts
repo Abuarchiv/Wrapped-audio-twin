@@ -284,6 +284,7 @@ export const fr: Messages = {
   pplEmpty: 'Personne n’a encore de point commun avec ta carte. Reviens bientôt.',
   pplNoHit: 'Personne ne correspond à cette recherche.',
   pplSwitch: 'Me montrer aux gens comme moi',
+  pplWhoSees: 'Qui voit quoi ?',
   pplSwitchHint: 'Ils voient ton profil : nom, âge, ville, pays, signe, heure d’écoute, date d’arrivée sur Spotify, bio, photo, artistes, genres et titres préférés, ce que Wrapped a montré de ton twin, et à peu près à quelle distance tu es. Jamais ton contact ni ton e-mail.',
   pplOff: (n: number): string => n === 0 ? 'Active-le pour trouver des gens qui partagent ta musique, ta ville ou ton âge, et pour être trouvé.' : n === 1 ? '1 personne a un point commun avec ta carte. Active-le pour la voir et être vu.' : `${n} personnes ont un point commun avec ta carte. Active-le pour les voir et être vu.`,
   pplFilters: ['Tous', 'Même musique', 'Mon pays', 'Mon âge', 'Mon signe', 'Mon heure d’écoute'],

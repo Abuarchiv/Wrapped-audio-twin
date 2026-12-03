@@ -11,7 +11,7 @@ import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
 import { KeyForm } from './KeyForm.tsx';
-import { usePlainScene } from './Me.tsx';
+import { readingScene } from '../client/scenes.ts';
 import { PersonActions, personLine, reasonRows } from './People.tsx';
 
 // The site's Wrapped colours. A person keeps one, picked from their pair id, so the same face shows the same colour.
@@ -143,7 +143,7 @@ export function ProfilePage({ pair }: { pair: string }) {
 
 function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
   const { t } = useApp();
-  usePlainScene();
+  useReadingScene();
   const titleRef = useTitleFocus();
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
@@ -233,4 +233,10 @@ export function PhotoPicker({ busy = false, onPhoto, onProblem }: { busy?: boole
       {t.profPhotoPick}
     </label>
   );
+}
+
+/** A profile is read top to bottom: only a sliver of the globe, as on the legal pages, so no text sits on it. */
+function useReadingScene(): void {
+  const { stage, layout } = useApp();
+  useEffect(() => { stage.show(readingScene(stage.shots(), 140)); }, [stage, layout]);
 }

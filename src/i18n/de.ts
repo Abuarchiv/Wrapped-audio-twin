@@ -288,6 +288,7 @@ export const de: Messages = {
   pplEmpty: 'Noch teilt niemand etwas mit deiner Karte. Schau bald wieder rein.',
   pplNoHit: 'Niemand passt zu dieser Suche.',
   pplSwitch: 'Zeig mich Menschen wie mir',
+  pplWhoSees: 'Wer sieht was?',
   pplSwitchHint: 'Sie sehen dein Profil: Name, Alter, Stadt, Land, Sternzeichen, Hörzeit, Spotify-Start, Kurzbeschreibung, Bild, Top-Artists, Genres und Songs, was Wrapped über deinen Twin gezeigt hat, und ungefähr, wie weit weg du bist. Nie deinen Kontakt oder deine E-Mail.',
   pplOff: (n: number): string => n === 0 ? 'Schalte das ein, um Menschen mit deiner Musik, deiner Stadt oder deinem Alter zu finden und gefunden zu werden.' : n === 1 ? '1 Mensch hat etwas mit deiner Karte gemeinsam. Schalte das ein, um ihn zu sehen und gesehen zu werden.' : `${n} Menschen haben etwas mit deiner Karte gemeinsam. Schalte das ein, um sie zu sehen und gesehen zu werden.`,
   pplFilters: ['Alle', 'Gleiche Musik', 'Mein Land', 'Mein Alter', 'Mein Sternzeichen', 'Meine Hörzeit'],

@@ -85,12 +85,15 @@ export function People({ summary, hasTwin, hasContact }: PeopleProps) {
   return (
     <section className="panel people" aria-labelledby="ppl" data-people>
       <h2 id="ppl">{title}</h2>
-      {visible && hi > 0 && <p className="note" data-hi-count>{t.pplHiCount(hi)}</p>}
+      {visible && hi > 0 && <p className="hi-count" data-hi-count>{t.pplHiCount(hi)}</p>}
       <label className="check">
         <input type="checkbox" data-visible checked={visible} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
         <span>{t.pplSwitch}</span>
       </label>
-      <p className="hint">{t.pplSwitchHint}</p>
+      <details className="more" data-who-sees>
+        <summary>{t.pplWhoSees}</summary>
+        <p className="hint">{t.pplSwitchHint}</p>
+      </details>
       {!visible ? <p className="quiet" data-ppl-off>{t.pplOff(count)}</p> : (
         <>
           <OwnProfile />
@@ -118,12 +121,12 @@ function Filters({ query, countries, onQuery }: { query: PeopleQuery; countries:
   const pickCountry = (country: string): void => onQuery({ by: query.by ?? 'all', ...(query.q ? { q: query.q } : {}), ...(country ? { country } : {}) });
   return (
     <>
-      <div className="row" role="group" aria-label={t.pplFilterLabel}>
+      <div className="chip-row" role="group" aria-label={t.pplFilterLabel}>
         {PEOPLE_FILTERS.map((by: PeopleFilter, i) => (
           <button key={by} type="button" className="btn-line chip" data-by={by} aria-pressed={(query.by ?? 'all') === by} onClick={() => onQuery({ ...query, by })}>{t.pplFilters[i]}</button>
         ))}
       </div>
-      <div className="row">
+      <div className="people-find">
         <form role="search" noValidate onSubmit={submit} className="people-search">
           <label className="sr" htmlFor="ppl-q">{t.pplSearch}</label>
           <input className="input" id="ppl-q" type="search" enterKeyHint="search" maxLength={80} autoComplete="off" placeholder={t.pplSearch} value={text} onChange={(e) => setText(e.target.value)} />

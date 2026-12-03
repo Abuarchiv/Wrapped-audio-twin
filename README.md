@@ -97,7 +97,6 @@ Die Seite sieht aus wie eine Story aus Spotify Wrapped: Schwarz, in dem flüssig
 - **Startseite als Scroll-Story** (`renderHome`, `sceneHome`, `HOME_SHOTS` in `public/app.js`): sieben Bilder auf einer stehenden Bühne, je eine Fensterhöhe Scrollweg. `--k` (0 bis 1) steuert Textdeckkraft und Öffnungsgröße. Im fünften Bild schiebt das Scrollen die zwei Zellen ineinander.
 - **Wärme-Erde und Zellen**: Land leuchtet wie auf einer Wärmekamera, mit moosgrünem Lichthof. Zwei Zellen (du und dein Twin) verschmelzen über eine flüssige Brücke; der Twin ist anfangs nur ein Umriss.
 - **Schrift**: Anybody (breit, fett) für Sätze und Werte, Figtree für Fließtext. Sätze sind mittelgroß und zentriert; groß ist nur die Zahl der wartenden Karten im letzten Bild.
-- **Brand book** (`brand/`): the full visual system (mark, colour chapters, type, liquid field, story frame, components, motion, voice) plus fillable templates for share cards, the twin card, link previews and emails. See `brand/README.md`.
 - **Ohne WebGL oder mit reduzierter Bewegung**: Die Seite bleibt schwarz bzw. steht still und funktioniert vollständig.
 
 ## Grenzen und offene Punkte

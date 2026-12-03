@@ -49,6 +49,11 @@ test(`Store (${backend}): two instances see each other's changes`, async () => {
     await two.markSeen(pair, id, now);
     assert.deepEqual(await one.unread(id), {});
     assert.equal((await one.messages(pair))[0]?.seen, now);
+    for (let i = 0; i < 205; i++) await one.addMessage({ id: `m-${id}-${String(i).padStart(3, '0')}`, pair, sender: id, body: `n${i}`, at: now + 1 + i, seen: null });
+    const kept = await two.messages(pair);
+    assert.equal(kept.length, 200, 'a chat keeps its newest 200 messages, in storage too');
+    assert.equal(kept.at(-1)?.body, 'n204');
+    assert.deepEqual(await one.unread(other), { [pair]: 200 }, 'the older ones are gone from storage, not just hidden');
 
     await two.remove(id);
     assert.equal((await one.messages(pair)).length, 0, 'messages disappear with either card');

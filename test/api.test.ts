@@ -465,6 +465,17 @@ test('Report: the operator hears about it, without a word of the chat', async ()
     await s.call('POST', '/api/me/chat', { pair, body: 'something creepy about Trueno' }, ta);
     await s.call('POST', '/api/me/block', { pair, report: false }, tb);
     assert.equal(sent.length, 0, 'blocking alone tells nobody');
+    // Reporting a connection without a chat tells nobody either: there is nothing to review.
+    const s3 = await startApi({ send: async (m) => { sent.push(m); } });
+    try {
+      const ya = (await s3.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+      await s3.call<CreateEntryResponse>('POST', '/api/entries', BEA);
+      const p3 = (await s3.call<MeResponse>('GET', '/api/me', undefined, ya)).json.status.links[0]?.pair ?? '';
+      assert.equal((await s3.call('POST', '/api/me/block', { pair: p3, report: true }, ya)).code, 200, 'still blocks');
+      assert.equal(sent.length, 0);
+    } finally {
+      await s3.close();
+    }
     // A second pair to report: block ends the first one for good.
     const s2 = await startApi({ send: async (m) => { sent.push(m); } });
     try {

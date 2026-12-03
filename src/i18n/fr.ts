@@ -302,6 +302,7 @@ export const fr: Messages = {
     yes: 'Oui, connecte-nous',
     not: 'Pas maintenant',
     foot: 'Seuls ton nom et la musique que vous partagez sont visibles. Tu peux te déconnecter à tout moment.',
+    footWith: (contact: string) => `Ton twin verra ton nom, la musique commune et le contact de ta carte\u00a0: ${contact}. Pour le garder privé, retire-le d’abord dans «\u00a0Modifier la carte\u00a0».`,
     sent: 'C’est fait. Le chat s’ouvre dès que ton twin dit oui aussi.',
     done: 'Terminé',
     mutual: 'C’est réciproque. Dis bonjour.',

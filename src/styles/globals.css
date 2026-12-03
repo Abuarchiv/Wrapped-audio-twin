@@ -371,10 +371,10 @@ main[data-view='story'] ~ .legal { display: none; }
 /* ---------- Connecting with the twin ---------- */
 .twin-pair { position: relative; display: flex; justify-content: center; gap: clamp(1.6rem, 7vw, 3.4rem); margin-bottom: 0.8rem; }
 .twin-pair figure { display: grid; justify-items: center; gap: 0.55rem; margin: 0; }
-.twin-pair .ring { position: relative; display: grid; place-items: center; width: clamp(6.2rem, 22vw, 8rem); aspect-ratio: 1; border-radius: 50%; padding: 0.32rem; isolation: isolate; }
+.twin-pair .ring { position: relative; display: grid; place-items: center; width: clamp(4.8rem, min(22vw, 13svh), 8rem); aspect-ratio: 1; border-radius: 50%; padding: 0.32rem; isolation: isolate; }
 /* The ring is the Wrapped aura: lime, ice, lavender and coral, slowly turning, with a soft glow. */
 .twin-pair .ring::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: conic-gradient(from 0deg, var(--lime), #ccfcfc, var(--lav), var(--coral), var(--lime)); filter: drop-shadow(0 0 0.9rem rgb(205 237 116 / 0.35)); animation: ring-turn 7s linear infinite; }
-.twin-pair .face { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; border: 0.28rem solid var(--bg); background: var(--coral); color: #120806; font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: clamp(2.4rem, 9vw, 3.3rem); line-height: 1; }
+.twin-pair .face { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; border: 0.28rem solid var(--bg); background: var(--coral); color: #120806; font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: clamp(1.9rem, min(9vw, 5.4svh), 3.3rem); line-height: 1; }
 .twin-pair .b .face { background: var(--lav); color: #0b0a1d; }
 .twin-pair .tick { position: absolute; right: 0.1rem; bottom: 0.1rem; width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 0.22rem solid var(--bg); background: var(--lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 5.2l3 3 6-6.4'/%3E%3C/svg%3E") center / 0.9rem no-repeat; animation: tick-pop 0.55s var(--ease) 0.6s both; }
 .twin-pair figcaption { display: grid; gap: 0.1rem; text-align: center; }
@@ -407,10 +407,10 @@ main[data-view='story'] ~ .legal { display: none; }
 
 /* Shared music: cover-like tiles drawn here (nothing is fetched), then the list. */
 .shared { display: grid; gap: 1.2rem; justify-items: center; width: min(100%, 30rem); }
-.tiles { position: relative; width: min(100%, 24rem); aspect-ratio: 1 / 0.86; }
+.tiles { position: relative; width: min(100%, 24rem, 40svh); aspect-ratio: 1 / 0.86; }
 .tile { position: absolute; display: flex; align-items: flex-start; width: 56%; aspect-ratio: 1; padding: 0.8rem; border-radius: 0.3rem; overflow: hidden; text-align: left; box-shadow: 0 1.2rem 2.4rem rgb(0 0 0 / 0.55); animation: tile-in 0.9s var(--ease) both; }
 .tile::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / 0.18), transparent 55%); mix-blend-mode: soft-light; }
-.tile b { position: relative; z-index: 1; color: #0b0c08; font-family: var(--display); font-weight: 900; font-stretch: 140%; font-size: clamp(0.9rem, 3.2vw, 1.15rem); line-height: 1.02; letter-spacing: -0.01em; overflow-wrap: break-word; hyphens: auto; text-shadow: none; }
+.tile b { position: relative; z-index: 1; color: #0b0c08; font-family: var(--display); font-weight: 900; font-stretch: 140%; font-size: clamp(0.9rem, 3.2vw, 1.15rem); line-height: 1.02; letter-spacing: -0.01em; overflow-wrap: break-word; hyphens: manual; text-shadow: none; }
 .tile.t0 { left: 0; top: 0; background: radial-gradient(circle at 70% 30%, #ccfcfc, transparent 60%), linear-gradient(140deg, var(--lime), #0ccc84); transform: rotate(-5deg); animation-delay: 0.3s; }
 .tile.t1 { right: 0; top: 0.4rem; background: radial-gradient(circle at 30% 70%, #fc6c6c, transparent 62%), linear-gradient(200deg, var(--lav), #549cfc); transform: rotate(4deg); animation-delay: 0.55s; }
 .tile.t2 { left: 22%; top: 30%; align-items: flex-end; background: radial-gradient(circle at 60% 40%, #f7948b, transparent 60%), linear-gradient(160deg, #e4849c, #3c2424); transform: rotate(-1deg); animation-delay: 0.8s; }
@@ -468,3 +468,17 @@ main[data-view='story'] ~ .legal { display: none; }
 }
 .found-share { display: grid; justify-items: center; gap: 0.2rem; }
 .link-card .found-share { justify-items: start; }
+/* Short phones: every story picture still fits on one screen, as in Wrapped. */
+@media (max-height: 720px) {
+  .story { gap: 0.8rem; }
+  .story .found-share .hint { display: none; }
+  .tiles { width: min(100%, 24rem, 34svh); }
+  .story.kind-shared .story-text { padding-top: 0; }
+  .shared { gap: 0.7rem; }
+  .ranks { gap: 0.25rem; }
+  .ranks b { font-size: 1.05rem; }
+  .ranks span { font-size: 0.78rem; }
+  .story.kind-connect .story-text { padding-top: 0; }
+  .story-nav.connect { gap: 0.5rem; }
+  .story-nav.connect .btn, .story-nav.connect .btn-line { min-height: 2.8rem; }
+}

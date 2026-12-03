@@ -131,7 +131,7 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat }: S
               <button type="button" className="btn-line btn-wide" data-story="next" disabled={busy} onClick={onDone}>{t.cn.not}</button>
             </>
           )}
-          <p className="hint">{t.cn.foot}</p>
+          <p className="hint">{entry.contact ? t.cn.footWith(entry.contact) : t.cn.foot}</p>
           <p className="status-live" aria-live="polite">{problem}</p>
         </div>
       ) : (

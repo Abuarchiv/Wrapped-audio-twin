@@ -302,6 +302,7 @@ export const pt: Messages = {
     yes: 'Sim, conecte a gente',
     not: 'Agora não',
     foot: 'Só aparecem seu nome e a música que vocês compartilham. Você pode se desconectar quando quiser.',
+    footWith: (contact: string) => `Seu twin verá seu nome, a música em comum e o contato do seu cartão: ${contact}. Para mantê-lo privado, remova-o antes em “Editar cartão”.`,
     sent: 'Você está dentro. O chat abre assim que seu twin disser sim também.',
     done: 'Pronto',
     mutual: 'É mútuo. Diga oi.',

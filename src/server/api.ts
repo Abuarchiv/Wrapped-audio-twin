@@ -205,8 +205,10 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       const { pair, report } = b;
       if (typeof pair !== 'string' || typeof report !== 'boolean') return error(400, 'invalid', 'pair and report expected');
       if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
-      if (report) {
-        await store.report(pair, u.id, JSON.stringify(await store.messages(pair)), now);
+      // A report needs something to review: a chat with messages. Otherwise it is a block like any other.
+      const written = report && connected(u, pair) ? await store.messages(pair) : [];
+      if (written.length && (await store.allow(`report:${u.id}`, 5, DAY_MS, now))) {
+        await store.report(pair, u.id, JSON.stringify(written), now);
         // The operator hears that there is something to review; what was written stays in the database, never in a mail.
         await trySend({ to: OPERATOR.email, subject: 'Wrapped Audio Twin: a chat was reported', text: `A chat was reported on ${new Date(now).toISOString()}.\nPair: ${pair}\nThe copy is in the reports table and is deleted after ${RETENTION_DAYS} days.` });
       }

@@ -302,6 +302,7 @@ export const es: Messages = {
     yes: 'Sí, conéctanos',
     not: 'Ahora no',
     foot: 'Solo se ven tu nombre y la música que comparten. Puedes desconectarte cuando quieras.',
+    footWith: (contact: string) => `Tu twin verá tu nombre, la música en común y el contacto de tu tarjeta: ${contact}. Si prefieres mantenerlo privado, quítalo antes en «Editar tarjeta».`,
     sent: 'Ya estás. El chat se abre en cuanto tu twin también diga que sí.',
     done: 'Listo',
     mutual: 'Es mutuo. Saluda.',

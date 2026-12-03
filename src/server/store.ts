@@ -206,6 +206,8 @@ export async function openStore(db: Driver): Promise<Store> {
     messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),
     async addMessage(m) {
       await db.all('INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)', [m.id, m.pair, m.sender, m.body, m.at, m.seen]);
+      // Only the newest messages of a chat are kept, in storage as well as on screen.
+      await db.all('DELETE FROM messages WHERE pair = ? AND id NOT IN (SELECT id FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?)', [m.pair, m.pair, CHAT_KEEP]);
     },
     async markSeen(pair, reader, now) {
       await db.all('UPDATE messages SET seen = ? WHERE pair = ? AND sender <> ? AND seen IS NULL', [now, pair, reader]);

@@ -303,6 +303,7 @@ export const en = {
     yes: 'Yes, connect us',
     not: 'Not now',
     foot: 'Only your name and the music you share are visible. You can disconnect at any time.',
+    footWith: (contact: string) => `Your twin will see your name, the music you share and the contact on your card: ${contact}. To keep it private, remove it under “Edit card” first.`,
     sent: 'You’re in. The chat opens as soon as your twin says yes too.',
     done: 'Done',
     mutual: 'It’s mutual. Say hi.',

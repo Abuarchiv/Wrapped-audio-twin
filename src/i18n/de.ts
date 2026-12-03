@@ -306,6 +306,7 @@ export const de: Messages = {
     yes: 'Ja, verbinde uns',
     not: 'Nicht jetzt',
     foot: 'Sichtbar sind nur dein Name und die Musik, die ihr teilt. Du kannst die Verbindung jederzeit beenden.',
+    footWith: (contact: string) => `Dein Twin sieht deinen Namen, eure gemeinsame Musik und den Kontaktweg auf deiner Karte: ${contact}. Soll er privat bleiben, entferne ihn vorher unter „Karte bearbeiten“.`,
     sent: 'Du bist dabei. Der Chat öffnet sich, sobald auch dein Twin Ja sagt.',
     done: 'Fertig',
     mutual: 'Es ist gegenseitig. Sag Hallo.',

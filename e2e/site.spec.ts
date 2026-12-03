@@ -315,6 +315,7 @@ test('two people type in their cards, find each other, and see contact only afte
 
   // One tap connects, as in the story: the button says that it opens a chat. Nothing opens until the twin says yes too.
   await expect(a.locator('[data-yes]')).toHaveText(MESSAGES.en.cn.yes);
+  await expect(a.locator('.link-card'), 'connecting says that the contact on the card will be shown').toContainText(MESSAGES.en.cn.footWith('@e2e-a'));
   await a.click('[data-yes]');
   await expect(a.locator('[data-waiting]')).toHaveText(MESSAGES.en.cn.sent);
   await expect(a.locator('.contact')).toHaveCount(0);

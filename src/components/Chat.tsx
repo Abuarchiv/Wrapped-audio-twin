@@ -36,10 +36,15 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
   const input = useRef<HTMLTextAreaElement>(null);
   const name = link.alias || t.twin;
 
-  const take = (res: { messages: ChatMessage[]; open: boolean }): void => {
+  // Answers can arrive out of order (a poll that started before a send). Only the newest request may set the list.
+  const latest = useRef(0);
+  const take = (res: { messages: ChatMessage[]; open: boolean }, seq: number): void => {
+    if (seq < latest.current) return;
+    latest.current = seq;
     if (!res.open) { setEnded(true); return; }
     setMessages(res.messages);
   };
+  const asked = useRef(0);
   const fail = (err: unknown): void => {
     if (err instanceof ApiError && (err.status === 404 || err.status === 401)) setEnded(true);
     else setProblem(errorText(err, t));
@@ -49,7 +54,8 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
     let live = true;
     const look = (): void => {
       if (document.visibilityState !== 'visible') return;
-      api.chat(link.pair).then((res) => { if (live) onLook(res); }, (err: unknown) => { if (live) onLookFail(err); });
+      const seq = ++asked.current;
+      api.chat(link.pair).then((res) => { if (live) onLook(res, seq); }, (err: unknown) => { if (live) onLookFail(err); });
     };
     look();
     const timer = setInterval(look, POLL_MS);
@@ -78,8 +84,11 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
     if (!body || sending) return;
     // The same rule as on the server, checked here first so a refused line never travels.
     if (checkMessage(body) === null) { setProblem(t.chat.refused); return; }
-    setSending(true); setProblem('');
-    api.chat(link.pair, body).then((res) => { setText(''); take(res); }, (err: unknown) => {
+    // The field empties at once, so whatever is typed while sending is kept; a failed message comes back.
+    setSending(true); setProblem(''); setText('');
+    const seq = ++asked.current;
+    api.chat(link.pair, body).then((res) => take(res, seq), (err: unknown) => {
+      setText((now) => now || body);
       if (err instanceof ApiError && err.code === 'invalid') setProblem(t.chat.refused); else fail(err);
     }).finally(() => { setSending(false); input.current?.focus(); });
   };
@@ -140,7 +149,7 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
               <textarea
                 ref={input} rows={1} maxLength={MAX_MESSAGE} value={text} placeholder={t.chat.placeholder} aria-label={t.chat.placeholder} data-chat-input
                 onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(); }}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
               />
               <button type="submit" className="send" aria-label={t.chat.send} disabled={sending || !text.trim()} data-chat-send>↑</button>
             </form>

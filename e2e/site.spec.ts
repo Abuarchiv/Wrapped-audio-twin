@@ -324,6 +324,7 @@ test('two people type in their cards, find each other, and see contact only afte
   await b.click('[data-yes]');
   // Connecting is told as a story again.
   await skipStory(b);
+  await expect(b.locator('[data-notify] h2'), 'without an address, the page offers to tell about new messages').toHaveText(MESSAGES.de.notifyChatTitle);
   await expect(b.locator('.contact .how')).toHaveText('@e2e-a');
   await a.reload();
   await skipStory(a);

@@ -22,9 +22,9 @@ export interface MatchDemo {
   lookalike: boolean;
   /** Two equally plausible people: one of them is picked anyway (must be false). */
   ambiguous: boolean;
-  /** Contact opens after a single yes (must be false). */
+  /** The chat opens after a single yes (must be false). */
   oneYes: boolean;
-  /** Contact opens after both said yes. */
+  /** The chat opens after both said yes. */
   twoYeses: boolean;
 }
 
@@ -35,8 +35,8 @@ export function runMatchDemo(): MatchDemo {
     matching: links(entries).some((l) => l.pair === pair && l.kind === 'mutual'),
     lookalike: links([A, C]).length !== 0,
     ambiguous: links([A, B, D]).some((l) => l.kind !== 'inbound'),
-    oneYes: Boolean(links(entries, new Map([[`${pair}|A`, yes]]))[0]?.contact),
-    twoYeses: Boolean(links(entries, new Map([[`${pair}|A`, yes], [`${pair}|B`, yes]]))[0]?.contact),
+    oneYes: Boolean(links(entries, new Map([[`${pair}|A`, yes]]))[0]?.connected),
+    twoYeses: Boolean(links(entries, new Map([[`${pair}|A`, yes], [`${pair}|B`, yes]]))[0]?.connected),
   };
 }
 

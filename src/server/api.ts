@@ -139,7 +139,8 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       await store.setMail({ ...row, ok: 1 });
       // Two people rarely search at the same time: a match found before the address was confirmed is reported now.
       const u = db.entries.get(row.id);
-      if (u) for (const l of status(u).links) await tell(u.id, l.pair, 'match');
+      // Already connected pairs are past "someone fits your card": that mail would only confuse.
+      if (u) for (const l of status(u).links) if (!l.connected) await tell(u.id, l.pair, 'match');
       return reply(200, { state: 'ok' });
     }
     if (!req.path.startsWith('/api/me')) return error(404, 'not_found', 'Unknown path');

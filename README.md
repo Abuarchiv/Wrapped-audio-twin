@@ -1,5 +1,7 @@
 # Wrapped Audio Twin
 
+[Live app](https://wrappedaudiotwin.com/) · [Interactive matching demo](https://wrappedaudiotwin.com/audio-twin-match/) · Built by [Abuarchiv](https://github.com/Abuarchiv)
+
 Eine eigenständige Website, auf der zwei Menschen genau den Audio Twin wiederfinden, den Wrapped ihnen anonym gezeigt hat. Beide tippen ihre Karte ab, freiwillig und zu beliebigen Zeiten. Gemeldet werden nur eindeutige Treffer, nie die ähnlichste Person. Der Kontakt öffnet sich erst, wenn beide bestätigt und beide ihren Kontaktweg freigegeben haben.
 
 Unabhängiges Fan-Projekt, nicht mit Spotify verbunden und kein Projekt von ManaWG: von dort stammt nur die Bildmarke oben links. Keine Spotify-Assets im Projekt. Die Dateien in `research/` (außerhalb dieses Repos) sind nur Referenz.

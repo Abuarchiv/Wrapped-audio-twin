@@ -50,7 +50,7 @@ const HOME_MAIN = `    <section class="static">
       <ul><li>{{v1k}}: {{v1}}</li><li>{{v2k}}: {{v2}}</li><li>{{v3k}}: {{v3}}</li><li>{{v4k}}: {{v4}}</li></ul>
       <p><a class="textlink" href="{{guideHref}}">{{guide}}</a> · <a class="textlink" href="{{missingHref}}">{{missingLink}}</a> · <a class="textlink" href="{{matchHref}}">{{matchLink}}</a></p>
       <p>{{noscript}}</p>
-      <p>{{footer}}</p>
+      <p>{{footer}} {{builtBy}} <a class="textlink" href="https://github.com/Abuarchiv">Abuarchiv</a>.</p>
     </section>`;
 
 // Der Ratgeber steht fertig im HTML und bleibt dort stehen; die App legt nur ihre Kulisse dahinter.
@@ -75,7 +75,7 @@ function renderMatchDemo(g, t, home) {
       <p>${esc(g.demoIntro)}</p>
 ${examples}
       <p class="quiet">${esc(g.caveat)}</p>
-      <p><a class="textlink" href="${MATCH_SOURCE}">${esc(g.source)}</a></p>
+      <p>${esc(t.builtBy)} <a class="textlink" href="https://github.com/Abuarchiv">Abuarchiv</a>. <a class="textlink" href="${MATCH_SOURCE}">${esc(g.source)}</a></p>
       <div class="row"><a class="btn" href="${home}#/eintragen">${esc(t.start)}</a><a class="textlink" href="${home + GUIDE_SLUG}">${esc(g.next)}</a></div>
     </article>`;
 }

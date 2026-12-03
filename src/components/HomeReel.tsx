@@ -8,6 +8,7 @@ import { HOME_SHOTS, REEL, meetAt, reelPosition } from '../client/scenes.ts';
 import type { PulseCell } from '../domain/types.ts';
 import { AUTHOR_URL } from '../domain/locales.ts';
 import { useApp } from './app-context.ts';
+import { HomeIntro } from './HomeStatic.tsx';
 import { prefersReducedMotion, usePlaces } from './hooks.ts';
 
 const NO_CELLS: readonly PulseCell[] = [];
@@ -68,16 +69,7 @@ export function HomeReel() {
   return (
     <section className="reel" data-how ref={reelRef}>
       <div className="reel-stage" data-act={act} ref={stageRef}>
-        <div className="scene">
-          <h1 className="say">{t.r1}</h1><p className="sub">{t.r1s}</p>
-          <div className="go">
-            {startButton}
-            <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link>
-            <Link className="textlink" href="/audio-twin-not-showing/" locale={locale}>{t.missingTwinHelp}</Link>
-            <a className="textlink" href="#/key">{t.haveKey}</a>
-            <a className="textlink" href="#/compare">{t.cmpNav}</a>
-          </div>
-        </div>
+        <div className="scene"><HomeIntro onStart={start} /></div>
         <div className="scene top"><h2 className="say">{t.r2}</h2><p className="sub">{t.r2s}</p></div>
         <div className="scene">
           <p className="sub">{t.exNear}</p><h2 className="say">{barcelona ? placeLabel(barcelona, locale) : 'Barcelona'}</h2>

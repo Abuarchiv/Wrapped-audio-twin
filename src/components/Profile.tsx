@@ -144,7 +144,7 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onCha
 }
 
 /** Hide and report live behind "…": they are for the rare case, so they take a second click. */
-function MoreMenu({ photo, busy, onHide, onReport }: { photo: boolean; busy: boolean; onHide(): void; onReport?(reason: 'photo' | 'profile'): void }) {
+export function MoreMenu({ photo, busy, onHide, onReport }: { photo: boolean; busy: boolean; onHide(): void; onReport?(reason: 'photo' | 'profile'): void }) {
   const { t } = useApp();
   const [armed, setArmed] = useState<'hide' | 'profile' | 'photo' | null>(null);
   const ask = (what: 'hide' | 'profile' | 'photo', run: () => void) => (): void => { if (armed === what) run(); else setArmed(what); };

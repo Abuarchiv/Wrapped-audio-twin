@@ -157,7 +157,7 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
         onChat={setChat}
       />
     )}
-    {tab === 'people' && <People summary={data.people} onChat={setChat} onMutual={refresh} />}
+    {tab === 'people' && <People onChat={setChat} onMutual={refresh} />}
     {tab === 'messages' && <Messages chats={data.chats} onOpen={setChat} />}
     {tab === 'card' && <CardAdmin data={data} onDeleted={onDeleted} onChanged={refresh} />}
     </>

@@ -158,7 +158,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
             {!home
               ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
               : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
-            <a className="own-mark" href="#/card" id="mine" aria-label={t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
+            <a className="own-mark" href={away && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
               <span aria-hidden="true">{sessionKey && markText ? markText : '·'}</span>
               {away && waiting > 0 && <span className="dot" data-waiting-count={waiting}><span className="sr">{t.chat.unread(waiting)}</span></span>}
             </a>

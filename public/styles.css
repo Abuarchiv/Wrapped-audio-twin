@@ -334,3 +334,7 @@ main[data-view='story'] ~ .legal { display: none; }
 .guide .clue-art { display: block; width: min(100%, 40rem); height: auto; margin: 0.75rem 0 1.25rem; }
 .notify { display: grid; gap: 1rem; }
 .notify .row .input { flex: 1 1 16rem; min-width: 0; }
+/* Read from a screenshot: a quiet mark; hard to read: ask for a second look until edited. */
+.input.scan-ok { border-bottom-color: color-mix(in srgb, var(--who) 70%, transparent); }
+.input.scan-check { border-bottom: 2px dashed #ffa9a8; }
+.scan-note { color: #ffa9a8; font-weight: 600; }

@@ -8,6 +8,7 @@ import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
+import { takeScreenshots } from '../client/pending-scan.ts';
 import { parseSummary, parseWrapped, scanImages } from '../client/scan.ts';
 import { flowScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
@@ -190,6 +191,12 @@ export function Flow(props: FlowProps) {
       if (active()) setScanStatus(t.scanFail);
     }
   };
+  // Screenshots dropped on the home page: read them as soon as the form is open.
+  useEffect(() => {
+    const files = mode === 'new' ? takeScreenshots() : null;
+    // Started after this effect, so the scan's first status update is not a state change inside the effect itself.
+    if (files) queueMicrotask(() => { void scan('claim', files); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
   const scanBox = (who: 'claim' | 'self') => (
     <div className="scan wide">
       <div><h2>{who === 'self' ? t.sumTitle : t.scanTitle}</h2><p>{who === 'self' ? t.sumText : t.scanText}</p></div>

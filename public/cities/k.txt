@@ -1,0 +1,2235 @@
+Kinshasa|CD|-4.33|15.31
+Kunming|CN|25.04|102.72
+Kano|NG|12.00|8.52
+Kabul|AF|34.53|69.17
+Kanpur|IN|26.47|80.35
+Kumasi|GH|6.69|-1.62
+Kowloon|HK|22.32|114.18
+Kunshan|CN|31.38|120.95
+Khartoum|SD|15.55|32.53
+Kakamega|KE|0.28|34.75
+Kaduna|NG|10.53|7.44
+Kallakurichi|IN|11.73|78.96
+Kisangani|CD|0.52|25.19
+Kawasaki|JP|35.52|139.72
+Khulna|BD|22.81|89.56
+Kayseri|TR|38.73|35.49
+Kaifeng|CN|34.80|114.31
+Karaj|IR|35.83|50.99
+Konya|TR|37.87|32.48
+Kananga|CD|-5.90|22.42
+Kalyān;Kalyan|IN|19.24|73.14
+Kazan|RU|55.79|49.12
+Karbala|IQ|32.62|44.02
+Krasnoyarsk|RU|56.04|92.93
+Kirkuk|IQ|35.47|44.39
+Khartoum North|SD|15.65|32.53
+Kota|IN|25.18|75.84
+Kennedy|CO|4.62|-74.15
+Kitakyushu|JP|33.85|130.85
+Krasnodar|RU|45.05|38.98
+Kanayannur|IN|9.97|76.27
+Kampung Baru Subang|MY|3.15|101.53
+Küçükçekmece;Kuecuekcekmece|TR|40.99|28.77
+Kolwezi|CD|-10.71|25.47
+Kumamoto|JP|32.81|130.69
+Kikolo|AO|-8.78|13.33
+Katsina|NG|12.99|7.60
+Kitwe|ZM|-12.80|28.21
+Kermanshah|IR|34.31|47.06
+Khabarovsk|RU|48.46|135.10
+Kawaguchi|JP|35.81|139.71
+Kryvyy Rih|UA|47.91|33.39
+Kagoshima|JP|31.57|130.55
+Kerman|IR|30.28|57.08
+Kota Bharu|MY|6.12|102.24
+Kemerovo|RU|55.35|86.10
+Kozhikode|IN|11.25|75.78
+Korla|CN|41.76|86.15
+Kolhāpur;Kolhapur|IN|16.70|74.23
+Kuantan|MY|3.81|103.33
+Kota Kuala Muda|MY|5.59|100.37
+Kotō;Koto|JP|32.78|130.75
+Kalaburagi|IN|17.34|76.84
+Kimhae|KR|35.23|128.88
+Kandahār;Kandahar|AF|31.61|65.71
+Kasur|PK|31.12|74.45
+Kikwit|CD|-5.04|18.82
+Kirov|RU|58.60|49.66
+Kashgar|CN|39.47|75.99
+Karol Bāgh;Karol Bagh|IN|28.65|77.19
+Kalininskiy|RU|60.00|30.39
+Kota Kinabalu|MY|5.97|116.07
+Kampung Larkin Lama|MY|1.50|103.74
+Kota Damansara|MY|3.15|101.58
+Karagandy|KZ|49.80|73.10
+Kurashiki|JP|34.58|133.77
+Karabağlar;Karabaglar|TR|38.38|27.13
+Kaliningrad|RU|54.71|20.51
+Kupang|ID|-10.17|123.61
+Kenitra|MA|34.26|-6.58
+Kanazawa|JP|36.60|136.62
+Kira|UG|0.40|32.63
+Kurnool|IN|15.83|78.04
+Kahama|TZ|-3.83|32.60
+Katsushika|JP|35.73|139.85
+Kursk|RU|51.73|36.18
+Korhogo|CI|9.46|-5.63
+Kashiwa|JP|35.86|139.98
+Kima Kieza|AO|-8.83|13.30
+Kuala Terengganu|MY|5.33|103.14
+Korba|IN|22.35|82.70
+Kowloon City|HK|22.33|114.19
+Kampung Kangkar Teberau|MY|1.53|103.75
+Koumassi|CI|5.30|-3.97
+Kom Ombo|EG|24.48|32.95
+Kuching|MY|1.55|110.33
+Kassala|SD|15.45|36.40
+Kisumu|KE|-0.10|34.76
+Khamis Mushait|SA|18.30|42.73
+Kahramanmaraş;Kahramanmaras|TR|37.58|36.93
+Kākināda;Kakinada|IN|16.96|82.24
+Krugersdorp|ZA|-26.09|27.78
+Kollam|IN|8.88|76.58
+Keelung|TW|25.13|121.74
+Kyzylorda|KZ|44.85|65.51
+Kawagoe|JP|35.91|139.49
+Kendari|ID|-3.98|122.52
+Kalemyo|MM|23.19|94.06
+Koshigaya|JP|35.89|139.79
+Kosti|SD|13.16|32.66
+Kadapa|IN|14.48|78.82
+Kukatpally|IN|17.48|78.41
+Kaluga|RU|54.53|36.27
+Kafrul|BD|23.79|90.37
+Karşıyaka;Karsiyaka|TR|38.46|27.11
+Kaesŏng;Kaesong|KP|37.97|126.55
+Krasnogvargeisky|RU|59.97|30.48
+Kāmārhāti;Kamarhati|IN|22.67|88.37
+Konak|TR|38.40|27.10
+Kita|JP|35.75|139.73
+Kochi|JP|33.55|133.53
+Kwai Chung|HK|22.37|114.14
+Khorramshahr|IR|30.44|48.18
+Khorramabad|IR|33.49|48.36
+Kōriyama;Koriyama|JP|37.40|140.38
+Kikuyu|KE|-1.25|36.66
+Kluang|MY|2.03|103.32
+Kaech’ŏn;Kaech'on|KP|39.70|125.89
+Kingston upon Hull|GB|53.74|-0.34
+Kurgan|RU|55.45|65.34
+Kasugai|JP|35.25|136.97
+Karawang|ID|-6.31|107.32
+Kulti|IN|23.73|86.84
+Kurume|JP|33.32|130.52
+Karnāl;Karnal|IN|29.69|76.98
+Kediri|ID|-7.82|112.02
+Kaolack|SN|14.15|-16.07
+Kamoke|PK|31.98|74.22
+Kariega|ZA|-33.76|25.40
+Karīmnagar;Karimnagar|IN|18.44|79.13
+Kabwe|ZM|-14.45|28.45
+Kyengera|UG|0.30|32.50
+Kirāri Sulemānnagar;Kirari Sulemannagar|IN|28.70|77.06
+Kasangati|UG|0.44|32.60
+Khomeynī Shahr;Khomeyni Shahr|IR|32.69|51.54
+Kostroma|RU|57.77|40.93
+Komsomolsk-on-Amur|RU|50.55|137.01
+Kaili|CN|26.59|107.98
+Khmelnytskyi|UA|49.42|26.98
+Kushinagar|IN|26.74|83.89
+Kakogawachō-honmachi;Kakogawacho-honmachi|JP|34.77|134.83
+Kapar|MY|3.13|101.38
+Kibaha|TZ|-6.77|38.92
+Karamay|CN|45.58|84.89
+Kitchener|CA|43.43|-80.51
+Kenema|SL|7.88|-11.19
+Kelar|IQ|34.63|45.32
+Kaliakair|BD|24.07|90.22
+Katihar|IN|25.54|87.57
+Klang|MY|3.04|101.44
+Khimki|RU|55.90|37.43
+Kasulu|TZ|-4.58|30.10
+Krefeld|DE|51.34|6.55
+Kilamba|AO|-8.85|13.28
+Kunri|PK|25.18|69.57
+Kajang|MY|2.99|101.79
+Kismayo|SO|-0.36|42.55
+Kindu|CD|-2.94|25.92
+Karur|IN|10.96|78.08
+Kigoma|TZ|-4.88|29.63
+Kampong Baharu Cheras Batu Sebelas|MY|3.05|101.77
+Kasukabe|JP|35.98|139.75
+Klerksdorp|ZA|-26.85|26.67
+Kamyanske|UA|48.52|34.61
+Kumba|CM|4.64|9.45
+Kremenchuk|UA|49.06|33.40
+Karāwalnagar;Karawalnagar|IN|28.73|77.27
+Klungkung|ID|-8.53|115.40
+Kanchipuram|IN|12.84|79.70
+Kankan|GN|10.39|-9.31
+Kropyvnytskyi|UA|48.51|32.27
+Kabinda|CD|-6.14|24.48
+Khuzdar|PK|27.81|66.61
+Koutiala|ML|12.39|-5.47
+Kŭlob;Kulob|TJ|37.91|69.78
+Kure|JP|34.23|132.57
+Khouribga|MA|32.88|-6.91
+Konibodom|TJ|40.29|70.43
+Kabankalan|PH|9.98|122.81
+Kostanay|KZ|53.21|63.62
+Kanggye|KP|40.97|126.59
+Kon Tum|VN|14.35|108.01
+Kishiwada|JP|34.47|135.37
+Karnaphuli|BD|22.69|92.23
+Koronadal|PH|6.50|124.85
+Khandwa|IN|21.82|76.35
+Kamina|CD|-8.74|25.00
+Khūy;Khuy|IR|38.55|44.95
+Kodaira|JP|35.73|139.49
+Khammam|IN|17.25|80.14
+Khirdalan|AZ|40.45|49.76
+Kamirenjaku|JP|35.69|139.55
+Kumagaya|JP|36.13|139.39
+Kumarapalayam|IN|11.44|77.71
+Kayes|ML|14.45|-11.44
+Kafr ash Shaykh|EG|31.11|30.94
+Kuala Kubu Baharu|MY|3.56|101.66
+Kowloon City Centre|HK|22.33|114.19
+Kielce|PL|50.87|20.63
+Khairpur Mir’s;Khairpur Mir's|PK|27.53|68.76
+Khujand|TJ|40.28|69.62
+Knoxville|US|35.96|-83.92
+Kofu|JP|35.67|138.57
+Kırıkkale;Kirikkale|TR|39.85|33.51
+Khuraybat as Sūq;Khuraybat as Suq|JO|31.88|35.92
+Kütahya;Kuetahya|TR|39.42|29.98
+Kamensk-Ural’skiy;Kamensk-Ural'skiy|RU|56.41|61.93
+Kāraikkudi;Karaikkudi|IN|10.07|78.77
+Kyaukpyu|MM|19.43|93.55
+Kasama|ZM|-10.21|31.18
+Karaman|TR|37.18|33.22
+Khānaqīn;Khanaqin|IQ|34.35|45.39
+Khān Yūnis;Khan Yunis|PS|31.34|34.31
+Kamakura|JP|35.31|139.55
+Klaipėda;Klaipeda|LT|55.71|21.14
+Kēng Tung;Keng Tung|MM|21.63|99.93
+Kulim|MY|5.36|100.56
+Kipushi|CD|-11.76|27.25
+Khlong Sam Wa|TH|13.87|100.74
+Kushiro|JP|42.98|144.37
+Kumbakonam|IN|10.96|79.39
+Kamalia|PK|30.73|72.65
+Khobar|SA|26.28|50.21
+Kitale|KE|1.02|35.01
+Kunduz|AF|36.73|68.86
+KwaDukuza|ZA|-29.33|31.29
+Kindia|GN|10.06|-12.87
+Kalemie|CD|-5.95|29.19
+Koudougou|BF|12.25|-2.37
+Khoroshëvo-Mnevniki;Khoroshevo-Mnevniki|RU|55.78|37.47
+Katsuta|JP|36.38|140.53
+Kisi|NG|9.08|3.85
+Kawanishi|JP|34.82|135.42
+Kajansi|UG|0.22|32.53
+Kishangarh|IN|26.59|74.85
+Kitengela|KE|-1.48|36.96
+Katabi|UG|0.08|32.47
+Kovrov|RU|56.36|41.32
+Kreuzberg|DE|52.50|13.40
+Kohat|PK|33.58|71.45
+Koforidua|GH|6.09|-0.26
+Kırşehir;Kirsehir|TR|39.15|34.16
+Kokshetau|KZ|53.28|69.39
+Kukichūō;Kukichuo|JP|36.07|139.67
+Kỳ Anh;Ky Anh|VN|18.06|106.30
+Kızıltepe;Kiziltepe|TR|37.19|40.58
+Kerch|UA|45.36|36.48
+Komaki|JP|35.28|136.92
+Kalaban-Koro|ML|12.57|-8.02
+Kamsar|GN|10.65|-14.62
+Kiambu|KE|-1.17|36.84
+Kolomna|RU|55.07|38.78
+Kuntsevo|RU|55.74|37.40
+Kragujevac|RS|44.02|20.92
+Khasnahzān;Khasnahzan|IQ|36.20|44.14
+Krishnanagar|IN|23.41|88.49
+Kampung Pasir Gudang Baru|MY|1.47|103.88
+Kampung Sungai Glugur|MY|5.37|100.31
+Kaithal|IN|29.80|76.40
+Kelowna|CA|49.88|-119.49
+Kakamigahara|JP|35.42|136.87
+Kampong Pasir Ris|SG|1.38|103.93
+Kusatsu|JP|35.02|135.97
+Khemisset|MA|33.82|-6.07
+Kuz’minki;Kuz'minki|RU|55.70|37.80
+Kovpakivskyi|UA|50.93|34.79
+Khanpur|PK|28.65|70.66
+Kāsipur;Kasipur|BD|23.61|90.48
+Kimberley|ZA|-28.73|24.76
+Kisaran|ID|2.98|99.62
+Kamālshahr;Kamalshahr|IR|35.86|50.87
+Kampung Sungai Ara|MY|5.33|100.27
+Killeen|US|31.12|-97.73
+Kabin Buri|TH|13.95|101.72
+Kuwana|JP|35.05|136.67
+Korolev|RU|55.91|37.83
+Kairouan|TN|35.68|10.10
+Kousséri;Kousseri|CM|12.08|15.03
+Kolpino|RU|59.75|30.59
+Ksar El Kebir|MA|35.00|-5.90
+Kirdāsah;Kirdasah|EG|30.03|31.11
+Kānchrāpāra;Kanchrapara|IN|22.96|88.43
+Kisarazu|JP|35.38|139.93
+Kushtia|BD|23.90|89.12
+Kutaisi|GE|42.27|42.69
+Kentron|AM|40.18|44.51
+Kislovodsk|RU|43.91|42.72
+Kingston|CA|44.23|-76.48
+Kabal|PK|34.79|72.28
+Kombolcha|ET|11.08|39.74
+Kadoma|JP|34.74|135.57
+Kāshmar;Kashmar|IR|35.24|58.47
+Kati|ML|12.74|-8.07
+Kembangan|SG|1.32|103.91
+Kokubunji|JP|35.70|139.48
+Kamyshin|RU|50.09|45.41
+Kafr ad Dawwār;Kafr ad Dawwar|EG|31.13|30.13
+Khardah|IN|22.72|88.38
+Khenifra|MA|32.93|-5.66
+Khanna|IN|30.71|76.22
+Koidu|SL|8.64|-10.97
+Klaten|ID|-7.71|110.61
+Khasavyurt|RU|43.25|46.59
+Koganei|JP|35.70|139.51
+Kastamonu|TR|41.38|33.78
+Kanhangad|IN|12.31|75.11
+Kuopio|FI|62.89|27.68
+Karabük;Karabuek|TR|41.20|32.63
+Kumbo|CM|6.20|10.67
+Kashihara-shi|JP|34.51|135.79
+Koreatown|US|34.06|-118.30
+Kurichchi|IN|10.96|76.97
+Kirishima|JP|31.74|130.76
+Kaya|BF|13.09|-1.08
+Kotamobagu|ID|0.74|124.31
+Kashiwara|JP|34.45|135.77
+Kwekwe|ZW|-18.93|29.81
+Kitami|JP|43.80|143.89
+Khlong Luang|TH|14.06|100.65
+Kakegawa|JP|34.77|138.02
+Karatsu|JP|33.44|129.97
+Kadoma|ZW|-18.33|29.92
+Kedungwuni|ID|-6.97|109.65
+Kristiansand|NO|58.15|8.00
+Kroonstad|ZA|-27.65|27.23
+Kyzyl|RU|51.71|94.44
+Kōnosu;Konosu|JP|36.07|139.52
+Khargone|IN|21.82|75.61
+Kissidougou|GN|9.18|-10.10
+Kasese|UG|0.18|30.08
+Khenchela|DZ|35.44|7.14
+Khon Kaen|TH|16.45|102.83
+Korolyov|UA|50.24|28.70
+Khwisero|KE|0.17|34.59
+Kazo|JP|36.12|139.60
+Kisii|KE|-0.68|34.77
+Kāzerūn;Kazerun|IR|29.62|51.65
+Kuningan|ID|-6.98|108.48
+Kandy|LK|7.29|80.63
+Kilis|TR|36.72|37.12
+Kyimyindine|MM|16.81|96.12
+Kasuga|JP|33.53|130.46
+Kresek|ID|-6.13|106.38
+Kufa|IQ|32.05|44.44
+Kamagaya|JP|35.77|140.00
+Kecskemét;Kecskemet|HU|46.91|19.69
+Khlong Toei|TH|13.71|100.58
+Kamyanets-Podilskyi|UA|48.68|26.59
+Kiryū;Kiryu|JP|36.40|139.33
+Kalisz|PL|51.76|18.09
+Katumba|TZ|-9.23|33.62
+Kanpur Cantonment|IN|26.46|80.38
+Komatsu|JP|36.40|136.45
+Koszalin|PL|54.19|16.17
+Koblenz|DE|50.35|7.58
+Kangnyŏng;Kangnyong|KP|37.91|125.51
+Kotri|PK|25.37|68.31
+Khurja|IN|28.25|77.86
+Kishanganj|IN|26.10|87.96
+Kuala Krai|MY|5.53|102.20
+Kamloops|CA|50.67|-120.32
+Kot Addu|PK|30.47|70.97
+Kara|TG|9.55|1.19
+Kafue|ZM|-15.77|28.18
+Kalulushi|ZM|-12.84|28.09
+Kiselëvsk;Kiselevsk|RU|53.99|86.66
+Kolda|SN|12.89|-14.94
+Kalynivskyi|UA|48.01|37.85
+Kashipur|IN|29.21|78.96
+Kharian|PK|32.82|73.89
+Khushāb;Khushab|PK|32.30|72.35
+Kangsŏn;Kangson|KP|38.94|125.58
+Kani|JP|35.40|137.06
+Kot Radha Kishan|PK|31.17|74.10
+Kawachi-Nagano|JP|34.44|135.58
+Kindrativskyi|UA|48.30|38.05
+Kansk|RU|56.20|95.72
+Kalmiuskyi|UA|47.11|37.54
+Khanty-Mansiysk|RU|61.00|69.03
+Kallang|SG|1.33|103.87
+Kanoya|JP|31.38|130.85
+Kallithéa;Kallithea|GR|37.95|23.70
+Klagenfurt am Wörthersee;Klagenfurt am Woerthersee|AT|46.62|14.31
+Kalmunai|LK|7.41|81.83
+Kangding|CN|30.00|101.96
+Kambove|CD|-10.87|26.60
+Kenosha|US|42.58|-87.82
+Kāsganj;Kasganj|IN|27.81|78.65
+Kfar Saba|IL|32.17|34.91
+Khambhāt;Khambhat|IN|22.32|72.62
+Kandhkot|PK|28.25|69.18
+Kohima|IN|25.67|94.11
+Kapurthala Town|IN|31.38|75.38
+Kontagora|NG|10.40|5.47
+Kaiserslautern|DE|49.44|7.77
+Kâhta;Kahta|TR|37.79|38.62
+Kuje|NG|8.88|7.23
+Kameoka|JP|35.00|135.58
+Kars|TR|40.60|43.09
+Khurarianwala|PK|31.50|73.27
+Khōst;Khost|AF|33.34|69.92
+Kuniyamuttūr;Kuniyamuttur|IN|10.96|76.95
+Kamisu|JP|35.90|140.67
+Kovilpatti|IN|9.17|77.87
+Kutloanong|ZA|-27.83|26.75
+Kanuma|JP|36.55|139.73
+Khāmgaon;Khamgaon|IN|20.71|76.57
+Khương Đình;Khuong GJinh|VN|20.98|105.82
+Kharkivskyi Masyv|UA|50.41|30.66
+Kuala Nerus|MY|5.37|103.02
+Kribi|CM|2.94|9.91
+Kalibo|PH|11.71|122.36
+Kalyani|IN|22.98|88.43
+Kitakami|JP|39.28|141.12
+Kalaw|MM|20.63|96.56
+Kineshma|RU|57.44|42.13
+Krasnogorsk|RU|55.82|37.33
+Kaizuka|JP|34.45|135.35
+Kudus|ID|-6.80|110.84
+Kot Kapūra;Kot Kapura|IN|30.58|74.83
+Kabirwala|PK|30.40|71.86
+Kilosa|TZ|-6.83|36.98
+Kalamariá;Kalamaria|GR|40.58|22.95
+Kunjah|PK|32.53|73.97
+Kishorganj|BD|24.44|90.78
+Kattaqo’rg’on Shahri;Kattaqo'rg'on Shahri|UZ|39.91|66.27
+Körfez;Koerfez|TR|40.77|29.78
+Kuznetsk|RU|53.12|46.60
+Kadayanallur|IN|9.07|77.34
+Kirovo-Chepetsk|RU|58.55|50.03
+Kāvali;Kavali|IN|14.92|79.99
+Kanata|CA|45.30|-75.92
+Kwail-ŭp;Kwail-up|KP|38.45|125.02
+Kōka;Koka|JP|34.98|136.16
+Kadiri|IN|14.11|78.16
+Katwa|CD|0.09|29.31
+Kwangyang|KR|34.98|127.59
+Kūhdasht;Kuhdasht|IR|33.53|47.61
+Kholodna Hora|UA|50.00|36.18
+Kartasura|ID|-7.55|110.74
+Khan Na Yao|TH|13.83|100.68
+Klangenan|ID|-6.71|108.44
+Kozan|TR|37.46|35.82
+Kadugli|SD|11.01|29.72
+Kirkland|US|47.68|-122.21
+Kongolo|CD|-5.39|27.00
+Kāraikāl;Karaikal|IN|10.92|79.83
+Kāmthi;Kamthi|IN|21.22|79.20
+Kasoa|GH|5.53|-0.42
+Kitanagoya|JP|35.25|136.88
+Kampung Manjoi|MY|4.62|101.07
+Kasihan|ID|-7.83|110.33
+Kashiwazaki|JP|37.37|138.55
+Kepong|MY|3.21|101.64
+Keffi|NG|8.85|7.87
+Kosmichnyi|UA|47.78|35.22
+Krasnaya Glinka|RU|53.74|52.94
+Khalifah A City|AE|24.43|54.60
+Konotop|UA|51.23|33.20
+Komae|JP|35.63|139.58
+Katunayaka|LK|7.17|79.89
+Kasserine|TN|35.17|8.84
+Karakol|KG|42.49|78.39
+Komendantsky aerodrom|RU|60.00|30.28
+Kampung Sungai Kajang|MY|3.42|101.17
+Kisilevsk|RU|54.00|86.65
+Kafr az Zayyāt;Kafr az Zayyat|EG|30.82|30.82
+Kapiri Mposhi|ZM|-13.97|28.67
+Kimitsu|JP|35.35|139.87
+Kamigyō-ku;Kamigyo-ku|JP|35.03|135.76
+Karauli|IN|26.50|77.03
+Kraljevo|RS|43.73|20.69
+Kelo|TD|9.31|15.81
+Kaspiysk|RU|42.88|47.64
+Kasongo|CD|-4.43|26.67
+Kadi|IN|23.30|72.33
+Konin|PL|52.22|18.25
+Kabalo|CD|-6.05|26.91
+Klin|RU|56.33|36.73
+Kotkapura|IN|30.58|74.83
+Kharghar|IN|19.05|73.07
+Kōtari;Kotari|JP|34.92|135.71
+Khemis Miliana|DZ|36.26|2.22
+Kondoa|TZ|-4.90|35.78
+Kairāna;Kairana|IN|29.40|77.21
+Kāmāreddi;Kamareddi|IN|18.32|78.34
+Kedungwaru|ID|-8.07|111.92
+Kendall|US|25.68|-80.32
+Kanyama|CD|-7.52|24.17
+Khewra|PK|32.65|73.01
+Kottagūdem;Kottagudem|IN|17.55|80.62
+Kidapawan|PH|7.01|125.09
+Kropotkin|RU|45.44|40.57
+Kimpese|CD|-5.56|14.43
+Khrustalnyi|UA|48.14|38.92
+Kafanchan|NG|9.58|8.29
+Kahna Nau|PK|31.37|74.37
+Kashihara|JP|34.58|135.62
+Kaambooni|SO|-1.64|41.59
+Kennewick|US|46.21|-119.14
+Koch Bihār;Koch Bihar|IN|26.33|89.45
+Kharakvasla|IN|18.44|73.78
+Kőbánya;Kobanya|HU|47.48|19.14
+Kātoya;Katoya|IN|23.65|88.13
+Kashiba|JP|34.53|135.71
+Kouvola|FI|60.87|26.70
+Kuacjok|SS|8.30|27.98
+Kizugawa|JP|34.74|135.84
+Keningau|MY|5.34|116.16
+Kambar|PK|27.59|68.00
+Khomeyn|IR|33.64|50.08
+Keur Médoune;KeurMedoune|SN|14.76|-15.90
+Kanasín;Kanasin|MX|20.93|-89.56
+Karwar|IN|14.81|74.13
+Kunitachi|JP|35.68|139.44
+Keratsíni;Keratsini|GR|37.96|23.62
+Kagoro|NG|9.61|8.39
+Khlong Chan|TH|13.78|100.65
+Kiserian|KE|-1.43|36.69
+Kundla|IN|21.34|71.31
+Kannauj|IN|27.06|79.92
+Khajoori Khas|IN|28.71|77.26
+Kiyose|JP|35.78|139.53
+Keshod|IN|21.30|70.25
+Konnagar|IN|22.71|88.34
+Kalamazoo|US|42.29|-85.59
+Kebomas|ID|-7.17|112.63
+Karangsembung|ID|-6.85|108.64
+Kamensk-Shakhtinsky|RU|48.32|40.26
+Kageleke|CN|37.30|79.60
+Kotido|UG|2.98|34.13
+Kanjia|CN|36.37|119.58
+Khadki|IN|18.56|73.85
+Kita|ML|13.04|-9.49
+Kanaker-Zeytun|AM|40.22|44.54
+Kai|JP|35.68|138.51
+Kruševac;Krusevac|RS|43.58|21.33
+Kampong Chhnang|KH|12.25|104.67
+Kings Bridge|US|40.88|-73.91
+Kpalimé;Kpalime|TG|6.90|0.63
+Kumanovo|MK|42.13|21.72
+Katano|JP|34.79|135.69
+Katoro|TZ|-3.00|31.93
+Keren|ER|15.78|38.45
+Kowloon West End|HK|22.33|114.19
+Katori-shi|JP|35.90|140.50
+Kharar|IN|30.75|76.65
+Kilifi|KE|-3.63|39.85
+Khalándrion;Khalandrion|GR|38.02|23.80
+Kāpas Herd;Kapas Herd|IN|28.53|77.08
+Kortrijk|BE|50.83|3.26
+Kyōtanabe;Kyotanabe|JP|34.80|135.77
+Kasama|JP|36.38|140.27
+Kabanjahe|ID|3.10|98.49
+Kāsipālaiyam;Kasipalaiyam|IN|11.32|77.71
+Khlong San|TH|13.73|100.51
+Kadiyivka|UA|48.57|38.64
+Kawit|PH|14.44|120.90
+Koch'ang|KR|35.43|126.70
+Krathum Baen|TH|13.65|100.26
+Kalima|CD|-5.49|28.22
+K’olīto;K'olito|ET|7.32|38.08
+Kiryat Gat|IL|31.61|34.76
+Kyosai|KR|34.85|128.59
+Koyilandy|IN|11.44|75.69
+Khanabad|AF|36.68|69.11
+Krishnagiri|IN|12.52|78.21
+Khopoli|IN|18.79|73.35
+Kalamassery|IN|10.06|76.33
+Kuandian|CN|40.73|124.78
+Kiến Hưng;Kien Hung|VN|20.96|105.79
+Kopeysk|RU|55.12|61.62
+Koppal|IN|15.35|76.15
+Kurortnyy|RU|60.17|29.91
+Kadirli|TR|37.37|36.10
+Khāliş;Khalis|IQ|33.81|44.53
+Kamiennaja Horka|BY|53.92|27.43
+Kahror Pakka|PK|29.62|71.91
+Kladno|CZ|50.15|14.10
+Kaura Namoda|NG|12.59|6.59
+Khāsh;Khash|IR|28.22|61.22
+Karonga|MW|-9.93|33.93
+Kungsholmen|SE|59.33|18.04
+Kot Malik Barkhurdar|PK|30.20|66.99
+Kampung Baru Balakong|MY|3.03|101.75
+Kissimmee|US|28.30|-81.42
+Khlong Kum|TH|13.79|100.68
+Koson|UZ|39.04|65.58
+Knysna|ZA|-34.04|23.05
+Kayamkulam|IN|9.18|76.50
+Kāranja;Karanja|IN|20.48|77.49
+Kamuli|UG|0.95|33.12
+Kaga|JP|36.30|136.33
+Kesklinn|EE|59.44|24.76
+Kovel|UA|51.22|24.70
+Kiyosu|JP|35.22|136.83
+Kostyantynivka|UA|48.53|37.71
+Kstovo|RU|56.15|44.20
+Köpenick;Koepenick|DE|52.45|13.57
+Kenner|US|29.99|-90.24
+Kashima-shi|JP|35.97|140.64
+Korabelna Storona|UA|44.61|33.54
+Karlskrona|SE|56.16|15.59
+Kurihara|JP|38.75|141.00
+Koratla|IN|18.82|78.71
+Kungur|RU|57.41|56.97
+Kituku|CD|-7.58|30.21
+Klintsy|RU|52.76|32.24
+Kasungu|MW|-13.03|33.48
+Kitamoto|JP|36.03|139.54
+Kherson|UA|46.64|32.61
+Kędzierzyn-Koźle;Kedzierzyn-Kozle|PL|50.35|18.23
+Korba|TN|36.58|10.86
+Kumertau|RU|52.76|55.79
+Kopargaon|IN|19.88|74.48
+Kalush|UA|49.02|24.37
+Kunyang|CN|27.67|120.57
+King Faisal Military City|SA|28.45|45.97
+Khulm|AF|36.70|67.70
+Kolonnawa|LK|6.93|79.88
+Khatauli|IN|29.28|77.73
+Kotikawatta|LK|6.93|79.91
+Koboko|UG|3.41|30.96
+Kaihua|CN|23.37|104.28
+Kaposvár;Kaposvar|HU|46.37|17.80
+Kodār;Kodar|IN|17.00|79.97
+Kerpen|DE|50.87|6.70
+Koulikoro|ML|12.86|-7.56
+Kotlovka|RU|55.66|37.60
+Kunnamkulam|IN|10.65|76.07
+Kangar|MY|6.44|100.20
+Kulai|MY|1.66|103.60
+Kanchanaburi|TH|14.00|99.55
+Kilju|KP|40.96|129.33
+Korydallós;Korydallos|GR|37.98|23.65
+Kenge|CD|-5.77|13.66
+Kelaa Kebira|TN|35.87|10.54
+Kuşadası;Kusadasi|TR|37.86|27.26
+Kélibia;Kelibia|TN|36.85|11.09
+Kannur|IN|11.87|75.36
+Krasnoturinsk|RU|59.77|60.21
+Kaitong|CN|44.81|123.08
+Kosong|KR|38.38|128.47
+Kogon Shahri|UZ|39.73|64.55
+Kiffa|MR|16.62|-11.40
+Korogwe|TZ|-5.15|38.48
+Kempas|MY|1.55|103.70
+Kuchāman;Kuchaman|IN|27.15|74.86
+Kōshi;Koshi|JP|32.89|130.78
+Kokstad|ZA|-30.55|29.42
+Kampong Cham|KH|11.99|105.46
+Kolea|DZ|36.64|2.77
+Kolding|DK|55.49|9.47
+Korosten|UA|50.95|28.64
+Karlstad|SE|59.38|13.50
+Kispest|HU|47.45|19.14
+Kempten (Allgäu);Kempten (Allgaeu)|DE|47.73|10.31
+Kuroiso|JP|36.97|140.05
+Kesennuma|JP|38.90|141.58
+Kampong Sidam|MY|5.53|100.57
+Kırıkhan;Kirikhan|TR|36.50|36.36
+Kolomyia|UA|48.52|25.04
+Kertosono|ID|-7.58|112.10
+Kinokawa|JP|34.27|135.41
+Keonjhargarh|IN|21.63|85.60
+Kīratpur;Kiratpur|IN|29.51|78.21
+Kodungallūr;Kodungallur|IN|10.23|76.20
+Kathua|IN|32.37|75.53
+Kosai|JP|34.70|137.52
+Katiola|CI|8.14|-5.10
+Ksar el Boukhari|DZ|35.89|2.75
+Kurkali Sindh Pakistan|PK|25.94|68.82
+Kotlas|RU|61.26|46.65
+Kitahiroshima|JP|42.98|141.57
+Kamphaeng Phet|TH|16.48|99.52
+Kayes|CG|-4.20|13.29
+Kampong Dungun|MY|3.22|101.32
+Korçë;Korce|AL|40.62|20.78
+Kırklareli;Kirklareli|TR|41.74|27.23
+Kisela Voda|MK|41.95|21.50
+Kanbe|MM|16.71|96.00
+Kokomo|US|40.49|-86.13
+Kawthoung|MM|9.98|98.55
+Kraaifontein|ZA|-33.85|18.72
+Kokubu-matsuki|JP|31.73|130.77
+Kogalym|RU|62.27|74.48
+Ksar|MR|18.10|-15.96
+Kagaznāgār;Kagaznagar|IN|19.33|79.47
+Krymsk|RU|44.93|37.99
+Kāsībugga;Kasibugga|IN|18.76|84.42
+Kan’onjichō;Kan'onjicho|JP|34.13|133.65
+Kentau|KZ|43.52|68.50
+Kidderminster|GB|52.39|-2.25
+Kātrās;Katras|IN|23.80|86.30
+Kaffrine|SN|14.11|-15.55
+Kota Sambas|ID|1.36|109.30
+Kolaboui|GN|10.80|-14.40
+Kandukūr;Kandukur|IN|15.22|79.90
+Kollegāl;Kollegal|IN|12.15|77.11
+Kāmyārān;Kamyaran|IR|34.80|46.94
+Kitgum|UG|3.28|32.89
+Karīmganj;Karimganj|IN|24.87|92.36
+Kettering|GB|52.40|-0.73
+Kaédi;Kaedi|MR|16.15|-13.51
+Kūt-e ‘Abdollāh;Kut-e 'Abdollah|IR|31.24|48.66
+Kirishi|RU|59.47|32.04
+Khartsyzk|UA|48.04|38.14
+Kendale Lakes|US|25.71|-80.41
+Kobo|ET|10.03|39.85
+Kutu|CD|-2.72|18.15
+Kimilili|KE|0.79|34.72
+Kandi|BJ|11.13|2.94
+Kapenguria|KE|1.24|35.11
+Kudamatsu|JP|34.01|131.87
+Kuala Selangor|MY|3.35|101.25
+Karād;Karad|IN|17.29|74.18
+Kampung Bukit Baharu|MY|2.22|102.29
+Kawm Ḩamādah;Kawm Hamadah|EG|30.76|30.70
+Klaeng|TH|12.78|101.65
+Kettering|US|39.69|-84.17
+Ksar Hellal|TN|35.65|10.89
+Kas|SD|12.51|24.29
+Klimovsk|RU|55.36|37.53
+Kalasin|TH|16.43|103.51
+Kaga-Bandoro|CF|6.99|19.19
+Kavanur|IN|13.00|80.08
+Kāndi;Kandi|IN|23.96|88.04
+Krasnokamensk|RU|50.09|118.03
+Kérou;Kerou|BJ|10.83|2.10
+Kupchino|RU|59.86|30.39
+Kāsaragod;Kasaragod|IN|12.50|74.99
+Koumra|TD|8.92|17.55
+Kalamata|GR|37.04|22.11
+Kwaggafontein|ZA|-25.33|28.94
+Kavála;Kavala|GR|40.94|24.41
+Kanakapura|IN|12.55|77.42
+Kālna;Kalna|IN|23.22|88.36
+Kericho|KE|-0.37|35.28
+Kotharia|IN|22.23|70.82
+Kurihama|JP|35.23|139.70
+Kintampo|GH|8.06|-1.73
+Kongoussi|BF|13.33|-1.53
+Klinteby Frihed|DK|55.20|11.60
+Khanapuram Haveli|IN|17.26|80.17
+Kelenföld;Kelenfoeld|HU|47.47|19.03
+Kateríni;Katerini|GR|40.27|22.51
+Kabale|UG|-1.25|29.99
+Khanzhonkivskyi|UA|48.10|38.04
+Kingsport|US|36.55|-82.56
+Konch|IN|25.99|79.15
+Kota Tinggi|MY|1.74|103.90
+Krasnokamsk|RU|58.08|55.76
+Kahnūj;Kahnuj|IR|27.94|57.70
+Kosi|IN|27.79|77.44
+Kyaiklat|MM|16.45|95.72
+Kamifukuoka|JP|35.87|139.51
+Kalamansig|PH|6.55|124.05
+Kakata|LR|6.53|-10.35
+Kobryn|BY|52.21|24.36
+Kimry|RU|56.87|37.36
+Kirumba|CD|-1.09|29.29
+Kepanjen|ID|-8.13|112.57
+Kāliyāganj;Kaliyaganj|IN|25.63|88.33
+Kasba Tadla|MA|32.60|-6.27
+Khagaul|IN|25.58|85.05
+Ksar Chellala|DZ|35.21|2.32
+Kentwood|US|42.87|-85.64
+Kangāvar;Kangavar|IR|34.50|47.97
+Kabbasin|SY|36.43|37.57
+Kapchorwa|UG|1.40|34.45
+Krujë;Kruje|AL|41.51|19.79
+Khurai|IN|24.04|78.33
+Kayna|CD|-0.61|29.17
+Khalkhāl;Khalkhal|IR|37.62|48.53
+Kot Mumin|PK|32.19|73.03
+Kosonsoy|UZ|41.25|71.55
+Kyōtango;Kyotango|JP|35.61|135.04
+Kingisepp|RU|59.38|28.61
+Kizlyar|RU|43.85|46.71
+Kawalu|ID|-7.38|108.21
+Khorramdarreh|IR|36.21|49.20
+Kavaklı;Kavakli|TR|41.09|28.33
+Kyaukse|MM|21.61|96.14
+Kirkcaldy|GB|56.12|-3.16
+Khagrachhari|BD|23.11|91.97
+Keighley|GB|53.87|-1.91
+Kasaoka|JP|34.51|133.50
+Kotka|FI|60.47|26.95
+Katanawa|JP|33.52|130.42
+Kibaigwa|TZ|-6.08|36.65
+Kuchai Lama|MY|3.08|101.69
+Kozhukhovo|RU|55.71|37.68
+Kozeyevo|RU|55.87|37.62
+Ko Samui|TH|9.54|99.94
+Khagaria|IN|25.50|86.47
+Kanash|RU|55.51|47.49
+Kabba|NG|7.83|6.08
+Kameyama|JP|34.85|136.45
+Kerkrade|NL|50.87|6.06
+Keskin|TR|39.67|33.61
+Kizhake Chālakudi;Kizhake Chalakudi|IN|10.30|76.34
+Karapınar;Karapinar|TR|37.72|33.55
+Kikuchi|JP|32.98|130.82
+Koupéla;Koupela|BF|12.18|-0.35
+Kapadvanj|IN|23.02|73.07
+Kensington-Cedar Cottage|CA|49.25|-123.07
+Kotputli|IN|27.70|76.20
+Kleve|DE|51.79|6.14
+Kampen|NL|52.55|5.91
+Khān Shaykhūn;Khan Shaykhun|SY|35.44|36.65
+Královské Vinohrady;Kralovske Vinohrady|CZ|50.07|14.44
+Kolokani|ML|13.57|-8.03
+Kyaikto|MM|17.31|97.01
+Karviná;Karvina|CZ|49.85|18.54
+Kurayoshi|JP|35.43|133.82
+Kikugawa|JP|34.70|138.12
+Kawkareik|MM|16.56|98.24
+Kainan|JP|34.15|135.21
+Kokkola|FI|63.84|23.13
+Kutno|PL|52.23|19.36
+Kuybyshev|RU|55.45|78.32
+Kara-Balta|KG|42.81|73.85
+Kefamenanu|ID|-9.45|124.48
+Kyaikkami|MM|16.08|97.56
+Kanye|BW|-24.97|25.33
+Kibuye|RW|-2.06|29.35
+Karmi’el;Karmi'el|IL|32.91|35.30
+Kazanlak|BG|42.62|25.40
+Krosno|PL|49.69|21.77
+Kurganinsk|RU|44.88|40.59
+Kibre Mengist|ET|5.88|38.98
+Koraput|IN|18.81|82.71
+Kunnamangalam|IN|11.30|75.88
+Kifisiá;Kifisia|GR|38.07|23.81
+Kafr al Baţţīkh;Kafr al Battikh|EG|31.40|31.74
+Karanganom|ID|-7.65|110.62
+Komalapuram|IN|9.54|76.34
+Kongtan|CN|29.14|104.67
+Kulu|TR|39.10|33.08
+Kendrāparha;Kendraparha|IN|20.50|86.42
+Kyela|TZ|-9.58|33.85
+Kilmarnock|GB|55.61|-4.50
+Khemis el Khechna|DZ|36.65|3.33
+Kotli|PK|33.52|73.90
+Kyustendil|BG|42.28|22.69
+Kuils River|ZA|-33.94|18.71
+Kawardha|IN|22.01|81.23
+Kurchatov|RU|51.65|35.69
+Kipamba|CD|-8.21|26.42
+Kurseong|IN|26.88|88.28
+Komoro|JP|36.32|138.43
+Kitakata|JP|37.65|139.87
+Kibungo|RW|-2.16|30.54
+Khordha|IN|20.18|85.62
+Kannapolis|US|35.49|-80.62
+King's Lynn|GB|52.75|0.40
+Koumbia|GN|11.80|-13.50
+Kamen|DE|51.59|7.66
+Kol’chugino;Kol'chugino|RU|56.30|39.38
+Kebri Dahar|ET|6.74|44.28
+Keller|US|32.93|-97.25
+Kafranbel|SY|35.61|36.56
+Kālīganj;Kaliganj|BD|23.41|89.14
+Komotiní;Komotini|GR|41.12|25.41
+Kirkby|GB|53.48|-2.89
+Karlovy Vary|CZ|50.23|12.87
+Kireçocağı;Kirecocagi|TR|37.05|35.23
+Kodur|IN|11.02|76.07
+Katete|ZM|-14.05|32.08
+Kasangulu|CD|-4.58|15.17
+Kanevskaya|RU|46.10|38.98
+Khalīlābād;Khalilabad|IN|26.77|83.07
+Kiryat Ono|IL|32.06|34.86
+Kanganpur|PK|30.76|74.12
+Koysinceq|IQ|36.08|44.63
+Kampung Perak|MY|3.87|102.59
+Kafr al Kurdī;Kafr al Kurdi|EG|31.17|31.77
+Kimje|KR|35.80|126.89
+Keşan;Kesan|TR|40.86|26.63
+Ki̇̄rtipur;Kirtipur|NP|27.68|85.28
+Kamen’-na-Obi;Kamen'-na-Obi|RU|53.79|81.33
+Kafr Şaqr;Kafr Saqr|EG|30.79|31.63
+Koesan|KR|36.81|127.79
+Kottangara|IN|8.92|76.65
+Kōttakkal;Kottakkal|IN|11.00|76.01
+Kandiaro|PK|27.06|68.21
+Kołobrzeg;Kolobrzeg|PL|54.18|15.58
+Kālpi;Kalpi|IN|26.12|79.73
+Krasnoye Selo|RU|59.74|30.09
+Ketanggungan|ID|-6.94|108.89
+Karacabey|TR|40.21|28.36
+Kalaa Srira|TN|35.82|10.56
+Kobayashi|JP|31.98|130.98
+Kanyobagonga|CD|-0.70|29.17
+Krasnyy Sulin|RU|47.89|40.07
+Kabeya-Kamwanga|CD|-6.00|23.25
+Kinoi|KE|-1.66|37.37
+Kenol|KE|-0.94|37.12
+Kardzhali|BG|41.65|25.37
+Kachkanar|RU|58.70|59.48
+Kalihi-Palama|US|21.33|-157.88
+Kemisē;Kemise|ET|10.72|39.87
+Konongo|GH|6.62|-1.22
+Kumi|UG|1.46|33.94
+Kāndhla;Kandhla|IN|29.32|77.27
+Kātol;Katol|IN|21.27|78.59
+Konārak;Konarak|IR|25.36|60.40
+Kopali|IN|22.84|86.19
+Kuiya|CN|37.30|79.64
+Krasnoufimsk|RU|56.61|57.77
+Kamaishi|JP|39.28|141.87
+Kamal Pur Majra Burari|IN|28.75|77.19
+Kencong|ID|-8.28|113.37
+Kitsilano|CA|49.27|-123.17
+Kronstadt|RU|59.99|29.78
+Kālimpong;Kalimpong|IN|27.03|88.63
+Kottuvalli|IN|10.11|76.25
+Kundian|PK|32.46|71.48
+Khashm al Qirbah|SD|14.97|35.92
+Kakkodi|IN|11.32|75.80
+Kakira|UG|0.51|33.29
+Kyaukpadaung|MM|20.84|95.13
+Kasai|JP|34.93|134.85
+Koryazhma|RU|61.31|47.15
+Kai Tak|HK|22.32|114.20
+Kaufbeuren|DE|47.88|10.62
+Kōta;Kota|JP|34.87|137.17
+Khekra|IN|28.87|77.28
+Kamyanobridskyi|UA|48.59|39.28
+Kabkābīyah;Kabkabiyah|SD|13.65|24.08
+Kumbalangy|IN|9.88|76.28
+Kotabumi|ID|-4.83|104.88
+Kasanje|UG|0.15|32.40
+Kyathampalle|IN|19.67|78.53
+Konakovo|RU|56.70|36.77
+Kenscoff|HT|18.45|-72.28
+Konayev|KZ|43.87|77.06
+Kearny|US|40.77|-74.15
+Khairābād;Khairabad|IN|27.53|80.75
+Kaarst|DE|51.23|6.62
+Katanda|CD|-0.83|29.36
+Kamikoizumi|JP|36.26|139.43
+Kannad|IN|20.26|75.14
+Kapsabet|KE|0.20|35.10
+Kikinda|RS|45.83|20.47
+Kekri|IN|25.97|75.15
+Karlovac|HR|45.49|15.55
+Kirkkonummi|FI|60.12|24.44
+Kitaibaraki|JP|36.79|140.75
+Köniz;Koeniz|CH|46.92|7.41
+Khambhāliya;Khambhaliya|IN|22.21|69.65
+Korenovsk|RU|45.47|39.45
+Kyshtym|RU|55.72|60.55
+Kudappanakkunnu|IN|8.55|76.96
+Kurobe-shi|JP|36.90|137.45
+Komono|JP|35.00|136.52
+Kodīnar;Kodinar|IN|20.79|70.70
+Kannamangalam|IN|11.08|75.99
+Königswinter;Koenigswinter|DE|50.68|7.19
+Karachi University Employees Co-operative Housing Society|PK|24.96|67.12
+Ka'ersai|CN|37.48|79.60
+Kalliyoor|IN|8.43|77.01
+Kitob|UZ|39.12|66.89
+Kannabechō-yahiro;Kannabecho-yahiro|JP|34.56|133.42
+Kingswood|GB|51.45|-2.51
+Khūrmūj;Khurmuj|IR|28.65|51.38
+Kansanshi|ZM|-12.10|26.43
+Khawr Fakkān;Khawr Fakkan|AE|25.33|56.34
+Katō;Kato|JP|34.92|135.03
+Kayalpattinam|IN|8.57|78.12
+Kālia;Kalia|BD|23.04|89.63
+Kallakkurichchi|IN|11.74|78.96
+Kulathummal|IN|8.51|77.08
+Kanegusuku|JP|26.20|127.73
+Kovvūr;Kovvur|IN|17.02|81.73
+Kirambo|RW|-2.32|29.14
+Kayan|MM|16.91|96.56
+Kāttipparutti;Kattipparutti|IN|10.87|76.05
+Kirchheim unter Teck|DE|48.65|9.45
+Kasumigaura|JP|36.15|140.25
+Kashira|RU|54.85|38.18
+Khairpur|PK|28.06|69.70
+Korkino|RU|54.89|61.39
+Kópavogur;Kopavogur|IS|64.11|-21.91
+Kidal|ML|18.44|1.41
+Khanzhonkove|UA|48.09|38.08
+Káto Lakatámeia;Kato Lakatameia|CY|35.12|33.33
+Kagano|RW|-2.34|29.09
+Kolomyagi|RU|60.02|30.28
+Kyaukme|MM|22.54|97.03
+Kampong Pangkal Kalong|MY|5.92|102.22
+Kord Kūy;Kord Kuy|IR|36.79|54.11
+Kīsh;Kish|IR|26.56|54.02
+Kristianstad|SE|56.03|14.15
+Knurów;Knurow|PL|50.22|18.65
+Kadungalūr;Kadungalur|IN|10.09|76.32
+Kétou;Ketou|BJ|7.36|2.60
+Kālappatti;Kalappatti|IN|11.08|77.04
+Kehl|DE|48.57|7.82
+Kurinjippādi;Kurinjippadi|IN|11.55|79.59
+Karasu Mahallesi|TR|41.07|30.79
+Kamp-Lintfort|DE|51.50|6.55
+Keat Hong Village|SG|1.38|103.74
+Kuala Kangsar|MY|4.77|100.93
+Kampli|IN|15.41|76.60
+Kāro;Karo|IN|23.79|85.98
+Khalabat|PK|34.06|72.89
+Kensington|US|40.65|-73.97
+Kārakkād;Karakkad|IN|10.59|76.04
+Kamar Mushani|PK|32.84|71.36
+Kaseda-shirakame|JP|31.42|130.32
+Khao Saming|TH|12.35|102.43
+Khwaeng Bang Khae|TH|13.69|100.40
+Kampung Setia|MY|3.24|101.53
+Kotamangalam|IN|10.06|76.63
+Kātpādi;Katpadi|IN|12.97|79.15
+Kavadarci|MK|41.43|22.01
+Kondapalle|IN|16.62|80.54
+Klebang Besar|MY|2.22|102.20
+Kailua|US|21.40|-157.74
+Kuroishi|JP|40.65|140.58
+Kampung Baharu Nilai|MY|2.80|101.80
+Krian|ID|-7.41|112.58
+Kerava|FI|60.40|25.11
+Kandalaksha|RU|67.15|32.41
+Keru|IN|26.19|73.04
+Kalmar|SE|56.66|16.36
+Kollancode|IN|8.29|77.11
+Kilakarai|IN|9.23|78.79
+Kumhāri;Kumhari|IN|21.27|81.52
+Køge;Koge|DK|55.46|12.18
+Khairtal|IN|27.80|76.64
+Kondli|IN|28.61|77.33
+Khetsamsenok|TH|13.79|100.58
+Kampung Alor Mengkudu|MY|6.09|100.39
+Kadiolo|ML|10.55|-5.77
+Kabnur|IN|16.70|74.44
+Khlong Yai|TH|11.78|102.89
+Kamiiso|JP|41.82|140.64
+Kāman;Kaman|IN|27.66|77.27
+Kennedy Town|HK|22.28|114.13
+Kranj|SI|46.24|14.36
+Keizer|US|44.99|-123.03
+Karatau|KZ|43.18|70.46
+Kampung Ayer Keroh|MY|2.27|102.28
+Kanda|JP|33.78|130.98
+Ksour Essaf|TN|35.42|10.99
+Kawanoechō;Kawanoecho|JP|34.02|133.58
+Kulebaki|RU|55.41|42.53
+Kwidzyn|PL|53.72|18.93
+Karoi|ZW|-16.81|29.69
+Kalbā;Kalba|AE|25.05|56.35
+Kidatu|TZ|-7.70|36.96
+Kew Gardens Hills|US|40.73|-73.82
+Kānker;Kanker|IN|20.27|81.49
+Karangnongko|ID|-7.80|110.59
+Kanigiri U|IN|15.41|79.51
+Katsuragi|JP|34.49|135.70
+Köneürgenç;Koeneuergenc|TM|42.33|59.15
+Kaki Bukit Estate|SG|1.34|103.91
+Kanekomachi|JP|36.41|139.00
+Kalutara|LK|6.58|79.96
+Kampene|CD|-3.60|26.67
+Kabare|CD|-2.50|28.79
+Kassambya|TZ|-1.20|31.45
+Kamizawa|JP|35.10|138.95
+Katsina-Ala|NG|7.17|9.28
+Kumta|IN|14.43|74.42
+Kalinkovichi|BY|52.13|29.33
+Kaarina|FI|60.41|22.37
+Kantharalak|TH|14.64|104.65
+Kattivākkam;Kattivakkam|IN|13.22|80.32
+Kouango|CF|4.99|19.96
+Kodaikānāl;Kodaikanal|IN|10.24|77.49
+Kanie|JP|35.13|136.80
+Kozáni;Kozani|GR|40.30|21.79
+Kajaani|FI|64.23|27.73
+Khunti|IN|23.08|85.28
+Kouroussa|GN|10.65|-9.88
+Kamunting|MY|4.88|100.73
+Kendall West|US|25.71|-80.44
+Komatsushimachō;Komatsushimacho|JP|34.00|134.58
+Kukës;Kukes|AL|42.08|20.42
+Kep|KH|10.48|104.32
+Kakhovka|UA|46.82|33.48
+Kidodi|TZ|-7.60|37.00
+Kraśnik;Krasnik|PL|50.92|22.23
+Krishnarājāsāgara;Krishnarajasagara|IN|12.44|76.38
+Kyle|US|29.99|-97.88
+Kearns|US|40.66|-112.00
+Karāla;Karala|IN|28.74|77.04
+Kumo|NG|10.05|11.21
+Kakrāla;Kakrala|IN|27.89|79.19
+Kaputa|ZM|-8.47|29.66
+Karlova Ves|SK|48.15|17.06
+Kualakapuas|ID|-3.01|114.39
+Kaipamangalam|IN|10.33|76.14
+Kyŏngsŏng;Kyongsong|KP|41.59|129.61
+Korem|ET|12.51|39.52
+Kovūr;Kovur|IN|14.50|79.99
+Karavayevi Dachi|UA|50.43|30.44
+Kaminoyama|JP|38.15|140.27
+Kangle|CN|31.11|109.43
+Kalalé;Kalale|BJ|10.29|3.38
+Kami|JP|33.53|130.76
+Kohtla-Järve;Kohtla-Jaerve|EE|59.40|27.27
+Kasimov|RU|54.94|41.40
+Karamsad|IN|22.54|72.90
+Kāramadai;Karamadai|IN|11.24|76.96
+Korsakov|RU|46.63|142.78
+Karumattampatti|IN|11.11|77.18
+Kaizu|JP|35.20|136.64
+Khangah Dogran|PK|31.83|73.62
+Kichha|IN|28.91|79.52
+Kahoku|JP|36.76|136.71
+Kathu|TH|7.92|98.33
+Kutum|SD|14.20|24.67
+Kaneohe|US|21.40|-157.80
+Karjat|IN|18.91|73.32
+Karabulak|RU|43.31|44.90
+Kryukiv|UA|49.03|33.44
+Kuji|JP|40.19|141.77
+Kondopoga|RU|62.20|34.27
+Kaoma|ZM|-14.78|24.80
+Kinel’;Kinel'|RU|53.23|50.63
+Kangasala|FI|61.46|24.08
+Kristiine|EE|59.41|24.71
+Kunwi|KR|36.23|128.57
+Kochani|MK|41.92|22.41
+Kuruvattūr;Kuruvattur|IN|11.34|75.84
+Katsuren-haebaru|JP|26.33|127.87
+Khāchrod;Khachrod|IN|23.42|75.28
+Kunigal|IN|13.02|77.03
+Kadūr;Kadur|IN|13.55|76.01
+Kokrajhar|IN|26.40|90.27
+Kālka;Kalka|IN|30.84|76.94
+Kāgal;Kagal|IN|16.58|74.32
+Kempen|DE|51.36|6.42
+Kushva|RU|58.29|59.75
+Középső-Ferencváros;Koezepso-Ferencvaros|HU|47.47|19.08
+Kramatorsk|UA|48.73|37.57
+Kornwestheim|DE|48.86|9.19
+Kandoeng|KH|11.29|104.84
+Knokke-Heist|BE|51.35|3.27
+Kashmor|PK|28.43|69.58
+Kalāleh;Kalaleh|IR|37.38|55.49
+Krasnoznamensk|RU|55.60|37.05
+Kuala Tungkal|ID|-0.82|103.46
+Kayanza|BI|-2.92|29.63
+Katima Mulilo|NA|-17.50|24.28
+Kennesaw|US|34.02|-84.62
+Kopāganj;Kopaganj|IN|26.02|83.57
+Kandana|LK|7.05|79.89
+Kizilyurt|RU|43.20|46.87
+Korschenbroich|DE|51.19|6.51
+Kolín;Kolin|CZ|50.03|15.20
+Kaka|TM|37.35|59.61
+Kerki|TM|37.84|65.21
+Kampong Speu|KH|11.45|104.52
+Kosamba|IN|21.46|72.96
+Kakuda|JP|37.97|140.77
+Khvāf;Khvaf|IR|34.57|60.14
+Koh Kong|KH|11.62|102.98
+Kirando|TZ|-7.42|30.60
+Kotovsk|RU|52.59|41.50
+Kamenka|RU|53.18|44.05
+Kearney|US|40.70|-99.08
+Kapit|MY|2.00|112.93
+Kahin|CI|6.91|-7.63
+Kiryas Joel|US|41.34|-74.17
+Kapan|AM|39.21|46.41
+Kurumbapet|IN|11.94|79.77
+Kaimganj|IN|27.55|79.34
+Kaélé;Kaele|CM|10.11|14.45
+Kardítsa;Karditsa|GR|39.36|21.92
+Kameda-honchō;Kameda-honcho|JP|37.87|139.11
+Kholmsk|RU|47.05|142.05
+Kaïs;Kais|DZ|35.49|6.92
+Kuroda|JP|35.35|136.78
+Königs Wusterhausen;Koenigs Wusterhausen|DE|52.30|13.63
+Karengera|RW|-2.52|29.03
+Ken Caryl|US|39.58|-105.11
+Kazincbarcika|HU|48.25|20.63
+Kudat|MY|6.89|116.82
+Kalyandurg|IN|14.55|77.11
+Kangkar|SG|1.38|103.90
+Kawasan Penempatan Ulu Sungai Benut|MY|1.75|103.28
+Kawasan Penempatan Ulu Benut Tiga|MY|1.75|103.28
+Kawasan Penempatan Ulu Benut Lima|MY|1.74|103.32
+Komagane|JP|35.72|137.94
+Kumru|TR|40.87|37.26
+Kangayam|IN|11.01|77.56
+Kakching|IN|24.50|93.98
+Kamogawa|JP|35.10|140.10
+Kurtalan|TR|37.93|41.68
+Kyzyl-Kyya|KG|40.26|72.13
+Kimovsk|RU|53.97|38.54
+Kampung Kerubong|MY|2.30|102.25
+Katobu|ID|-4.83|122.73
+Karłowice-Różanka;Karlowice-Rozanka|PL|51.14|17.04
+Kreuztal|DE|50.97|7.99
+Kabacan|PH|7.11|124.83
+Kotma|IN|23.20|81.98
+Kottaikuppam|IN|11.96|79.84
+Kiskunfélegyháza;Kiskunfelegyhaza|HU|46.71|19.84
+Katagami|JP|39.88|140.00
+Kavār;Kavar|IR|29.21|52.69
+Khaira|IN|19.79|72.76
+Kyauktaga|MM|17.49|96.98
+Kudymkar|RU|59.02|54.65
+Kalpatta|IN|11.61|76.08
+Kop’ung;Kop'ung|KP|40.60|125.95
+Kōshū;Koshu|JP|35.72|138.77
+Kita-Akita|JP|40.20|140.39
+Kalisizo|UG|-0.54|31.62
+Kutoarjo|ID|-7.72|109.91
+Kolenté;Kolente|GN|10.29|-12.44
+Kaminokawa|JP|36.43|139.92
+Karangampel|ID|-6.46|108.45
+Krabi|TH|8.07|98.91
+Karoliniškės;Karoliniskes|LT|54.69|25.22
+Kuala Belait|BN|4.58|114.23
+Kawambwa|ZM|-9.79|29.08
+Koungheul|SN|13.98|-14.80
+Kičevo;Kicevo|MK|41.51|20.96
+Kalliyasshēri;Kalliyassheri|IN|11.98|75.36
+Kula|TR|38.55|28.65
+Kannānendal;Kannanendal|IN|9.96|78.14
+Katirur|IN|11.78|75.53
+Kuçovë;Kucove|AL|40.80|19.92
+Kuala Kurau|MY|5.02|100.43
+Kūrāli;Kurali|IN|30.83|76.58
+Kanzakimachi-kanzaki|JP|33.31|130.37
+Khairpur Tamewah|PK|29.58|72.24
+Kafr Shukr|EG|30.55|31.24
+Kesabpur|BD|22.91|89.22
+Kondagaon|IN|19.59|81.66
+Kalakkādu;Kalakkadu|IN|8.51|77.55
+Kusŏng-si;Kusong-si|KP|39.98|125.25
+Kachia|NG|9.87|7.95
+Kharan|PK|28.58|65.42
+Kostopil|UA|50.88|26.45
+Koulamoutou|GA|-1.14|12.46
+Kalomo|ZM|-17.03|26.48
+Kizhuvalam-Koonthalloor|IN|8.66|76.81
+Karasu|TR|41.10|30.70
+Kaij|IN|18.71|76.07
+Kallamchavadi|IN|12.95|80.13
+Kirzhach|RU|56.15|38.86
+Karamürsel;Karamuersel|TR|40.69|29.62
+Khorugh|TJ|37.49|71.55
+Kaysville|US|41.04|-111.94
+Kundapura|IN|13.63|74.69
+Kwinana|AU|-32.23|115.78
+Kasba|IN|25.86|87.54
+Kemalpaşa;Kemalpasa|TR|38.43|27.42
+Karjan|IN|22.05|73.12
+Karlovo|BG|42.63|24.80
+Kaeng Khoi|TH|14.59|101.00
+Khairpur Nathan Shah|PK|27.09|67.73
+Kade|GH|6.09|-0.84
+Konéfla;Konefla|CI|6.65|-5.61
+Kessel-Lo|BE|50.89|4.74
+Kuah|MY|6.33|99.84
+Kórinthos;Korinthos|GR|37.94|22.95
+Khair|IN|27.94|77.84
+Kibiti|TZ|-7.72|38.94
+Kashima|JP|33.11|130.09
+Kifrī;Kifri|IQ|34.69|44.96
+Kostomuksha|RU|64.57|30.58
+Kakkalapalle|IN|14.64|77.57
+Karpinsk|RU|59.77|60.01
+Kédougou;Kedougou|SN|12.56|-12.18
+Kerugoya|KE|-0.50|37.28
+Keysborough|AU|-37.99|145.17
+Kavajë;Kavaje|AL|41.19|19.56
+Kuta|ID|-8.72|115.17
+Kurye|KR|35.21|127.46
+Kabaty|PL|52.13|21.08
+Kuskovo|RU|55.74|37.80
+Kur’yanovo;Kur'yanovo|RU|55.66|37.70
+Kudrovo|RU|59.90|30.51
+Kolomenskoye|RU|55.67|37.68
+Kayunga|UG|0.70|32.89
+Kareli|IN|22.92|79.06
+Kushchyovskaya|RU|46.56|39.63
+Kfar Yona|IL|32.32|34.94
+Karumālūr;Karumalur|IN|10.13|76.28
+Khovd|MN|48.01|91.64
+Kottārakara;Kottarakara|IN|9.00|76.77
+Karakoçan;Karakocan|TR|38.95|40.03
+Karambi|RW|-2.32|29.24
+Karahrūd;Karahrud|IR|34.06|49.64
+Kimokawa|JP|34.88|135.37
+Kawasi|ID|-1.59|127.41
+Kaitaichi|JP|34.37|132.53
+Kidarakulam|IN|8.57|76.99
+Kuttuparamba|IN|11.83|75.57
+Kapotnya|RU|55.64|37.79
+Kalur Kot|PK|32.16|71.27
+Kalavoor|IN|9.57|76.33
+Kozluk|TR|38.19|41.48
+Kidsgrove|GB|53.09|-2.24
+Khedbrahma|IN|24.03|73.05
+Komtikas|ET|6.96|35.56
+Kyegegwa|UG|0.50|31.04
+Kiskunhalas|HU|46.43|19.48
+Koovappady|IN|10.16|76.49
+Killarney|CA|49.23|-123.04
+Krotoszyn|PL|51.70|17.44
+Kumbalam|IN|9.91|76.31
+Kampong Masjid Tanah|MY|2.35|102.12
+Kamaterón;Kamateron|GR|38.06|23.71
+Khowrzūq;Khowrzuq|IR|32.78|51.65
+Kendal|GB|54.33|-2.75
+Kalgoorlie|AU|-30.75|121.47
+Kitui|KE|-1.37|38.01
+Kaeng Khro|TH|16.11|102.26
+Khandela|IN|27.60|75.50
+Kilburn|GB|51.55|-0.19
+Krimpen aan den IJssel|NL|51.92|4.60
+Krasnoarmeyskaya|RU|45.37|38.21
+Kasaali|UG|-0.62|31.55
+Kokhma|RU|56.93|41.09
+Kangdong-ŭp;Kangdong-up|KP|39.14|126.10
+Kingman|US|35.19|-114.05
+Kasempa|ZM|-13.46|25.83
+Kotagiri|IN|11.42|76.86
+Kelaniya|LK|6.96|79.92
+Kondotty|IN|11.14|75.97
+Köthen;Koethen|DE|51.75|11.97
+Kuvandyk|RU|51.48|57.36
+Karera|IN|25.46|78.14
+Kibondo|TZ|-3.59|30.72
+Kombissiri|BF|12.07|-1.34
+Kopargo|BJ|9.84|1.54
+Kaman|TR|39.36|33.72
+Kāraippudūr;Karaippudur|IN|11.06|77.31
+Kyenjojo|UG|0.63|30.62
+Karasuk|RU|53.74|78.04
+Kurunegala|LK|7.48|80.37
+Kartaly|RU|53.06|60.64
+Kochubeyevskoye|RU|44.64|41.85
+Kinwat|IN|19.63|78.20
+Khust|UA|48.17|23.30
+Kungyangon|MM|16.44|96.02
+Kpandu|GH|7.00|0.29
+Kukshi|IN|22.21|74.76
+Kansad|IN|21.07|72.88
+Kālāvad;Kalavad|IN|22.21|70.38
+Kraksaan|ID|-7.76|113.40
+Karlshorst|DE|52.48|13.53
+Kandyagash|KZ|49.47|57.42
+Kelkheim|DE|50.14|8.45
+Kottaikādu;Kottaikadu|IN|12.26|79.98
+Kakiri|UG|0.42|32.39
+Koynanagar|IN|17.40|73.77
+Kevelaer|DE|51.58|6.25
+Kalwākurti;Kalwakurti|IN|16.66|78.49
+Kamyshlov|RU|56.85|62.71
+Kagadi|UG|0.94|30.81
+Kitsuki|JP|33.42|131.62
+Kafr Qāsim;Kafr Qasim|IL|32.11|34.98
+Kintinian|GN|11.60|-9.38
+Kroměříž;Kromeriz|CZ|49.30|17.39
+Kulittalai|IN|10.93|78.41
+Kofelē;Kofele|ET|7.07|38.78
+Königsbrunn;Koenigsbrunn|DE|48.28|10.89
+Kolpashevo|RU|58.32|82.90
+Kuangshi|CN|38.07|114.05
+Kurihashi|JP|36.13|139.70
+Kirkwood|US|38.58|-90.41
+Khmilnyk|UA|49.56|27.96
+Kasamwa|TZ|-2.85|32.43
+Kellyville|AU|-33.71|150.95
+Kotel’nich;Kotel'nich|RU|58.30|48.34
+Kariba|ZW|-16.52|28.80
+Kulmbach|DE|50.10|11.45
+Kirkby in Ashfield|GB|53.10|-1.24
+Kalach-na-Donu|RU|48.69|43.53
+Karlskoga|SE|59.33|14.52
+Kętrzyn;Ketrzyn|PL|54.08|21.38
+Kuanchuan|CN|34.17|105.54
+Kullattūr;Kullattur|IN|12.94|80.19
+Khrestivka|UA|48.15|38.36
+Kālānwāli;Kalanwali|IN|29.84|74.97
+Krč;Krc|CZ|50.04|14.45
+Kadodara|IN|21.16|72.96
+K’ola Diba;K'ola Diba|ET|12.42|37.33
+Kyaka II Refugee Camp|UG|0.37|31.11
+Kayyerkan|RU|69.38|87.74
+Kattumannarkoil|IN|11.28|79.56
+Kalamb|IN|19.04|73.96
+Krasnoural’sk;Krasnoural'sk|RU|58.36|60.04
+Kouandé;Kouande|BJ|6.40|2.07
+Kundarkhi|IN|28.68|78.79
+Kubang Semang|MY|5.40|100.46
+Kerkera|DZ|36.93|6.59
+Kupyansk|UA|49.71|37.62
+Kachidoki|JP|35.66|139.77
+Katsuyama|JP|36.06|136.50
+Kayonza|RW|-1.95|30.52
+Kallio|FI|60.18|24.95
+Kekem|CM|5.16|10.02
+Kobylisy|CZ|50.12|14.45
+Kotdwāra;Kotdwara|IN|29.75|78.52
+Kérouané;Kerouane|GN|9.27|-9.02
+Kotovo|RU|50.32|44.81
+Kumārapuram;Kumarapuram|IN|9.27|76.43
+Komló;Komlo|HU|46.19|18.26
+Kulasēkarapuram;Kulasekarapuram|IN|9.09|76.53
+Kara-Kul’;Kara-Kul'|KG|41.63|72.67
+Katha|MM|24.18|96.34
+Kemrī;Kemri|IN|28.81|79.20
+Krishnāpuram;Krishnapuram|IN|9.15|76.52
+Kyrenia|CY|35.34|33.32
+Kartārpur;Kartarpur|IN|31.44|75.50
+Kalat|PK|29.03|66.59
+Karhal|IN|27.00|78.94
+Kpozoun|BJ|7.23|2.21
+Kūdligi;Kudligi|IN|14.90|76.39
+Kankakee|US|41.12|-87.86
+Kottur|IN|10.54|76.98
+Kara Suu|KG|40.70|72.87
+Kulp|TR|38.50|41.01
+Kaarela|FI|60.25|24.88
+Kapellen|BE|51.31|4.44
+Kallidaikurichi|IN|8.69|77.47
+Kakunyu|TZ|-1.01|30.94
+Kahone|SN|14.16|-16.04
+Kaisarianí;Kaisariani|GR|37.96|23.77
+Kuoyiqi|CN|37.35|79.72
+Kahului|US|20.89|-156.47
+Kheri|IN|27.90|80.80
+Kebili|TN|33.70|8.97
+Kottūru;Kotturu|IN|14.82|76.22
+Kokopo|PG|-4.34|152.27
+Kūdlu;Kudlu|IN|12.53|74.98
+Kināna;Kinana|SD|14.04|33.17
+Kunisaki|JP|33.55|131.73
+Kingsville|US|27.52|-97.86
+Kaouara|CI|10.09|-5.19
+Khoni|IN|19.32|73.06
+Kluczbork|PL|50.97|18.22
+Kamo|JP|37.66|139.04
+Kokologo|BF|12.19|-1.88
+Krishnarājpet;Krishnarajpet|IN|12.67|76.49
+Kubinka|RU|55.58|36.70
+Kuttikkāttūr;Kuttikkattur|IN|11.26|75.88
+Kailāras;Kailaras|IN|26.30|77.62
+Kaltan|RU|53.53|87.28
+Kāladi;Kaladi|IN|10.82|76.01
+Kāndla;Kandla|IN|23.03|70.22
+Kārkala;Karkala|IN|13.21|74.99
+Key West|US|24.56|-81.78
+Koper|SI|45.55|13.73
+Kuttippuram|IN|10.84|76.03
+Kushikino|JP|31.72|130.27
+Kłodzko;Klodzko|PL|50.43|16.66
+Kallam|IN|18.58|76.02
+Khajuraho Group of Monuments|IN|24.85|79.93
+Kirimbi|RW|-2.26|29.20
+Kelīshād va Sūdarjān;Kelishad va Sudarjan|IR|32.55|51.53
+Karor|PK|31.22|70.95
+Kot Diji|PK|27.34|68.71
+Khān Neshīn;Khan Neshin|AF|30.55|63.79
+Kheda|IN|22.75|72.69
+Kamba|NG|11.85|3.65
+Kamalāpuram;Kamalapuram|IN|15.30|76.48
+Kakkanad|IN|10.02|76.34
+Kireyevsk|RU|53.93|37.92
+Koelwār;Koelwar|IN|25.58|84.80
+Kuttampuzha|IN|10.15|76.74
+Karuva|IN|8.95|76.60
+Koothanallur|IN|10.72|79.52
+Khātegaon;Khategaon|IN|22.60|76.91
+Kamimaruko|JP|36.32|138.27
+Kamaqhekeza|ZA|-25.67|31.86
+Kadakkavoor|IN|8.68|76.77
+King Khalid Military City|SA|27.91|45.55
+Karungappalli|IN|9.10|76.54
+Khánh Hòa;Khanh Hoa|VN|10.68|105.17
+Kithor|IN|28.87|77.94
+Kallūr Vadakummuri;Kallur Vadakummuri|IN|10.25|76.33
+Kinzan|KR|36.10|127.49
+Kamaruddinnagar|IN|28.68|77.05
+Kharkhauda|IN|28.88|76.91
+Kantai|IN|26.21|85.30
+Kanigiri|IN|15.41|79.51
+Kanbalu|MM|23.20|95.52
+Kriens|CH|47.03|8.29
+Kolasib|IN|24.22|92.68
+Knjazevac|RS|43.57|22.26
+Kinoshita|JP|35.90|137.99
+Kutkai|MM|23.46|97.94
+Kunda|IN|25.72|81.51
+Keirao Bitra|IN|24.71|93.97
+Kānth;Kanth|IN|29.06|78.63
+Kushtagi|IN|15.76|76.19
+Kandahār;Kandahar|IN|18.87|77.19
+Kosan|KP|38.86|127.42
+Kalamnūri;Kalamnuri|IN|19.67|77.31
+Kabrāi;Kabrai|IN|25.40|80.00
+Kampung Jelutong Tengah|MY|1.47|103.57
+Kanowit|MY|2.10|112.15
+Kut Chap|TH|17.43|102.57
+Koro|ML|14.06|-3.08
+Kakonko|TZ|-3.28|30.96
+Kajiado|KE|-1.85|36.78
+Kabarnet|KE|0.49|35.74
+Kodarma|IN|24.47|85.59
+Keshorai Pātan;Keshorai Patan|IN|25.29|75.94
+Kingstown|VC|13.16|-61.23
+Kasozi|UG|0.02|30.50
+Kew|AU|-37.81|145.03
+Kim Liên;Kim Lien|VN|18.88|105.32
+Korbach|DE|51.28|8.87
+Kulachi|PK|31.93|70.46
+Kānt;Kant|IN|27.81|79.79
+Kertih|MY|4.51|103.45
+Kamojimachō-jōgejima;Kamojimacho-jogejima|JP|34.07|134.35
+Kaithoon|IN|25.12|75.97
+Kabala|ML|12.53|-8.03
+Královo Pole;Kralovo Pole|CZ|49.23|16.59
+Kuala Penyu|MY|5.57|115.60
+Korostyshiv|UA|50.32|29.06
+Krolevets|UA|51.55|33.38
+Kungälv;Kungaelv|SE|57.87|11.98
+Kościan;Koscian|PL|52.09|16.65
+Kalachinsk|RU|55.05|74.58
+Keystone|US|28.16|-82.62
+Kourou|GF|5.16|-52.64
+Kristiansund|NO|63.11|7.73
+Kogota-ekimae|JP|38.53|141.07
+Kyonpyaw|MM|17.30|95.20
+Khashuri|GE|42.00|43.60
+Kaikalapettai|IN|13.02|80.12
+Kamwenge|UG|0.19|30.45
+Kalianget|ID|-7.05|113.94
+Kahramankazan|TR|40.23|32.68
+Kelkit|TR|40.13|39.43
+Karumāndi Chellipālaiyam;Karumandi Chellipalaiyam|IN|11.30|77.59
+Kyangwali Refugee Camp|UG|1.19|30.78
+Kitahama|JP|35.17|135.92
+Kernersville|US|36.12|-80.07
+Klouékanmè;Klouekanme|BJ|6.98|1.84
+Khromtau|KZ|50.25|58.44
+Kurenivka|UA|50.49|30.47
+Kutiatodu|IN|9.80|76.33
+Kayar|SN|14.92|-17.12
+Kulgam|IN|33.64|75.02
+Kyeintali|MM|18.01|94.49
+Katheru|IN|17.04|81.78
+Karatina|KE|-0.48|37.13
+Kax|CN|43.64|81.87
+Kūmher;Kumher|IN|27.32|77.37
+Kiomboi|TZ|-4.27|34.37
+Kaniv|UA|49.75|31.47
+Koło;Kolo|PL|52.20|18.64
+Kuchera|IN|26.99|73.97
+Kingston|US|41.93|-74.00
+Kilindoni|TZ|-7.91|39.66
+Kabanovo|RU|55.75|38.94
+Kamalasai|TH|16.34|103.58
+Koster|ZA|-25.86|26.90
+Kościerzyna;Koscierzyna|PL|54.12|17.98
+Kalānaur;Kalanaur|IN|28.83|76.40
+Katrineholm|SE|59.00|16.21
+Keene|US|42.93|-72.28
+Kroya|ID|-7.63|109.25
+Kozyatyn|UA|49.72|28.84
+Káto Polemídia;Kato Polemidia|CY|34.70|32.99
+Kērkandi;Kerkandi|IN|11.37|76.75
+Karmāla;Karmala|IN|18.41|75.19
+Kiên Hải;Kien Hai|VN|9.97|104.85
+Kudachi|IN|16.63|74.85
+Kerrville|US|30.05|-99.14
+Kurduvādi;Kurduvadi|IN|18.09|75.42
+Kele|ET|6.08|38.03
+Kampung Tanjung Minyak|MY|2.27|102.20
+Keetmanshoop|NA|-26.58|18.13
+Kajiki|JP|31.73|130.67
+Kouri|ML|12.18|-4.80
+Kakuma|KE|3.71|34.86
+Kovancılar;Kovancilar|TR|38.72|39.86
+Krychaw|BY|53.72|31.71
+Kot Samaba|PK|28.55|70.47
+Kanhān;Kanhan|IN|21.23|79.24
+Kamata|JP|35.56|139.72
+Klatovy|CZ|49.40|13.30
+Kilkís;Kilkis|GR|40.99|22.87
+Khā̃dbāri̇̄;Khadbari|NP|27.38|87.21
+Kachīsī;Kachisi|ET|9.60|37.83
+Kunnatnād;Kunnatnad|IN|10.04|76.42
+Karhula|FI|60.52|26.93
+Karanjiā;Karanjia|IN|21.76|85.97
+Kingori|TZ|-3.28|36.98
+Kanmaki|JP|34.56|135.71
+Kyabé;Kyabe|TD|9.45|18.94
+Kalk|DE|50.94|7.01
+Kafr Kannā;Kafr Kanna|IL|32.75|35.34
+Kasrāwad;Kasrawad|IN|22.13|75.61
+Khirkiya|IN|22.17|76.86
+Kādiganpalli;Kadiganpalli|IN|12.52|78.21
+Kapellen|DE|51.57|6.37
+Koz’modem’yansk;Koz'modem'yansk|RU|56.33|46.56
+Kampot|KH|10.61|104.18
+Katghora|IN|22.50|82.54
+Kirovgrad|RU|57.43|60.06
+Kėdainiai;Kedainiai|LT|55.29|23.97
+Kone Ta La Paung|MM|17.01|96.15
+Kadima Zoran|IL|32.28|34.92
+Kant|KG|42.89|74.85
+Kurikuppi|IN|15.22|76.65
+Kahuta|PK|33.59|73.39
+Kampung Sedenak|MY|1.71|103.53
+Kamal|ID|-7.17|112.72
+Kaminoma|JP|34.81|136.86
+Karakul’;Karakul'|UZ|39.53|63.83
+Kanniyākumāri;Kanniyakumari|IN|8.09|77.54
+Kafr Takhārīm;Kafr Takharim|SY|36.12|36.52
+Kenilworth|GB|52.35|-1.58
+Kailāshahar;Kailashahar|IN|24.33|92.00
+Kiboga|UG|0.92|31.77
+Kurandvād;Kurandvad|IN|16.68|74.59
+Karcag|HU|47.32|20.93
+Koundara|GN|12.48|-13.30
+Krnov|CZ|50.09|17.70
+Kasamatsuchō;Kasamatsucho|JP|35.37|136.77
+Khanpur Mahar|PK|27.84|69.41
+Kafr Mandā;Kafr Manda|IL|32.81|35.26
+Koprivnica|HR|46.16|16.83
+Kilapavoor|IN|8.91|77.43
+Kihancha|KE|-1.19|34.62
+Kigonsera|TZ|-10.80|35.05
+Kingsville|CA|42.10|-82.73
+Kushima|JP|31.49|131.24
+Kathhāra;Kathhara|IN|23.76|85.88
+Kathlāl;Kathlal|IN|22.90|72.99
+Kozakai-chō;Kozakai-cho|JP|34.80|137.36
+Kizhuparamba|IN|11.25|76.02
+Kalispell|US|48.20|-114.31
+Kalbatau|KZ|49.33|81.57
+Kurono|JP|35.47|136.63
+Kingsview Village-The Westway|CA|43.70|-79.55
+Kuri Dulal|PK|33.38|73.26
+Kigumba|UG|1.81|32.01
+Kreuzlingen|CH|47.65|9.18
+Koekelberg|BE|50.86|4.33
+Khosrowshahr|IR|37.95|46.05
+Kuppam|IN|12.75|78.34
+Koksijde|BE|51.12|2.64
+Kīl Bhuvanagiri;Kil Bhuvanagiri|IN|11.44|79.65
+Khwaeng Bang Plat|TH|13.79|100.49
+Karuvanthuruthy|IN|11.17|75.82
+Kollivāyal;Kollivayal|IN|11.50|76.48
+Kampung Batu Empat|MY|1.78|103.87
+Kaiama|NG|9.61|3.94
+Khanu Woralaksaburi|TH|16.06|99.86
+Khānsār;Khansar|IR|33.22|50.31
+Kam Tin|HK|22.44|114.06
+Kafr Zaytā;Kafr Zayta|SY|35.37|36.60
+Kherālu;Kheralu|IN|23.89|72.62
+Kantābānji;Kantabanji|IN|20.47|82.92
+Kafr Lāhā;Kafr Laha|SY|34.89|36.50
+Kizel|RU|59.05|57.65
+Kırkağaç;Kirkagac|TR|39.11|27.67
+Kutná Hora;Kutna Hora|CZ|49.95|15.27
+Küçükçiğli;Kuecuekcigli|TR|38.50|27.05
+Kopawor|IN|34.53|74.26
+Kebonarun|ID|-7.70|110.56
+Kamienna Góra;Kamienna Gora|PL|50.78|16.03
+Kalleribhāgam;Kalleribhagam|IN|9.05|76.56
+Khadyzhensk|RU|44.43|39.54
+Karak City|JO|31.16|35.76
+Kağızman;Kagizman|TR|40.16|43.13
+Kadayal|IN|8.41|77.27
+Karben|DE|50.23|8.77
+Kundli|IN|28.87|77.12
+Karanpur|IN|29.84|73.46
+Kilkenny|IE|52.65|-7.25
+Kodamachō-kodamaminami;Kodamacho-kodamaminami|JP|36.18|139.13
+Kilwa Masoko|TZ|-8.93|39.51
+Kowŏn-ŭp;Kowon-up|KP|39.44|127.24
+Kampung Teluk Kumbar|MY|5.29|100.25
+Kotli Loharan|PK|32.59|74.49
+Káposztásmegyer;Kaposztasmegyer|HU|47.59|19.12
+Katesh|TZ|-4.52|35.38
+Kovylkino|RU|54.04|43.92
+Klamath Falls|US|42.22|-121.78
+Kitzingen|DE|49.74|10.15
+Kuju|IN|23.73|85.51
+Kiwira|TZ|-9.17|33.54
+Kinston|US|35.26|-77.58
+Kondasamudram|IN|12.95|78.88
+Kuzhithurai|IN|8.32|77.19
+Kiziba|UG|0.51|32.35
+Kodamthuruth|IN|9.80|76.30
+Kopřivnice;Koprivnice|CZ|49.60|18.14
+Katutura|NA|-22.52|17.06
+Krzyki-Partynice|PL|51.06|17.00
+Kuang|MY|3.26|101.55
+Kottappally|IN|11.61|75.66
+Kuyera|ET|7.30|38.65
+Kuseifa|IL|31.25|35.09
+Kafr Qari‘;Kafr Qari'|IL|32.51|35.05
+Klotzsche|DE|51.11|13.77
+Kremenets|UA|50.10|25.73
+Kirwan|AU|-19.30|146.73
+Kiraoli|IN|27.14|77.79
+Klaukkala|FI|60.38|24.75
+Keswick|CA|44.25|-79.47
+Koungneul Sossé;Koungneul Sosse|SN|13.97|-14.82
+Kataragama|LK|6.41|81.33
+Kurchaloy|RU|43.20|46.09
+Khomām;Khomam|IR|37.39|49.66
+Kot Ghulam Muhammad|PK|32.33|74.55
+Kīhei;Kihei|US|20.76|-156.45
+Kaimukī;Kaimuki|US|21.28|-157.80
+Khot'kovo|RU|56.26|38.00
+Kapasan|IN|24.89|74.32
+Kisai|JP|36.10|139.58
+Kamiichi|JP|36.70|137.37
+Kriva Palanka|MK|42.20|22.33
+Kumakura|JP|37.15|140.17
+Kola'a|SB|-9.44|159.97
+Kaikalūr;Kaikalur|IN|16.55|81.21
+Końskie;Konskie|PL|51.19|20.41
+Kāpren;Kapren|IN|25.41|76.07
+Katālem va Sādāt Shahr;Katalem va Sadat Shahr|IR|36.89|50.70
+Koduvayur|IN|10.69|76.66
+Kalihi Valley|US|21.36|-157.84
+koppana Agrahara|IN|12.86|77.67
+Kishtwār;Kishtwar|IN|33.31|75.77
+Kuchinarai|TH|16.54|104.05
+Komatipoort|ZA|-25.43|31.95
+Kercha|ET|5.78|38.41
+Kaliro|UG|0.89|33.50
+Kirkland|CA|45.45|-73.87
+Karia Ba Mohamed|MA|34.37|-5.21
+Karaçoban;Karacoban|TR|39.34|42.10
+Korkuteli|TR|37.06|30.20
+Kirguli|UZ|40.44|71.77
+Kalach|RU|50.42|41.02
+Keevallur|IN|11.90|75.53
+Korochi|IN|16.72|74.45
+Kapsan-ŭp;Kapsan-up|KP|41.09|128.29
+Kaynaşlı;Kaynasli|TR|40.77|31.32
+Kihihi|UG|-0.75|29.70
+Killannur|IN|10.60|76.22
+Khombole|SN|14.76|-16.69
+Kondalampatti|IN|11.63|78.12
+Kontich|BE|51.13|4.45
+Kanaya|JP|34.82|138.13
+Karachayevsk|RU|43.77|41.91
+Kwale|NG|5.71|6.43
+Kallangur|AU|-27.25|152.99
+Kotivakkam|IN|12.97|80.26
+Kataiya|IN|26.57|84.08
+Kojomkul|KG|42.87|74.44
+Kaimori|IN|23.38|79.74
+Khulayş;Khulays|SA|22.16|39.32
+Karlshamn|SE|56.17|14.86
+Kürten;Kurten|DE|51.05|7.27
+Kasongo-Lunda|CD|-6.48|16.82
+Khowai|IN|24.08|91.60
+Karuizawa|JP|36.35|138.63
+Khalāri;Khalari|IN|23.65|85.01
+Katwijk aan Zee|NL|52.20|4.40
+Kingswinford|GB|52.50|-2.17
+Kempston Hardwick|GB|52.09|-0.50
+Kampung Selang|MY|2.35|102.88
+Kampung Hutan Arau|MY|6.43|100.28
+Khosta|RU|43.51|39.87
+Kastanayevo|RU|55.72|37.50
+Krestovskiy ostrov|RU|59.97|30.26
+Kiratu|TZ|-3.33|35.67
+Kunkujang|GM|13.39|-16.67
+Kratié;Kratie|KH|12.49|106.02
+Kollo|NE|13.30|2.34
+Kampong Thom|KH|12.71|104.89
+King of Prussia|US|40.09|-75.40
+Kandalloor|IN|9.18|76.47
+Kanjiramkulam|IN|8.36|77.05
+Kébémer;Kebemer|SN|15.37|-16.43
+Khalīfān;Khalifan|IQ|36.61|44.40
+Kempston|GB|52.12|-0.50
+Kulu|IN|31.96|77.11
+Kalinjur|IN|12.95|79.13
+Kusa|RU|55.35|59.44
+Kolavallúr;Kolavallur|IN|11.75|75.62
+Kolāras;Kolaras|IN|25.22|77.61
+Kannānkurichchi;Kannankurichchi|IN|11.70|78.18
+Kattanam|IN|9.18|76.56
+Kogota|JP|38.55|141.05
+Karachev|RU|53.12|34.98
+Kaltenkirchen|DE|53.83|9.96
+Kivsharivka|UA|49.63|37.68
+Kerūr;Kerur|IN|16.01|75.55
+Karnobat|BG|42.65|26.98
+Kumbhrāj;Kumbhraj|IN|24.37|77.05
+Khangarh|PK|29.91|71.16
+Kingsessing|US|39.94|-75.23
+Keszthely|HU|46.77|17.24
+Kotu|GM|13.46|-16.71
+Kirkintilloch|GB|55.94|-4.15
+Kotel’nikovo;Kotel'nikovo|RU|47.63|43.14
+Keynsham|GB|51.41|-2.50
+Kuraymah|SD|18.55|31.85
+Kalmeshwar|IN|21.23|78.92
+Kröpeliner-Tor-Vorstadt;Kroepeliner-Tor-Vorstadt|DE|54.09|12.12
+Kiliya|UA|45.44|29.26
+Krasnystaw|PL|50.98|23.17
+Kibakwe|TZ|-6.72|36.37
+Kujang-ŭp;Kujang-up|KP|39.87|126.03
+Kovdor|RU|67.57|30.48
+Kuala Pilah|MY|2.74|102.25
+Kozel’sk;Kozel'sk|RU|54.04|35.77
+Kyauktaw|MM|20.84|92.98
+Kurikka|FI|62.62|22.42
+Kabanga|TZ|-2.64|30.47
+Kaulsdorf|DE|52.52|13.59
+Kinoni|UG|-0.70|30.49
+Konnūr;Konnur|IN|16.20|74.75
+Kampung Minyak Beku|MY|1.80|102.90
+Kampung Teluk Air Tawar|MY|5.48|100.38
+Kakdwip|IN|21.88|88.19
+Kaimur|IN|24.05|80.61
+Katav-Ivanovsk|RU|54.75|58.20
+Kemi|FI|65.74|24.56
+Karabulak|KZ|44.91|78.49
+Khānāpur;Khanapur|IN|15.64|74.51
+Kajiya|JP|35.07|134.92
+Kęty;Kety|PL|49.88|19.22
+Kos|GR|36.89|27.29
+Kesinga|IN|20.19|83.22
+Kampong Kadok|MY|6.00|102.25
+Kuala Kedah|MY|6.10|100.30
+Khonj|IR|27.89|53.43
+Kabūdarāhang;Kabudarahang|IR|35.21|48.72
+Kalabahi|ID|-8.22|124.55
+Kuala Ketil|MY|5.60|100.65
+Kurovskoye|RU|55.58|38.92
+Koropí;Koropi|GR|37.90|23.87
+Karlebo|DK|55.92|12.41
+Kampung Cheng|MY|2.26|102.22
+Kawasan Perindustrian Cheng|MY|2.26|102.23
+Kadikkād;Kadikkad|IN|10.67|75.98
+Khai Gala|PK|33.85|73.83
+Kallukuttam|IN|8.19|77.29
+Kyurdarmir|AZ|40.34|48.16
+Kihangara|TZ|-2.58|33.35
+Kampar|MY|4.30|101.15
+Kirandul|IN|18.64|81.26
+Kui Buri|TH|12.08|99.85
+Kothakota|IN|16.38|77.94
+Karthikappally|IN|9.26|76.45
+Kruisfontein|ZA|-34.00|24.73
+Kesariyā;Kesariya|IN|26.35|84.87
+Kew Gardens|US|40.71|-73.83
+Kadachira|IN|11.84|75.45
+Kulpahār;Kulpahar|IN|25.32|79.64
+Khariar Road|IN|20.90|82.51
+Kunnimangalam|IN|12.07|75.24
+Kharsia|IN|21.99|83.10
+Khilchipur|IN|24.04|76.58
+Kansāpur;Kansapur|IN|30.15|77.27
+Kampung Baru Ulu Melaka|MY|6.35|99.79
+Koāth;Koath|IN|25.33|84.26
+Konstantinovsk|RU|47.58|41.09
+Korsimoro|BF|12.83|-1.07
+Krasyliv|UA|49.65|26.97
+Kowloon Tong|HK|22.33|114.18
+Kimbe|PG|-5.55|150.14
+Kampung Kupang|MY|5.64|100.85
+Karow|DE|52.61|13.48
+Kari|NG|11.25|10.56
+Komárom;Komarom|HU|47.74|18.12
+Kaqun|CN|37.98|76.87
+Kammivapettai|IN|11.75|79.75
+Kundgol|IN|15.26|75.25
+Keng Hau|HK|22.37|114.17
+Kungsbacka|SE|57.49|12.08
+Kalininsk|RU|51.50|44.48
+Kardhān;Kardhan|IN|30.32|76.87
+Kalāyat;Kalayat|IN|29.68|76.26
+Kirkdale|GB|53.43|-2.98
+Kurumathur|IN|12.04|75.41
+Kim|IN|21.40|72.93
+Khārupatia;Kharupatia|IN|26.52|92.15
+Khon Buri|TH|14.53|102.25
+Kokyar|CN|36.82|81.63
+Kaset Wisai|TH|15.66|103.58
+Kristinehamn|SE|59.31|14.11
+Konz|DE|49.70|6.58
+Kelaat Mgouna|MA|31.25|-6.13
+Khao Yoi|TH|13.24|99.82
+Kalynivka|UA|49.46|28.52
+Karasuyama|JP|36.65|140.15
+Kherāmeh;Kherameh|IR|29.50|53.31
+Kalabo|ZM|-14.99|22.68
+Kolkhozobod|TJ|37.59|68.66
+Kannapuram|IN|11.98|75.30
+Khali Kachigam|IN|20.38|72.87
+Kyakhta|RU|50.35|106.45
+Katerero|TZ|-1.40|31.73
+Kamogatachō-kamogata;Kamogatacho-kamogata|JP|34.54|133.59
+Kitagata|JP|35.43|136.68
+Kaitang|CN|26.72|108.13
+Kinel’-Cherkassy;Kinel'-Cherkassy|RU|53.47|51.49
+Kādīpur;Kadipur|IN|28.77|77.16
+Köping;Koeping|SE|59.51|15.99
+Konstantynów Łódzki;Konstantynow Lodzki|PL|51.75|19.33
+Kākori;Kakori|IN|26.87|80.79
+Kanaishima|JP|35.34|139.12
+Kotel’niki;Kotel'niki|RU|55.65|37.86
+Kisinga|UG|0.08|29.87
+Krapkowice|PL|50.48|17.97
+Kinross|ZA|-26.42|29.09
+Kriel|ZA|-26.25|29.26
+Kronach|DE|50.24|11.33
+Kalocsa|HU|46.53|18.97
+Kharabali|RU|47.41|47.25
+Kurakhove|UA|47.98|37.28
+Khetri|IN|28.00|75.79
+Katoke|UG|0.76|30.68
+Kheri Nāngal;Kheri Nangal|IN|29.35|76.98
+Kariapatti|IN|9.68|78.10
+Kisvárda;Kisvarda|HU|48.22|22.08
+Kierspe|DE|51.13|7.59
+Krasnovishersk|RU|60.41|57.08
+Koipādi;Koipadi|IN|12.59|74.96
+Kafr Sa‘d;Kafr Sa'd|EG|31.36|31.68
+Koungou|YT|-12.73|45.20
+Kreminna|UA|49.05|38.22
+Kikube|UG|1.36|31.22
+Kadaň;Kadan|CZ|50.38|13.27
+Korntal|DE|48.83|9.12
+Keta|GH|5.92|0.99
+Koersel|BE|51.06|5.27
+Kunnummal|IN|11.68|75.71
+Kattur|IN|10.37|76.17
+Kanamachi|JP|35.77|139.87
+Kahandhale|ET|5.75|45.65
+Klov|UA|50.43|30.54
+Kirsanov|RU|52.65|42.73
+Kızılcahamam;Kizilcahamam|TR|40.47|32.65
+Kishaba|JP|26.30|127.79
+Konaklı;Konakli|TR|36.59|31.90
+Kegalle|LK|7.25|80.34
+Kawage|JP|34.80|136.55
+Kabala|SL|9.59|-11.55
+Kireka|UG|0.35|32.65
+Kensington-Chinatown|CA|43.65|-79.40
+Kolbermoor|DE|47.85|12.07
+Kurtamysh|RU|54.91|64.43
+Karlsfeld|DE|48.23|11.48
+Kasli|RU|55.89|60.75
+Khasab|OM|26.18|56.25
+Kleinmachnow|DE|52.41|13.23
+Kanjari|IN|22.61|72.92
+Kurayyimah|JO|32.28|35.60
+Kosaya Gora|RU|54.12|37.54
+Kulattuppālaiyam;Kulattuppalaiyam|IN|10.76|77.58
+Krämpfervorstadt;Kraempfervorstadt|DE|50.98|11.06
+Kostrzyn nad Odrą;Kostrzyn nad Odra|PL|52.59|14.65
+Kortenberg|BE|50.89|4.54
+Kasterlee|BE|51.24|4.97
+Korsun-Shevchenkivskyi|UA|49.42|31.25
+Kedrovka|RU|55.52|86.10
+Kannod|IN|22.67|76.74
+Kampung Jeli|MY|5.70|101.83
+Kronberg|DE|50.18|8.51
+Kiyawa|NG|11.78|9.61
+Kisoro|UG|-1.29|29.68
+Killarney|BS|25.05|-77.42
+Kongsberg|NO|59.67|9.65
+Kothanallur|IN|8.28|77.31
+Kobyłka;Kobylka|PL|52.34|21.20
+Kherli|IN|27.27|76.99
+Kotsyubynske|UA|50.49|30.33
+Koratti|IN|10.27|76.35
+Kenwood|US|41.81|-87.60
+Kānke;Kanke|IN|23.43|85.32
+Kronberg Tal|DE|50.18|8.50
+Kobuleti|GE|41.83|41.78
+Komagome|JP|35.74|139.74
+Kampung Simpang Renggam|MY|1.83|103.30
+Kadogawa|JP|32.47|131.65
+Kirksville|US|40.19|-92.58
+Kamigotō;Kamigoto|JP|32.98|129.08
+Kholmskiy|RU|44.85|38.38
+Kalmthout|BE|51.38|4.48
+Karukh|AF|34.48|62.59
+Kallūr Tekkumuri;Kallur Tekkumuri|IN|10.24|76.32
+Kavisuryanagar|IN|19.58|84.76
+Kadoorie|HK|22.32|114.18
+Khongapani|IN|23.19|82.16
+Kralupy nad Vltavou|CZ|50.24|14.31
+Kantyshevo|RU|43.23|44.63
+Kommunar|RU|59.62|30.39
+Keezhkulam|IN|8.23|77.19
+Kemer|TR|36.60|30.56
+Kouka|BF|13.43|-1.61
+Killingly Center|US|41.84|-71.87
+Kings Park|US|40.89|-73.26
+Kāttatturai;Kattatturai|IN|8.28|77.28
+Kulasegaram|IN|8.36|77.30
+Khabarābād;Khabarabad|IR|35.54|51.15
+Kretinga|LT|55.89|21.24
+Krommenie|NL|52.50|4.76
+Kangaba|ML|11.93|-8.42
+Kuna|US|43.49|-116.42
+Khowa|ZA|-31.33|27.85
+Kibara|TZ|-2.15|33.45
+Kochkor-Ata|KG|41.04|72.48
+Korsholm|FI|63.11|21.68
+Kanifing|GM|13.45|-16.67
+Kepala Batas|MY|5.52|100.43
+Kamiōi;Kamioi|JP|35.32|139.16
+Kennedy Park|CA|43.72|-79.26
+Kampung Bertam Ulu|MY|2.29|102.19
+Kolaccheri|IN|11.98|75.42
+Kozienice|PL|51.58|21.55
+Kaouéni;Kaoueni|YT|-12.77|45.22
+Kokōtamangalam South;Kokotamangalam South|IN|9.68|76.36
+Kiruna|SE|67.86|20.23
+Kusum Pur|IN|28.55|77.16
+Karratha|AU|-20.74|116.85
+Kalodzishchy|BY|53.94|27.78
+Kudepsta|RU|43.50|39.89
+Kasanda|UG|0.56|31.80
+Kaset Sombun|TH|16.28|101.95
+Kushk|AF|33.30|61.95
+Katerynivka|UA|48.56|39.18
+Kavalerovo|RU|44.27|135.05
+Katsuura|JP|35.15|140.32
+Kamenz|DE|51.27|14.09
+Kalghatgi|IN|15.18|74.97
+Krasnoobsk|RU|54.92|82.99
+Khed|IN|17.72|73.40
+Kutiyāna;Kutiyana|IN|21.62|69.98
+Konārka;Konarka|IN|19.89|86.10
+Kāmākhyānagar;Kamakhyanagar|IN|20.93|85.54
+Kukmor|RU|56.19|50.89
+Kwun Tong|HK|22.31|114.22
+Kadod|IN|21.22|73.22
+Khapat|IN|21.65|69.61
+Korgan|TR|40.82|37.35
+Korrewegwijk|NL|53.23|6.57
+Kam Ying|HK|22.42|114.24
+Karingal|IN|8.24|77.24
+Kampung Teluk Kemang|MY|2.46|101.86
+Kumla|SE|59.13|15.14
+Kranzadougou|CI|6.48|-7.20
+Kanungu|UG|-0.96|29.79
+Kiryandongo Refugee Camp|UG|1.94|32.17
+Kashin|RU|57.36|37.61
+Kiminini|KE|0.89|34.92
+Kumagunnam|NG|13.15|10.63
+Knyahynyn|UA|48.94|24.71
+Konstancin-Jeziorna|PL|52.09|21.12
+Koppies|ZA|-27.24|27.57
+Kensington|GB|53.41|-2.95
+Kōtekāra;Kotekara|IN|12.79|74.87
+Kiphire|IN|25.87|94.79
+Kingsland|US|30.80|-81.69
+Khātra;Khatra|IN|22.98|86.85
+Kochenëvo;Kochenevo|RU|55.01|82.21
+Kindi|BF|12.44|-2.03
+Königslutter am Elm;Koenigslutter am Elm|DE|52.25|10.82
+Kogarah|AU|-33.97|151.14
+Kuoshi'airike|CN|38.62|77.28
+Kankauli|IN|16.27|73.71
+Kampung Tanjung Karang|MY|3.42|101.18
+Klosterneuburg|AT|48.31|16.33
+Kirchhain|DE|50.83|8.93
+Kishapu|TZ|-3.62|33.87
+Kamuhanda / Ruyenzi|RW|-1.97|29.98
+Kladow|DE|52.45|13.14
+Kaleke Mandi|PK|31.98|73.60
+Kandāri;Kandari|IN|21.06|75.81
+Khada|IN|27.18|83.88
+Kirchlengern|DE|52.20|8.63
+Kargil|IN|34.56|76.13
+Kupino|RU|54.37|77.31
+Kot Khaira|PK|31.19|72.25
+Kotapārh;Kotaparh|IN|19.14|82.33
+Kyarusozi|UG|0.78|30.53
+Kadamakudi|IN|10.06|76.25
+Kloten|CH|47.45|8.58
+Kabo|CF|7.70|18.63
+Kyo Kone East|MM|16.89|96.11
+Kandıra;Kandira|TR|41.07|30.15
+Kushimoto|JP|33.47|135.78
+Kitama|TZ|-10.72|39.73
+Kamalganj|IN|27.26|79.63
+Kalundborg|DK|55.68|11.09
+Kuliouou - Kalani Iki|US|21.30|-157.75
+Kamyzyak|RU|46.11|48.08
+Kamabi|GN|12.40|-13.42
+Krasnogvardeyskoye|RU|45.84|41.52
+Katy|US|29.79|-95.82
+Kosovo Polje|XK|42.66|21.10
+Košíře;Kosire|CZ|50.07|14.36
+Kāmayakkavundanpatti;Kamayakkavundanpatti|IN|9.74|77.32
+Kuthalam|IN|11.07|79.56
+Künzell;Kunzell|DE|50.54|9.72
+Kamiya|JP|35.77|139.73
+Kuda|IN|25.89|93.74
+Kilwinning|GB|55.65|-4.71
+Kybalchych|UA|50.49|30.60
+Kukawa|NG|12.92|13.57
+Kasumi|JP|35.63|134.63
+Kedia|IN|23.79|85.59
+Kandamkunnu|IN|11.87|75.58
+Kudāl;Kudal|IN|16.01|73.69
+Kampung Machap Baru|MY|2.38|102.33
+Karimabad|PK|36.33|74.66
+Kafia Kingi|SS|9.27|24.42
+Kyazanga|UG|-0.38|31.35
+Kappiyara|IN|8.25|77.26
+Kalabagh|PK|32.96|71.55
+Kunda dya Baze|AO|-8.91|17.05
+Kippax|GB|53.77|-1.37
+Karusi|BI|-3.10|30.16
+Kombai|IN|9.85|77.30
+Konjic|BA|43.65|17.96
+Koothappar|IN|10.80|78.79
+Kōge;Koge|JP|35.41|134.25
+Keflavík;Keflavik|IS|64.00|-22.56
+Kozanów;Kozanow|PL|51.14|16.97
+Kazo|UG|-0.07|30.79
+Kakumiro|UG|0.78|31.32
+Karnapāra;Karnapara|BD|23.83|90.26
+Khaniādhāna;Khaniadhana|IN|25.03|78.13
+Kannampālaiyam;Kannampalaiyam|IN|11.00|77.10
+Kaukauna|US|44.28|-88.27
+Kutchan|JP|42.90|140.74
+Kallar Kahar|PK|32.78|72.70
+Kyamahungu|UG|-0.45|30.11
+Kamiigusa|JP|35.72|139.61
+Ké-Macina;Ke-Macina|ML|13.96|-5.36
+Khuldābād;Khuldabad|IN|20.01|75.19
+Khetia|IN|21.67|74.59
+Khusropur|IN|25.48|85.38
+Kelheim|DE|48.92|11.89
+Koumpentoum|SN|13.98|-14.57
+Kolia|CI|9.77|-6.46
+Kinarut|MY|5.82|116.05
+Khatīma;Khatima|IN|28.92|79.97
+Kumārapālaiyam;Kumarapalaiyam|IN|11.50|77.26
+Kamachumu|TZ|-1.62|31.62
+Kasambya|UG|0.43|31.23
+Kabilpor|IN|20.95|72.96
+Kanō;Kano|JP|34.49|135.64
+Koolauloa|US|21.61|-157.93
+Kodinsk|RU|58.61|99.17
+Königstein im Taunus;Koenigstein im Taunus|DE|50.18|8.47
+Klingenstein|DE|48.42|9.91
+Karabash|RU|55.49|60.21
+Kamatgi|IN|16.08|75.81
+Kataysk|RU|56.29|62.58
+Khūtār;Khutar|IN|28.20|80.27
+Kara-Kulja|KG|40.63|73.59
+Karabanovo|RU|56.31|38.70
+Kasāra;Kasara|IN|19.65|73.47
+Kbombole|SN|14.77|-16.70
+Khánh Hải;Khanh Hai|VN|11.59|109.04
+Kanegasaki|JP|39.20|141.12
+Kuchinda|IN|21.74|84.35
+Kompalli|IN|17.54|78.49
+Kalher|IN|19.25|73.02
+Kirundo|BI|-2.58|30.10
+Kellabine|TN|34.71|11.21
+Kampung Ayer Molek|MY|2.21|102.33
+Kurwai|IN|24.12|78.04
+Karankasso|BF|11.22|-4.64
+Kosigi|IN|15.86|77.24
+Kamigōri;Kamigori|JP|34.87|134.36
+Kuala Lipis|MY|4.18|102.05
+Kalugumalai|IN|9.15|77.71
+Kapolei Villages|US|21.34|-158.07
+Kan Nar Middle|MM|16.88|96.10
+Kachhwa|IN|25.21|82.71
+Karori|NZ|-41.28|174.74
+Kamenjane|MK|41.95|20.93
+Kawaminami|JP|32.18|131.52
+Kanhirode|IN|11.92|75.46
+Kulunda|RU|52.56|78.94
+Kanchanpur|IN|24.04|92.20
+Kampong Loyang|SG|1.38|103.96
+Kingsford|AU|-33.92|151.23
+Kouibly|CI|7.26|-7.24
+Kushālnagar;Kushalnagar|IN|12.46|75.96
+Kāthor;Kathor|IN|21.29|72.94
+Kadınhanı;Kadinhani|TR|38.24|32.21
+Karlstadt|DE|49.96|9.77
+Kežmarok;Kezmarok|SK|49.14|20.43
+Koratagere|IN|13.52|77.24
+Kong|CI|9.15|-4.61
+Kennedy Street|US|38.96|-77.02
+Kanel|SN|15.49|-13.18
+Kudali|IN|11.92|75.47
+Kapolei|US|21.34|-158.06
+Kīlattingal;Kilattingal|IN|8.69|76.79
+Khao Wong|TH|16.70|104.09
+Kangeyanallur|IN|12.95|79.15
+Khāpa;Khapa|IN|21.42|78.98
+Korwai|IN|24.12|78.04
+Kora|RW|-1.61|29.45
+Khāsh;Khash|AF|31.53|62.79
+Kenda|IN|23.20|86.51
+Karamuck|IN|10.48|76.10
+Kōzan;Kozan|JP|34.58|133.05
+Kizhariyūr;Kizhariyur|IN|11.50|75.68
+Krems an der Donau|AT|48.41|15.61
+Kenora|CA|49.77|-94.49
+Kontiolahti|FI|62.76|29.85
+Kiskőrös;Kiskoros|HU|46.62|19.29
+Kharhiāl;Kharhial|IN|20.29|82.76
+Keilor East|AU|-37.73|144.87
+Kocaali|TR|41.05|30.85
+Kyzyl-Suu|KG|42.34|78.01
+Künzelsau;Kuenzelsau|DE|49.28|9.68
+Kabompo|ZM|-13.59|24.20
+Kauhava|FI|63.10|23.07
+Kompienga|BF|11.08|0.72
+Kensington|AU|-33.92|151.22
+Khamaria|IN|23.23|79.88
+Kinna|SE|57.51|12.69
+Kāveripatnam;Kaveripatnam|IN|12.42|78.22
+Kartuzy|PL|54.33|18.20
+Kralendijk|BQ|12.15|-68.27
+Kingston|NF|-29.05|167.97

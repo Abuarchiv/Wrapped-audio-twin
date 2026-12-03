@@ -538,6 +538,11 @@ Cochabamba|BO|-17.41|-66.16
 Asunción;Asuncion|PY|-25.26|-57.58
 Montevideo|UY|-34.90|-56.16`;
 
+// Namen vergleichbar machen: ohne Akzente, klein, nur Buchstaben und Ziffern. Benutzt von app.js, scan.js und dem Bau.
+const fold = (s) => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Die übrigen Städte der Welt liegen nach dem ersten Buchstaben ihres gefalteten Namens geteilt in /cities/<schlüssel>.txt.
+const cityShard = (text) => { const c = fold(text)[0]; return !c ? '' : c >= 'a' && c <= 'z' ? c : '0'; };
+
 const PLACES = RAW.split('\n').map((line) => {
   const [names, cc, lat, lon] = line.split('|');
   return { names: names.split(';'), cc, lat: +lat, lon: +lon };

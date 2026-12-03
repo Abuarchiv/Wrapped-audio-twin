@@ -21,7 +21,6 @@ const KEY = 'wat.key';
 const getKey = () => localStorage.getItem(KEY);
 
 /* ---------- Orte ---------- */
-const fold = (s) => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const DN = {};
 const region = (cc, l = lang) => { try { return (DN[l] ??= new Intl.DisplayNames([l], { type: 'region' })).of(cc); } catch { return cc; } };
 const monthName = (m) => new Intl.DateTimeFormat(lang, { month: 'long' }).format(new Date(2020, m - 1, 1));
@@ -39,16 +38,30 @@ function indexPlaces(list) {
 }
 indexPlaces(PLACES);
 // places.js bringt die großen Städte mit deutschen und englischen Namen sofort mit. Der Rest der Welt
-// (GeoNames, gut 30.000 Städte) lädt nach, sobald jemand ein Formular öffnet.
-let citiesReady = null;
-function loadCities() {
-  return (citiesReady ??= fetch('/cities.txt').then((r) => (r.ok ? r.text() : '')).then((txt) => {
-    const more = txt.split('\n').filter(Boolean).map((line) => { const [names, cc, lat, lon] = line.split('|'); return { names: names.split(';'), cc, lat: +lat, lon: +lon }; });
-    PLACES.push(...more);
-    indexPlaces(more);
-    if ((route.current === 'flow' || route.current === 'edit') && $('[data-flow]', main)) sceneFlow();
-  }).catch(() => {}));
+// (GeoNames, gut 30.000 Städte) liegt nach Anfangsbuchstaben geteilt in /cities/<buchstabe>.txt und lädt nach,
+// sobald jemand einen Ort tippt: ein Buchstabe sind rund 20 KB, die ganze Liste über 400.
+const cityLoads = new Map(), cityKeys = new Set();
+function addCities(txt) {
+  const more = [];
+  for (const line of txt.split('\n')) {
+    if (!line) continue;
+    const [names, cc, lat, lon] = line.split('|'), key = `${names}|${cc}`;
+    if (cityKeys.has(key)) continue; // dieselbe Stadt steht unter jedem Anfangsbuchstaben ihrer Namen und in der ganzen Liste
+    cityKeys.add(key);
+    more.push({ names: names.split(';'), cc, lat: +lat, lon: +lon });
+  }
+  PLACES.push(...more);
+  indexPlaces(more);
+  if (more.length && (route.current === 'flow' || route.current === 'edit') && $('[data-flow]', main)) sceneFlow();
 }
+function loadCityFile(file) {
+  if (!cityLoads.has(file)) cityLoads.set(file, fetch(file).then((r) => (r.ok ? r.text() : '')).then(addCities).catch(() => { cityLoads.delete(file); }));
+  return cityLoads.get(file);
+}
+// Alles, was zu diesen Texten passen kann, ist danach geladen: Vorschläge und Koordinaten sind dann vollständig.
+const ensurePlaces = (...texts) => Promise.all([...new Set(texts.map((x) => cityShard(x || '')).filter(Boolean))].map((k) => loadCityFile(`/cities/${k}.txt`)));
+// Die ganze Liste: für die Texterkennung (liest beliebige Orte) und den Standort (sucht die nächste Stadt).
+const loadCities = () => loadCityFile('/cities.txt');
 // Eindeutig oder gar nicht: "Valencia" ohne Land bleibt offen, bis das Land gewählt ist. "Valencia, Spanien" trägt das Land schon in sich.
 function resolvePlace(text, cc) {
   if (!text) return null;
@@ -349,6 +362,7 @@ function renderHome() {
 
 function renderFlow() {
   const s = STEPS[flowStep];
+  ensurePlaces(draft.claim.place, draft.self.place); // ein gemerkter Entwurf oder die eigene Karte: Koordinaten kommen nach
   main.innerHTML = `
     <section class="flow" aria-labelledby="flow-title" data-who="${flowStep < 3 ? 'twin' : 'you'}">
       <p class="count"><b>${esc(t.who[flowStep < 3 ? 0 : flowStep < 5 ? 1 : 2])}</b>${esc(t.stepOf(flowStep + 1, STEPS.length))}</p>
@@ -650,7 +664,7 @@ async function finishFlow(form) {
   const btn = form.querySelector('[type=submit]');
   btn.disabled = true;
   try {
-    await loadCities(); // sonst fehlen einer kleineren Stadt die Koordinaten
+    await ensurePlaces(draft.claim.place, draft.self.place); // sonst fehlen einer kleineren Stadt die Koordinaten
     if (mode === 'edit') {
       lastMail = (await api('PUT', '/api/me', toPayload(draft))).mail;
       draft = blank(); mode = 'new'; flowStep = 0;
@@ -689,18 +703,23 @@ main.addEventListener('input', (e) => {
   const k = e.target.dataset.k;
   if (!k) return;
   setPath(k, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
-  if (k === 'claim.place' || k === 'self.place') suggest(e.target.value);
+  if (k === 'claim.place' || k === 'self.place') {
+    suggest(e.target.value);
+    const el = e.target, had = PLACES.length;
+    ensurePlaces(el.value).then(() => { if (PLACES.length !== had) suggest(el.value); }); // jetzt mit den Städten dieses Buchstabens
+  }
   if (k === 'self.place') { draft.self.geo = null; const s = $('#locate-status'); if (s) s.textContent = ''; }
   e.target.removeAttribute('aria-invalid');
   const next = $('#next');
   if (next) next.textContent = nextLabel();
   saveDraft();
 });
-main.addEventListener('change', (e) => {
+main.addEventListener('change', async (e) => {
   if (e.target.matches('[data-scan]')) return runScan(e.target);
   const k = e.target.dataset.k;
   if (!k || !/^(claim|self)\.(place|country)$/.test(k)) return;
   const who = k.split('.')[0];
+  await ensurePlaces(draft[who].place);
   const p = resolvePlace(draft[who].place, draft[who].country);
   const sel = $(`#${idOf(`${who}.country`)}`);
   const hint = $(`#${idOf(`${who}.place`)}-h`);
@@ -770,8 +789,9 @@ function locate() {
   const status = $('#locate-status');
   if (!navigator.geolocation) { status.textContent = t.locateFail; return; }
   status.textContent = t.locating;
-  navigator.geolocation.getCurrentPosition((pos) => {
+  navigator.geolocation.getCurrentPosition(async (pos) => {
     const lat = Math.round(pos.coords.latitude * 10) / 10, lon = Math.round(pos.coords.longitude * 10) / 10;
+    await loadCities();
     const p = nearestPlace(lat, lon);
     draft.self.geo = { lat, lon };
     if (p) { draft.self.place = placeLabel(p); if (!draft.self.country) draft.self.country = p.cc; }
@@ -863,7 +883,6 @@ function route() {
   route.current = { '#/eintragen': 'flow', '#/bearbeiten': 'edit', '#/ich': 'me', '#/schluessel': 'key', '#/gespeichert': 'saved', '#/mail': 'mail', '#/impressum': 'imprint', '#/datenschutz': 'privacy' }[h] || (GUIDE_PAGE ? 'guide' : 'home');
   updateChrome();
   if (route.current !== prev) { scrollTo(0, 0); if (prev) field.flood(); }
-  if (route.current === 'flow' || route.current === 'edit') loadCities();
   switch (route.current) {
     case 'flow':
       if (mode !== 'new') { mode = 'new'; draft = JSON.parse(sessionStorage.getItem('wat.draft') || 'null') || blank(); flowStep = 0; }

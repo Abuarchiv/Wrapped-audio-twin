@@ -142,8 +142,10 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
   };
 
   let px = 1, destroyed = false;
+  // A device that cannot keep up draws fewer pixels instead of fewer pictures: three quarters of them, then half.
+  let fine = 1, late = 0;
   const resize = (): void => {
-    px = still ? 1 : Math.min(devicePixelRatio || 1, 1.5);
+    px = still ? 1 : Math.min(devicePixelRatio || 1, 1.5) * fine;
     const w = Math.round(still ? canvas.width : canvas.clientWidth * px), h = Math.round(still ? canvas.height : canvas.clientHeight * px);
     if (!still && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -158,8 +160,13 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
 
   const frame = (now = 0): void => {
     if (destroyed) return;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0);
+    const gap = last ? now - last : 0, dt = Math.min(0.05, gap / 1000 || 0);
     last = now;
+    // Under 25 pictures a second for a while (a pause in another tab does not count): step down.
+    if (!still && gap < 500) {
+      late = gap > 40 ? late + 1 : Math.max(0, late - 1);
+      if (late > 20 && fine > 0.5) { fine = Math.max(0.5, fine * 0.75); late = 0; }
+    }
     const calm = still || Boolean(reducedMotion?.matches);
     if (!calm) time += dt;
     const k = calm ? 1 : 1 - Math.exp(-dt * 4.2);

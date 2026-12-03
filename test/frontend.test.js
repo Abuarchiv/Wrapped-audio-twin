@@ -159,7 +159,7 @@ for (const language of ['de-DE', 'en-US']) {
     run("localStorage.setItem(KEY, 'A'.repeat(43)); renderSaved()"); clean('gespeichert');
     run('renderKey()'); clean('Schlüssel');
     run("renderMail()"); clean('Mail');
-    for (const w of ['imprint', 'privacy']) { run(`renderLegal('${w}')`); clean(w); assert.ok(main.innerHTML.length > 600, w); assert.doesNotMatch(main.innerHTML, /class="missing"/, `${w}: Betreiber ist eingetragen`); assert.match(main.innerHTML, /mailto:hallo@wrappedaudiotwin\.com/, w); assert.doesNotMatch(main.innerHTML, /manawg|gmail/i, `${w}: kein ManaWG, kein privates Postfach`); }
+    for (const w of ['imprint', 'privacy']) { run(`renderLegal('${w}')`); clean(w); if (w === 'imprint') assert.match(main.innerHTML, /href="\/credits\/"/); else assert.ok(main.innerHTML.length > 600, w); assert.doesNotMatch(main.innerHTML, /class="missing"/, `${w}: Betreiber ist eingetragen`); assert.match(main.innerHTML, /mailto:hallo@wrappedaudiotwin\.com/, w); assert.doesNotMatch(main.innerHTML, /manawg|gmail/i, `${w}: kein ManaWG, kein privates Postfach`); }
     run("var OP = { ...OPERATOR }; OPERATOR.name = ''; OPERATOR.email = ''");
     for (const w of ['imprint', 'privacy']) { run(`renderLegal('${w}')`); assert.match(main.innerHTML, /class="missing"/, `${w}: fehlende Betreiberangaben stehen sichtbar da`); }
     run("OPERATOR.name = 'Test Person'; OPERATOR.email = 'post@example.test'; renderLegal('imprint')");

@@ -30,7 +30,6 @@ const T = {
     haveKey: 'Ich war schon hier',
     pulse: (n) => n === 0 ? 'Noch wartet niemand. Sei die erste Karte.' : n === 1 ? 'Karte wartet gerade auf ihren Twin.' : 'Karten warten gerade auf ihren Twin.',
     exNear: 'Dein Audio Twin ist in der Nähe von',
-    footer: 'Wrapped Audio Twin ist ein unabhängiges Fan-Projekt und nicht mit Spotify verbunden. Spotify und Wrapped sind Marken von Spotify AB.',
 
     stepOf: (i, n) => `Schritt ${i} von ${n}`,
     back: 'Zurück',
@@ -236,7 +235,6 @@ const T = {
     haveKey: 'I’ve been here before',
     pulse: (n) => n === 0 ? 'Nobody is waiting yet. Be the first card.' : n === 1 ? 'card is waiting for its twin right now.' : 'cards are waiting for their twin right now.',
     exNear: 'Your audio twin is close to',
-    footer: 'Wrapped Audio Twin is an independent fan project, not affiliated with Spotify. Spotify and Wrapped are trademarks of Spotify AB.',
 
     stepOf: (i, n) => `Step ${i} of ${n}`,
     back: 'Back',
@@ -438,7 +436,6 @@ const T = {
     haveKey: 'Ya estuve aquí',
     pulse: (n) => n === 0 ? 'Aún no espera nadie. Sé la primera tarjeta.' : n === 1 ? 'tarjeta espera a su twin ahora mismo.' : 'tarjetas esperan a su twin ahora mismo.',
     exNear: 'Tu Audio Twin está cerca de',
-    footer: 'Wrapped Audio Twin es un proyecto de fans independiente, sin relación con Spotify. Spotify y Wrapped son marcas de Spotify AB.',
 
     stepOf: (i, n) => `Paso ${i} de ${n}`,
     back: 'Atrás',
@@ -640,7 +637,6 @@ const T = {
     haveKey: 'Já estive aqui',
     pulse: (n) => n === 0 ? 'Ninguém está esperando ainda. Seja o primeiro cartão.' : n === 1 ? 'cartão espera pelo seu twin agora.' : 'cartões esperam pelo seu twin agora.',
     exNear: 'Seu Audio Twin está perto de',
-    footer: 'O Wrapped Audio Twin é um projeto de fãs independente, sem relação com o Spotify. Spotify e Wrapped são marcas da Spotify AB.',
 
     stepOf: (i, n) => `Passo ${i} de ${n}`,
     back: 'Voltar',
@@ -842,7 +838,6 @@ const T = {
     haveKey: 'J’ai déjà une carte',
     pulse: (n) => n === 0 ? 'Personne n’attend encore. Sois la première carte.' : n === 1 ? 'carte attend son twin en ce moment.' : 'cartes attendent leur twin en ce moment.',
     exNear: 'Ton Audio Twin est près de',
-    footer: 'Wrapped Audio Twin est un projet de fans indépendant, sans lien avec Spotify. Spotify et Wrapped sont des marques de Spotify AB.',
 
     stepOf: (i, n) => `Étape ${i} sur ${n}`,
     back: 'Retour',

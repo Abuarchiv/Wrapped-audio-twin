@@ -50,7 +50,7 @@ const HOME_MAIN = `    <section class="static">
       <ul><li>{{v1k}}: {{v1}}</li><li>{{v2k}}: {{v2}}</li><li>{{v3k}}: {{v3}}</li><li>{{v4k}}: {{v4}}</li></ul>
       <p><a class="textlink" href="{{guideHref}}">{{guide}}</a> · <a class="textlink" href="{{missingHref}}">{{missingLink}}</a> · <a class="textlink" href="{{matchHref}}">{{matchLink}}</a></p>
       <p>{{noscript}}</p>
-      <p>{{footer}} {{builtBy}} <a class="textlink" href="https://github.com/Abuarchiv">Abuarchiv</a>.</p>
+      <p>{{builtBy}} <a class="textlink" href="https://github.com/Abuarchiv">Abuarchiv</a>.</p>
     </section>`;
 
 // Der Ratgeber steht fertig im HTML und bleibt dort stehen; die App legt nur ihre Kulisse dahinter.

@@ -259,3 +259,17 @@ test('Demo uses actual matching and contact rules with fictional cards only', ()
     assert.ok(pages['sitemap.xml'].includes(`<loc>${origin + home + MATCH_SLUG}</loc>`));
   }
 });
+
+
+test('Licence credits are available separately from the visible landing and legal texts', () => {
+  const built = buildPages();
+  assert.doesNotMatch(built['index.html'], /independent fan project|trademarks of Spotify/);
+  assert.doesNotMatch(built['audio-twin/index.html'], /trademarks of Spotify/);
+  const c = file('credits/index.html');
+  for (const fragment of ['GeoNames', 'creativecommons.org/licenses/by/4.0/', 'Natural Earth', '/fonts/OFL.txt', 'LICENSE-tesseract.js.md']) assert.ok(c.includes(fragment));
+  const legal = file('legal.js');
+  assert.match(legal, /href="\/credits\/"/);
+  assert.doesNotMatch(legal, /<h2>(?:Independence|Sources)<\/h2>/);
+  assert.match(legal, /https:\/\/vercel.com\/legal\/dpa/);
+  assert.match(legal, /https:\/\/supabase.com\/legal\/dpa/);
+});

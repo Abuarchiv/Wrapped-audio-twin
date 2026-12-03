@@ -205,7 +205,7 @@ test('Jeder Ortsvorschlag lässt sich auflösen: was die Liste anbietet, hat auc
 });
 
 test('Indexierbare URLs behalten ihre Sprache, ihren Titel und ihre Beschreibung nach dem Laden', () => {
-  for (const [pageLang, pathname, slug] of [['en', '/', undefined], ['fr', '/fr/audio-twin-not-showing/', 'audio-twin-not-showing'], ['en', '/contact-audio-twin/', 'contact-audio-twin'], ['en', '/audio-twin-card-checklist/', 'audio-twin-card-checklist'], ['de', '/de/contact-audio-twin/', 'contact-audio-twin'], ['de', '/de/audio-twin-card-checklist/', 'audio-twin-card-checklist']]) {
+  for (const [pageLang, pathname, slug] of [['en', '/', undefined], ['fr', '/fr/audio-twin-not-showing/', 'audio-twin-not-showing'], ['en', '/contact-audio-twin/', 'contact-audio-twin'], ['en', '/audio-twin-card-checklist/', 'audio-twin-card-checklist'], ['de', '/de/spotify-wrapped-2026/', 'spotify-wrapped-2026'], ['en', '/spotify-wrapped-2026/', 'spotify-wrapped-2026'], ['de', '/de/contact-audio-twin/', 'contact-audio-twin'], ['de', '/de/audio-twin-card-checklist/', 'audio-twin-card-checklist']]) {
     const { run } = boot('de-DE', pageLang, pathname);
     run("document.title = 'Local title'; document.querySelector('meta[name=description]').setAttribute('content', 'Local description'); updateChrome()");
     assert.equal(run('document.documentElement.lang'), pageLang);
@@ -215,18 +215,24 @@ test('Indexierbare URLs behalten ihre Sprache, ihren Titel und ihre Beschreibung
   }
 });
 
-test('Beim Sprachwechsel bleibt der Spezialratgeber auf Deutsch und Englisch erreichbar', () => {
-  for (const [prefix, lang, to, dest] of [
-    ['/', 'en', 'de', '/de/contact-audio-twin/'],
-    ['/de/', 'de', 'en', '/contact-audio-twin/'],
-    ['/de/', 'de', 'fr', '/fr/audio-twin/'],
+test('Beim Sprachwechsel bleibt der Spezialratgeber in der gewählten Sprache erreichbar', () => {
+  for (const [pathname, lang, to, dest] of [
+    ['/contact-audio-twin/', 'en', 'de', '/de/contact-audio-twin/'],
+    ['/de/contact-audio-twin/', 'de', 'en', '/contact-audio-twin/'],
+    ['/de/contact-audio-twin/', 'de', 'fr', '/fr/contact-audio-twin/'],
+    ['/spotify-wrapped-2026/', 'en', 'de', '/de/spotify-wrapped-2026/'],
+    ['/de/spotify-wrapped-2026/', 'de', 'es', '/es/spotify-wrapped-2026/'],
+    ['/fr/audio-twin-card-checklist/', 'fr', 'pt', '/pt/audio-twin-card-checklist/'],
   ]) {
-    const { run } = boot('en-US', lang, prefix + 'contact-audio-twin/');
+    const { run } = boot('en-US', lang, pathname);
     run(`document.querySelector('#lang').changeHandler({ target: { value: '${to}' } })`);
     assert.equal(run('location.href'), dest);
   }
   const { main } = boot('de-DE', 'de', '/de/');
   assert.match(main.innerHTML, /href="\/de\/audio-twin-card-checklist\/">Welche Karten brauche ich/);
+  const { main: frenchHome } = boot('fr-FR', 'fr', '/fr/');
+  assert.match(frenchHome.innerHTML, /href="\/fr\/audio-twin-card-checklist\/">Quelles cartes/);
+  assert.match(frenchHome.innerHTML, /href="\/fr\/spotify-wrapped-2026\/">Spotify Wrapped 2026/);
 });
 
 test('Öffentliche Einladungen enthalten nie den privaten Suchschlüssel', async () => {

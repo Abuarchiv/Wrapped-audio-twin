@@ -17,7 +17,8 @@ export const GUIDE = {
     lede: 'Wrapped 2026 pairs you with one listener somewhere else in the world. It tells you a few things about them. It doesn’t tell you who they are, and there is no button to say hi. Here is what you can do with your cards.',
     sections: [
       ['What is the Audio Twin in Spotify Wrapped?', `<p>It is a new part of Spotify Wrapped 2026, announced in the ${official}. Spotify picks one other listener whose year sounded like yours, in another country, and shows you a short profile of them. Only listeners aged 18 and over take part.</p>
-      <p>You see your Audio Twin in your personal Wrapped in the Spotify app on your phone. The full Wrapped is not available on desktop or in the web player.</p>`],
+      <p>You see your Audio Twin in your personal Wrapped in the Spotify app on your phone. The full Wrapped is not available on desktop or in the web player.</p>
+      <p>Still looking for your recap? <a class="textlink" href="{home}spotify-wrapped-2026/">Open Spotify Wrapped 2026 on your phone</a>.</p>`],
       ['What do the Audio Twin cards tell you?', `<ul>
         <li><strong>Where:</strong> a place your twin is close to, for example “close to Barcelona, Spain”. That is a rough area, not necessarily their home town.</li>
         <li><strong>Who:</strong> their age, star sign, the time of day they usually listen, and the month they joined Spotify.</li>
@@ -48,7 +49,8 @@ export const GUIDE = {
     lede: 'Wrapped 2026 stellt dir einen Menschen vor, der irgendwo anders auf der Welt hört wie du. Du erfährst ein paar Dinge über ihn. Wer es ist, erfährst du nicht, und einen Knopf zum Hallo-Sagen gibt es nicht. Das kannst du mit deinen Karten anfangen.',
     sections: [
       ['Was ist der Audio Twin in Spotify Wrapped?', `<p>Ein neuer Teil von Spotify Wrapped 2026, angekündigt im ${official}. Spotify sucht einen anderen Menschen aus, dessen Jahr so klang wie deins, in einem anderen Land, und zeigt dir ein kurzes Profil. Dabei sind nur Hörerinnen und Hörer ab 18 Jahren.</p>
-      <p>Deinen Audio Twin siehst du in deinem persönlichen Wrapped in der Spotify-App auf dem Handy. Am Computer und im Webplayer gibt es das vollständige Wrapped nicht.</p>`],
+      <p>Deinen Audio Twin siehst du in deinem persönlichen Wrapped in der Spotify-App auf dem Handy. Am Computer und im Webplayer gibt es das vollständige Wrapped nicht.</p>
+      <p>Suchst du noch deinen Jahresrückblick? <a class="textlink" href="{home}spotify-wrapped-2026/">So öffnest du Spotify Wrapped 2026 auf dem Handy</a>.</p>`],
       ['Was verraten die Audio-Twin-Karten?', `<ul>
         <li><strong>Wo:</strong> ein Ort, in dessen Nähe dein Twin ist, zum Beispiel „in der Nähe von Barcelona, Spanien“. Das ist eine grobe Gegend, nicht unbedingt der Wohnort.</li>
         <li><strong>Wer:</strong> Alter, Sternzeichen, die Tageszeit, zu der dein Twin meistens hört, und der Monat, seit dem er bei Spotify ist.</li>

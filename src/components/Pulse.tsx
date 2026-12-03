@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { regionName } from '../client/places.ts';
-import { storyScene } from '../client/scenes.ts';
-import type { Story } from '../client/scenes.ts';
+import { momentScene, storyScene } from '../client/scenes.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { PulseResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
-import { CountUp } from './CountUp.tsx';
+import { CountUp, Words } from './CountUp.tsx';
 import { prefersReducedMotion, useTitleFocus } from './hooks.ts';
+import { Moment } from './Moment.tsx';
 
 const MINUTE = 60_000;
 /** "12 minutes ago", in the reader's language. */
@@ -32,8 +33,15 @@ export function NowPill({ pulse, t, locale }: { pulse: PulseResponse; t: Message
     return () => clearInterval(timer);
   }, [many]);
   const [count, label] = facts[turn % facts.length] ?? [pulse.entries, t.nowWaiting];
+  // On the home page the state of the search is further down the same page: the pill scrolls there.
+  const down = (e: MouseEvent): void => {
+    const stand = document.getElementById('stand');
+    if (!stand) return;
+    e.preventDefault();
+    stand.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
   return (
-    <a className="nowp" href="#/pulse">
+    <a className="nowp" href="#/pulse" onClick={down}>
       <span className="eq" aria-hidden="true"><i /><i /><i /></span>
       {/* Keyed by turn, so each fact comes in anew. */}
       <span className="nowp-fact" key={turn}><b>{new Intl.NumberFormat(locale).format(count)}</b> {label}</span>
@@ -62,78 +70,103 @@ export function PulseGlance() {
 }
 
 /**
- * The state of the whole search, told the way Wrapped tells a year: one number at a time, then the lists.
- * Every moment speaks in a story colour of its own; the rings follow whichever one is in view.
+ * The state of the whole search, told the way Wrapped tells a year: one screen per fact, each with a look of its own.
+ * A number counts up when it reaches the reader, bars grow, covers fly in, genres cross the screen as a wall of
+ * type, and the typical card turns over.
  */
-export function Pulse() {
-  const { t, locale, stage, layout, pulse, refreshPulse, sessionKey } = useApp();
-  const titleRef = useTitleFocus();
-  useEffect(refreshPulse, [refreshPulse]);
-  useEffect(() => { stage.story('proof'); stage.show(storyScene(stage.shots(), 'proof', 'swarm')); }, [stage, layout]);
-  const stand = pulse?.stand as PulseResponse['stand'] | undefined;
-  const ready = Boolean(stand);
-  useEffect(() => {
-    if (!ready) return;
-    const watcher = new IntersectionObserver((seen) => {
-      const now = seen.filter((entry) => entry.isIntersecting).at(-1)?.target;
-      if (now instanceof HTMLElement && now.dataset.story) stage.story(now.dataset.story as Story);
-    }, { threshold: 0.55 });
-    for (const moment of document.querySelectorAll('.pulse [data-story]')) watcher.observe(moment);
-    return () => watcher.disconnect();
-  }, [stage, ready]);
-
-  if (!pulse || !stand) return <section className="pulse" aria-busy="true" />;
-  const way = <div className="row"><a className="btn-line" href="#/">{t.back}</a><a className="btn" href={sessionKey ? '#/me' : '#/add'}>{sessionKey ? t.mine : t.start}</a></div>;
-  if (pulse.entries === 0) return <section className="pulse"><section className="moment" data-story="proof"><h1 className="say" tabIndex={-1} ref={titleRef}>{t.pulse(0)}</h1></section>{way}</section>;
-  const number = new Intl.NumberFormat(locale);
+export function StandMoments() {
+  const { t, locale, stage, pulse } = useApp();
+  const stand = pulse?.stand as PulseResponse['stand'] | undefined; // an answer cached before this existed has none
+  if (!pulse || !stand || pulse.entries === 0) return null;
   const typical: [string, string][] = [];
   if (stand.sign) typical.push([t.f.sign, t.signs[SIGNS.indexOf(stand.sign)] ?? stand.sign]);
   if (stand.listen) typical.push([t.f.listen, t.listens[LISTEN_TIMES.indexOf(stand.listen)] ?? stand.listen]);
   if (stand.age != null) typical.push([t.state.medianAge, String(stand.age)]);
   const fresh = [stand.day > 0 ? t.state.newDay(stand.day) : '', stand.latest ? t.state.latest(ago(stand.latest, locale)) : ''].filter(Boolean).join(' ');
-  const ranks = (rows: [string, number][], name: (value: string) => string = (value) => value) => (
-    <ol className="ranks">{rows.map(([value, n]) => <li key={value}><b>{name(value)}</b><span>{t.state.cards(n)}</span></li>)}</ol>
-  );
+  const most = stand.places[0]?.[1] ?? 1;
+  const vars = (values: Record<string, number>): CSSProperties => values as CSSProperties;
   return (
-    <section className="pulse">
-      <section className="moment" data-story="proof">
-        <CountUp to={pulse.entries} locale={locale} cheers={t.cheer} />
-        <h1 className="say" tabIndex={-1} ref={titleRef}>{t.state.waiting(pulse.entries)}</h1>
-        {fresh && <p className="lede">{fresh}</p>}
-      </section>
+    <>
+      <Moment story="proof" scene={(s) => momentScene(s, 'count')} className="m-count" id="stand">
+        {(seen) => (
+          <>
+            <CountUp to={pulse.entries} locale={locale} cheers={t.cheer} run={seen} onDone={() => stage.field.beat(1.1)} />
+            <Words as="h2" className="say" text={t.state.waiting(pulse.entries)} />
+            {fresh && <p className="lede">{fresh}</p>}
+          </>
+        )}
+      </Moment>
       {stand.twins > 0 && (
-        <section className="moment" data-story="match">
-          <p className="numeral" data-chars={number.format(stand.twins).length}>{number.format(stand.twins)}</p>
-          <h2 className="say">{t.state.found(stand.twins)}</h2>
-        </section>
+        <Moment story="match" scene={(s) => momentScene(s, 'pairs')} className="m-pairs">
+          {(seen) => (
+            <>
+              <CountUp to={stand.twins} locale={locale} run={seen} onDone={() => stage.field.beat(1.3)} />
+              <Words as="h2" className="say" text={t.state.found(stand.twins)} />
+            </>
+          )}
+        </Moment>
       )}
       {stand.places.length >= 2 && (
-        <section className="moment sheet" data-story="you" aria-labelledby="pulse-where">
-          <h2 className="title" id="pulse-where">{t.state.where(stand.countries)}</h2>
-          {ranks(stand.places, (code) => regionName(code, locale))}
-        </section>
+        <Moment story="you" scene={(s) => momentScene(s, 'places')} className="m-places" aria-labelledby="pulse-where">
+          {(seen) => (
+            <>
+              <CountUp to={stand.countries} locale={locale} run={seen} />
+              <Words as="h2" className="say" id="pulse-where" text={t.state.inPlaces} />
+              {/* Each bar is as long as its share of the country with the most cards. */}
+              <ol className="bars">
+                {stand.places.map(([code, n], i) => (
+                  <li key={code} style={vars({ '--share': n / most, '--i': i })}><b>{regionName(code, locale)}</b><span>{t.state.cards(n)}</span><i aria-hidden="true" /></li>
+                ))}
+              </ol>
+            </>
+          )}
+        </Moment>
       )}
       {stand.artists.length >= 3 && (
-        <section className="moment sheet" data-story="twin" aria-labelledby="pulse-artists">
-          <h2 className="title" id="pulse-artists">{t.state.artists}</h2>
+        <Moment story="twin" scene={(s) => momentScene(s, 'artists')} className="m-artists" aria-labelledby="pulse-artists">
+          <Words as="h2" className="say" id="pulse-artists" text={t.state.artists} />
           {/* Cover-like tiles drawn by the site, as in the story of a match: never an artist's picture. */}
           <div className="tiles" aria-hidden="true">{stand.artists.slice(0, 3).map(([name], i) => <span key={name} className={`tile t${i}`}><b>{name}</b></span>)}</div>
-          {ranks(stand.artists)}
-        </section>
+          <ol className="ranks">{stand.artists.map(([name, n], i) => <li key={name} style={vars({ '--i': i })}><b>{name}</b><span>{t.state.cards(n)}</span></li>)}</ol>
+        </Moment>
       )}
       {stand.genres.length >= 3 && (
-        <section className="moment sheet" data-story="proof" aria-labelledby="pulse-genres">
+        <Moment story="proof" scene={(s) => momentScene(s, 'genres')} className="m-genres" aria-labelledby="pulse-genres">
           <h2 className="title" id="pulse-genres">{t.state.genres}</h2>
-          {ranks(stand.genres)}
-        </section>
+          {/* A wall of type: the genre on the most cards is the largest, and each line is sized to fit the screen. */}
+          <ol className="wall">
+            {stand.genres.map(([name, n], i) => {
+              // A name of up to 14 characters stands on one line; a longer one breaks between its words.
+              const long = name.length > 14, chars = long ? Math.min(14, Math.max(7, ...name.split(' ').map((word) => word.length))) : Math.max(7, name.length);
+              return <li key={name} data-long={long || undefined} style={vars({ '--chars': chars, '--i': i })}><b>{name}</b><span>{t.state.cards(n)}</span></li>;
+            })}
+          </ol>
+        </Moment>
       )}
       {typical.length >= 2 && (
-        <section className="moment sheet" data-story="match" aria-labelledby="pulse-typical">
-          <h2 className="title" id="pulse-typical">{t.state.typical}</h2>
-          <ul className="facts">{typical.map(([label, value]) => <li key={label}><span className="k">{label}</span><span className="v">{value}</span></li>)}</ul>
-        </section>
+        <Moment story="match" scene={(s) => momentScene(s, 'typical')} className="m-typical" aria-labelledby="pulse-typical">
+          <div className="tcard">
+            <h2 id="pulse-typical">{t.state.typical}</h2>
+            <dl>{typical.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          </div>
+        </Moment>
       )}
-      {way}
+    </>
+  );
+}
+
+/** The same moments as a view of their own, for the link from "My search". */
+export function Pulse() {
+  const { t, pulse, refreshPulse, sessionKey } = useApp();
+  const titleRef = useTitleFocus();
+  useEffect(refreshPulse, [refreshPulse]);
+  if (!pulse) return <section className="pulse" aria-busy="true" />;
+  return (
+    <section className="pulse scrolly">
+      <h1 className="sr" tabIndex={-1} ref={titleRef}>{t.state.title}</h1>
+      {pulse.entries === 0 && <Moment story="proof" scene={(s) => storyScene(s, 'proof', 'swarm')}><p className="say">{t.pulse(0)}</p></Moment>}
+      <StandMoments />
+      <div className="row"><a className="btn-line" href="#/">{t.back}</a><a className="btn" href={sessionKey ? '#/me' : '#/add'}>{sessionKey ? t.mine : t.start}</a></div>
       <p className="hint">{t.state.note}</p>
     </section>
   );

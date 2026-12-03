@@ -31,17 +31,14 @@ export const ringCells = (radius = 150, size = 0.42, from = -Math.PI / 2): Cell[
   const a = (i / MARK.length) * Math.PI * 2 + from;
   return { x: Math.cos(a) * radius, y: Math.sin(a) * radius, r: radius * size * (i % 2 ? 0.8 : 1) };
 });
-export interface Point { x: number; y: number }
+interface Point { x: number; y: number }
 /** Two bodies of four cells each, around `a` and `b`: you and whoever listens like you. */
-export const bodiesAt = (a: Point, b: Point): Cell[] => [
+const bodiesAt = (a: Point, b: Point): Cell[] => [
   { x: a.x - 4, y: a.y + 6, r: 62 }, { x: a.x - 52, y: a.y - 44, r: 40 }, { x: a.x + 34, y: a.y + 58, r: 34 }, { x: a.x - 46, y: a.y + 60, r: 28 },
   { x: b.x + 6, y: b.y - 4, r: 58 }, { x: b.x + 54, y: b.y + 46, r: 38 }, { x: b.x - 30, y: b.y - 58, r: 32 }, { x: b.x + 50, y: b.y - 52, r: 26 },
 ];
 /** The two bodies side by side, their centres `gap` units from the middle. */
 export const pairCells = (gap: number): Cell[] => bodiesAt({ x: -gap, y: 0 }, { x: gap, y: 0 });
-/** How far apart the two bodies of the home page stand, and how close they must come to melt for good. */
-export const homeGap = (s: Pick<Shots, 'm'>, beat = 0): number => (s.m ? 118 : 190) * (beat % 2 ? 0.72 : 1);
-export const MELT = 118;
 /** All eight in one place: a single disc. */
 export const discCells = (r = 104): Cell[] => MARK.map(() => ({ x: 0, y: 0, r }));
 /** Scattered along the edges of the picture: the cards that are waiting. `spots` are fractions of the viewport. */
@@ -70,19 +67,34 @@ export function shots({ W, H }: Viewport): Shots {
 
 const shown = (story: Story, o: FieldTarget): FieldTarget => ({ cshow: 1, free: 1, ink: STORY_INK[story], ...o });
 
-// ---------- Home: a story of four pictures, one per story colour ----------
-export const HOME_PLATES: readonly Story[] = STORIES;
+// ---------- Home: told by scrolling. The mark first, then the state of the search, then the two as one ----------
+/** The first screen: the mark in its rings. */
+export const homeScene = (s: Shots): FieldTarget => shown('you', { ...s.hero, cells: MARK });
+export type Moment = 'count' | 'pairs' | 'places' | 'artists' | 'genres' | 'typical';
 /**
- * `beat` counts up while a picture stands, so that each picture can play a small scene of its own:
- * the two bodies look for each other, and the match is two bodies before it is one disc.
+ * One moment of the state of the search. Each has a look of its own, as each story of Wrapped has: heat in streaks,
+ * in arcs or in rainbow bands (wrap.ts). Where the page shows objects of its own, the cells leave the picture.
  */
-export function homeScene(s: Shots, plate: number, beat = 0): FieldTarget {
-  const { hero } = s;
-  // Each picture has a look of its own, as each story of Wrapped has: rings, echo bands, streaks of light, rings again.
-  if (plate === 1) return shown('twin', { ...hero, rings: 0, echo: 1, cells: pairCells(homeGap(s, beat)), hole: 0, blend: 30 });
-  if (plate === 2) return shown('proof', { ...hero, rings: 0, warp: 1, glow: 0, cy: s.H * 0.5, cells: swarmCells(s, hero.cx, s.H * 0.5, hero.cs), hole: 0, drift: 3.2, free: 0.7 });
-  if (plate === 3) return shown('match', beat === 0 ? { ...hero, cells: pairCells(86), hole: 0, blend: 30 } : { ...hero, cells: discCells(), hole: 30, blend: 12 });
-  return shown('you', { ...hero, cells: MARK });
+export function momentScene(s: Shots, moment: Moment): FieldTarget {
+  const mid = { ...s.hero, cy: s.H * 0.5, rings: 0, glow: 0, hole: 0, heat: 1 };
+  const swarm = { cells: swarmCells(s, mid.cx, mid.cy, mid.cs), drift: 3.2 };
+  if (moment === 'count') return shown('proof', { ...mid, ...swarm, wrap: 'ribbons', hush: 1 });
+  if (moment === 'pairs') return shown('match', { ...s.hero, rings: 0, heat: 1, wrap: 'prismArcs', cells: discCells(), hole: 30, blend: 12, cy: s.H * 0.2, cs: s.hero.cs * 0.5 });
+  // A ring of beads around the list. A narrow screen has no room for a ring: there the beads keep to the edges.
+  if (moment === 'places') return shown('you', { ...mid, wrap: 'arcs', ...(s.m ? swarm : { cells: ringCells((s.H * 0.43) / mid.cs, 0.09, Math.PI / 8), drift: 3.5 }) });
+  if (moment === 'artists') return { rings: 0, heat: 1, wrap: 'rainbow', hush: 0.85, ink: STORY_INK.twin };
+  if (moment === 'genres') return shown('proof', { ...mid, ...swarm, wrap: 'violetRibbons', hush: 1 });
+  return { rings: 0, heat: 1, wrap: 'prismArcs', ink: STORY_INK.match };
+}
+/** How far apart the two bodies of the last screen stand at the start, in mark units from the middle. */
+const FINALE_GAP = 210;
+/** From this much of the way on, the two are one. */
+export const FINALE_ONE = 0.82;
+/** The last screen: two bodies that scrolling pulls together (`p` from 0 to 1) until they are one. */
+export function finaleScene(s: Shots, p: number): FieldTarget {
+  if (p >= FINALE_ONE) return shown('match', { ...s.hero, cells: discCells(), hole: 30, blend: 12 });
+  const gap = (s.m ? 0.6 : 1) * FINALE_GAP * (1 - p / FINALE_ONE) + 52;
+  return shown('twin', { ...s.hero, rings: 0, heat: 1, wrap: 'arcs', cells: pairCells(gap), hole: 0, blend: 30 });
 }
 /** The very first picture: the cells come in from the edges and gather into the mark. */
 export const introScene = (s: Shots): FieldTarget => shown('you', { ...s.hero, cells: swarmCells(s, s.hero.cx, s.hero.cy, s.hero.cs), flood: 1, calm: 0.6 });

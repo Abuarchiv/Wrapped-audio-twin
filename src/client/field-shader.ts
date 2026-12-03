@@ -2,6 +2,9 @@
 // The material is that of Wrapped 2026, studied frame by frame (research/spotify-press): a charcoal stage in a violet
 // haze, a few thick, soft sound rings around the middle, liquid echo bands in the corners, streaks of light, and
 // objects of iridescent chrome. The shapes are our own: the object is the mark, eight cells that melt into each other.
+// One more layer is heat seen through a false-colour camera (see wrap.ts for where it comes from).
+import { WRAP_STOPS } from './wrap.ts';
+
 export const CELL_COUNT = 9;
 export const FIELD_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
@@ -15,6 +18,15 @@ uniform vec3 u_cells[${CELL_COUNT}];   // centre and radius in CSS pixels
 uniform vec4 u_hole;     // the opening: centre, radius; blend radius of the cells
 uniform vec4 u_ink;      // the story colour, visibility of the cells
 uniform vec2 u_chrome;   // 1: the cells are iridescent chrome, 0: flat ink; strength of the glow behind them
+uniform vec4 u_hA;       // heat: strength on screen, form (0 rings, 1 streaks), intensity, warp
+uniform vec4 u_hB;       // its rings: density, focus, bend, depth
+uniform vec4 u_hC;       // its rings: spread, taper, shape, offset
+uniform vec3 u_hGlow;    // the haze under them: strength, spread, taper
+uniform vec4 u_hDir;     // unit vectors from the middle towards the first source and towards the second
+uniform vec3 u_hMirror;  // the second source: strength, extra reach, phase in rings
+uniform vec4 u_hStreak;  // streaks: length, lane, scatter, thickness
+uniform float u_hush;    // 0 to 1: how far the middle of the picture, where the page's content stands, is kept free of heat
+uniform vec3 u_hPal[${WRAP_STOPS}];   // the colours heat is read through, from cold to hot
 
 float hash(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float vnoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
@@ -22,6 +34,53 @@ float vnoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
              mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x), mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x), f.y), f.z); }
 float fbm(vec3 p){ float a = 0.5, s = 0.0; for(int i=0;i<4;i++){ s += a*vnoise(p); p = p*2.03+vec3(11.3,7.1,3.7); a *= 0.5; } return s/0.9375; }
 float smin(float a, float b, float k){ float h = clamp(0.5+0.5*(b-a)/k, 0.0, 1.0); return mix(b, a, h) - k*h*(1.0-h); }
+
+float hash11(float p){ p = fract(p*0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+// Heat from one source on the edge that dir points at. p is in heights of the picture with y down.
+// Ported from "Wrap" by Blake Cyze (ittybitty.dev/shaders/wrap, MIT).
+float heat(vec2 p, vec2 mid, vec2 dir, float reach, float t){
+  float edge = min(0.5 / max(abs(dir.y), 1e-3), mid.x / max(abs(dir.x), 1e-3));
+  vec2 v = p - mid;
+  // Source frame: u across the edge, e the distance in from it.
+  float u = dot(v, vec2(-dir.y, dir.x)), e = edge + reach - dot(v, dir);
+  if (u_hA.w > 0.0) {   // slow, large bends, so the heat folds without breaking up
+    vec2 w = vec2(vnoise(vec3(vec2(u, e)*2.3 + vec2(t*0.35, 1.7), 0.0)), vnoise(vec3(vec2(u, e)*2.3 + vec2(4.1, -t*0.3), 9.0))) - 0.5;
+    u += u_hA.w * w.x; e += u_hA.w * w.y;
+  }
+  float ein = max(e, 0.0);
+  if (u_hA.y > 0.5) {
+    // Streaks: one soft, stretched blob per cell along the edge, each with its own length, line, thickness and heat,
+    // all sliding slowly along it.
+    float cell = u_hStreak.x, x = u / cell + t*0.09, id = floor(x), h = 0.0;
+    for (int i = -3; i <= 3; i++) {
+      float c = id + float(i);
+      float dx = (x - c - hash11(c*1.37 + 0.5)) * cell;
+      float len = cell * mix(0.6, 1.4, hash11(c*2.11 + 3.1));
+      float lane = u_hStreak.y + u_hStreak.z * (hash11(c*3.07 + 7.3) - 0.5) * 2.0 + 0.025 * sin(t*0.9 + 6.2831853*hash11(c*9.1 + 2.3));
+      float th = u_hStreak.w * mix(0.6, 1.3, hash11(c*5.03 + 1.9));
+      float de = e - lane - 0.15 * dx * (hash11(c*7.7 + 4.4) - 0.5);
+      h += mix(0.55, 1.05, hash11(c*4.21 + 9.7)) * exp(-dx*dx/(len*len) - de*de/(th*th));
+    }
+    float haze = u_hGlow.x * exp(-(ein*ein + u*u*u_hGlow.z*u_hGlow.z) / (u_hGlow.y*u_hGlow.y));
+    return haze + (1.0 - haze) * (1.0 - exp(-2.4*h));
+  }
+  // Out of reach of both the rings and the haze: no heat, and most of the picture skips the rest.
+  float eo = ein - u_hC.w;
+  float reachEnv = (eo*eo + u*u*u_hC.y*u_hC.y) / (u_hC.x*u_hC.x);
+  float reachGlow = (ein*ein + u*u*u_hGlow.z*u_hGlow.z) / (u_hGlow.y*u_hGlow.y);
+  if (reachEnv > 5.0 && pow(reachEnv, u_hC.z) > 9.3 && (u_hGlow.x == 0.0 || reachGlow > 9.3)) return 0.0;
+  // Rings sit at even steps of log distance from a point past the edge, so they crowd together towards it and all
+  // drift there at one pace.
+  float d = max(u_hB.y + e - u_hB.z*u*u, 1e-3);
+  float ring = 1.0 - u_hB.w * (0.5 - 0.5*cos(6.2831853 * (u_hB.x*log(d) + t*0.18)));
+  float glow = u_hGlow.x * exp(-reachGlow);
+  return glow + (1.0 - glow) * exp(-pow(reachEnv, u_hC.z)) * ring;
+}
+vec3 heatColour(float f){
+  float x = clamp(f, 0.0, 1.0) * ${WRAP_STOPS - 1}.0;
+  int i = int(min(floor(x), ${WRAP_STOPS - 2}.0));
+  return mix(u_hPal[i], u_hPal[i + 1], x - float(i));
+}
 
 const vec3 STAGE = vec3(0.1216), DEEP = vec3(0.0549);
 const vec3 VIOLET = vec3(0.33,0.25,0.92), BLUE = vec3(0.26,0.45,1.0), OLIVE = vec3(0.42,0.56,0.09), CREAM = vec3(0.93,0.91,0.66);
@@ -135,6 +194,17 @@ void main(){
   if (u_rings.x > 0.003) col += rings(p, view);
   float corner = 0.0;
   if (u_more.y > 0.003) { vec3 bands = echo(s, view, corner); col = mix(col, bands, corner); }
+
+  // Heat: it cools down when a scene lets go of it, so its bands run down the palette on their way out.
+  if (u_hA.x > 0.003) {
+    vec2 mid = vec2(asp*0.5, 0.5);
+    float f = heat(s, mid, u_hDir.xy, 0.0, u_t);
+    if (u_hMirror.x > 0.0) f = max(f, u_hMirror.x * heat(s, mid, u_hDir.zw, u_hMirror.y, u_t + u_hMirror.z/0.18));
+    f *= u_hA.z * u_hA.x * (1.0 + 0.22*u_rings.z);
+    // Towards the middle the heat cools down, so the bands fade through their own colours instead of being cut.
+    if (u_hush > 0.0) f *= mix(1.0, smoothstep(0.7, 1.3, length((s - mid) / vec2(0.42, 0.3))), u_hush);
+    col = mix(col, heatColour(f), smoothstep(0.02, 0.2, f));
+  }
 
   float edge = (fbm(vec3(s*1.6, u_t*0.16)) - 0.5);
   bool needAura = u_top > 0.002 || u_flood.x > 0.002;

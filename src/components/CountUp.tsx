@@ -1,47 +1,50 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { prefersReducedMotion } from './hooks.ts';
 
 /** A sentence whose words arrive one after the other. */
-export function Words({ text, className }: { text: string; className: string }) {
+export function Words({ text, className, as: Tag = 'p', id }: { text: string; className: string; as?: 'p' | 'h2'; id?: string }) {
   return (
-    <p className={className}>
+    <Tag className={className} id={id}>
       {text.split(' ').map((word, i) => <span className="w" key={i} style={{ '--i': i } as CSSProperties}>{word}{' '}</span>)}
-    </p>
+    </Tag>
   );
 }
 
 interface CountUpProps {
   to: number;
   locale: string;
-  /** The praise Wrapped hands out on the way up, from mild to loud. */
-  cheers: readonly string[];
-  /** What stands above the number before the first praise, e.g. the answer to a guess. */
-  lead?: string;
+  /** The praise Wrapped hands out on the way up, from mild to loud. Without it the number counts alone. */
+  cheers?: readonly string[];
+  /** False holds the count at zero, until the number has reached the reader. */
+  run?: boolean;
+  /** The count has arrived. */
+  onDone?(): void;
 }
 
 /** A number that counts up once, with praise on the way (brand book, chapter 13). */
-export function CountUp({ to, locale, cheers, lead = '' }: CountUpProps) {
+export function CountUp({ to, locale, cheers, run = true, onDone }: CountUpProps) {
   const [at, setAt] = useState(() => (prefersReducedMotion() ? 1 : 0));
+  const done = useEffectEvent(() => onDone?.());
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (!run || prefersReducedMotion()) return;
     let raf = 0;
     const start = performance.now();
     const tick = (now: number): void => {
       const f = Math.min(1, (now - start) / 2400);
       setAt(f);
-      if (f < 1) raf = requestAnimationFrame(tick);
+      if (f < 1) raf = requestAnimationFrame(tick); else done();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [to]);
+  }, [to, run]);
   // Fast at first, slow at the end: the last numbers are the ones people read.
   const shown = Math.round(to * (1 - (1 - at) ** 3));
-  const cheer = at < 0.28 ? lead : cheers[at < 0.42 ? 0 : at < 0.56 ? 1 : at < 0.84 ? 2 : 3] ?? '';
+  const cheer = at < 0.28 ? '' : cheers?.[at < 0.42 ? 0 : at < 0.56 ? 1 : at < 0.84 ? 2 : 3] ?? '';
   return (
     <>
       {/* Keyed by word, so each new praise pops in. */}
-      <p className="ramp" aria-hidden="true"><span key={cheer}>{cheer || ' '}</span></p>
+      {cheers && <p className="ramp" aria-hidden="true"><span key={cheer}>{cheer || ' '}</span></p>}
       {/* Sized for the final number, so three digits and more still fit a phone and nothing jumps while counting. */}
       <p className="numeral" data-chars={new Intl.NumberFormat(locale).format(to).length}>{new Intl.NumberFormat(locale).format(shown)}</p>
     </>

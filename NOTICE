@@ -13,6 +13,10 @@ This repository includes third-party material under its own terms:
 - Place names and coordinates (public/cities.txt, src/client/places-data.ts),
   derived from GeoNames (https://www.geonames.org/), CC BY 4.0. The source
   files were reduced to a compact list.
+- The heat looks of the background (src/client/wrap.ts and the function `heat`
+  in src/client/field-shader.ts), ported from "Wrap" by Blake Cyze
+  (https://ittybitty.dev/shaders/wrap), MIT License.
+  See public/vendor/wrap/LICENSE.txt.
 - Continental outlines (public/land.webp), derived from Natural Earth
   (https://www.naturalearthdata.com/), public domain.
 

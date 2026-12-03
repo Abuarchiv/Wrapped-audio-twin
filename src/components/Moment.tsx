@@ -1,0 +1,57 @@
+import { createContext, use, useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import type { FieldTarget } from '../client/field.ts';
+import type { Shots, Story } from '../client/scenes.ts';
+import { useApp } from './app-context.ts';
+import { prefersReducedMotion } from './hooks.ts';
+
+/** True while something else has the stage (files hovering over the window): moments then leave it alone. */
+export const StageHeld = createContext(false);
+
+interface MomentProps {
+  story: Story;
+  /** What the stage shows while this moment has it. */
+  scene(s: Shots): FieldTarget;
+  className?: string;
+  id?: string;
+  'aria-labelledby'?: string;
+  /** Content, or a function of "has reached the reader": numbers start counting then. */
+  children: ReactNode | ((seen: boolean) => ReactNode);
+}
+
+/**
+ * One screen of a page that is told by scrolling. When it reaches the reader, the stage changes to its scene and its
+ * colour, and its content arrives (the stylesheet holds every animation inside until the class `in` is set).
+ */
+export function Moment({ story, scene, className = '', children, ...rest }: MomentProps) {
+  const { stage, layout } = useApp();
+  const held = use(StageHeld);
+  const ref = useRef<HTMLElement>(null);
+  const [here, setHere] = useState(false);
+  const [seen, setSeen] = useState(prefersReducedMotion);
+  useEffect(() => {
+    if (!ref.current) return;
+    // A line a little below the middle of the window: whichever moment lies across it has the stage.
+    const watcher = new IntersectionObserver(([entry]) => {
+      const on = Boolean(entry?.isIntersecting);
+      setHere(on);
+      if (on) setSeen(true);
+    }, { rootMargin: '-58% 0px -42% 0px' });
+    watcher.observe(ref.current);
+    return () => watcher.disconnect();
+  }, []);
+  const show = useEffectEvent(() => { stage.story(story); stage.show(scene(stage.shots())); });
+  useEffect(() => { if (here && !held) show(); }, [here, held, layout, story]);
+  // The colour swells in at the edges when a moment takes over (not when the window changes its size). It stays at
+  // the edges: the moment's content is already arriving in the middle.
+  useEffect(() => {
+    if (!here) return;
+    stage.field.flood(800, 0.24);
+    stage.field.beat(0.6);
+  }, [here, stage]);
+  return (
+    <section ref={ref} className={`moment ${className}${seen ? ' in' : ''}`} data-story={story} {...rest}>
+      {typeof children === 'function' ? children(seen) : children}
+    </section>
+  );
+}

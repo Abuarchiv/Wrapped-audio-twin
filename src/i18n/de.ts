@@ -169,6 +169,8 @@ export const de: Messages = {
   storyCall: 'Bist du das? Füll die Lücke.',
   storyAlt: 'Story-Plakat mit Hinweisen auf den Twin: Nähe einer Stadt, Alter, Sternzeichen und der erste Verbindungs-Artist, der zweite bleibt leer',
   posterClues: 'Hinweise auf meinen Twin im Plakat zeigen',
+  draftPoster: 'Suchposter zum Teilen erstellen',
+  draftPosterHint: 'Erstelle auf deinem Gerät ein Story-Poster mit Hinweisen zu deinem Twin. Deine Suche bleibt bis zum Speichern ein Entwurf.',
   posterCluesHint: 'Es erscheint nur, was Wrapped über deinen Twin gezeigt hat, nie etwas über dich. Der zweite Artist bleibt immer leer.',
   manage: 'Deine Karte',
   edit: 'Karte bearbeiten',

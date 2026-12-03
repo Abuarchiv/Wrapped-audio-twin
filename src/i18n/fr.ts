@@ -169,6 +169,8 @@ export const fr: Messages = {
   storyCall: 'C’est toi ? Remplis le blanc.',
   storyAlt: 'Affiche pour stories avec des indices sur le twin : près d’une ville, âge, signe et premier artiste de connexion, le second laissé en blanc',
   posterClues: 'Afficher les indices sur mon twin sur l’affiche',
+  draftPoster: 'Créer une affiche de recherche à partager',
+  draftPosterHint: 'Crée sur ton appareil une affiche pour tes stories avec les indices sur ton Audio Twin. Ta recherche reste un brouillon jusqu’à son enregistrement.',
   posterCluesHint: 'Seul ce que Wrapped a montré sur ton twin apparaît, jamais rien sur toi. Le second artiste reste toujours en blanc.',
   manage: 'Ta carte',
   edit: 'Modifier la carte',

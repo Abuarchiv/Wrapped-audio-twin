@@ -3,14 +3,13 @@
 // connection artist is always a blank: only the real twin knows it. Without clues it is the same for everyone.
 // Nothing about the poster's owner (their card, contact, email, key) ever ends up in its pixels.
 import type { Locale } from '../domain/locales.ts';
-import type { ClaimCard } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { createField } from './field.ts';
 import { PUBLIC_HOST } from './invite.ts';
 import { fitText } from './poster-fit.ts';
 import type { Fitted } from './poster-fit.ts';
 import { hasClues, posterClues } from './poster-text.ts';
-import type { PosterClues, PosterTexts } from './poster-text.ts';
+import type { PosterClaim, PosterClues, PosterTexts } from './poster-text.ts';
 
 const W = 1080, H = 1920;
 export const POSTER_SIZE = { width: W, height: H } as const;
@@ -21,7 +20,7 @@ const LIME = '#d2f66a', INK = '#eef2e2', DIM = 'rgb(238 242 226 / 0.72)';
 export type PosterMessages = Pick<Messages, 'posterTitle' | 'posterCall' | 'storyTitle' | 'storyCall'> & PosterTexts;
 export interface PosterOptions {
   /** The claim to describe the twin with. Without it (or with nothing in it) the poster carries no clues. */
-  claim?: ClaimCard | null;
+  claim?: PosterClaim | null;
   locale?: Locale;
 }
 

@@ -169,6 +169,8 @@ export const es: Messages = {
   storyCall: '¿Eres tú? Rellena el hueco.',
   storyAlt: 'Cartel para stories con pistas del twin: cerca de una ciudad, edad, signo y el primer artista de conexión, con el segundo en blanco',
   posterClues: 'Mostrar las pistas de mi twin en el cartel',
+  draftPoster: 'Crear un cartel de búsqueda para compartir',
+  draftPosterHint: 'Crea en tu dispositivo un cartel para tus historias con las pistas de tu Twin. Tu búsqueda se queda como borrador hasta que la guardes.',
   posterCluesHint: 'Solo aparece lo que Wrapped mostró sobre tu twin, nunca nada sobre ti. El segundo artista siempre queda en blanco.',
   manage: 'Tu tarjeta',
   edit: 'Editar tarjeta',

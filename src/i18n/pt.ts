@@ -169,6 +169,8 @@ export const pt: Messages = {
   storyCall: 'É você? Preencha o espaço.',
   storyAlt: 'Pôster para stories com pistas do twin: perto de uma cidade, idade, signo e o primeiro artista de conexão, com o segundo em branco',
   posterClues: 'Mostrar as pistas do meu twin no pôster',
+  draftPoster: 'Criar um cartaz de busca para compartilhar',
+  draftPosterHint: 'Crie no seu dispositivo um cartaz para os stories com as pistas do seu Audio Twin. A busca fica como rascunho até você salvá-la.',
   posterCluesHint: 'Só aparece o que o Wrapped mostrou sobre seu twin, nunca nada sobre você. O segundo artista sempre fica em branco.',
   manage: 'Seu cartão',
   edit: 'Editar cartão',

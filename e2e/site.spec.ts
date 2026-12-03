@@ -89,7 +89,12 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect(hostingAlias.status()).toBe(308);
   const hostingLocation = new URL(hostingAlias.headers().location ?? '');
   expect(hostingLocation.origin).toBe('https://wrappedaudiotwin.com');
-  expect(hostingLocation.pathname.replace(/\/$/, '')).toBe('/de/audio-twin-not-showing');
+  expect(hostingLocation.pathname).toBe('/de/audio-twin-not-showing/');
+  for (const [path, destination] of [['/en/', '/'], ['/en/audio-twin/', '/audio-twin/'], ['/en/sitemap.xml', '/sitemap.xml']] as const) {
+    const moved = await request.get(path, { headers: { host: 'wrapped-audio-twin.vercel.app' }, maxRedirects: 0 });
+    expect(moved.status(), path).toBe(308);
+    expect(moved.headers().location, path).toBe(`https://wrappedaudiotwin.com${destination}`);
+  }
   expect(hostingLocation.search).toBe('?via=alias');
 
   const missing = await request.get('/no-such-page/');
@@ -160,6 +165,27 @@ test('the bare address follows the visitor (country, then device); a prefix or a
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   expect(problems).toEqual([]);
   await context.close();
+});
+
+test('a story poster can be downloaded before sending a search @phone', async ({ page }) => {
+  const submitted: string[] = [];
+  page.on('request', (request) => { if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/')) submitted.push(request.url()); });
+  await page.goto('/de/#/add');
+  await page.locator('#next').click();
+  await page.fill('#f-claim-a1', 'Neon Heron');
+  await page.fill('#f-claim-a2', 'Paper Orbit');
+  await page.getByText(MESSAGES.de.draftPoster, { exact: true }).click();
+  const draftPoster = page.locator('.draft-poster');
+  const poster = draftPoster.locator('img.poster');
+  await expect(poster).toBeVisible();
+  await expect(draftPoster.locator('[data-poster-clues]')).not.toBeChecked();
+  await expect(poster).toHaveAttribute('alt', MESSAGES.de.posterAlt);
+  await draftPoster.locator('[data-poster-clues]').check();
+  await expect(poster).toHaveAttribute('alt', MESSAGES.de.storyAlt);
+  const [download] = await Promise.all([page.waitForEvent('download'), draftPoster.locator('[data-poster]').click()]);
+  expect(download.suggestedFilename()).toMatch(/\.jpe?g$/);
+  expect(await download.failure()).toBeNull();
+  expect(submitted).toEqual([]);
 });
 
 test('without JavaScript the page stays readable', async ({ browser }) => {

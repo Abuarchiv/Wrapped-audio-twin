@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { POSTER_SIZE, makePoster } from '../client/poster.ts';
 import type { Locale } from '../domain/locales.ts';
-import type { ClaimCard } from '../domain/types.ts';
+import type { PosterClaim } from '../client/poster-text.ts';
 import { useApp } from './app-context.ts';
 
 export interface DrawnPoster { blob: Blob; url: string }
@@ -15,10 +15,10 @@ const readPref = (): boolean => {
  * The search poster is drawn in the browser. The twin's clues are included after the owner opts in.
  * It is drawn again when the language, the claim or the choice changes. `poster` is null until it is ready.
  */
-export function usePosterOffer(claim: ClaimCard | undefined): { poster: DrawnPoster | null; clues: boolean; setClues(on: boolean): void } {
+export function usePosterOffer(claim: PosterClaim | undefined): { poster: DrawnPoster | null; clues: boolean; setClues(on: boolean): void } {
   const { t, locale } = useApp();
   const [clues, setCluesState] = useState(readPref);
-  const [drawn, setDrawn] = useState<{ poster: DrawnPoster; claim: ClaimCard; locale: Locale; clues: boolean } | null>(null);
+  const [drawn, setDrawn] = useState<{ poster: DrawnPoster; claim: PosterClaim; locale: Locale; clues: boolean } | null>(null);
   const setClues = (on: boolean): void => {
     setCluesState(on);
     try { localStorage.setItem(PREF_KEY, on ? 'on' : 'off'); } catch { /* the choice just does not stick */ }

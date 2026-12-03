@@ -275,7 +275,7 @@ const STEPS = [
   {
     title: () => t.s6t, intro: () => t.s6,
     body: () => inputF('alias', t.alias) + inputF('contact', t.contact, { optional: false, hint: t.contactHint, attrs: 'maxlength="120"' })
-      + inputF('email', t.email, { wide: true, hint: t.emailHint, attrs: 'type="email" inputmode="email" autocomplete="email" maxlength="254"' })
+      + (pulseData.mail === false ? '' : inputF('email', t.email, { wide: true, hint: t.emailHint, attrs: 'type="email" inputmode="email" autocomplete="email" maxlength="254"' })) // ohne Versandweg kein Feld
       + checkF('adult', t.adult) + checkF('store', t.store)
       + `<p class="hint wide"><a class="textlink" href="#/datenschutz">${esc(t.privacyLink)}</a></p>`,
     check: () => (!draft.contact.trim() ? t.errContact : (draft.email || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim()) ? t.errEmail : !draft.adult || !draft.store ? t.errConsent : null),
@@ -485,7 +485,7 @@ function drawMe() {
   const links = [...status.links].sort((a, b) => stageOf(b) - stageOf(a));
   const stage = (meStage = links.length ? stageOf(links[0]) : 0);
   if (links.length && storyDue(links[0])) return playStory(links[0], entry, drawMe); // erst die Geschichte, dann die Übersicht
-  const mailLine = meData.mail === 'ok' ? t.mailOn(entry.email) : meData.mail === 'asked' ? t.mailWait(entry.email) : t.mailOff;
+  const mailLine = meData.mail === 'ok' ? t.mailOn(entry.email) : meData.mail === 'asked' ? t.mailWait(entry.email) : pulseData.mail === false ? '' : t.mailOff;
   const head = stage === 0 ? t.openTitle : titleOf(links[0]);
   const seen = Number(localStorage.getItem('wat.seen')) || 0, fresh = status.search.entries - seen;
   localStorage.setItem('wat.seen', status.search.entries);

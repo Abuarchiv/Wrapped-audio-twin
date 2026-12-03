@@ -18,6 +18,12 @@
   status = 301
   force = true
 
+[[redirects]]
+  from = "https://wrappedaudiotwin-544.netlify.app/*"
+  to = "https://wrappedaudiotwin.com/:splat"
+  status = 301
+  force = true
+
 [[headers]]
   for = "/*"
   [headers.values]

@@ -227,6 +227,7 @@ export const pt: Messages = {
   copyKey: 'Copiar chave privada',
   keyWarning: 'Só para você. Quem tem esta chave pode abrir seu cartão. Não compartilhe.',
   logout: 'Sair neste aparelho',
+  otherCard: (alias: string) => alias ? `Mudar para o seu cartão “${alias}”` : 'Mudar para o seu outro cartão',
   del: 'Apagar cartão',
   delSure: 'Apagar mesmo? Clique de novo.',
   deleted: 'Seu cartão foi apagado.',

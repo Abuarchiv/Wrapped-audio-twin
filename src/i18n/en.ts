@@ -228,6 +228,7 @@ export const en = {
   copyKey: 'Copy private key',
   keyWarning: 'For you only. Anyone with this key can open your card. Don’t share it.',
   logout: 'Sign out on this device',
+  otherCard: (alias: string) => alias ? `Switch to your card “${alias}”` : 'Switch to your other card',
   del: 'Delete card',
   delSure: 'Really delete? Click again.',
   deleted: 'Your card is deleted.',

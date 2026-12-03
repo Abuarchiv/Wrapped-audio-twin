@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { session } from '../src/client/session.ts';
+
+const A = 'a'.repeat(43), B = 'b'.repeat(43);
+// A fresh browser for each test: storage and cookies of this device only.
+function device(cookie = ''): { jar: () => string } {
+  const store = new Map<string, string>();
+  let jar = cookie;
+  Object.assign(globalThis, {
+    localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) },
+    document: { get cookie() { return jar; }, set cookie(v: string) { if (/Max-Age=0/.test(v)) jar = ''; } },
+  });
+  return { jar: () => jar };
+}
+
+test('a second card on this device keeps the first, and signing out of one keeps the other', () => {
+  device();
+  session.set(A);
+  session.set(B);
+  assert.equal(session.key(), B);
+  assert.deepEqual(session.keys(), [B, A]);
+  session.use(A);
+  assert.equal(session.key(), A);
+  session.clear();
+  assert.equal(session.key(), B);
+  assert.deepEqual(session.keys(), [B]);
+  session.clear();
+  assert.equal(session.key(), null);
+});
+
+test('a key from before this change (one key, no list) is still known', () => {
+  device();
+  localStorage.setItem('wat.key', A);
+  assert.equal(session.key(), A);
+  assert.deepEqual(session.keys(), [A]);
+});
+
+test('when the browser has wiped its storage, the cookie the server set brings the card back', () => {
+  const d = device(`NEXT_LOCALE=de; wat_key=${A}`);
+  assert.equal(session.key(), A);
+  assert.deepEqual(session.keys(), [A]);
+  // Signing out also removes the cookie, or the card would come straight back.
+  session.clear();
+  assert.equal(d.jar(), '');
+  assert.equal(session.key(), null);
+});
+
+test('a malformed cookie is ignored', () => {
+  device('wat_key=<script>');
+  assert.equal(session.key(), null);
+});

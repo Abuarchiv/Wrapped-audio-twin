@@ -1,6 +1,6 @@
 // The guides as ready-made pages: HTML for the article, plus what search engines read about it.
 // Runs at build time only (getStaticProps). The texts are our own static content, so they are trusted HTML.
-import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, homePath, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
+import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, buildDate, homePath, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
 import type { GuideSlug, Locale, SearchGuideSlug } from '../../domain/locales.ts';
 import { MESSAGES } from '../../i18n/index.ts';
 import { HOW_TO } from './how-to.ts';
@@ -20,6 +20,8 @@ export interface GuidePage {
   className: string;
   /** Inner HTML of the <article>. */
   html: string;
+  /** Name of the page in the breadcrumb trail (home > this page). */
+  crumb: string;
   /** Structured data (schema.org) without URLs; the page adds those when it knows its public origin. */
   jsonLd: Record<string, unknown>;
 }
@@ -28,7 +30,7 @@ const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 const plain = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:;?!])/g, '$1').trim();
 /** `images`: paths of the article's own pictures. The page turns them into URLs, or names the site's picture. */
 const article = (headline: string, description: string, locale: Locale, images?: string[]): Record<string, unknown> => ({
-  '@context': 'https://schema.org', '@type': 'Article', headline, description, inLanguage: locale,
+  '@context': 'https://schema.org', '@type': 'Article', headline, description, inLanguage: locale, dateModified: buildDate(),
   author: { '@type': 'Organization', name: 'Wrapped Audio Twin' }, ...(images && { image: images }),
 });
 
@@ -51,10 +53,12 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
   const t = MESSAGES[locale], home = homePath(locale), notShowing = slug === 'audio-twin-not-showing';
   const search = isSearchGuideSlug(slug) ? searchGuide(locale, slug) : null;
   const guide = search ?? (notShowing ? NOT_SHOWING[locale] : HOW_TO[locale]);
-  // The "not showing" guide answers people who have no card yet: it points to the main guide instead of the form.
-  const related = notShowing
-    ? `<a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(t.guide)}</a>`
-    : `<a class="textlink" href="${pagePath(locale, 'audio-twin-not-showing')}">${esc(NOT_SHOWING[locale].link)}</a>`;
+  // Every guide leads to the main guide and to the "not showing" guide (the "not showing" guide answers people who have
+  // no card yet: it points to the main guide instead of the form).
+  const related = [
+    slug !== 'audio-twin' && `<a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(t.guide)}</a>`,
+    !notShowing && `<a class="textlink" href="${pagePath(locale, 'audio-twin-not-showing')}">${esc(NOT_SHOWING[locale].link)}</a>`,
+  ].filter(Boolean).join(' · ');
   const start = `<a class="btn" href="${home}#/add">${esc(t.start)}</a>`;
   const cta = notShowing ? '' : `<div class="row">${start}</div>`;
   // Whoever reads about contacting a twin may already have someone in mind: the private comparison is one step away.
@@ -62,13 +66,13 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
   const posterSection = slug === 'contact-audio-twin' ? `<h2>${esc(t.draftPoster)}</h2><p>${esc(t.draftPosterHint)}</p>` : '';
   const sections = guide.sections.map(([question, html], i) => `<h2>${esc(question)}</h2>${html.replaceAll('{home}', home)}${i === 3 ? cta : ''}`);
   return {
-    title: guide.title, description: guide.desc, className: '',
+    title: guide.title, description: guide.desc, className: '', crumb: guide.h1,
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}`
       + posterSection + searchResources(locale, slug)
       + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${notShowing ? '' : `<div class="row">${start}${compare}</div>`}`,
     jsonLd: slug === 'audio-twin'
       ? {
-        '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale,
+        '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale, dateModified: buildDate(),
         mainEntity: guide.sections.map(([question, html]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: plain(html) } })),
       }
       : article(guide.h1, guide.desc, locale, search?.images),
@@ -80,7 +84,7 @@ function matchPage(locale: Locale): GuidePage {
   const t = MESSAGES[locale], guide = MATCH[locale];
   const cases = guide.choices.map(([label, text], i) => `<details class="case"><summary>${esc(label)}</summary><p>${esc(text)}</p><p><strong>${esc(guide.results[i] ?? '')}</strong></p></details>`).join('');
   return {
-    title: guide.title, description: guide.desc, className: 'match-demo',
+    title: guide.title, description: guide.desc, className: 'match-demo', crumb: guide.h1,
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)} <a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>.</p>`
       + `<h2>${esc(guide.compareTitle)}</h2><p>${esc(guide.compareIntro)}</p><ol>${guide.compareSteps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol>`
       + `<p>${esc(guide.comparePrivacy)}</p><p><a class="btn" href="${homePath(locale)}#/compare">${esc(guide.compareLink)}</a></p>`

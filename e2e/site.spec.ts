@@ -46,6 +46,14 @@ test('every page is complete HTML for search engines, in its own language', asyn
     expect(footer, path).toMatch(/<select id="lang" aria-label="[^"]+">/);
     expect(footer.match(/<option /g), `${path}: every language can be chosen`).toHaveLength(LOCALES.length);
     expect(footer, path).toContain(`<a id="guide" href="${pagePath(locale, 'audio-twin')}">`);
+    // Every page leads to every guide of its language from the footer: plain links, so search engines find them.
+    for (const guide of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) if (guide !== 'audio-twin') expect(footer, `${path}: footer links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
+    const structured = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>(.+?)<\/script>/g)].map((m) => JSON.parse(m[1] ?? '') as Record<string, unknown>);
+    expect(structured.every((d) => d['@context'] === 'https://schema.org' && typeof d['@type'] === 'string'), `${path}: valid structured data`).toBe(true);
+    const crumbs = structured.find((d) => d['@type'] === 'BreadcrumbList');
+    if (slug) expect((crumbs?.itemListElement as { item: string }[]).map((c) => c.item), `${path}: breadcrumb trail`).toEqual([ORIGIN + pagePath(locale), ORIGIN + path]);
+    else expect(crumbs, `${path}: the home page needs no trail`).toBeUndefined();
+    expect(String(structured[0]?.dateModified), `${path}: dateModified`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     if (!slug) {
       expect(html, `${path}: the initial HTML describes the finder`).toContain(MESSAGES[locale].r1s);
       expect(html, `${path}: the initial HTML includes the start action`).toContain(`href="#/add">${MESSAGES[locale].start}</a>`);
@@ -313,18 +321,18 @@ test('two people type in their cards, find each other, and see contact only afte
   await a.reload();
   await expect(a.locator('[data-yes]'), 'the story plays only once').toBeVisible();
 
-  await expect(a.locator('[data-share]'), 'sharing contact is never pre-selected').not.toBeChecked();
-  await a.check('[data-share]');
+  // One tap connects, as in the story: the button says that it opens a chat. Nothing opens until the twin says yes too.
+  await expect(a.locator('[data-yes]')).toHaveText(MESSAGES.en.cn.yes);
+  await expect(a.locator('.link-card'), 'connecting says that the contact on the card will be shown').toContainText(MESSAGES.en.cn.footWith('@e2e-a'));
   await a.click('[data-yes]');
-  await expect(a.locator('.link-card')).toContainText(MESSAGES.en.waiting);
+  await expect(a.locator('[data-waiting]')).toHaveText(MESSAGES.en.cn.sent);
   await expect(a.locator('.contact')).toHaveCount(0);
-  // B says yes without sharing contact: both have confirmed, but nothing opens until B decides to share.
+  await b.reload();
+  await expect(b.locator('.link-card .quiet').nth(1), 'B sees that A is open to a chat').toHaveText(MESSAGES.de.cn.text);
   await b.click('[data-yes]');
-  await expect(b.locator('.link-card')).toContainText(MESSAGES.de.waitShare);
-  await expect(b.locator('.contact')).toHaveCount(0);
-  await b.click('[data-sharenow]');
-  // Contact opening is told as a story again.
+  // Connecting is told as a story again.
   await skipStory(b);
+  await expect(b.locator('[data-notify] h2'), 'without an address, the page offers to tell about new messages').toHaveText(MESSAGES.de.notifyChatTitle);
   await expect(b.locator('.contact .how')).toHaveText('@e2e-a');
   await a.reload();
   await skipStory(a);
@@ -337,6 +345,30 @@ test('two people type in their cards, find each other, and see contact only afte
   await skipStory(c);
   await expect(c.locator('.contact .how')).toHaveText('@e2e-b');
   await expect(c, 'the key leaves the address bar').toHaveURL(/#\/me$/);
+
+  // The moment can be shared as a picture: drawn in the browser, nothing about either person but the music.
+  await expect(a.locator('[data-share-found]')).toBeVisible();
+
+  // The chat: a first line built from the shared music, read on the other side, then ended by "Block & report".
+  await a.click('[data-chat]');
+  await a.locator('[data-ice]').first().click();
+  await a.click('[data-chat-send]');
+  await expect(a.locator('.msg.mine')).toHaveCount(1);
+  await expect(a.locator('.msg.mine [data-state]')).toHaveText(MESSAGES.en.chat.delivered);
+  await b.reload();
+  await expect(b.locator('[data-chat] .badge'), 'an unread message shows on the way in').toBeVisible();
+  await b.click('[data-chat]');
+  await expect(b.locator('.msg')).toHaveCount(1);
+  await expect(b.locator('.msg.mine')).toHaveCount(0);
+  await expect(a.locator('.msg.mine [data-state]'), 'the sender sees that it was read').toHaveText(MESSAGES.en.chat.seen, { timeout: 15_000 });
+  await b.fill('[data-chat-input]', 'insta @e2e_b');
+  await b.click('[data-chat-send]');
+  await expect(b.locator('.chat .status-live')).toHaveText(MESSAGES.de.chat.refused);
+  await b.click('[data-safety]');
+  await b.click('[data-report]');
+  await b.click('[data-block-sure]');
+  await expect(b.locator('.chat')).toHaveCount(0);
+  await expect(a.locator('.chat-ended'), 'the other side learns that it ended').toBeVisible({ timeout: 15_000 });
 
   // Editing keeps the card; deleting takes two clicks and removes it for good.
   await c.click('a[href="#/edit"]');

@@ -8,7 +8,7 @@ import { HOW_TO } from '../src/content/guides/how-to.ts';
 import { assertMatchDemo, runMatchDemo } from '../src/content/guides/match-demo.ts';
 import { NEWSROOM } from '../src/content/guides/not-showing.ts';
 import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
-import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, homePath, isGuideSlug, isLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
+import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, buildDate, homePath, isGuideSlug, isLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 import { IMMUTABLE, securityHeaders } from '../src/server/headers.ts';
@@ -84,7 +84,9 @@ test('the public address comes only from PUBLIC_URL or a production build', () =
 });
 
 test('robots.txt and sitemap: every page, each with all its translations', () => {
-  const origin = 'https://twin.example', sitemap = sitemapXml(origin);
+  const origin = 'https://twin.example', sitemap = sitemapXml(origin, '2026-12-04');
+  assert.equal(sitemap.match(/<lastmod>2026-12-04<\/lastmod>/g)?.length, 35, 'every page says when it was last built');
+  assert.match(sitemapXml(origin), /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, 'by default, today');
   assert.match(robotsTxt(origin), /Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
   assert.doesNotMatch(robotsTxt(''), /Sitemap/);
   assert.equal(sitemap.match(/<loc>/g)?.length, 35);
@@ -107,10 +109,12 @@ test('guides: every language has its own readable page with links and structured
       assert.ok(page.title.length <= 60, `${where}: title has ${page.title.length} characters`);
       assert.ok(page.description.length >= 120 && page.description.length <= 165, `${where}: description has ${page.description.length} characters`);
       assert.equal(page.jsonLd.inLanguage, locale, where);
+      assert.equal(page.jsonLd.dateModified, buildDate(), `${where}: modified on the day it was built`);
+      assert.ok(page.crumb.length > 5, `${where}: named in the breadcrumb trail`);
       assert.ok(!titles.has(page.title), `${where}: title is unique`);
       titles.add(page.title);
-      // The two question pages link to each other and to the demo; the demo is a leaf.
-      if (slug !== 'audio-twin-match') for (const other of GUIDE_SLUGS.filter((s) => s !== slug)) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${where}: links to ${other}`);
+      // Every guide leads to the other main guides (the footer adds links to all of them).
+      for (const other of GUIDE_SLUGS.filter((s) => s !== slug)) if (slug !== 'audio-twin-match' || other === 'audio-twin') assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${where}: links to ${other}`);
     }
     const howTo = guidePage(locale, 'audio-twin'), sections = HOW_TO[locale].sections;
     assert.equal(sections.length, HOW_TO.en.sections.length, `${locale}: same sections as English`);
@@ -161,6 +165,7 @@ test('search guides: answers for search engines, written in each of the five lan
       assert.doesNotMatch(page.html, /(src|href)="(?!\/|#|https:)/, `${at}: every path starts at the root`);
       assert.ok(page.html.includes(`href="${homePath(locale)}#/add"`), `${at}: leads to adding a card`);
       for (const other of SEARCH_GUIDE_SLUGS) if (other !== slug) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
+      for (const other of GUIDE_SLUGS) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
       // Search results cut off around 60 and 160 characters. Five translated texts run a little past that: the limits here keep them from growing further.
       assert.ok(page.title.length <= 70, `${at}: title has ${page.title.length} characters`);
       assert.ok(page.description.length >= 120 && page.description.length <= 185, `${at}: description has ${page.description.length} characters`);

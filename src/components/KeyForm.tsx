@@ -1,18 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { go } from '../client/hash-route.ts';
-import { workScene } from '../client/scenes.ts';
 import { keyFromLink, session } from '../client/session.ts';
 import { useApp } from './app-context.ts';
+import { Emblem } from './Emblem.tsx';
 import { useTitleFocus } from './hooks.ts';
 
 /** Coming back with the link: paste it, and this device knows the card again. */
 export function KeyForm({ error = '' }: { error?: string }) {
-  const { t, stage, layout } = useApp();
+  const { t } = useApp();
   const [problem, setProblem] = useState(error);
   const input = useRef<HTMLInputElement>(null);
   const titleRef = useTitleFocus();
-  useEffect(() => { stage.story('you'); stage.show(workScene()); }, [stage, layout]);
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();
@@ -23,10 +22,11 @@ export function KeyForm({ error = '' }: { error?: string }) {
   };
   return (
     <section className="flow solo" aria-labelledby="key-title">
+      <Emblem shape="ring" />
       <h1 className="title" id="key-title" tabIndex={-1} ref={titleRef}>{t.keyTitle}</h1>
       <p className="quiet">{t.keyText}</p>
       <form className="form" noValidate data-keyform onSubmit={submit}>
-        <div className="field wide"><label htmlFor="key-in">{t.keyTitle}</label><input className="input" id="key-in" autoComplete="off" spellCheck={false} ref={input} /></div>
+        <div className="field wide"><label className="sr" htmlFor="key-in">{t.keyTitle}</label><input className="input" id="key-in" autoComplete="off" spellCheck={false} placeholder="wrappedaudiotwin.com/#/me?k=…" ref={input} /></div>
         <p className="error" role="alert">{problem}</p>
         <div className="flow-nav"><a className="btn-line" href="#/">{t.back}</a><button className="btn" type="submit">{t.keyOpen}</button></div>
       </form>

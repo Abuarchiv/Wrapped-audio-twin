@@ -140,6 +140,9 @@ body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0
 /* Every step is a frame of the story: a live fact on top, one line in the middle, the fields below it. */
 .flow { max-width: 36rem; margin: 0 auto; padding: clamp(5.4rem, 13svh, 7.5rem) 1.25rem 6rem; }
 .flow.solo { display: grid; justify-items: center; gap: 0.2rem; padding-top: clamp(7rem, 22svh, 12rem); text-align: center; }
+/* With an object above the title the view starts higher: the object takes the room. */
+.flow.solo:has(> .duo) { padding-top: clamp(4.4rem, 9svh, 6rem); }
+.flow.solo > .duo { width: 100%; margin-bottom: 0.8rem; }
 .flow.solo .say, .flow.solo .title { margin-bottom: 0.9rem; }
 .flow.solo .quiet { margin-inline: auto; }
 .flow.solo .form, .flow.solo .keybox, .flow.solo .panel { width: 100%; text-align: left; }
@@ -296,9 +299,6 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .replay { font-size: 0.88rem; justify-self: start; }
 .mail-line { margin-top: 0.9rem; }
 
-/* ---------- Grabbing the globe ---------- */
-.can-grab main { cursor: grab; }
-.grabbing, .grabbing main { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 
 /* ---------- Match story ---------- */
 .story { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; justify-items: center; gap: 1.2rem; padding: 4.6rem 1.25rem max(1.6rem, env(safe-area-inset-bottom)); text-align: center; cursor: pointer; }
@@ -321,9 +321,16 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .story-nav .btn-line { background: rgb(31 31 31 / 0.86); }
 
 /* ---------- Legal ---------- */
-.legal { position: relative; z-index: 2; display: flex; justify-content: flex-start; align-items: flex-start; gap: clamp(0.8rem, 3.6vw, 1.6rem); height: 3.4rem; padding: 0 var(--gut); font-size: clamp(0.74rem, 3.3vw, 0.84rem); white-space: nowrap; }
+.legal { position: relative; z-index: 2; display: flex; justify-content: flex-start; align-items: flex-start; gap: clamp(0.8rem, 3.6vw, 1.6rem); min-height: 3.4rem; flex-wrap: wrap; padding: 0 var(--gut); font-size: clamp(0.74rem, 3.3vw, 0.84rem); white-space: nowrap; }
 main { min-height: calc(100svh - 3.4rem); } /* the footer always sits at the bottom, on short pages too */
 main[data-view='story'] { min-height: 100svh; }
+/* The guide links form a quiet row of their own above the usual footer line. On the home page they hang above the footer, so nothing moves; the app's own views do not show them. */
+.legal-guides { display: flex; flex: 0 0 100%; flex-wrap: wrap; justify-content: inherit; gap: 0 clamp(0.8rem, 3.6vw, 1.6rem); order: -1; font-size: 0.92em; }
+.legal-guides a { padding-block: 0.3rem; }
+/* On the home page the footer is a small pill in the picture: the guides open above it as its menu, on hover or focus. */
+main[data-view='home'] ~ .legal .legal-guides { position: absolute; left: 50%; bottom: calc(100% + 0.4rem); translate: -50% 0; width: max-content; max-width: calc(100vw - 1rem); justify-content: center; padding: 0.2rem 1.1rem; border-radius: 18px; background: rgb(31 31 31 / 0.94); opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease); }
+main[data-view='home'] ~ .legal:is(:hover, :focus-within) .legal-guides { opacity: 1; pointer-events: auto; }
+main:not([data-view='home'], [data-view='guide']) ~ .legal .legal-guides { display: none; }
 .flow.solo > .row { margin-top: 1.5rem; }
 .legal a { padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; }
 .legal a:hover, .legal select:hover { color: var(--story); }
@@ -498,3 +505,123 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .saved-count { display: grid; justify-items: center; gap: 0.4rem; margin-bottom: 2.2rem; }
 .saved-count .say { font-size: clamp(1.05rem, 0.95rem + 0.6vw, 1.4rem); max-width: 16em; }
 @media (prefers-reduced-motion: reduce) { .story.reading .say { animation: none; } }
+
+/* ---------- Connecting with the twin ---------- */
+.twin-pair { position: relative; display: flex; justify-content: center; gap: clamp(1.6rem, 7vw, 3.4rem); margin-bottom: 0.8rem; }
+.twin-pair figure { display: grid; justify-items: center; gap: 0.55rem; margin: 0; }
+.twin-pair .ring { position: relative; display: grid; place-items: center; width: clamp(4.8rem, min(22vw, 13svh), 8rem); aspect-ratio: 1; border-radius: 50%; padding: 0.32rem; isolation: isolate; }
+/* The ring is the foil of the Wrapped cards, slowly turning, with a soft glow in the story colour. */
+.twin-pair .ring::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--foil); filter: drop-shadow(0 0 0.9rem color-mix(in srgb, var(--story) 45%, transparent)); animation: ring-turn 7s linear infinite; }
+.twin-pair .face { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; border: 0.28rem solid var(--bg); background: var(--coral); color: #120806; font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: clamp(1.9rem, min(9vw, 5.4svh), 3.3rem); line-height: 1; }
+.twin-pair .b .face { background: var(--lav); color: #0b0a1d; }
+.twin-pair .tick { position: absolute; right: 0.1rem; bottom: 0.1rem; width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 0.22rem solid var(--bg); background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 5.2l3 3 6-6.4'/%3E%3C/svg%3E") center / 0.9rem no-repeat; animation: tick-pop 0.55s var(--ease) 0.6s both; }
+.twin-pair figcaption { display: grid; gap: 0.1rem; text-align: center; }
+.twin-pair figcaption b { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 1.05rem; }
+.twin-pair figcaption span { color: var(--dim); font-size: 0.82rem; }
+.twin-pair .on figcaption span { color: var(--story); }
+.twin-pair.small { justify-content: flex-start; gap: 1.4rem; }
+.twin-pair.small .ring { width: 4.6rem; }
+.twin-pair.small .face { font-size: 1.9rem; }
+.twin-pair.small .tick { width: 1.5rem; height: 1.5rem; background-size: 0.65rem; }
+@keyframes ring-turn { to { transform: rotate(1turn); } }
+@keyframes tick-pop { from { transform: scale(0); } 60% { transform: scale(1.25); } }
+/* "It's mutual": the two of you fly in from the sides and meet, then a ring of light bursts from where you met. */
+.kind-mutual .twin-pair figure:first-child { animation: meet-l 1.1s var(--ease) 0.15s both; }
+.kind-mutual .twin-pair figure:last-child { animation: meet-r 1.1s var(--ease) 0.15s both; }
+.kind-mutual .twin-pair::after { content: ''; position: absolute; left: 50%; top: clamp(3.1rem, 11vw, 4rem); width: 5rem; aspect-ratio: 1; margin: -2.5rem 0 0 -2.5rem; border-radius: 50%; box-shadow: 0 0 0 0.25rem var(--story), 0 0 2.5rem 0.6rem color-mix(in srgb, var(--story) 60%, transparent); opacity: 0; pointer-events: none; animation: burst 1.4s var(--ease) 1s both; }
+.kind-mutual .twin-pair .tick { animation-delay: 1.15s; }
+@keyframes meet-l { from { opacity: 0; transform: translateX(-38vw) rotate(-14deg); } }
+@keyframes meet-r { from { opacity: 0; transform: translateX(38vw) rotate(14deg); } }
+@keyframes burst { 0% { opacity: 0; transform: scale(0.3); } 12% { opacity: 1; transform: scale(0.6); } 100% { opacity: 0; transform: scale(5); } }
+.odds { color: var(--story); font-weight: 700; font-size: 0.92rem; letter-spacing: 0.01em; }
+
+/* The avatars stand in the middle of the rings, where the bodies stand in the other pictures. */
+.story.kind-connect .story-text, .story.kind-mutual .story-text { margin-top: calc(26svh - 4.6rem); }
+.story.kind-shared .story-text { margin-top: 1.9rem; }
+.story-nav.connect { display: grid; justify-items: center; gap: 0.7rem; width: min(100%, 25rem); }
+.btn-wide { width: 100%; }
+.story-nav.connect .hint { text-align: center; max-width: 22rem; }
+
+/* Shared music: cover-like tiles drawn here (nothing is fetched), then the list. */
+.shared { display: grid; gap: 1.2rem; justify-items: center; width: min(100%, 30rem); }
+.tiles { position: relative; width: min(100%, 24rem, 40svh); aspect-ratio: 1 / 0.86; }
+.tiles:not(:has(.t2)) { aspect-ratio: 1 / 0.62; } /* two covers need less room than three */
+.tile { position: absolute; display: flex; align-items: flex-start; width: 56%; aspect-ratio: 1; padding: 0.8rem; border-radius: 0.3rem; overflow: hidden; text-align: left; box-shadow: 0 1.2rem 2.4rem rgb(0 0 0 / 0.55); animation: tile-in 0.9s var(--ease) both; }
+.tile::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / 0.18), transparent 55%); mix-blend-mode: soft-light; }
+.tile b { position: relative; z-index: 1; color: #0b0c08; font-family: var(--display); font-weight: 900; font-stretch: 140%; font-size: clamp(0.9rem, 3.2vw, 1.15rem); line-height: 1.02; letter-spacing: -0.01em; overflow-wrap: break-word; hyphens: manual; text-shadow: none; }
+.tile.t0 { left: 0; top: 0; background: radial-gradient(circle at 72% 26%, var(--ice), transparent 55%), linear-gradient(140deg, var(--pale), var(--lav) 58%, #6f6fe6); transform: rotate(-5deg); animation-delay: 0.3s; }
+.tile.t1 { right: 0; top: 0.4rem; background: radial-gradient(circle at 30% 72%, #fc6c6c, transparent 60%), linear-gradient(200deg, var(--coral), #e4849c 55%, #9c7cf4); transform: rotate(4deg); animation-delay: 0.55s; }
+.tile.t2 { left: 22%; top: 30%; align-items: flex-end; background: radial-gradient(circle at 60% 40%, #f7948b, transparent 60%), linear-gradient(160deg, #e4849c, #3c2424); transform: rotate(-1deg); animation-delay: 0.8s; }
+.tile.t2 b { color: var(--ice); }
+.tile.t0 b { max-width: 76%; }
+@keyframes tile-in { from { opacity: 0; translate: 0 1.4rem; scale: 0.9; } }
+.ranks { display: grid; gap: 0.55rem; width: 100%; padding: 0; list-style: none; counter-reset: rank; text-align: left; }
+.ranks li { display: grid; grid-template-columns: 1.6rem 1fr; column-gap: 0.6rem; counter-increment: rank; animation: story-in 0.6s var(--ease) both; }
+.ranks li::before { content: counter(rank); grid-row: span 2; color: var(--dim); font-weight: 600; }
+.ranks b { color: var(--story); font-family: var(--display); font-weight: 800; font-stretch: 135%; font-size: clamp(1.1rem, 1rem + 0.8vw, 1.45rem); line-height: 1.1; overflow-wrap: anywhere; }
+.ranks span { color: var(--dim); font-size: 0.85rem; }
+.ranks li:nth-child(2) { animation-delay: 0.3s; } .ranks li:nth-child(3) { animation-delay: 0.6s; } .ranks li:nth-child(4) { animation-delay: 0.9s; }
+
+.badge { margin-left: 0.6rem; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--coral); color: #160605; font-size: 0.8rem; font-weight: 800; }
+
+/* ---------- Chat ---------- */
+.chat { width: min(100%, 34rem); max-width: 100%; max-height: min(88svh, 44rem); margin: auto auto 0; padding: 0; border: 0; border-radius: 1.8rem 1.8rem 0 0; background: #181818; color: var(--ink); box-shadow: 0 0 0 1px var(--rule), 0 -2rem 4rem rgb(0 0 0 / 0.5); animation: sheet-up 0.55s var(--ease) both; }
+.chat::backdrop { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(6px); animation: fade-in 0.3s both; }
+.chat-in { display: grid; grid-template-rows: auto 1fr auto; max-height: inherit; padding: 1.1rem 1.1rem max(1rem, env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { .chat { margin: auto; border-radius: 1.8rem; } }
+.chat-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--rule); }
+.av-mini { display: grid; place-items: center; width: 2.6rem; aspect-ratio: 1; border-radius: 50%; background: var(--lav); color: #0b0a1d; font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: 1.2rem; box-shadow: 0 0 0 2px #181818, 0 0 0 4px var(--story); }
+.chat-who h2 { display: flex; align-items: center; gap: 0.5rem; color: var(--ink); font-size: 1.05rem; font-weight: 800; }
+.chat-who p { color: var(--dim); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { color: var(--story); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.chat-x { width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.08); color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.chat-body { overflow-y: auto; min-height: 12rem; padding: 1rem 0.1rem; overscroll-behavior: contain; }
+.chat-empty { display: grid; gap: 1rem; justify-items: start; }
+.chat-empty .say { text-align: left; font-size: clamp(1.3rem, 1.1rem + 1vw, 1.7rem); }
+.ice { display: grid; gap: 0.5rem; justify-items: start; }
+.chip { padding: 0.6rem 0.95rem; border: 1px solid color-mix(in srgb, var(--story) 45%, transparent); border-radius: 1rem; background: color-mix(in srgb, var(--story) 8%, transparent); color: var(--story); font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
+.chip:hover { background: color-mix(in srgb, var(--story) 16%, transparent); }
+.msgs { display: grid; gap: 0.45rem; padding: 0; list-style: none; }
+.msg { justify-self: start; max-width: 82%; animation: story-in 0.35s var(--ease) both; }
+.msg p { padding: 0.65rem 0.9rem; border-radius: 1.1rem 1.1rem 1.1rem 0.3rem; background: var(--raise); color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; text-shadow: none; }
+.msg.mine { justify-self: end; text-align: right; }
+.msg.mine p { border-radius: 1.1rem 1.1rem 0.3rem 1.1rem; background: var(--story); color: #0b0c08; text-align: left; }
+.msg .state { display: inline-flex; gap: 0.5rem; color: var(--dim); font-size: 0.72rem; }
+.chat-form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.5rem; padding: 0.45rem 0.45rem 0.45rem 1rem; border-radius: 1.6rem; background: var(--raise); }
+.chat-form textarea { min-height: 2.6rem; max-height: 8rem; padding: 0.55rem 0; border: 0; background: none; color: var(--ink); font: inherit; resize: none; field-sizing: content; }
+.chat-form textarea:focus { outline: none; }
+.chat-form:focus-within { box-shadow: 0 0 0 2px var(--story); }
+.send { width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: var(--ink); color: #0b0c08; font-size: 1.2rem; font-weight: 900; cursor: pointer; }
+.send:disabled { background: none; box-shadow: inset 0 0 0 1px var(--rule); color: var(--dim); cursor: default; }
+.chat-rules { font-size: 0.75rem; }
+.chat-ended { padding: 2rem 0; color: var(--ink); font-weight: 600; }
+.chat-safety { padding-top: 0.4rem; }
+.chat-safety .callout { margin: 0; flex: 1 1 100%; }
+@keyframes sheet-up { from { translate: 0 100%; } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .twin-pair .ring::before, .twin-pair .tick, .tile, .ranks li, .msg, .chat, .chat::backdrop, .kind-mutual .twin-pair figure { animation: none; }
+  .kind-mutual .twin-pair::after { display: none; }
+}
+.found-share { display: grid; justify-items: center; gap: 0.2rem; }
+.link-card .found-share { justify-items: start; }
+/* Connected: the card is a moment, not a list. Everything stands in the middle. */
+.link-card.connected { justify-items: center; text-align: center; }
+.link-card.connected .twin-pair.small { justify-content: center; gap: 2rem; margin-top: 0.6rem; }
+.link-card.connected .row { justify-content: center; }
+.link-card.connected .found-share { justify-items: center; }
+.link-card.connected .replay { justify-self: center; }
+.link-card.connected [data-chat] { padding-inline: 2.4rem; }
+/* Short phones: every story picture still fits on one screen, as in Wrapped. */
+@media (max-height: 720px) {
+  .story { gap: 0.8rem; }
+  .story .found-share .hint { display: none; }
+  .tiles { width: min(100%, 24rem, 34svh); }
+  .shared { gap: 0.7rem; }
+  .ranks { gap: 0.25rem; }
+  .ranks b { font-size: 1.05rem; }
+  .ranks span { font-size: 0.78rem; }
+  .story.kind-connect .story-text, .story.kind-mutual .story-text { margin-top: calc(20svh - 4.6rem); }
+  .story-nav.connect { gap: 0.5rem; }
+  .story-nav.connect .btn, .story-nav.connect .btn-line { min-height: 2.8rem; }
+}

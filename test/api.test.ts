@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PulseResponse, VerdictResponse } from '../src/domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PulseResponse, VerdictResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
@@ -204,24 +204,29 @@ test('API: a card can be saved without contact and details; contact opens only o
     const link = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
     assert.ok(link, 'the other person still finds the bare card');
 
-    // Saying yes is possible, sharing a contact that does not exist is not.
-    const noShare = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: false }, ta);
-    assert.equal(noShare.code, 200);
-    const refused = await s.call<ErrorResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta);
-    assert.equal(refused.code, 400);
-    assert.equal(refused.json.code, 'contact_missing');
-    // Adding the contact later (as the edit form does) makes it possible.
-    assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '@ana' }, ta)).code, 200);
-    assert.equal((await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta)).code, 200);
+    // Being open to contact needs no contact detail: the chat is enough.
+    const opened = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta);
+    assert.equal(opened.code, 200);
+    const seen = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
+    assert.equal(seen?.them.open, true, 'Bea sees that Ana is open to be contacted');
+    assert.equal(seen?.connected, false, 'not before Bea says yes too');
     await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, tb);
-    const open = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
-    assert.equal(open?.contact?.contact, '@ana');
+    const both = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
+    assert.equal(both?.connected, true);
+    assert.equal(both?.contact, null, 'an empty contact is never shown');
+    assert.ok((both?.bits ?? 0) > 20, 'the evidence travels along, as a number');
+    assert.equal(both?.alias, 'Ana', 'the name appears once connected');
+    assert.deepEqual(both?.together, ['Trueno', 'Kacey Musgraves'], 'and the artists both put on their own card');
+    assert.equal(seen?.alias, null, 'but not before');
+    assert.deepEqual(seen?.together, []);
 
-    // Taking the contact away takes the agreement to share it away with it.
+    // A contact detail added later appears; taking it away hides it again but keeps the connection.
+    assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '@ana' }, ta)).code, 200);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.contact?.contact, '@ana');
     assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '' }, ta)).code, 200);
     const closed = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
-    assert.equal(closed?.contact, null, 'an empty contact is never shown');
-    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.me.share, false);
+    assert.equal(closed?.contact, null);
+    assert.equal(closed?.connected, true);
   } finally {
     await s.close();
   }
@@ -341,6 +346,171 @@ test('candidates: "not me" hides the card for good, for both people', async () =
     // A later change to the card does not bring it back.
     await s.call('PUT', '/api/me', UNA, tu);
     assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates, []);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Chat: only between connected twins, text only, limited, gone on block or deletion', async () => {
+  const s = await startApi();
+  try {
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.pair ?? '';
+    const chat = (token: string, body?: string) => s.call<MessagesResponse>('POST', '/api/me/chat', { pair, ...(body === undefined ? {} : { body }) }, token);
+
+    assert.equal((await chat(ta)).json.open, false, 'found is not connected');
+    assert.equal((await chat(ta, 'hi')).json.messages.length, 0, 'nothing is stored before both are open');
+    await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, ta);
+    await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tb);
+
+    const sent = await chat(ta, 'ok be honest, which Trueno track gets you');
+    assert.equal(sent.code, 200);
+    assert.equal(sent.json.open, true);
+    assert.equal(sent.json.messages[0]?.mine, true);
+    assert.equal(sent.json.messages[0]?.seen, false);
+    const refused = await s.call<ErrorResponse>('POST', '/api/me/chat', { pair, body: 'insta @ana_x' }, ta);
+    assert.equal(refused.code, 400);
+    assert.equal(refused.json.code, 'invalid');
+    const foreign = await s.call<MessagesResponse>('POST', '/api/me/chat', { pair: 'some:one', body: 'hi' }, ta);
+    assert.deepEqual([foreign.code, foreign.json.open, foreign.json.messages.length], [200, false, 0], 'someone else\'s pair: nothing, and nothing stored');
+    const [x, y] = pair.split(':');
+    const flipped = await s.call<MessagesResponse>('POST', '/api/me/chat', { pair: `${y}:${x}`, body: 'hi' }, ta);
+    assert.equal(flipped.json.open, false, 'the same two ids in the other order are not a pair');
+
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.unread, { [pair]: 1 });
+    const read = await chat(tb);
+    assert.equal(read.json.messages[0]?.mine, false);
+    assert.equal(read.json.messages[0]?.body, 'ok be honest, which Trueno track gets you');
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.unread, {}, 'opening the chat reads it');
+    assert.equal((await chat(ta)).json.messages[0]?.seen, true, 'the sender sees that it was read');
+
+    // Two tabs send at once: both arrive, in server order, nothing twice.
+    await Promise.all([chat(tb, 'one'), chat(tb, 'two')]);
+    const all = (await chat(ta)).json.messages;
+    assert.equal(all.length, 3);
+    assert.equal(new Set(all.map((m) => m.id)).size, 3);
+    assert.ok(all.every((m, i) => i === 0 || m.at >= (all[i - 1]?.at ?? 0)));
+
+    // Taking back "open to be contacted" closes the chat for both and deletes it.
+    await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: false }, tb);
+    const closed = await chat(ta);
+    assert.equal(closed.json.open, false);
+    assert.equal(closed.json.messages.length, 0);
+    await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tb);
+    assert.equal((await chat(ta)).json.messages.length, 0, 'reopening starts empty');
+
+    for (let i = 0; i < 29; i++) await chat(ta, `m${i}`);
+    const limited = await s.call<ErrorResponse>('POST', '/api/me/chat', { pair, body: 'one more' }, ta);
+    assert.equal(limited.code, 429);
+
+    // Block & report: the chat ends for both; the other side no longer sees the connection at all.
+    const blocked = await s.call<VerdictResponse>('POST', '/api/me/block', { pair, report: true }, tb);
+    assert.equal(blocked.code, 200);
+    assert.equal(blocked.json.status.links.length, 0);
+    assert.equal((await chat(ta)).json.open, false);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links.length, 0);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Chat: when one card is deleted the other side learns the chat ended, never an error', async () => {
+  const s = await startApi();
+  try {
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.pair ?? '';
+    for (const t of [ta, tb]) await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, t);
+    await s.call('POST', '/api/me/chat', { pair, body: 'hi' }, ta);
+    await s.call('DELETE', '/api/me', undefined, tb);
+    const gone = await s.call<MessagesResponse>('POST', '/api/me/chat', { pair }, ta);
+    assert.equal(gone.code, 200);
+    assert.equal(gone.json.open, false);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Chat mail: "your twin wrote" at most once per window, never the message itself', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, email: 'ana@example.org' })).json.token;
+    const code = /[?&]c=([A-Za-z0-9_-]+)/.exec(sent[0]?.text ?? '')?.[1] ?? '';
+    await s.call('POST', '/api/mail', { code, action: 'ok' });
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.pair ?? '';
+    for (const t of [ta, tb]) await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, t);
+    const before = sent.length;
+    await s.call('POST', '/api/me/chat', { pair, body: 'secret words about Trueno' }, tb);
+    await s.call('POST', '/api/me/chat', { pair, body: 'and more' }, tb);
+    const mails = sent.slice(before);
+    assert.equal(mails.length, 1);
+    assert.match(mails[0]?.subject ?? '', /Twin hat dir geschrieben/);
+    assert.doesNotMatch(JSON.stringify(mails), /secret|Trueno|Bea/);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Report: the operator hears about it, without a word of the chat', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ send: async (m) => { sent.push(m); } });
+  try {
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.pair ?? '';
+    for (const t of [ta, tb]) await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, t);
+    await s.call('POST', '/api/me/chat', { pair, body: 'something creepy about Trueno' }, ta);
+    await s.call('POST', '/api/me/block', { pair, report: false }, tb);
+    assert.equal(sent.length, 0, 'blocking alone tells nobody');
+    // Reporting a connection without a chat tells nobody either: there is nothing to review.
+    const s3 = await startApi({ send: async (m) => { sent.push(m); } });
+    try {
+      const ya = (await s3.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+      await s3.call<CreateEntryResponse>('POST', '/api/entries', BEA);
+      const p3 = (await s3.call<MeResponse>('GET', '/api/me', undefined, ya)).json.status.links[0]?.pair ?? '';
+      assert.equal((await s3.call('POST', '/api/me/block', { pair: p3, report: true }, ya)).code, 200, 'still blocks');
+      assert.equal(sent.length, 0);
+    } finally {
+      await s3.close();
+    }
+    // A second pair to report: block ends the first one for good.
+    const s2 = await startApi({ send: async (m) => { sent.push(m); } });
+    try {
+      const xa = (await s2.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+      const xb = (await s2.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+      const p2 = (await s2.call<MeResponse>('GET', '/api/me', undefined, xa)).json.status.links[0]?.pair ?? '';
+      for (const t of [xa, xb]) await s2.call('POST', '/api/me/verdict', { pair: p2, confirm: true, share: true }, t);
+      await s2.call('POST', '/api/me/chat', { pair: p2, body: 'something creepy about Trueno' }, xa);
+      await s2.call('POST', '/api/me/block', { pair: p2, report: true }, xb);
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0]?.to, 'hallo@wrappedaudiotwin.com');
+      assert.doesNotMatch(JSON.stringify(sent[0]), /creepy|Trueno|Ana|Bea/);
+    } finally {
+      await s2.close();
+    }
+  } finally {
+    await s.close();
+  }
+});
+
+test('Confirming an address after connecting sends no late "someone fits your card"', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.pair ?? '';
+    for (const t of [ta, tb]) await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, t);
+    await s.call('PUT', '/api/me/email', { email: 'ana@example.org' }, ta);
+    const code = /[?&]c=([A-Za-z0-9_-]+)/.exec(sent.at(-1)?.text ?? '')?.[1] ?? '';
+    const before = sent.length;
+    await s.call('POST', '/api/mail', { code, action: 'ok' });
+    assert.equal(sent.length, before, 'no match mail for a pair that is already connected');
+    await s.call('POST', '/api/me/chat', { pair, body: 'hi' }, tb);
+    assert.equal(sent.length, before + 1, 'but a new message is told');
   } finally {
     await s.close();
   }

@@ -7,7 +7,9 @@
 import type { Locale } from '../domain/locales.ts';
 import type { Messages } from '../i18n/index.ts';
 import { createField } from './field.ts';
-import { MARK, STORY_INK } from './scenes.ts';
+import type { FieldTarget } from './field.ts';
+import { MARK, STORY_HEX, STORY_INK, discCells } from './scenes.ts';
+import type { Story } from './scenes.ts';
 import { PUBLIC_HOST } from './invite.ts';
 import { fitText } from './poster-fit.ts';
 import type { Fitted } from './poster-fit.ts';
@@ -21,8 +23,8 @@ export const POSTER_FILE = 'wrapped-audio-twin.jpg';
 // Measured proportions of the summary share: the aura takes 49 % of the height, the margin is 6.3 % of the width,
 // the mark in the bottom row 9.3 %.
 const AURA = Math.round(H * 0.49), M = Math.round(W * 0.063), BADGE = Math.round(W * 0.093), COLUMN = W - 2 * M, GAP = 44;
-// Values speak in the story colour of "you"; lime stays with the rings (see the stylesheet).
-const STORY = '#a1a2f7', INK = '#ffffff', DIM = '#b3b3b3', STAGE = '#1f1f1f';
+// Values speak in the story colour of the card; lime stays with the rings (see the stylesheet).
+const INK = '#ffffff', DIM = '#b3b3b3', STAGE = '#1f1f1f';
 
 export type PosterMessages = Pick<Messages, 'posterTitle' | 'posterCall' | 'storyTitle' | 'storyCall'> & PosterTexts;
 export interface PosterOptions {
@@ -52,7 +54,29 @@ async function markImage(color: string): Promise<HTMLImageElement | null> {
 export async function makePoster(t: PosterMessages, { claim, locale = 'en' }: PosterOptions = {}): Promise<Blob | null> {
   const clues = claim ? posterClues(claim, t, locale) : null;
   const story = clues !== null && hasClues(clues);
+  const card = await drawCard('you', { cells: MARK });
+  if (!card) return null;
+  const { out, fit, paint, color } = card;
 
+  if (!story || !clues) {
+    // No clues: the one sentence takes the lower half.
+    const title = fit(t.posterTitle, DISPLAY, COLUMN, 112, 60, 3), call = fit(t.posterCall, PLAIN, COLUMN, 48, 32, 2);
+    const height = title.lines.length * title.size * 1.06 + 22 + call.lines.length * call.size * 1.14;
+    const top = AURA + 40 + Math.max(0, (CALL_Y - AURA - 40 - height) / 2);
+    paint(call, PLAIN, INK, M, paint(title, DISPLAY, color, M, top + title.size * 0.8, 1.06) + 22);
+  } else {
+    paintStory(t, clues, card);
+  }
+  return new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92)); // JPEG: the grain makes a PNG almost 3 MB
+}
+
+/**
+ * The ground of a share card: the aura with `cells` in the upper half (the field as a still, or a plain glow without
+ * WebGL2), the stage below it, and the bottom row with the mark and the address. Returns the canvas with text
+ * helpers, or null without a 2D canvas.
+ */
+async function drawCard(story: Story, cells: Pick<FieldTarget, 'cells' | 'hole' | 'blend'>): Promise<(Painter & { out: HTMLCanvasElement }) | null> {
+  const color = STORY_HEX[story];
   // The aura is a picture of its own, so that its echo bands sit in the corners of the upper half.
   const scene = document.createElement('canvas');
   scene.width = W;
@@ -60,7 +84,7 @@ export async function makePoster(t: PosterMessages, { claim, locale = 'en' }: Po
   const field = createField(scene, { still: true });
   const mark = { x: W / 2, y: AURA * 0.5, scale: (AURA * 0.5) / 346 };
   if (field.ok) {
-    field.set({ cx: mark.x, cy: mark.y, cs: mark.scale, cshow: 1, cells: MARK, ink: STORY_INK.you, rings: 0, echo: 1, snap: true });
+    field.set({ cx: mark.x, cy: mark.y, cs: mark.scale, cshow: 1, ...cells, ink: STORY_INK[story], rings: 0, echo: 1, snap: true });
     field.frame(0);
   }
   const out = document.createElement('canvas');
@@ -74,7 +98,7 @@ export async function makePoster(t: PosterMessages, { claim, locale = 'en' }: Po
     g.drawImage(scene, 0, 0);
   } else {
     const glow = g.createRadialGradient(mark.x, mark.y, 20, mark.x, mark.y, AURA * 0.62);
-    glow.addColorStop(0, '#a1a2f7'); glow.addColorStop(0.42, '#3b3470'); glow.addColorStop(1, STAGE);
+    glow.addColorStop(0, color); glow.addColorStop(0.42, '#3b3470'); glow.addColorStop(1, STAGE);
     g.fillStyle = glow;
     g.fillRect(0, 0, W, AURA);
   }
@@ -84,7 +108,7 @@ export async function makePoster(t: PosterMessages, { claim, locale = 'en' }: Po
   fade.addColorStop(0, 'rgb(31 31 31 / 0)'); fade.addColorStop(1, STAGE);
   g.fillStyle = fade;
   g.fillRect(0, AURA - 200, W, 200);
-  const [badge] = await Promise.all([markImage(STORY), document.fonts.load('800 64px Anybody'), document.fonts.load('700 30px Anybody'), document.fonts.load('500 30px Figtree')]);
+  const [badge] = await Promise.all([markImage(color), document.fonts.load('800 64px Anybody'), document.fonts.load('700 30px Anybody'), document.fonts.load('500 30px Figtree')]);
 
   const setFont = (style: Style, size: number): void => {
     g.font = `${style.weight} ${size}px ${style.family}, sans-serif`;
@@ -93,34 +117,23 @@ export async function makePoster(t: PosterMessages, { claim, locale = 'en' }: Po
   const measure = (style: Style) => (str: string, size: number): number => { setFont(style, size); return g.measureText(str).width; };
   const fit = (str: string, style: Style, maxWidth: number, maxSize: number, minSize: number, maxLines: number): Fitted => fitText(str, measure(style), { maxWidth, maxSize, minSize, maxLines });
   /** Draws lines from `y` (the first baseline), flush left at `x`, and returns the y below the last one. */
-  const paint = ({ size, lines }: Fitted, style: Style, color: string, x: number, y: number, lineHeight = 1.14): number => {
+  const paint = ({ size, lines }: Fitted, style: Style, ink: string, x: number, y: number, lineHeight = 1.14): number => {
     setFont(style, size);
-    g.fillStyle = color;
+    g.fillStyle = ink;
     g.textAlign = 'left';
     lines.forEach((line, i) => g.fillText(line, x, y + i * size * lineHeight));
     return y + lines.length * size * lineHeight;
   };
-  const painter: Painter = { g, fit, paint, setFont, measure };
-
-  if (!story || !clues) {
-    // No clues: the one sentence takes the lower half.
-    const title = fit(t.posterTitle, DISPLAY, COLUMN, 112, 60, 3), call = fit(t.posterCall, PLAIN, COLUMN, 48, 32, 2);
-    const height = title.lines.length * title.size * 1.06 + 22 + call.lines.length * call.size * 1.14;
-    const top = AURA + 40 + Math.max(0, (CALL_Y - AURA - 40 - height) / 2);
-    paint(call, PLAIN, INK, M, paint(title, DISPLAY, STORY, M, top + title.size * 0.8, 1.06) + 22);
-  } else {
-    paintStory(t, clues, painter);
-  }
 
   // The bottom row of the summary share: the mark on the left, the address on the right.
   const badgeHeight = Math.round(BADGE * 346 / 416);
   if (badge) g.drawImage(badge, M, H - M - badgeHeight, BADGE, badgeHeight);
   const host = fit(PUBLIC_HOST.toUpperCase(), DISPLAY, COLUMN - BADGE - GAP, 36, 24, 1);
   setFont(DISPLAY, host.size);
-  g.fillStyle = STORY;
+  g.fillStyle = color;
   g.textAlign = 'right';
   g.fillText(host.lines[0] ?? '', W - M, H - M - badgeHeight / 2 + host.size * 0.36);
-  return new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92)); // JPEG: the grain makes a PNG almost 3 MB
+  return { out, g, fit, paint, setFont, measure, color };
 }
 
 interface Painter {
@@ -129,12 +142,14 @@ interface Painter {
   paint(fitted: Fitted, style: Style, color: string, x: number, y: number, lineHeight?: number): number;
   setFont(style: Style, size: number): void;
   measure(style: Style): (str: string, size: number) => number;
+  /** The story colour of the card: what its values are written in. */
+  color: string;
 }
 
-const CLUES_BOTTOM = 1610, CALL_Y = 1690;
+const CLUES_BOTTOM = 1610, ODDS_Y = 1622, CALL_Y = 1690;
 
 /** The poster with the twin's clues: what it is, the facts as slots (the place wide, the rest two to a row), the hop with its blank, the call. */
-function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setFont, measure }: Painter): void {
+function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setFont, measure, color }: Painter): void {
   const top = paint(fit(t.storyTitle, DISPLAY, COLUMN, 50, 36, 2), DISPLAY, INK, M, AURA + 84, 1.1) + 8;
 
   // The place gets the full width, as "listening place" does in Wrapped; the short facts stand two to a row.
@@ -165,7 +180,7 @@ function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setF
       g.fillStyle = DIM;
       g.textAlign = 'left';
       g.fillText(slot.label, slot.x, y + laid.labelSize);
-      paint(slot.value, DISPLAY, STORY, slot.x, y + laid.labelSize * 1.5 + slot.value.size * 0.86, 1.1);
+      paint(slot.value, DISPLAY, color, slot.x, y + laid.labelSize * 1.5 + slot.value.size * 0.86, 1.1);
     }
     y += row.height;
   }
@@ -173,10 +188,46 @@ function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setF
     const hop = laid.hop, below = paint(hop, PLAIN, INK, M, y + 12 * scale + hop.size * 0.9, 1.2);
     // The blank: the second artist, left for the real twin to fill in. It follows the words where there is room.
     const last = measure(PLAIN)(hop.lines[hop.lines.length - 1] ?? '', hop.size), inline = last + 24 + 280 <= COLUMN;
-    g.fillStyle = STORY;
+    g.fillStyle = color;
     g.beginPath();
     g.roundRect(inline ? M + last + 24 : M, inline ? below - hop.size * 1.2 + 2 : below - hop.size * 0.2 + 12, inline ? COLUMN - last - 24 : 400, 8, 4);
     g.fill();
   }
   paint(fit(t.storyCall, PLAIN, COLUMN, 42, 28, 2), PLAIN, INK, M, CALL_Y);
+}
+
+export const FOUND_FILE = 'wrapped-audio-twin-found.jpg';
+export type FoundMessages = Pick<Messages, 'found'>;
+
+/**
+ * "I found my Audio Twin": a 9:16 picture to share after connecting, built like the search poster. The two of you as
+ * one body in the aura, then the music both share as a ranked list and the odds of a coincidence. No name, no place,
+ * nothing about either person beyond what they listen to.
+ */
+export async function makeFoundPoster(t: FoundMessages, music: { artists: string[]; song: { title: string; artist: string | null } | null }, odds: string): Promise<Blob | null> {
+  const card = await drawCard('match', { cells: discCells(), hole: 30, blend: 12 });
+  if (!card) return null;
+  const { out, g, fit, paint, setFont, color } = card;
+  const title = fit(t.found.title, DISPLAY, COLUMN, 72, 44, 3);
+  let y = paint(title, DISPLAY, color, M, AURA + 60 + title.size * 0.8, 1.06);
+
+  // The shared music as the ranked list of a summary: the number in the story colour, the name in white.
+  const rows = [...music.artists, ...(music.song ? [music.song.title] : [])].slice(0, 4);
+  if (rows.length) {
+    setFont(LABEL, 29);
+    g.fillStyle = DIM;
+    g.textAlign = 'left';
+    g.fillText(t.found.music, M, y + 40);
+    y += 62;
+    // The rows share what is left above the odds, so nothing can run into the lines below.
+    const rowHeight = Math.min(84, (ODDS_Y - 50 - y) / rows.length), size = Math.round(rowHeight * 0.7), indent = Math.round(size * 1.5);
+    rows.forEach((row, i) => {
+      const base = y + i * rowHeight + size;
+      paint({ size, lines: [String(i + 1)] }, DISPLAY, color, M, base);
+      paint(fit(row, DISPLAY, COLUMN - indent, size, Math.round(size * 0.6), 1), DISPLAY, INK, M + indent, base);
+    });
+  }
+  paint(fit(odds, PLAIN, COLUMN, 36, 24, 1), PLAIN, color, M, ODDS_Y);
+  paint(fit(t.found.call, PLAIN, COLUMN, 42, 28, 1), PLAIN, INK, M, CALL_Y);
+  return new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
 }

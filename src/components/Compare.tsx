@@ -6,9 +6,9 @@ import { cleanCard, compareCards, compareLink, readCompareCode, theirCard } from
 import type { CompareCard, Direction } from '../client/compare.ts';
 import { hasTwinClue, loadDraft, toPayload } from '../client/draft.ts';
 import { hashStore } from '../client/hash-route.ts';
-import { workScene } from '../client/scenes.ts';
 import type { ClaimCard } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
+import { Emblem } from './Emblem.tsx';
 import { useCopy, usePlaces, useTitleFocus } from './hooks.ts';
 
 interface Mine { card: CompareCard; from: 'draft' | 'saved' }
@@ -18,7 +18,7 @@ interface Mine { card: CompareCard; from: 'draft' | 'saved' }
  * the other person's card arrives in a link and stays in this tab.
  */
 export function Compare({ code }: { code: string | null }) {
-  const { t, locale, stage, layout, sessionKey } = useApp();
+  const { t, locale, stage, sessionKey } = useApp();
   const index = usePlaces();
   const [theirs, setTheirs] = useState<CompareCard | null>(() => theirCard.get());
   const [mine, setMine] = useState<Mine | null | undefined>(undefined);
@@ -27,7 +27,6 @@ export function Compare({ code }: { code: string | null }) {
   const [pasted, setPasted] = useState('');
   const copy = useCopy(setStatus, t.copied);
   const titleRef = useTitleFocus();
-  useEffect(() => { stage.story('you'); stage.show(workScene()); }, [stage, layout]);
 
   // A link that carries a card: the card is kept in this tab, and the code leaves the address bar.
   const [seenCode, setSeenCode] = useState<string | null>(null);
@@ -80,6 +79,9 @@ export function Compare({ code }: { code: string | null }) {
   const clear = (): void => { theirCard.clear(); setTheirs(null); setPasted(''); };
 
   const result = mine && theirs ? compareCards(mine.card, theirs) : null;
+  // Two cards that mirror each other become one body, and the colour says so once.
+  const mirrored = result?.verdict === 'both';
+  useEffect(() => { if (mirrored) { stage.field.flood(1100, 0.8); stage.field.beat(1.2); } }, [stage, mirrored]);
   const fieldNames = t.f as Partial<Record<string, string>>;
   const side = (title: string, claim: ClaimCard, direction: Direction) => (
     <article className="link-card">
@@ -94,6 +96,7 @@ export function Compare({ code }: { code: string | null }) {
 
   return (
     <section className="flow solo compare" aria-labelledby="cmp-title">
+      <Emblem shape={mirrored ? 'one' : 'pair'} story={mirrored ? 'match' : result ? 'twin' : 'you'} />
       <h1 className="title" id="cmp-title" tabIndex={-1} ref={titleRef}>{t.cmpTitle}</h1>
       <p className="quiet">{t.cmpText}</p>
       {result && mine && theirs && (
@@ -108,7 +111,7 @@ export function Compare({ code }: { code: string | null }) {
           <p className="hint">{t.cmpNoScore}</p>
         </>
       )}
-      <section className="panel" aria-labelledby="cmp-mine">
+      <section className="panel sheet" aria-labelledby="cmp-mine">
         <h2 id="cmp-mine">{t.cmpMine}</h2>
         {mine === undefined ? null /* still being looked up */ : mine ? (
           <>
@@ -128,7 +131,7 @@ export function Compare({ code }: { code: string | null }) {
         )}
         <p className="status-live" aria-live="polite">{status}</p>
       </section>
-      <section className="panel" aria-labelledby="cmp-theirs">
+      <section className="panel sheet" aria-labelledby="cmp-theirs">
         <h2 id="cmp-theirs">{t.cmpTheirs}</h2>
         {theirs ? (
           <>

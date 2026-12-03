@@ -129,8 +129,10 @@ export function lookingScene(s: Shots, stage: Stage, cellsY: number): FieldTarge
 export const meCellsHeight = (s: Shots): number => Math.round(346 * s.hero.cs * (s.m ? 0.62 : 0.56) + 56);
 
 /** One picture of the match story. */
-export function storyScene(s: Shots, story: Story, cells: 'far' | 'near' | 'one' | 'swarm' | 'small'): FieldTarget {
+export function storyScene(s: Shots, story: Story, cells: 'far' | 'near' | 'one' | 'swarm' | 'small' | 'none'): FieldTarget {
   const { hero } = s;
+  // The avatars or the covers of the page stand where the bodies would: only the rings and their light.
+  if (cells === 'none') return shown(story, { ...hero, cshow: 0 });
   if (cells === 'swarm') return shown(story, { ...hero, rings: 0, warp: 1, glow: 0, cy: s.H * 0.5, cells: swarmCells(s, hero.cx, s.H * 0.5, hero.cs), hole: 0, drift: 3.2 });
   if (cells === 'one') return shown(story, { ...hero, cells: discCells(), hole: 30, blend: 12 });
   // Next to a list of facts the bodies move up and shrink.
@@ -153,6 +155,14 @@ export function flowScene(s: Shots, step: number, cellsY: number): FieldTarget {
 const FLOW_SCALE = 0.4;
 /** The height that object needs in the page. */
 export const flowCellsHeight = (s: Shots): number => Math.round(346 * s.hero.cs * FLOW_SCALE + 28);
+export type EmblemShape = 'mark' | 'ring' | 'pair' | 'one' | 'lost';
+/** A quiet view with one object above its title: a ring of beads, two bodies, both as one, or the cells flown apart. */
+export function emblemScene(s: Shots, story: Story, shape: EmblemShape, cellsY: number): FieldTarget {
+  const cs = s.hero.cs * FLOW_SCALE;
+  if (shape === 'lost') return shown(story, { cx: s.W / 2, cy: cellsY, cs, rings: 0, warp: 1, glow: 0, low: 0, cells: swarmCells(s, s.W / 2, cellsY, cs), hole: 0, drift: 3.2 });
+  const cells = shape === 'ring' ? { cells: ringCells(132, 0.26), hole: 0 } : shape === 'pair' ? { cells: pairCells(96), hole: 0, blend: 30 } : shape === 'one' ? { cells: discCells(), hole: 30, blend: 12 } : { cells: MARK };
+  return shown(story, { cx: s.W / 2, cy: cellsY, cs, calm: 0.38, low: 0, free: 0, ...cells });
+}
 /** A card was just saved: light streaks past, as when a story jumps ahead. */
 export const savedScene = (): FieldTarget => ({ rings: 0, warp: 0.6, ink: STORY_INK.match });
 /** Text recognition is at work: the mark waits in the middle of the rings. */

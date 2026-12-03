@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, errorText } from '../client/api.ts';
-import { workScene } from '../client/scenes.ts';
 import { useApp } from './app-context.ts';
+import { Emblem } from './Emblem.tsx';
 import { useTitleFocus } from './hooks.ts';
 
 /**
@@ -9,18 +9,22 @@ import { useTitleFocus } from './hooks.ts';
  * so that mail scanners that open every link change nothing.
  */
 export function MailAction({ stop, code }: { stop: boolean; code: string }) {
-  const { t, stage, layout, sessionKey } = useApp();
+  const { t, stage, sessionKey } = useApp();
   const [done, setDone] = useState<'ok' | 'stopped' | null>(null);
   const [status, setStatus] = useState('');
   const titleRef = useTitleFocus(done);
-  useEffect(() => { stage.story('you'); stage.show(workScene()); }, [stage, layout]);
 
   const act = (): void => {
-    api.mail(code, stop ? 'stop' : 'ok').then(({ state }) => setDone(state), (err: unknown) => setStatus(errorText(err, t)));
+    api.mail(code, stop ? 'stop' : 'ok').then(({ state }) => {
+      // The answer is a picture: the colour swells in, and the beads have become the mark (or have flown apart).
+      stage.field.flood(1000, 0.7); stage.field.beat(1);
+      setDone(state);
+    }, (err: unknown) => setStatus(errorText(err, t)));
   };
   if (done) {
     return (
       <section className="flow solo">
+        <Emblem shape={done === 'stopped' ? 'lost' : 'mark'} story={done === 'stopped' ? 'you' : 'match'} />
         <h1 className="title" tabIndex={-1} ref={titleRef}>{done === 'stopped' ? t.mailStopped : t.mailConfirmed}</h1>
         <div className="row"><a className="btn" href={sessionKey ? '#/me' : '#/'}>{sessionKey ? t.toMine : t.back}</a></div>
       </section>
@@ -28,6 +32,7 @@ export function MailAction({ stop, code }: { stop: boolean; code: string }) {
   }
   return (
     <section className="flow solo">
+      <Emblem shape="ring" />
       <h1 className="title" tabIndex={-1} ref={titleRef}>{stop ? t.mailStopTitle : t.mailOkTitle}</h1>
       <p className="quiet">{stop ? t.mailStopText : t.mailOkText}</p>
       <div className="row"><button type="button" className="btn" data-mailgo={stop ? 'stop' : 'ok'} onClick={act}>{stop ? t.mailStopBtn : t.mailOkBtn}</button></div>

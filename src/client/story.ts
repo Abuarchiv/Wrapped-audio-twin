@@ -2,8 +2,8 @@
 // It plays once per pair and stage; after that only via "Watch again".
 import type { Entry, Link } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
-import { linkRows, stageOf, titleOf } from './cards.ts';
-import type { FactRow } from './cards.ts';
+import { linkRows, sharedMusic, stageOf, titleOf } from './cards.ts';
+import type { FactRow, Music } from './cards.ts';
 import type { FieldTarget } from './field.ts';
 import { storyScene } from './scenes.ts';
 import type { Shots, Story } from './scenes.ts';
@@ -17,6 +17,9 @@ export interface Slide {
   scene: FieldTarget;
   /** Label of the button on the last slide. Slides without it advance by themselves. */
   last?: string;
+  /** Pictures that carry more than a sentence: the decision to connect, the mutual yes, and the shared music. */
+  kind?: 'connect' | 'mutual' | 'shared';
+  music?: Music;
 }
 
 const SEEN_KEY = 'wat.story';
@@ -39,10 +42,11 @@ export function markStorySeen(key: string | null, link: Link): void {
 export function storySlides(link: Link, entry: Entry, s: Shots, t: Messages, locale: string): Slide[] {
   const slide = (story: Story, cells: Parameters<typeof storyScene>[2], rest: Omit<Slide, 'story' | 'scene'>): Slide => ({ ...rest, story, scene: storyScene(s, story, cells) });
   if (stageOf(link) === 3) {
-    return [
-      slide('proof', 'near', { title: t.yYes }),
-      slide('match', 'one', { title: t.foundTitle, text: t.yFound, last: t.yOpen }),
-    ];
+    const music = sharedMusic(entry, link);
+    const hasMusic = music.artists.length > 0 || music.song !== null;
+    // The two avatars stand in for the bodies here: they meet in the middle of the rings.
+    const mutual = slide('match', 'none', { kind: 'mutual', title: t.cn.mutual, text: t.cn.mutualText });
+    return hasMusic ? [mutual, slide('match', 'none', { kind: 'shared', title: t.cn.music, music, last: t.cn.hi })] : [{ ...mutual, last: t.cn.hi }];
   }
   const label = entry.claim.place?.label;
   const slides: (Slide | null)[] = [
@@ -50,7 +54,8 @@ export function storySlides(link: Link, entry: Entry, s: Shots, t: Messages, loc
     slide('twin', 'far', link.aboutMe ? { title: t.y2a, text: t.y2b } : { title: t.y2c, text: t.y2d }),
     link.myCard && label ? slide('twin', 'near', { title: t.y3, text: label }) : null,
     slide('proof', 'small', { title: link.aboutMe ? t.y4in : t.y4out, facts: linkRows(link, entry.claim, t, locale).slice(0, s.m ? 5 : 6) }),
-    slide('twin', 'near', { title: titleOf(link, t), text: t.y5, last: t.yGo }),
+    // The last picture asks: connect? It says so when the twin has already said yes.
+    slide('twin', 'none', { kind: 'connect', title: link.them.open ? t.cn.title : titleOf(link, t), text: link.them.open ? t.cn.text : t.cn.first, last: t.cn.not }),
   ];
   return slides.filter((x): x is Slide => x !== null);
 }

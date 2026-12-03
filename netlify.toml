@@ -27,7 +27,10 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    # Wie lokal, plus zwei Hashes: der Inline-Stil und das Inline-Skript in Netlifys Plakette (/.netlify/scripts/hud),
+    # die der Gratis-Tarif auf jeder Seite einblendet. Ohne sie bleibt ein leeres Feld, das Tipps abfängt.
+    # Ändert Netlify das Skript, nennt die Browser-Konsole die neuen Hashes.
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'sha256-klHda066LIlIo80KBPffD41FmhyW0AyzATtgqLvl6lc='; script-src 'self' 'wasm-unsafe-eval' 'sha256-BkKP2XO6WOEc3kXOiLr2ZoY83hamalKjPY9xBcbXVuw='; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     Referrer-Policy = "no-referrer"
     X-Content-Type-Options = "nosniff"
     Permissions-Policy = "geolocation=(self), camera=(), microphone=()"

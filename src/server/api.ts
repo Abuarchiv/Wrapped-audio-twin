@@ -1,8 +1,8 @@
 // The API, independent of the web framework: a request in, a response out. The Next.js route in
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { ErrorCode, ErrorResponse, MailState, PulseCell, StoredEntry } from '../domain/types.ts';
-import { normalizeEntry, ValidationError } from './entry.ts';
+import type { EmailResponse, ErrorCode, ErrorResponse, MailState, PulseCell, StoredEntry } from '../domain/types.ts';
+import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
 import { buildStats, statusFor } from './match.ts';
@@ -110,6 +110,9 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
         return reply(200, { state: 'stopped' });
       }
       await store.setMail({ ...row, ok: 1 });
+      // Two people rarely search at the same time: a match found before the address was confirmed is reported now.
+      const u = db.entries.get(row.id);
+      if (u) for (const l of status(u).links) await tell(u.id, l.pair, 'match');
       return reply(200, { state: 'ok' });
     }
     if (!req.path.startsWith('/api/me')) return error(404, 'not_found', 'Unknown path');
@@ -133,6 +136,14 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
     if (route === 'DELETE /api/me') {
       await store.remove(u.id);
       return reply(200, { ok: true });
+    }
+    // "Tell me when my twin shows up": adds, changes or removes only the notification address. The card stays as it is.
+    if (route === 'PUT /api/me/email') {
+      if (!send.ready) return error(409, 'unavailable', 'Email notifications are not available right now.');
+      const { id, ...own } = u;
+      const fresh = { ...own, email: normalizeEmail(isRecord(req.body) ? req.body.email : undefined) };
+      await store.update(id, fresh, now);
+      return reply(200, { mail: await syncMail({ ...fresh, id }) } satisfies EmailResponse);
     }
     if (route === 'POST /api/me/verdict') {
       const b = isRecord(req.body) ? req.body : {};

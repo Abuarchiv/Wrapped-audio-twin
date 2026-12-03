@@ -108,6 +108,8 @@ export function fromEntry(entry: Entry): Draft {
 export const STEP_COUNT = 6;
 const ageInRange = (v: string): boolean => v === '' || (/^\d+$/.test(v) && Number(v) >= 18 && Number(v) <= 110);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Whether the text has the shape of an email address. The server checks again. */
+export const isEmail = (text: string): boolean => EMAIL.test(text);
 
 /**
  * What a screenshot scan adds to a card: only fields that are still empty. Whatever was typed stays, and a place

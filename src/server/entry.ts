@@ -58,7 +58,8 @@ function place(v: unknown, field: string, round: boolean): Place | null {
   return { label, lat, lon };
 }
 
-function email(v: unknown, field: string): string | null {
+/** A notification address, lower-cased, or null when none was given. */
+export function email(v: unknown, field = 'Email for notifications'): string | null {
   const s = str(v, 254, field);
   if (s && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) fail(`${field}: this does not look like an email address`);
   return s ? s.toLowerCase() : null;

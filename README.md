@@ -69,7 +69,7 @@ Ohne `DATABASE_URL` antwortet die API mit 503. Ohne `RESEND_API_KEY` und `MAIL_F
 
 Live: `https://wrappedaudiotwin.com` (Netlify-Seite `wrappedaudiotwin-544`, Datenbank: Neon-Projekt `wrappedaudiotwin-live` in Frankfurt). Veröffentlichen: auf `main` `netlify deploy --build --prod`.
 
-Netlify blendet im Gratis-Tarif auf jeder Seite eine „Powered by Netlify“-Plakette ein (unten rechts, nicht abschaltbar). `netlify.toml` erlaubt dafür genau zwei Inline-Blöcke per Hash; ändert Netlify sein Skript, stehen die neuen Hashes in der Browser-Konsole. `styles.css` rückt die Fußzeile auf schmalen Bildschirmen über die Plakette. Weg ist sie nur mit einem bezahlten Netlify-Tarif oder auf einem anderen Hoster (`vercel.json` ist vorbereitet).
+Netlify blendet im Gratis-Tarif auf jeder Seite eine „Powered by Netlify“-Plakette ein (unten rechts, nicht abschaltbar). Unsere CSP lässt ihren Inline-Inhalt nicht zu: Es bleibt ein leeres Feld von etwa 216 × 92 px unten rechts, und die Konsole meldet je Seitenaufruf zwei CSP-Verstöße. `styles.css` hält Fußzeile und Story-Knöpfe auf schmalen Bildschirmen aus diesem Feld heraus. Hashes in der CSP sind keine Lösung (passt nur einer, überdeckt die ungestaltete Plakette die Seite). Weg ist sie nur mit einem bezahlten Netlify-Tarif oder auf einem anderen Hoster (`vercel.json` ist vorbereitet).
 
 Geprüft ist lokal: derselbe Store-Test läuft gegen Postgres (`TEST_DATABASE_URL=… npm test`, zuletzt mit PGlite), und `api/index.js` wurde mit vorgeparstem Body und Rewrite nachgestellt.
 

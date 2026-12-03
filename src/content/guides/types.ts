@@ -10,8 +10,8 @@ export interface FaqGuide {
   sections: [question: string, html: string][];
 }
 
-/** The search guides about the twin cards. The Wrapped guide has its own file. */
-export type CardGuideSlug = Exclude<SearchGuideSlug, 'spotify-wrapped-2026'>;
+/** The search guides about the twin cards. The Wrapped guide and the "what is it" guide have their own files. */
+export type CardGuideSlug = Exclude<SearchGuideSlug, 'spotify-wrapped-2026' | 'what-is-audio-twin'>;
 
 /** A guide that answers a search query. */
 export interface SearchGuide extends FaqGuide {

@@ -189,3 +189,40 @@ test('API: music clues are enough to add a card without a location, never enough
     await s.close();
   }
 });
+
+test('API: a card can be saved without contact and details; contact opens only once there is one to show', async () => {
+  const s = await startApi();
+  try {
+    const bare = { ...ANA, contact: '', self: { ...ANA.self, country: null, age: null } };
+    const a = await s.call<CreateEntryResponse>('POST', '/api/entries', bare);
+    assert.equal(a.code, 201, 'no contact, no country, no age');
+    const ta = a.json.token;
+    const stored = await s.call<MeResponse>('GET', '/api/me', undefined, ta);
+    assert.equal(stored.json.entry.contact, '');
+    assert.equal(stored.json.entry.self.country, null);
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const link = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
+    assert.ok(link, 'the other person still finds the bare card');
+
+    // Saying yes is possible, sharing a contact that does not exist is not.
+    const noShare = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: false }, ta);
+    assert.equal(noShare.code, 200);
+    const refused = await s.call<ErrorResponse>('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta);
+    assert.equal(refused.code, 400);
+    assert.equal(refused.json.code, 'contact_missing');
+    // Adding the contact later (as the edit form does) makes it possible.
+    assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '@ana' }, ta)).code, 200);
+    assert.equal((await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, ta)).code, 200);
+    await s.call('POST', '/api/me/verdict', { pair: link.pair, confirm: true, share: true }, tb);
+    const open = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
+    assert.equal(open?.contact?.contact, '@ana');
+
+    // Taking the contact away takes the agreement to share it away with it.
+    assert.equal((await s.call('PUT', '/api/me', { ...bare, contact: '' }, ta)).code, 200);
+    const closed = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0];
+    assert.equal(closed?.contact, null, 'an empty contact is never shown');
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.me.share, false);
+  } finally {
+    await s.close();
+  }
+});

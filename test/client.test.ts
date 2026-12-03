@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stageOf } from '../src/client/cards.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, STEP_COUNT, blankDraft, draftCoords, fromEntry, mergeScan, mergeSummary, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
 import { publicInviteUrl, shareInvitation } from '../src/client/invite.ts';
@@ -65,14 +65,73 @@ test('each step of the form names what is missing before it lets you on', () => 
     assert.equal(clue({ giftT: 'Afterlight', giftA: 'Neon Heron' }), null);
     assert.equal(clue({ songT: 'Afterlight', songA: 'Neon Heron' }), null);
     assert.equal(clue({ country: 'PT' }), null);
-    assert.ok(stepError(3, blank, t), `${locale}: own country and age are required`);
-    assert.ok(stepError(5, blank, t), `${locale}: contact and consent are required`);
+    assert.equal(stepError(3, blank, t), null, `${locale}: nothing about yourself is required`);
+    assert.equal(stepIsEmpty(3, blank), true, `${locale}: so the step can be skipped`);
+    assert.equal(stepError(3, { ...blank, self: { ...blank.self, age: '17' } }, t), t.errAge, `${locale}: but an age that is given must be valid`);
+    assert.equal(stepError(5, blank, t), t.errConsentOne, `${locale}: only the one consent is required at the end`);
+    assert.equal(stepError(5, { ...blank, adult: true, store: true }, t), null, `${locale}: no contact needed to save`);
     for (let step = 0; step < STEP_COUNT; step++) assert.equal(stepError(step, full, t), null, `${locale}: step ${step + 1} of a complete draft`);
     assert.ok(stepError(5, { ...full, adult: false }, t), `${locale}: no card without being of age`);
+    assert.ok(stepError(5, { ...full, store: false }, t), `${locale}: no card without agreeing to store it`);
     assert.ok(stepError(5, { ...full, email: 'not an address' }, t), `${locale}: a malformed email is refused`);
     assert.equal(stepIsEmpty(1, blank), true);
     assert.equal(stepIsEmpty(1, full), false);
   }
+});
+
+test('"Save and start searching": the twin\'s cards are enough, nothing about the person is asked', () => {
+  const t = MESSAGES.en, draft = blankDraft();
+  assert.equal(FINISH_STEP, STEP_COUNT - 1);
+  assert.equal(quickSaveError(draft, t), t.errWhere, 'an empty card cannot be saved');
+  const twin = (claim: Partial<typeof draft.claim>) => ({ ...draft, claim: { ...draft.claim, ...claim } });
+  assert.equal(quickSaveError(twin({ a1: 'Neon Heron', a2: 'Paper Orbit' }), t), null, 'two connection artists');
+  assert.equal(quickSaveError(twin({ place: 'Lisbon' }), t), null, 'a place');
+  assert.equal(quickSaveError(twin({ place: 'Lisbon', age: '12' }), t), t.errAge, 'a given age must still be valid');
+  const payload = toPayload({ ...twin({ country: 'PT' }), adult: true, store: true }, 'en', fileIndex().index);
+  assert.equal(payload.contact, '');
+  assert.equal(payload.self?.country, null);
+  assert.equal(payload.self?.age, null);
+  assert.doesNotThrow(() => normalizeEntry(payload), 'the server takes it as it is');
+});
+
+test('a birthday gives a star sign and an age, on the first and the last day of every sign', () => {
+  const today = new Date(2026, 11, 3); // 3 December 2026
+  const edges: [string, string, string][] = [
+    ['1990-01-19', 'capricorn', 'aquarius'], ['1990-02-18', 'aquarius', 'pisces'], ['1990-03-20', 'pisces', 'aries'], ['1990-04-19', 'aries', 'taurus'],
+    ['1990-05-20', 'taurus', 'gemini'], ['1990-06-20', 'gemini', 'cancer'], ['1990-07-22', 'cancer', 'leo'], ['1990-08-22', 'leo', 'virgo'],
+    ['1990-09-22', 'virgo', 'libra'], ['1990-10-22', 'libra', 'scorpio'], ['1990-11-21', 'scorpio', 'sagittarius'], ['1990-12-21', 'sagittarius', 'capricorn'],
+  ];
+  for (const [lastDay, sign, next] of edges) {
+    assert.equal(fromBirthday(lastDay, today)?.sign, sign, `${lastDay} is still ${sign}`);
+    const [y, m, d] = lastDay.split('-').map(Number) as [number, number, number];
+    const after = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+    assert.equal(fromBirthday(after, today)?.sign, next, `${after} is already ${next}`);
+  }
+  assert.equal(fromBirthday('2000-12-31', today)?.sign, 'capricorn', 'the year end');
+  assert.equal(fromBirthday('2000-01-01', today)?.sign, 'capricorn', 'the year start');
+  assert.equal(fromBirthday('2000-02-29', today)?.sign, 'pisces', 'a leap day');
+  // The age counts whole years: the birthday itself counts, the day before does not.
+  assert.equal(fromBirthday('1990-12-03', today)?.age, 36);
+  assert.equal(fromBirthday('1990-12-04', today)?.age, 35);
+  assert.equal(fromBirthday('1991-01-01', today)?.age, 35);
+  assert.equal(fromBirthday('2008-12-03', today)?.age, 18);
+  assert.equal(fromBirthday('2008-12-04', today)?.age, null, 'under 18: a card does not take it, the sign still comes');
+  assert.equal(fromBirthday('2008-12-04', today)?.sign, 'sagittarius');
+  assert.equal(fromBirthday('1900-01-01', today)?.age, null, 'over 110');
+  for (const bad of ['', '1990-02-30', '1990-13-01', '90-01-01', '1990/01/01', 'tomorrow']) assert.equal(fromBirthday(bad, today), null, `"${bad}" is no date`);
+  // The date goes nowhere: neither the answer nor a draft has a field for it.
+  assert.deepEqual(Object.keys(fromBirthday('1990-06-15', today) ?? {}).sort(), ['age', 'sign']);
+  assert.equal(JSON.stringify(blankDraft()).includes('birth'), false);
+});
+
+test('equal countries for the twin and for yourself are flagged, nothing else is', () => {
+  const draft = blankDraft();
+  const countries = (claim: string, self: string) => ({ ...draft, claim: { ...draft.claim, country: claim }, self: { ...draft.self, country: self } });
+  assert.equal(sameCountry(countries('DE', 'DE')), true);
+  assert.equal(sameCountry(countries('DE', 'ES')), false);
+  assert.equal(sameCountry(countries('DE', '')), false, 'nothing to compare yet');
+  assert.equal(sameCountry(countries('', '')), false, 'two blanks are not the same country');
+  for (const locale of LOCALES) assert.ok(MESSAGES[locale].sameCountry.length > 20, `${locale}: the warning is written`);
 });
 
 test('a screenshot scan fills what is empty and never overwrites what was typed', () => {

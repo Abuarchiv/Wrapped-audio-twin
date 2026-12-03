@@ -32,6 +32,7 @@ export interface ClaimCard extends Profile {
 /** A validated card as it is stored. */
 export interface Entry {
   alias: string | null;
+  /** How to reach the person once both agreed. Empty when none was given yet: it is needed before contact can open. */
   contact: string;
   /** Only for match notifications. Never shown to another person. */
   email: string | null;
@@ -81,7 +82,7 @@ export interface VerdictResponse { status: Status }
 export interface MailActionResponse { state: 'ok' | 'stopped' }
 
 /** Stable machine-readable error codes. The browser translates the ones a person can run into. */
-export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'internal';
+export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'contact_missing' | 'not_found' | 'unavailable' | 'internal';
 export interface ErrorResponse { error: string; code: ErrorCode }
 
 /**

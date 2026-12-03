@@ -23,6 +23,20 @@ export const stamped = (html) => html.replace(/(src|href)="\/([\w-]+\.(?:js|css)
   `${attr}="/${file}?v=${createHash('sha256').update(readFileSync(path.join(ROOT, 'public', file))).digest('hex').slice(0, 8)}"`);
 const plain = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:;?!])/g, '$1').trim();
 
+// Die Städteliste (public/cities.txt, gut 30.000 Zeilen) nach dem ersten Buchstaben des gefalteten Namens geteilt:
+// public/cities/a.txt … z.txt und 0.txt für alles andere. Eine Stadt steht unter jedem Anfangsbuchstaben ihrer Namen.
+// Die App lädt nur den Buchstaben, den jemand tippt. Faltung und Schlüssel kommen aus public/places.js, wie in der App.
+export const CITY_KEYS = [...'abcdefghijklmnopqrstuvwxyz', '0'];
+export function cityShards() {
+  const ctx = vm.createContext({});
+  vm.runInContext(`${readFileSync(path.join(ROOT, 'public/places.js'), 'utf8')};this.cityShard = cityShard`, ctx);
+  const parts = Object.fromEntries(CITY_KEYS.map((k) => [k, []]));
+  for (const line of readFileSync(path.join(ROOT, 'public/cities.txt'), 'utf8').split('\n')) {
+    if (line) for (const k of new Set(line.split('|')[0].split(';').map(ctx.cityShard))) parts[k].push(line);
+  }
+  return Object.fromEntries(CITY_KEYS.map((k) => [`cities/${k}.txt`, parts[k].join('\n') + (parts[k].length ? '\n' : '')]));
+}
+
 // Derselbe Inhalt wie die Story der Startseite, für Leser ohne JavaScript. Die App ersetzt ihn beim Start.
 const HOME_MAIN = `    <section class="static">
       <h1 class="say">{{r1}}</h1>
@@ -97,6 +111,7 @@ export function buildPages(origin = '') {
     out[`${(PATHS[lang] + slug).slice(1)}index.html`] = stamped(fill(tpl, vars, t, lang));
     urls.push([PATHS[lang] + slug, slug]);
   }
+  Object.assign(out, cityShards());
   out['robots.txt'] = `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
   if (origin) {
     const alt = (slug) => [...langs.map((l) => [l, PATHS[l]]), ['x-default', PATHS[langs[0]]]].map(([l, p]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin + p + slug}"/>`).join('\n');

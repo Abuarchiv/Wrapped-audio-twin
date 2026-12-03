@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import vm from 'node:vm';
-import { buildPages, publicOrigin, PATHS, PAGES } from '../tools/build-pages.js';
+import { buildPages, publicOrigin, PATHS, PAGES, CITY_KEYS, cityShards } from '../tools/build-pages.js';
 import { GUIDE, GUIDE_SLUG } from '../tools/guide.js';
 import { mailText, MAIL_LANGS } from '../lib/mail.js';
 import { normalizeEntry } from '../lib/entry.js';
@@ -15,7 +15,7 @@ const file = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'ut
 test('Die Seiten im Projekt sind der aktuelle Bau ohne öffentliche Adresse', () => {
   const built = buildPages('');
   const pages = Object.values(PATHS).flatMap((p) => Object.values(PAGES).map((slug) => `${(p + slug).slice(1)}index.html`));
-  assert.deepEqual(Object.keys(built).sort(), [...pages, 'robots.txt'].sort());
+  assert.deepEqual(Object.keys(built).sort(), [...pages, ...CITY_KEYS.map((k) => `cities/${k}.txt`), 'robots.txt'].sort());
   assert.equal(pages.length, 10, 'fünf Sprachen, je Startseite und Ratgeber');
   for (const [f, text] of Object.entries(built)) assert.equal(file(f), text, `${f} ist veraltet: npm run build (ohne PUBLIC_URL)`);
 });
@@ -120,6 +120,17 @@ test('Kein Sprach-Knopf in der Kopfzeile; die Sprachauswahl steht in der Fußzei
     assert.equal(foot.match(/<option /g).length, Object.keys(PATHS).length, `${file}: jede Sprache wählbar`);
     assert.deepEqual(foot.match(/<option value="(\w+)"[^>]* selected>/).slice(1), [lang], `${file}: eigene Sprache vorgewählt`);
   }
+});
+
+test('Städteliste nach Anfangsbuchstaben: jede Stadt steht unter jedem Buchstaben, mit dem einer ihrer Namen gefunden wird', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(`${readFileSync(new URL('../public/places.js', import.meta.url), 'utf8')};this.cityShard = cityShard`, ctx);
+  const shards = cityShards(), sets = Object.fromEntries(Object.entries(shards).map(([f, txt]) => [f, new Set(txt.split('\n'))]));
+  const all = readFileSync(new URL('../public/cities.txt', import.meta.url), 'utf8').split('\n').filter(Boolean);
+  for (const line of all) for (const name of line.split('|')[0].split(';')) assert.ok(sets[`cities/${ctx.cityShard(name)}.txt`].has(line), `${name} fehlt unter ${ctx.cityShard(name)}`);
+  const sizes = Object.values(shards).map((txt) => txt.length);
+  assert.ok(Math.max(...sizes) < 130_000, `größter Buchstabe: ${Math.max(...sizes)} Zeichen`);
+  assert.ok(sizes.reduce((a, b) => a + b, 0) < 1.05 * all.join('\n').length, 'kaum Dopplung über die Buchstaben');
 });
 
 test('Skripte und Stile tragen eine Versionsnummer, und genau diese Dateien dürfen dauerhaft im Browser liegen', () => {

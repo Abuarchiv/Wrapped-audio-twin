@@ -33,7 +33,7 @@ function boot(language = 'de-DE') {
     matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {},
     setTimeout: () => 0, clearTimeout() {}, URLSearchParams,
     innerWidth: 1440, innerHeight: 900, scrollY: 0, scrollTo() {}, performance, requestAnimationFrame: () => 0,
-    Intl, console, fetch: async (u) => { if (u === '/cities.txt') return { ok: true, text: async () => src('cities.txt') }; throw new Error('offline'); },
+    Intl, console, fetched: [], fetch: async (u) => { if (/^\/cities(\/[a-z0])?\.txt$/.test(u)) { ctx.fetched.push(u); return { ok: true, text: async () => src(u.slice(1)) }; } throw new Error('offline'); },
   });
   for (const f of FILES) vm.runInContext(src(f), ctx, { filename: f });
   return { run: (code) => vm.runInContext(code, ctx), main: els.get('#main') };
@@ -76,6 +76,31 @@ test('Orte auflösen: eindeutig oder gar nicht', () => {
     assert.equal(run(`resolvePlace(${JSON.stringify(text)})`)?.cc, cc, `${text} hat Koordinaten`);
   }
   assert.equal(run('nearestPlace(41.5, 2.1)').names[0], 'Barcelona');
+});
+
+test('Städte nach Anfangsbuchstaben: Wer einen Ort tippt, lädt nur dessen Buchstaben und findet trotzdem jede Stadt', async () => {
+  const { run } = boot();
+  const builtIn = run('PLACES.length');
+  assert.equal(run("resolvePlace('Lahr, Deutschland')"), null, 'vor dem Nachladen unbekannt');
+  await run("ensurePlaces('Lahr, Deutschland', 'lah', '', null)");
+  assert.deepEqual([...run('fetched')], ['/cities/l.txt'], 'ein Buchstabe, eine Datei, leere Felder laden nichts');
+  assert.equal(run("resolvePlace('Lahr, Deutschland')").cc, 'DE');
+  assert.ok(run('PLACES.length') - builtIn < 3000, 'nur ein Bruchteil der Liste');
+  run("suggest('Lahr')");
+  assert.match(run("document.querySelector('#cities').innerHTML"), /^<option value="Lahr, Deutschland">/);
+  await run("ensurePlaces('Lahr')");
+  assert.equal(run('fetched').length, 1, 'kein zweites Mal');
+  // Namen mit Sonderzeichen: unter dem Zeichen selbst und unter der ASCII-Schreibweise auffindbar.
+  await run("ensurePlaces('Tuebingen', 'Tübingen', 'Örebro', 'Łódź', 'Lodz')");
+  assert.deepEqual([...run('fetched')].sort(), ['/cities/0.txt', '/cities/l.txt', '/cities/o.txt', '/cities/t.txt']);
+  assert.equal(run("resolvePlace('Tuebingen')").names[0], 'Tübingen');
+  // Danach die ganze Liste (Texterkennung, Standort): nichts doppelt, alles da.
+  const before = run('PLACES.length');
+  await run('loadCities()');
+  assert.ok(run('PLACES.length') > 30000 && run('PLACES.length') > before);
+  const seen = new Set();
+  for (const p of run('PLACES')) { const key = `${p.names.join(';')}|${p.cc}`; assert.ok(!seen.has(key), `doppelt: ${key}`); seen.add(key); }
+  assert.equal(run("resolvePlace('Lahr, Deutschland')").cc, 'DE', 'weiter eindeutig');
 });
 
 test('Alle Städte: Liste lädt nach, kleine Städte werden gefunden, Land im Text entscheidet', async () => {

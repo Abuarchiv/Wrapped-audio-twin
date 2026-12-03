@@ -1,0 +1,3426 @@
+Shenyang|CN|41.79|123.43
+Shijiazhuang|CN|38.04|114.48
+Saint Petersburg|RU|59.94|30.31
+Surat|IN|21.20|72.83
+Shantou|CN|23.35|116.68
+Shiyan|CN|32.65|110.78
+Shaoxing|CN|30.00|120.58
+Songjiang|CN|31.03|121.22
+Sanaa|YE|15.35|44.21
+Shangqiu|CN|34.41|115.66
+Sharjah|AE|25.33|55.41
+Soweto|ZA|-26.27|27.86
+Semarang|ID|-6.99|110.42
+Santiago de Querétaro;Santiago de Queretaro|MX|20.59|-100.39
+Suqian|CN|33.95|118.30
+South Tangerang|ID|-6.29|106.72
+Saitama|JP|35.91|139.66
+Shiraz|IR|29.61|52.53
+Shubrā al Khaymah;Shubra al Khaymah|EG|30.13|31.25
+Suwon|KR|37.28|127.03
+Sadr City|IQ|33.39|44.46
+Srinagar|IN|34.09|74.81
+Shymkent|KZ|42.31|69.60
+Samara|RU|53.21|50.14
+Shangrao|CN|28.45|117.94
+Sokoto|NG|13.06|5.24
+Sanya|CN|18.25|109.51
+Shaoguan|CN|24.80|113.58
+Shivaji Nagar|IN|18.53|73.85
+Sholapur|IN|17.67|75.91
+Sargodha|PK|32.09|72.67
+Salé;Sale|MA|34.05|-6.80
+Sulţānah;Sultanah|SA|24.49|39.59
+Setagaya|JP|35.64|139.65
+Salem|IN|11.65|78.16
+Seongnam-si|KR|37.44|127.14
+Sialkot|PK|32.49|74.53
+Sulaymaniyah|IQ|35.56|45.43
+Soshanguve|ZA|-25.47|28.10
+Samarinda|ID|-0.49|117.15
+Saratov|RU|51.54|45.99
+São Bernardo do Campo;Sao Bernardo do Campo|BR|-23.69|-46.56
+Shangyu|CN|30.02|120.87
+Sorocaba|BR|-23.50|-47.46
+Shaoyang|CN|27.24|111.46
+Shah Alam|MY|3.09|101.53
+Shizuishan|CN|38.98|106.39
+Serang|ID|-6.12|106.15
+São José dos Campos;Sao Jose dos Campos|BR|-23.18|-45.89
+Sagamihara|JP|35.57|139.24
+Saltillo|MX|25.43|-100.98
+Subang Jaya|MY|3.04|101.58
+Santo Domingo Oeste|DO|18.50|-70.00
+Santo Domingo Este|DO|18.49|-69.85
+Suez|EG|29.97|32.53
+Shizuoka|JP|34.98|138.38
+Situbondo|ID|-7.71|114.01
+Sanmenxia|CN|34.78|111.19
+Santo André;Santo Andre|BR|-23.66|-46.54
+Suining|CN|30.51|105.57
+Soacha|CO|4.58|-74.22
+Siping|CN|43.16|124.38
+Suizhou|CN|31.71|113.36
+Sanming|CN|26.25|117.62
+Sāngli;Sangli|IN|16.85|74.56
+Shuangyashan|CN|46.68|131.13
+Samarkand|UZ|39.65|66.96
+Shekhupura|PK|31.71|73.99
+Suginami|JP|36.20|140.28
+Shihezi|CN|44.30|86.04
+South Boston|US|42.33|-71.05
+Surrey|CA|49.11|-122.83
+Sukkur|PK|27.70|68.86
+Santiago de Cuba|CU|20.02|-75.82
+Sishui|CN|35.65|117.28
+Sevastopol|UA|44.61|33.52
+Sungai Petani|MY|5.65|100.49
+Selayang Baru Utara|MY|3.25|101.67
+Shangluo|CN|33.87|109.93
+Surakarta|ID|-7.56|110.83
+Serra|BR|-20.13|-40.31
+Siliguri|IN|26.71|88.43
+Santa Marta|CO|11.24|-74.19
+Sha Tin|HK|22.38|114.18
+Shanwei|CN|22.78|115.35
+Sancaktepe|TR|41.00|29.23
+Sahāranpur;Saharanpur|IN|29.97|77.55
+São José do Rio Preto;Sao Jose do Rio Preto|BR|-20.82|-49.38
+Shouguang|CN|36.88|118.74
+Seeb|OM|23.67|58.19
+Staten Island|US|40.56|-74.14
+São João de Meriti;Sao Joao de Meriti|BR|-22.80|-43.37
+Santo Domingo de los Colorados|EC|-0.25|-79.18
+Şanlıurfa;Sanliurfa|TR|37.17|38.79
+Shyamnagar|IN|22.83|88.37
+Sandakan|MY|5.84|118.12
+Sunch’ŏn;Sunch'on|KP|39.43|125.93
+Sultangazi|TR|41.11|28.87
+Stavropol|RU|45.03|41.96
+Shuozhou|CN|39.32|112.42
+Sham Shui Po|HK|22.33|114.16
+Sumgayit|AZ|40.59|49.67
+Shinagawa|JP|33.64|133.01
+Santos|BR|-23.96|-46.33
+San Nicolás de los Garza;San Nicolas de los Garza|MX|25.74|-100.30
+Saltivka|UA|50.02|36.35
+Sunshine Coast|AU|-26.66|153.08
+Sejong|KR|36.59|127.29
+Samsun|TR|41.28|36.34
+Saurimo|AO|-9.66|20.39
+Santa Fe|AR|-31.65|-60.71
+San-Pédro;San-Pedro|CI|4.75|-6.64
+Samut Prakan|TH|13.60|100.60
+Suita|JP|34.76|135.52
+Sector 3|RO|44.42|26.17
+Savar|BD|23.85|90.25
+Shibganj|BD|25.00|89.32
+Seremban|MY|2.73|101.94
+Sector 6|RO|44.44|26.02
+Sukabumi|ID|-6.92|106.93
+Samba|AO|-8.88|13.20
+Santarém;Santarem|BR|-2.44|-54.71
+Sultanbeyli|TR|40.96|29.27
+San Jose del Monte|PH|14.81|121.05
+Sinjhoro|PK|26.03|68.81
+Setapak|MY|3.21|101.73
+São José dos Pinhais;Sao Jose dos Pinhais|BR|-25.53|-49.21
+Shinjuku|JP|35.69|139.71
+Sikasso|ML|11.32|-5.67
+Sanandaj|IR|35.31|47.00
+San Pedro|PH|14.36|121.05
+Soledad|CO|10.92|-74.76
+Serekunda|GM|13.44|-16.68
+São Vicente;Sao Vicente|BR|-23.96|-46.39
+Safi|MA|32.30|-9.24
+Simferopol|UA|44.96|34.11
+Soledad de Graciano Sánchez;Soledad de Graciano Sanchez|MX|22.19|-100.94
+Smolensk|RU|54.78|32.05
+Soyapango|SV|13.71|-89.14
+Sochi|RU|43.60|39.72
+Shivamogga|IN|13.93|75.57
+San Miguelito|PA|9.05|-79.47
+Shāhjānpur;Shahjanpur|IN|27.88|79.91
+Suzano|BR|-23.54|-46.31
+Saransk|RU|54.18|45.17
+Şişli;Sisli|TR|41.06|28.99
+Santa Ana|US|33.75|-117.87
+Sariwŏn-si;Sariwon-si|KP|38.51|125.76
+Shahrīār;Shahriar|IR|35.66|51.06
+Stockton|US|37.96|-121.29
+Sapele|NG|5.89|5.68
+Santa Catarina|MX|25.67|-100.46
+Sumbawanga|TZ|-7.97|31.62
+Saint Paul|US|44.94|-93.09
+Saltivskyi|UA|50.00|36.32
+Solwezi|ZM|-12.17|26.39
+South Dublin|IE|53.29|-6.34
+Surgut|RU|61.26|73.42
+Swansea|GB|51.62|-3.94
+San Pablo|PH|14.07|121.33
+Santol|PH|15.16|120.57
+Southend-on-Sea|GB|51.54|0.71
+Semey|KZ|50.42|80.25
+Sector 2|RO|44.45|26.13
+San Cristóbal;San Cristobal|VE|7.77|-72.24
+Sonīpat;Sonipat|IN|28.99|77.02
+Sinŭiju;Sinuiju|KP|40.10|124.40
+Sector 4|RO|44.38|26.12
+Sumida|JP|35.73|139.82
+Songea|TZ|-10.68|35.65
+Sekondi|GH|4.93|-1.71
+São Gonçalo;Sao Goncalo|BR|-22.83|-43.05
+Satna|IN|24.58|80.83
+Sfax|TN|34.74|10.76
+Sumaré;Sumare|BR|-22.82|-47.27
+Santa Teresa del Tuy|VE|10.23|-66.66
+San Francisco Coacalco|MX|19.63|-99.10
+Sincelejo|CO|9.30|-75.39
+Suncheon|KR|34.95|127.49
+Saugor|IN|23.84|78.74
+Saddiqabad|PK|28.31|70.13
+Sector 5|RO|44.39|26.07
+Shibīn al Kawm;Shibin al Kawm|EG|30.55|31.01
+Sengkang New Town|SG|1.39|103.89
+Sterlitamak|RU|53.64|55.95
+Sohag|EG|26.56|31.69
+Sapopemba|BR|-23.60|-46.52
+Saint-Marc|HT|19.11|-72.70
+São Carlos;Sao Carlos|BR|-22.02|-47.89
+Saskatoon|CA|52.13|-106.67
+Shimonoseki|JP|33.96|130.94
+Sivas|TR|39.75|37.02
+Sacomã;Sacoma|BR|-23.63|-46.60
+Skardu|PK|35.30|75.63
+São José de Ribamar;Sao Jose de Ribamar|BR|-2.56|-44.06
+Stoke-on-Trent|GB|53.00|-2.19
+San Salvador de Jujuy|AR|-24.19|-65.29
+Shiqi|CN|22.52|113.39
+St. Petersburg|US|27.77|-82.68
+Suicheng|CN|33.90|117.93
+Sumy|UA|50.92|34.80
+Sari|IR|36.56|53.06
+Saint-Louis|SN|16.02|-16.49
+Singkawang|ID|0.91|108.98
+Suihua|CN|46.65|126.97
+Santiago del Estero|AR|-27.80|-64.26
+Sétif;Setif|DZ|36.19|5.41
+Santiago de Surco|PE|-12.14|-77.01
+Santa Clara|CU|22.41|-79.97
+Singa|SD|13.15|33.93
+San Bernardo|CL|-33.59|-70.70
+Sōka;Soka|JP|35.84|139.80
+San Miguel|SV|13.48|-88.18
+Shijie|CN|23.10|113.79
+Sinfra|CI|6.62|-5.91
+Syktyvkar|RU|61.66|50.82
+Shahkot|PK|31.57|73.49
+Sīkar;Sikar|IN|27.61|75.14
+Sabzevar|IR|36.21|57.68
+Sasebo|JP|33.17|129.73
+Sete Lagoas|BR|-19.47|-44.25
+Sri Ganganagar|IN|29.92|73.87
+Sylhet|BD|24.90|91.87
+Scottsdale|US|33.51|-111.90
+Sant Martí;Sant Marti|ES|41.42|2.20
+Sivakasi|IN|9.45|77.80
+Saga|JP|33.23|130.30
+Singida|TZ|-4.82|34.74
+Shibuya|JP|35.66|139.71
+Sơn Tây;Son Tay|VN|21.14|105.51
+Spokane|US|47.66|-117.43
+San Fernando de Apure|VE|7.89|-67.47
+Şabyā;Sabya|SA|17.15|42.63
+San Lorenzo|PY|-25.34|-57.51
+Sosnowiec|PL|50.29|19.10
+Staryy Oskol|RU|51.30|37.85
+Sector 1|RO|44.49|26.05
+Somerset West|ZA|-34.08|18.82
+Sucre|BO|-19.03|-65.26
+Sinop|BR|-11.86|-55.50
+Sungai Buloh|MY|3.21|101.56
+Sandton|ZA|-26.10|28.05
+Sousse|TN|35.83|10.64
+Soyo|AO|-6.13|12.37
+Sóc Trăng;Soc Trang|VN|9.60|105.97
+Shakhty|RU|47.72|40.22
+Sāveh;Saveh|IR|35.02|50.36
+Singrauli|IN|24.20|82.68
+Sorong|ID|-0.88|131.26
+Samambaia|BR|-15.88|-48.10
+San Pedro de Macorís;San Pedro de Macoris|DO|18.45|-69.31
+Santa Rosa|PH|14.31|121.11
+Sobral|BR|-3.69|-40.35
+San Bernardino|US|34.11|-117.29
+San Cristóbal de las Casas;San Cristobal de las Casas|MX|16.73|-92.64
+Sa Dec|VN|10.29|105.76
+Shagamu|NG|6.85|3.65
+Sepang|MY|2.69|101.75
+Sabadell|ES|41.54|2.11
+Sidi Bel Abbes|DZ|35.19|-0.63
+São Leopoldo;Sao Leopoldo|BR|-29.76|-51.15
+Shashamane|ET|7.20|38.60
+San Felipe|VE|10.34|-68.74
+Sumbe|AO|-11.21|13.84
+Ségou;Segou|ML|13.44|-6.26
+Shikarpur|PK|27.96|68.64
+Secunderabad|IN|17.50|78.54
+Sodo|ET|6.86|37.76
+Swindon|GB|51.56|-1.78
+Sumedang|ID|-6.86|107.92
+Salé Al Jadida;Sale Al Jadida|MA|34.00|-6.74
+Severnyy|RU|55.94|37.55
+Sirjan|IR|29.45|55.68
+Saidpur|BD|25.78|88.89
+Salatiga|ID|-7.33|110.49
+Sibu|MY|2.30|111.82
+Sawangan|ID|-6.40|106.77
+Sambhal|IN|28.58|78.57
+Suzuka|JP|34.88|136.58
+Severodvinsk|RU|64.56|39.83
+Surulere|NG|6.50|3.36
+Santa Bárbara d'Oeste;Santa Barbara d'Oeste|BR|-22.75|-47.41
+Sunrise Manor|US|36.21|-115.07
+Sambalpur|IN|21.47|83.98
+Syzran|RU|53.16|48.47
+Sai Mai|TH|13.92|100.65
+Sorsogon|PH|12.97|123.99
+Sutton|GB|51.35|-0.20
+Shreveport|US|32.53|-93.75
+Shangri-La|CN|27.83|99.71
+Springs|ZA|-26.25|28.40
+Sopāra;Sopara|IN|19.42|72.80
+Santa Anita - Los Ficus|PE|-12.05|-76.97
+Sūjāngarh;Sujangarh|IN|27.70|74.47
+St Helens|GB|53.45|-2.73
+Sants-Montjuïc;Sants-Montjuic|ES|41.37|2.15
+Skikda|DZ|36.88|6.91
+Singosari|ID|-7.89|112.67
+Sirsa|IN|29.53|75.03
+Santa Clarita|US|34.39|-118.54
+Sultan Pur Majra|IN|28.69|77.08
+Sacaba|BO|-17.40|-66.04
+Shahuwadi|IN|16.91|73.95
+Shulin|TW|24.99|121.42
+Shivpuri|IN|25.42|77.66
+Surendranagar|IN|22.73|71.65
+Si Racha|TH|13.17|100.93
+Silchar|IN|24.83|92.80
+Saki|NG|8.67|3.39
+Seogwipo|KR|33.25|126.56
+Santa Rosa|US|38.44|-122.71
+Sambizanga|AO|-8.79|13.28
+Sittwe|MM|20.15|92.90
+San Luis Río Colorado;San Luis Rio Colorado|MX|32.46|-114.77
+Santa Ana|SV|13.99|-89.56
+Saint-Étienne;Saint-Etienne|FR|45.43|4.39
+Siverek|TR|37.76|39.32
+Senador Canedo|BR|-16.71|-49.09
+San Miguel de Allende|MX|20.92|-100.74
+Shimla|IN|31.10|77.17
+Shāhīn Shahr;Shahin Shahr|IR|32.86|51.55
+São Caetano do Sul;Sao Caetano do Sul|BR|-23.62|-46.55
+Sioux Falls|US|43.54|-96.73
+Sunderland|GB|54.90|-1.38
+San Luis|AR|-33.29|-66.32
+San Miguel|AR|-34.54|-58.71
+Sampit|ID|-2.53|112.95
+Songcheng|CN|26.88|120.00
+Saqqez|IR|36.25|46.27
+Shahrud|IR|36.42|54.98
+Slough|GB|51.51|-0.60
+Sītāpur;Sitapur|IN|27.56|80.68
+Solingen|DE|51.17|7.08
+Santana de Parnaíba;Santana de Parnaiba|BR|-23.44|-46.92
+Sidon|LB|33.56|35.37
+Şalālah;Salalah|OM|17.02|54.09
+Suleja|NG|9.18|7.18
+San Juan de los Morros|VE|9.91|-67.35
+Sullana|PE|-4.90|-80.69
+'s-Hertogenbosch|NL|51.70|5.30
+Salamanca|MX|20.57|-101.20
+Salavat|RU|53.38|55.91
+Sukrah|TN|36.88|10.25
+Skudai|MY|1.54|103.66
+San Miguel del Padrón;San Miguel del Padron|CU|23.10|-82.33
+Sāmarrā’;Samarra'|IQ|34.20|43.89
+Sunggal|ID|3.58|98.62
+Salinas|US|36.68|-121.66
+San Blas-Canillejas|ES|40.44|-3.62
+Saharsa|IN|25.87|86.60
+Sitiawan|MY|4.22|100.70
+San Pablo de las Salinas|MX|19.67|-99.09
+Sunnyvale|US|37.37|-122.04
+San Martin Texmelucan de Labastida|MX|19.28|-98.44
+Settat|MA|33.00|-7.62
+Saint-Denis|RE|-20.88|55.45
+Shomolu|NG|6.54|3.37
+San Cristóbal;San Cristobal|DO|18.42|-70.11
+Sanshui|CN|23.15|112.89
+Souk Ahras|DZ|36.29|7.95
+Sinp’o;Sinp'o|KP|40.04|128.19
+Sumayl|IQ|36.86|42.85
+Simele|IQ|36.86|42.85
+Songnim-ni|KP|38.76|125.64
+Strogino|RU|55.82|37.41
+Sykhiv|UA|49.79|24.06
+Shujaabad|PK|29.88|71.29
+Ṣuwayliḥ;Suwaylih|JO|32.02|35.84
+Serilingampalle|IN|17.49|78.30
+Setia Alam|MY|3.10|101.46
+Shāntipur;Shantipur|IN|23.25|88.43
+Shūnan;Shunan|JP|34.08|131.83
+Sabha|LY|27.04|14.43
+Saguenay|CA|48.42|-71.07
+Sao Rafael|BR|-23.63|-46.45
+Sujiatun|CN|41.66|123.34
+Siguiri|GN|11.42|-9.17
+Sarrià-Sant Gervasi;Sarria-Sant Gervasi|ES|41.40|2.14
+Savannah|US|32.08|-81.10
+Shevchenko|UA|49.56|34.54
+Sasarām;Sasaram|IN|24.95|84.02
+Slobidskyi|UA|49.94|36.28
+Saint-Quentin-en-Yvelines|FR|48.77|2.02
+Spanish Town|JM|17.99|-76.96
+Shillong|IN|25.57|91.88
+Surprise|US|33.63|-112.33
+Shahrisabz|UZ|39.06|66.83
+Sant Andreu|ES|41.44|2.19
+Saïda;Saida|DZ|34.83|0.15
+Samālūţ;Samalut|EG|28.31|30.71
+Sinch’ŏn-ŭp;Sinch'on-up|KP|38.35|125.48
+Salto|BR|-23.20|-47.29
+Shimotoda|JP|35.81|139.69
+Shengavit|AM|40.16|44.48
+Shuizhai|CN|23.93|115.76
+Shanhaiguan|CN|40.00|119.75
+Şaḩam;Saham|OM|24.17|56.89
+Shinyanga|TZ|-3.66|33.42
+Sollentuna|SE|59.43|17.95
+Siem Reap|KH|13.36|103.86
+Sidoarjo|ID|-7.45|112.72
+Şabāḩ as Sālim;Sabah as Salim|KW|29.26|48.06
+Stockport|GB|53.41|-2.16
+Sarh|TD|9.15|18.38
+San Juan del Río;San Juan del Rio|MX|20.39|-100.00
+Sekondi-Takoradi|GH|4.93|-1.76
+Santa Cruz do Sul|BR|-29.72|-52.43
+Sao Lucas|BR|-23.59|-46.54
+Srikakulam|IN|18.30|83.90
+Subang|ID|-6.57|107.76
+San Juan Sacatepéquez;San Juan Sacatepequez|GT|14.72|-90.64
+St. Catharines|CA|43.17|-79.24
+San José del Cabo;San Jose del Cabo|MX|23.05|-109.70
+Saaba|BF|12.37|-1.41
+Sasolburg|ZA|-26.81|27.82
+Siwān;Siwan|IN|26.22|84.36
+Shahreẕā;Shahreza|IR|32.01|51.86
+San Juan|PH|14.60|121.03
+Sibiu|RO|45.80|24.15
+Shenglilu|CN|29.35|105.88
+San Nicolás de los Arroyos;San Nicolas de los Arroyos|AR|-33.33|-60.21
+Singaraja|ID|-8.11|115.09
+Sinnūris;Sinnuris|EG|29.41|30.87
+Sandachō;Sandacho|JP|34.88|135.23
+Schaerbeek|BE|50.87|4.38
+Silifke|TR|36.38|33.93
+São Félix do Xingu;Sao Felix do Xingu|BR|-6.64|-51.99
+San Pedro Garza García;San Pedro Garza Garcia|MX|25.66|-100.40
+Sapucaia do Sul|BR|-29.82|-51.15
+Sterling Heights|US|42.58|-83.03
+Surat Thani|TH|9.14|99.33
+Soubré;Soubre|CI|5.78|-6.59
+Shangzhi|CN|45.21|128.00
+Shuangcheng|CN|45.38|126.31
+Sīdī Ḥusayn;Sidi Husayn|TN|36.76|10.12
+Seri Kembangan|MY|3.03|101.72
+Sennar|SD|13.57|33.57
+Sonārgaon;Sonargaon|BD|23.65|90.62
+San Martin|PE|-5.19|-80.67
+Sầm Sơn;Sam Son|VN|19.73|105.90
+Santo António;Santo Antonio|CN|22.20|113.54
+Salford|GB|53.49|-2.29
+Sherbrooke|CA|45.40|-71.90
+Sabará;Sabara|BR|-19.89|-43.81
+Shahr-e Kord|IR|32.33|50.86
+Sātkhira;Satkhira|BD|22.71|89.07
+Stamford|US|41.05|-73.54
+Sīnah;Sinah|IQ|36.81|43.04
+Shuanglonghu|CN|29.72|106.61
+Sakakah|SA|29.97|40.21
+Serpukhov|RU|54.92|37.42
+Shache|CN|38.42|77.24
+Siheungdong|KR|37.45|126.91
+Seto|JP|35.23|137.10
+Sirajganj|BD|24.46|89.71
+Siguatepeque|HN|14.60|-87.83
+Songnan|CN|31.35|121.48
+Södermalm;Soedermalm|SE|59.31|18.08
+Shajing|CN|22.75|113.82
+Sancti Spíritus;Sancti Spiritus|CU|21.93|-79.44
+Sertãozinho;Sertaozinho|BR|-21.14|-47.99
+Simi Valley|US|34.27|-118.78
+Shakargarh|PK|32.26|75.16
+Solihull|GB|52.41|-1.78
+San Carlos del Zulia|VE|9.00|-71.93
+Santa Clara|US|37.35|-121.96
+Sunset Park|US|40.65|-74.01
+Salerno|IT|40.68|14.79
+Savannakhet|LA|16.57|104.76
+Sukawati|ID|-8.49|115.05
+Saint Peters|GB|51.37|1.42
+Sakiet ed Daier|TN|34.79|10.81
+Shahecheng|CN|36.94|114.51
+Sultan Kudarat|PH|7.23|124.26
+Semnan|IR|35.58|53.39
+San Francisco de Macorís;San Francisco de Macoris|DO|19.29|-70.25
+Santa Tecla|SV|13.68|-89.28
+Sorriso|BR|-12.55|-55.71
+Salvaleón de Higüey;Salvaleon de Higueey|DO|18.62|-68.71
+Samandağ;Samandag|TR|36.08|35.98
+Schöneberg;Schoeneberg|DE|52.50|13.34
+Sheepshead Bay|US|40.59|-73.94
+Shahr-e Ṣadrā;Shahr-e Sadra|IR|29.80|52.50
+San Pedro de la Paz|CL|-36.84|-73.10
+Siracusa|IT|37.08|15.29
+Stara Zagora|BG|42.43|25.64
+Sawai Madhopur|IN|26.02|76.34
+Shahdad Kot|PK|27.85|67.91
+San Carlos|VE|9.66|-68.59
+Satara|IN|17.69|73.99
+Solntsevo|RU|55.64|37.38
+Saint-Louis-de-Terrebonne|CA|45.70|-73.79
+Sambrial|PK|32.48|74.35
+Silang|PH|14.22|120.97
+Salihli|TR|38.48|28.15
+Santa Coloma de Gramenet|ES|41.45|2.21
+Sepatan|ID|-6.12|106.58
+São Lourenço da Mata;Sao Lourenco da Mata|BR|-8.00|-35.02
+Setúbal;Setubal|PT|38.52|-8.89
+San Rafael|AR|-34.62|-68.33
+Shaoshan|CN|27.92|112.52
+Sokodé;Sokode|TG|8.98|1.13
+Saanich|CA|48.55|-123.37
+Sano|JP|36.32|139.58
+Shunyi|CN|40.12|116.65
+Serangoon|SG|1.36|103.90
+Serangoon New Town|SG|1.35|103.87
+Soreang|ID|-7.03|107.52
+Smolyanskyi|UA|48.01|37.74
+Shahre Jadide Andisheh|IR|35.68|51.02
+San Tung Chung Hang|HK|22.28|113.94
+Sri Jayewardenepura Kotte|LK|6.88|79.91
+Suan Luang|TH|13.73|100.65
+Sanxia|TW|24.93|121.37
+Silopi|TR|37.24|42.46
+Simões Filho;Simoes Filho|BR|-12.78|-38.40
+Somaroboro|ZA|-25.35|28.83
+Salto|UY|-31.39|-57.96
+Siirt|TR|37.93|41.94
+Songyuan|CN|45.13|124.83
+Shahdadpur|PK|25.93|68.62
+Shchyolkovo|RU|55.92|37.97
+Santa Lucía Cotzumalguapa;Santa Lucia Cotzumalguapa|GT|14.34|-91.02
+Shaowu|CN|27.34|117.48
+Satu Mare|RO|47.80|22.86
+Suriāpet;Suriapet|IN|17.14|79.62
+Set Ka Lay|MM|16.81|96.11
+Sogamoso|CO|5.71|-72.93
+Sainte-Foy|CA|46.78|-71.29
+Sainte-Foy–Sillery–Cap-Rouge;Sainte-Foy-Sillery-Cap-Rouge|CA|46.76|-71.35
+São Pedro da Aldeia;Sao Pedro da Aldeia|BR|-22.84|-42.10
+St. John's|CA|47.56|-52.71
+Sembawang Estate|SG|1.45|103.83
+Sengerema|TZ|-2.67|32.65
+Sutton Coldfield|GB|52.57|-1.82
+Seversk|RU|56.60|84.89
+Santo Antônio de Jesus;Santo Antonio de Jesus|BR|-12.97|-39.26
+Sergiyev Posad|RU|56.31|38.14
+San Juan|AR|-31.54|-68.53
+Sehore|IN|23.20|77.08
+Santiago|PH|16.69|121.55
+Sohar|OM|24.35|56.71
+South Fulton|US|33.59|-84.67
+Sherpur|BD|25.02|90.02
+Siegen|DE|50.87|8.02
+Sirte|LY|31.21|16.59
+Sơn La;Son La|VN|21.33|103.92
+Sydney|CA|46.14|-60.18
+Sergeli|UZ|41.20|69.22
+Subulussalam|ID|2.66|97.88
+Sandy Springs|US|33.92|-84.38
+Saint-Paul|RE|-21.01|55.27
+Santa Maria|US|34.95|-120.44
+San Francisco De Borja|PE|-12.09|-77.00
+Salzgitter|DE|52.16|10.42
+Santa Cruz do Capibaribe|BR|-7.96|-36.20
+Saijō;Saijo|JP|33.92|133.18
+Salaqi|CN|40.54|110.51
+Soyībug;Soyibug|IN|34.08|74.71
+Séguéla;Seguela|CI|7.96|-6.67
+Sangla Hill|PK|31.72|73.38
+San Mateo|US|37.56|-122.33
+San|ML|13.30|-4.90
+Skhidni Kvartaly|UA|48.57|39.38
+Shāhzādpur;Shahzadpur|BD|24.18|89.60
+Seoni|IN|22.09|79.55
+Shabqadar|PK|34.22|71.55
+Sabanalarga|CO|10.63|-74.92
+Sebeta|ET|8.92|38.62
+Sungai Penuh|ID|-2.06|101.39
+Shuifu|CN|28.63|104.41
+Shchukino|RU|55.80|37.45
+Shūshtar;Shushtar|IR|32.05|48.85
+Székesfehérvár;Szekesfehervar|HU|47.19|18.41
+Sidi Slimane|MA|34.26|-5.93
+South Bend|US|41.68|-86.25
+Simmering|AT|48.18|16.43
+Sangju|KR|36.42|128.16
+São Cristóvão;Sao Cristovao|BR|-11.01|-37.21
+Suruç;Suruc|TR|36.98|38.43
+Standerton|ZA|-26.93|29.24
+Solikamsk|RU|59.67|56.74
+Sungailiat|ID|-1.85|106.12
+Si Maha Phot|TH|13.97|101.51
+Sakado|JP|35.96|139.39
+Sakata|JP|38.92|139.85
+Suifenhe|CN|44.40|131.15
+Sino-Singapore Tianjin Eco-city|CN|39.15|117.78
+Sumedang Utara|ID|-6.85|107.92
+Shahrak-e Pardīsān;Shahrak-e Pardisan|IR|34.56|50.80
+Sentul|MY|3.18|101.68
+Seri Manjung|MY|4.20|100.67
+Subotica|RS|46.10|19.67
+Sabt Alalayah|SA|19.58|41.96
+Sakiet ez Zit|TN|34.80|10.76
+San Angelo|US|31.46|-100.44
+Shikohābād;Shikohabad|IN|27.11|78.59
+San Chaung|MM|17.10|96.10
+Santiago de Compostela|ES|42.88|-8.55
+Šiauliai;Siauliai|LT|55.93|23.32
+Santander de Quilichao|CO|3.01|-76.48
+Saku|JP|36.22|138.48
+Siverskodonetsk|UA|48.94|38.49
+Sarapul|RU|56.48|53.80
+Saint-Laurent|CA|45.50|-73.67
+Soma|TR|39.19|27.61
+Słupsk;Slupsk|PL|54.46|17.03
+Serov|RU|59.60|60.59
+Silvassa|IN|20.27|73.00
+Saint-Jean-sur-Richelieu|CA|45.31|-73.26
+Shāmli;Shamli|IN|29.45|77.31
+Santa Cruz de Yojoa|HN|14.98|-87.89
+Sādatpur Gujran;Sadatpur Gujran|IN|28.73|77.25
+Swabi|PK|34.12|72.47
+Sumber|ID|-6.76|108.48
+Soligorsk|BY|52.79|27.54
+Shibata|JP|37.95|139.33
+Stellenbosch|ZA|-33.93|18.87
+Saint-Denis|FR|48.94|2.35
+Sparks|US|39.53|-119.75
+Sardārshahr;Sardarshahr|IN|28.44|74.49
+Sānand;Sanand|IN|22.99|72.38
+Shkodër;Shkoder|AL|42.07|19.51
+Shenjiamen|CN|29.96|122.30
+San Carlos de Bariloche|AR|-41.15|-71.31
+Saint-Michel de l'Atalaye|HT|19.37|-72.33
+San Fernando|ES|36.48|-6.20
+Spokane Valley|US|47.67|-117.24
+Sanjō;Sanjo|JP|37.62|138.95
+São João del Rei;Sao Joao del Rei|BR|-21.14|-44.26
+Sông Cầu;Song Cau|VN|13.46|109.22
+Shuangliao|CN|43.51|123.50
+Santa Monica|US|34.02|-118.49
+Stilfontein|ZA|-26.84|26.77
+Sunyani|GH|7.34|-2.33
+Semenyih|MY|2.95|101.84
+Selong|ID|-8.65|116.53
+Sibolga|ID|1.74|98.78
+Serra Talhada|BR|-7.99|-38.30
+Sassari|IT|40.73|8.56
+Santa Barbara|US|34.42|-119.70
+Stevenage|GB|51.90|-0.20
+São João da Boa Vista;Sao Joao da Boa Vista|BR|-21.97|-46.80
+Southport|GB|53.65|-3.01
+Soran|IQ|36.66|44.54
+Surallah|PH|6.38|124.75
+Sablayan|PH|12.83|120.77
+San Leandro|US|37.72|-122.16
+Saquarema|BR|-22.90|-42.47
+San Juan Bautista|VE|11.01|-63.94
+Saphan Sung|TH|13.77|100.68
+Sangyoung|MM|16.81|96.13
+Sandy Hills|US|40.58|-111.85
+Shahdol|IN|23.29|81.36
+Sambava|MG|-14.27|50.17
+Shwebo|MM|22.57|95.70
+Sao Domingos|BR|-23.49|-46.75
+Sangrūr;Sangrur|IN|30.25|75.84
+Suffolk|US|36.73|-76.58
+Sugar Land|US|29.62|-95.63
+Sarov|RU|54.95|43.32
+Samannūd;Samannud|EG|30.96|31.24
+Surigao|PH|9.79|125.50
+San Antonio|CL|-33.59|-71.61
+Santa Fe|US|35.69|-105.94
+Sandy|US|40.59|-111.88
+Settsu|JP|34.78|135.60
+Sefrou|MA|33.83|-4.83
+Sơn Trà;Son Tra|VN|16.06|108.23
+San Ramón de la Nueva Orán;San Ramon de la Nueva Oran|AR|-23.14|-64.32
+Shizilu|CN|35.17|118.83
+Sārni;Sarni|IN|22.10|78.17
+Samch’ŏn;Samch'on|KP|38.36|125.33
+Svetlanovskiy|RU|60.00|30.33
+Sóc Sơn;Soc Son|VN|21.26|105.85
+Sandnes|NO|58.85|5.74
+Sekimachi|JP|35.48|136.92
+Santa Inês;Santa Ines|BR|-3.67|-45.38
+Sintang|ID|0.07|111.50
+Sathon|TH|13.71|100.53
+Seropédica;Seropedica|BR|-22.74|-43.71
+Sumenep|ID|-7.01|113.86
+St Albans|GB|51.75|-0.33
+Sunrise|US|26.13|-80.11
+Salina Cruz|MX|16.18|-95.19
+Suceava|RO|47.63|26.25
+Saint-Pierre|RE|-21.34|55.48
+Sliven|BG|42.69|26.33
+South Shields|GB|55.00|-1.43
+San Pedro|US|33.74|-118.29
+Şabrātah;Sabratah|LY|32.79|12.49
+São Bento do Sul;Sao Bento do Sul|BR|-26.25|-49.38
+Sirsilla|IN|18.39|78.81
+Sinwŏn-ŭp;Sinwon-up|KP|38.24|125.76
+San José de Guanipa;San Jose de Guanipa|VE|8.89|-64.17
+Sioux City|US|42.50|-96.40
+Shīrvān;Shirvan|IR|37.40|57.93
+Sobradinho II|BR|-15.63|-47.83
+Shikokuchūō;Shikokuchuo|JP|33.98|133.55
+Sidi Kacem|MA|34.22|-5.71
+Sinhyeon|KR|34.88|128.63
+San Martín;San Martin|AR|-33.08|-68.47
+Saint-Hubert|CA|45.50|-73.42
+Sahand|IR|37.95|46.11
+Sant Boi de Llobregat|ES|41.34|2.04
+Sabaneta|CO|6.15|-75.62
+Saunda|IN|23.66|85.33
+Sesto San Giovanni|IT|45.53|9.23
+Salmās;Salmas|IR|38.20|44.77
+Scunthorpe|GB|53.58|-0.65
+Sarishābāri;Sarishabari|BD|24.75|89.83
+San Tan Valley|US|33.19|-111.53
+Sokcho|KR|38.21|128.59
+San Timoteo|VE|9.79|-71.07
+Shanting|CN|35.08|117.46
+South Suffolk|US|36.72|-76.59
+Santa Catarina Pinula|GT|14.57|-90.50
+Samā’il;Sama'il|OM|23.30|57.95
+Serrinha|BR|-11.66|-39.01
+Somerville|US|42.39|-71.10
+Serpong|ID|-6.32|106.66
+Srikalahasti|IN|13.76|79.70
+Sangmélima;Sangmelima|CM|2.93|11.98
+Sha Tin Wai|HK|22.38|114.20
+Stockton-on-Tees|GB|54.57|-1.32
+San José Pinula;San Jose Pinula|GT|14.55|-90.41
+Songlou|CN|34.57|116.60
+Sathorn|TH|13.75|100.52
+Sylmar|US|34.31|-118.45
+Saint-Léonard;Saint-Leonard|CA|45.59|-73.60
+São Roque;Sao Roque|BR|-23.53|-47.14
+Shadrinsk|RU|56.09|63.64
+Senhor do Bonfim|BR|-10.46|-40.19
+Sant Cugat del Vallès;Sant Cugat del Valles|ES|41.47|2.09
+Shitanjing|CN|39.23|106.34
+Sagaing|MM|21.88|95.98
+Savarkundla|IN|21.34|71.30
+Santa Cruz del Quiché;Santa Cruz del Quiche|GT|15.03|-91.15
+Southall|GB|51.51|-0.37
+Sirs al Layyānah;Sirs al Layyanah|EG|30.44|30.97
+San Juan|PE|-3.78|-73.28
+Szombathely|HU|47.23|16.62
+Springdale|US|36.19|-94.13
+Shap Pat Heung|HK|22.42|114.04
+Santo Ângelo;Santo Angelo|BR|-28.30|-54.26
+Songling|CN|31.19|120.72
+Santa Rosa|BR|-27.87|-54.48
+Shulan|CN|44.41|126.95
+Siedlce|PL|52.17|22.29
+South Surrey|CA|49.05|-122.79
+Santa Cruz de Barahona|DO|18.21|-71.10
+Shūsh;Shush|IR|32.19|48.24
+Seyid Sadiq|IQ|35.35|45.87
+Scranton|US|41.41|-75.66
+Şurmān;Surman|LY|32.76|12.57
+Sarqant|KZ|45.41|79.92
+Shirpur|IN|21.35|74.88
+Shrewsbury|GB|52.71|-2.75
+Saint Joseph|US|39.77|-94.85
+Sandu|CN|19.79|109.22
+Shiki|JP|35.83|139.58
+Stoney Creek|CA|43.22|-79.77
+Sant'Ana do Livramento|BR|-30.89|-55.53
+Sakon Nakhon|TH|17.16|104.15
+San Ramon|US|37.78|-121.98
+Shibukawa|JP|36.48|139.00
+Shirbīn;Shirbin|EG|31.20|31.52
+Shouxian|CN|34.85|116.46
+San Sebastián de los Reyes;San Sebastian de los Reyes|ES|40.56|-3.63
+South Ozone Park|US|40.67|-73.82
+Sindhnūr;Sindhnur|IN|15.77|76.76
+Sankt Gallen|CH|47.42|9.37
+Santo Antônio do Descoberto;Santo Antonio do Descoberto|BR|-15.94|-48.26
+Souk El Arbaa|MA|34.68|-6.00
+Sapiranga|BR|-29.64|-51.01
+Schiedam|NL|51.92|4.39
+Saint-Maur-des-Fossés;Saint-Maur-des-Fosses|FR|48.79|2.49
+Srivilliputhur|IN|9.51|77.63
+Shangmei|CN|27.74|111.30
+Sukagawa|JP|37.28|140.38
+Spijkenisse|NL|51.84|4.33
+Schaumburg|US|42.03|-88.08
+Sunāmganj;Sunamganj|BD|25.07|91.40
+Shancheng|CN|34.80|116.08
+Silao de la Victoria|MX|20.94|-101.43
+Seosan|KR|36.78|126.45
+Suixi|CN|33.89|116.77
+Sarai Alamgir|PK|32.90|73.76
+Sipalay|PH|9.75|122.40
+South Lawndale|US|41.84|-87.71
+Shibīn al Qanāţir;Shibin al Qanatir|EG|30.31|31.32
+Sewon|ID|-7.88|110.36
+Solok|ID|-0.80|100.66
+Sikandarābād;Sikandarabad|IN|28.45|77.70
+Shostka|UA|51.86|33.47
+Southfield|US|42.47|-83.22
+Siemianowice Śląskie;Siemianowice Slaskie|PL|50.33|19.03
+Sihanoukville|KH|10.61|103.53
+Shixing|CN|24.95|114.07
+San Juan de la Maguana|DO|18.81|-71.23
+Saint George|US|37.10|-113.58
+Selva Alegre|PE|-16.37|-71.53
+Sitrah|BH|26.15|50.62
+Steglitz;Steglitz Bezirk|DE|52.46|13.33
+Socopó;Socopo|VE|8.23|-70.82
+Sangāreddi;Sangareddi|IN|17.62|78.09
+Shumen|BG|43.27|26.92
+Suva Reka|XK|42.36|20.82
+Sagay|PH|10.94|123.42
+Sarnia|CA|42.98|-82.40
+Sault Ste. Marie|CA|46.52|-84.33
+Sakrand|PK|26.14|68.27
+Sheopur|IN|25.66|76.70
+Santa Lucía;Santa Lucia|ES|27.91|-15.54
+Sunzha|RU|43.32|45.05
+Santa Isabel do Pará;Santa Isabel do Para|BR|-1.30|-48.16
+Saint John|CA|45.27|-66.06
+São Sebastião do Paraíso;Sao Sebastiao do Paraiso|BR|-20.92|-46.99
+Shakhtarsk|UA|48.06|38.44
+Sragen|ID|-7.43|111.02
+Solana|PH|17.65|121.69
+Shangsi|CN|22.16|107.98
+Silver Spring|US|38.99|-77.03
+Shahrixon|UZ|40.71|72.06
+Sopur|IN|34.29|74.47
+Szolnok|HU|47.18|20.20
+Stargard|PL|53.34|15.05
+Serendah|MY|3.36|101.60
+Sur|OM|22.57|59.53
+San Francisco del Rincón;San Francisco del Rincon|MX|21.02|-101.86
+Sougueur|DZ|35.19|1.50
+Shenzhen City Centre|CN|22.54|114.08
+Södertälje;Soedertaelje|SE|59.20|17.63
+Sherwood Park|CA|53.52|-113.32
+Samar|UA|48.63|35.26
+Suratgarh|IN|29.32|73.90
+Santa María Chimalhuacán;Santa Maria Chimalhuacan|MX|19.42|-98.95
+Shiguai|CN|40.71|110.29
+Şirvan;Sirvan|AZ|39.94|48.93
+Schweizer-Reneke|ZA|-27.19|25.33
+Shankou|CN|21.60|109.72
+Stafford|GB|52.81|-2.12
+San Joaquín;San Joaquin|VE|10.26|-67.79
+Segamat|MY|2.51|102.82
+Satpayev|KZ|47.90|67.54
+Santa Cruz de Mara|VE|10.79|-71.69
+Sayyān;Sayyan|YE|15.17|44.32
+Shājāpur;Shajapur|IN|23.43|76.28
+Suwałki;Suwalki|PL|54.11|22.93
+San Leonardo|PH|15.36|120.96
+San Carlo All'Arena|IT|40.87|14.26
+Sunām;Sunam|IN|30.13|75.80
+Sōja;Soja|JP|34.68|133.75
+Sint-Niklaas|BE|51.17|4.14
+Sosnovyy Bor|RU|59.90|29.09
+Sheki|AZ|41.19|47.17
+San Isidro|PE|-12.10|-77.04
+Sabae|JP|35.95|136.18
+Saldanha|ZA|-33.01|17.94
+Söke;Soeke|TR|37.75|27.41
+Stamford Hill|GB|51.57|-0.07
+Sanlúcar de Barrameda;Sanlucar de Barrameda|ES|36.78|-6.35
+Samāstipur;Samastipur|IN|25.86|85.78
+Stróvolos;Strovolos|CY|35.15|33.33
+San Mateo Atenco|MX|19.26|-99.53
+San Fernando|PE|-8.40|-74.54
+Sītāmarhi;Sitamarhi|IN|26.59|85.49
+Saraburi|TH|14.53|100.92
+Santo Domingo Tehuantepec|MX|16.32|-95.24
+Shuangfengqiao|CN|29.72|106.63
+Songjianghe|CN|42.19|127.48
+Subic|PH|14.88|120.23
+Şırnak;Sirnak|TR|37.51|42.45
+Shorkot|PK|31.91|70.88
+Sangamner|IN|19.57|74.21
+San Luis|CU|20.19|-75.85
+South San Francisco|US|37.65|-122.41
+Sousa|BR|-6.76|-38.23
+Shiojiri|JP|36.10|137.97
+Shajing Town|CN|22.74|113.81
+Santa Cruz Xoxocotlán;Santa Cruz Xoxocotlan|MX|17.03|-96.74
+Saint-Nazaire|FR|47.28|-2.22
+Solna|SE|59.36|18.00
+Sidi Aïssa;Sidi Aissa|DZ|35.89|3.77
+Saiki|JP|32.95|131.90
+Seinäjoki;Seinaejoki|FI|62.79|22.83
+Siddipet|IN|18.10|78.85
+Shaozhuang|CN|36.75|118.32
+Sayhāt;Sayhat|SA|26.48|50.05
+South Jordan|US|40.56|-111.93
+Sanchazi|CN|42.08|126.60
+Stalowa Wola|PL|50.58|22.05
+Sokaraja|ID|-7.46|109.29
+Smila|UA|49.23|31.88
+San Antonio del Táchira;San Antonio del Tachira|VE|7.81|-72.44
+Sosnovka|RU|60.02|30.35
+Sagunto|ES|39.68|-0.27
+Silvan|TR|38.14|41.01
+Salgueiro|BR|-8.07|-39.12
+Shangkou|CN|36.97|118.88
+San Ildefonso|PH|15.08|120.94
+Souq Sebt Oulad Nemma|MA|32.30|-6.70
+San Clemente|US|33.43|-117.61
+Sattahip|TH|12.67|100.90
+Sokhumi|GE|43.01|40.99
+Supaul|IN|26.12|86.60
+Suyangshan|CN|34.39|117.76
+Schenectady|US|42.81|-73.94
+Sinnar|IN|19.85|74.00
+Salamá;Salama|GT|15.10|-90.32
+Skhirate|MA|33.85|-7.03
+Slavyansk-na-Kubani|RU|45.25|38.12
+Sumusţā al Waqf;Sumusta al Waqf|EG|28.92|30.85
+Sodegaura|JP|35.41|140.02
+Skokie|US|42.03|-87.73
+Shikang|CN|21.77|109.32
+Siuri|IN|23.91|87.53
+Sahuayo de Morelos|MX|20.06|-102.72
+Sandefjord|NO|59.13|10.22
+Sheptytskyi|UA|50.39|24.24
+Skanes|TN|35.77|10.79
+Santa Cruz|US|36.97|-122.03
+Surubim|BR|-7.83|-35.75
+Santiago|PE|-13.53|-71.98
+Sibi|PK|29.54|67.88
+San Antonio de Los Altos|VE|10.39|-66.95
+San Pedro de Copán;San Pedro de Copan|HN|14.62|-88.87
+Shendi|SD|16.69|33.43
+Shimodate|JP|36.30|139.98
+Samut Sakhon|TH|13.55|100.27
+Slatina|RO|44.43|24.37
+Siddharthanagar|NP|27.50|83.45
+Shanwang|CN|36.55|118.71
+Shizhai|CN|34.81|116.64
+Sheikhpura|IN|25.14|85.84
+Sorgun|TR|39.81|35.19
+Sumbawa Besar|ID|-8.49|117.42
+Santa Lucía;Santa Lucia|AR|-31.54|-68.50
+Semporna|MY|4.48|118.61
+Sale|GB|53.43|-2.32
+Shiroi|JP|35.80|140.07
+San Francisco Tesistán;San Francisco Tesistan|MX|20.80|-103.48
+Songyang|CN|34.46|113.03
+Sopron|HU|47.69|16.59
+Shulyavka|UA|50.45|30.45
+Shuangyang|CN|43.52|125.66
+Sibsāgar;Sibsagar|IN|26.98|94.64
+Sagua la Grande|CU|22.81|-80.07
+Sanghar|PK|26.05|68.95
+Seremban 2|MY|2.69|101.91
+Smederevo|RS|44.66|20.93
+Siddhapur|IN|23.92|72.37
+Svetlogorsk|BY|52.63|29.74
+São Miguel dos Campos;Sao Miguel dos Campos|BR|-9.78|-36.09
+San Andrés Tuxtla;San Andres Tuxtla|MX|18.45|-95.21
+Songkhla|TH|7.20|100.60
+Scarborough|GB|54.28|-0.40
+Sibay|RU|52.72|58.67
+Stryi|UA|49.26|23.85
+Shāhāda;Shahada|IN|21.55|74.47
+Sig|DZ|35.53|-0.19
+San Salvador Tizatlalli|MX|19.26|-99.59
+Savona|IT|44.31|8.48
+Sindelfingen|DE|48.70|9.02
+Schwäbisch Gmünd;Schwaebisch Gmuend|DE|48.80|9.80
+Slawi|ID|-6.98|109.14
+Svobodnyy|RU|51.37|128.14
+Sal’sk;Sal'sk|RU|46.47|41.54
+Stupino|RU|54.90|38.07
+Sahaswān;Sahaswan|IN|28.07|78.75
+Sidi Bennour|MA|32.65|-8.43
+Soroti|UG|1.71|33.61
+San Miguel|PE|-15.48|-70.12
+Sirhind|IN|30.64|76.38
+Stodůlky;Stodulky|CZ|50.05|14.32
+Sarandí;Sarandi|AR|-34.68|-58.35
+Seraing|BE|50.58|5.50
+San Marcos|CO|8.66|-75.13
+Shuya|RU|56.85|41.39
+Shchëkino;Shchekino|RU|54.01|37.51
+Świdnica;Swidnica|PL|50.84|16.49
+Sanyōonoda;Sanyoonoda|JP|34.03|131.16
+Setia Tropika|MY|1.55|103.72
+Shimotsuke|JP|36.41|139.87
+Stroud|GB|51.75|-2.20
+Sandaohezi|CN|44.33|85.62
+Sennan|JP|34.35|135.27
+São Borja;Sao Borja|BR|-28.66|-56.00
+Sarāvān;Saravan|IR|27.37|62.33
+Santutxu|ES|43.25|-2.92
+Sviblovo|RU|55.85|37.63
+Saint Clair Shores|US|42.50|-82.89
+Shegaon|IN|20.79|76.70
+São Miguel do Guamá;Sao Miguel do Guama|BR|-1.63|-47.48
+San Cristobal|CU|22.72|-83.06
+Sengkang|ID|-4.13|120.03
+Shirakawa|JP|37.12|140.26
+Sonsonate|SV|13.72|-89.72
+San Felipe|CL|-32.75|-70.73
+Sahagún;Sahagun|CO|8.95|-75.44
+San Rafael|US|37.97|-122.53
+San Francisco|AR|-31.42|-62.08
+Sarpsborg|NO|59.28|11.11
+Simpang Renggam|MY|1.82|103.31
+Slutsk|BY|53.02|27.54
+Stralsund|DE|54.31|13.08
+Solnechnogorsk|RU|56.18|36.97
+Suozhen|CN|36.95|118.10
+Shwegu|MM|24.23|96.79
+Ṣāleḥīeh;Salehieh|IR|35.51|51.19
+San Pedro Ayampuc|GT|14.78|-90.45
+Shiqiaozi|CN|36.16|119.26
+San Pedro de Jujuy|AR|-24.23|-64.87
+Sakurai|JP|34.50|135.85
+Shibuzi|CN|36.12|119.10
+Sérres;Serres|GR|41.08|23.55
+San Andrés;San Andres|CO|12.58|-81.70
+Sillod|IN|20.30|75.65
+South Vineland|US|39.45|-75.03
+Serian|MY|1.17|110.57
+Streatham|GB|51.43|-0.13
+Simpang Empat|MY|4.95|100.63
+Sarcelles|FR|49.00|2.38
+Santa Rosa de Cabal|CO|4.87|-75.62
+Sīra;Sira|IN|13.74|76.90
+San Francisco El Alto|GT|14.94|-91.44
+Santee|US|32.84|-116.97
+Shenliu|CN|29.41|112.16
+St. Albert|CA|53.63|-113.64
+Stolberg|DE|50.77|6.23
+Sundsvall|SE|62.39|17.31
+Shanhecun|CN|45.71|128.58
+Santo Tomas|PH|14.11|121.14
+Sherkot|IN|29.33|78.57
+Siu Lek Yuen|HK|22.38|114.21
+Sankarankovil|IN|9.17|77.54
+South Whittier|US|33.95|-118.04
+Saint-André;Saint-Andre|RE|-20.96|55.65
+Suiling|CN|47.23|127.11
+Sakaidechō;Sakaidecho|JP|34.32|133.84
+Sokol’niki;Sokol'niki|RU|55.80|37.67
+Stourbridge|GB|52.46|-2.14
+Sāmalkot;Samalkot|IN|17.06|82.18
+Sattenapalle|IN|16.39|80.15
+San Vicent del Raspeig|ES|38.40|-0.53
+Sendhwa|IN|21.69|75.10
+São Francisco;Sao Francisco|BR|-15.95|-44.86
+Sukuta|GM|13.41|-16.71
+Saint-Michel|CA|45.57|-73.62
+Sanchuan|CN|26.75|100.66
+Sitou|CN|36.31|118.41
+Sleman|ID|-7.72|110.36
+Sankt Augustin|DE|50.78|7.20
+San Francisco|CR|9.99|-84.13
+San Rafael|VE|10.96|-71.73
+San Antonio|PY|-25.42|-57.55
+Serowe|BW|-22.39|26.71
+Shibirghān;Shibirghan|AF|36.67|65.75
+Świętochłowice;Swietochlowice|PL|50.30|18.92
+Snizhne|UA|48.02|38.76
+Shoreline|US|47.76|-122.34
+San Fernando|TT|10.28|-61.47
+Saint-Quentin|FR|49.85|3.29
+Sesvete|HR|45.83|16.12
+Satte|JP|36.07|139.73
+South Croydon|GB|51.36|-0.09
+Shijōnawate;Shijonawate|JP|34.73|135.68
+São José do Rio Pardo;Sao Jose do Rio Pardo|BR|-21.60|-46.89
+Sarasota|US|27.34|-82.53
+Šabac;Sabac|RS|44.75|19.69
+Sharifabad|PK|33.43|73.36
+Shilin|CN|24.82|103.33
+Saint-Jérôme;Saint-Jerome|CA|45.78|-74.00
+Sabinas|MX|27.86|-101.12
+San José de las Lajas;San Jose de las Lajas|CU|22.96|-82.15
+Sangarédi;Sangaredi|GN|11.10|-13.77
+Sāhibābād Daulotpur;Sahibabad Daulotpur|IN|28.75|77.11
+San Josecito|VE|7.66|-72.22
+San Marcos|SV|13.66|-89.18
+Sibonga|PH|10.02|123.62
+Sāgar;Sagar|IN|14.16|75.03
+Sihor|IN|21.71|71.96
+San Bernardino Tlaxcalancingo|MX|19.03|-98.28
+Swedru|GH|5.54|-0.70
+Sittingbourne|GB|51.34|0.73
+Sidhi|IN|24.40|81.88
+Spring|US|30.08|-95.42
+San Miguel Zinacantepec|MX|19.28|-99.74
+Sau Mau Ping|HK|22.32|114.23
+Samāna;Samana|IN|30.15|76.20
+Shella|IN|25.18|91.64
+Suzaka|JP|36.65|138.32
+Schweinfurt|DE|50.05|10.22
+Sartrouville|FR|48.95|2.19
+Şabbāshahr;Sabbashahr|IR|35.58|51.11
+Saint-Louis|RE|-21.29|55.41
+Severomorsk|RU|69.07|33.41
+Siena|IT|43.32|11.33
+Starachowice|PL|51.04|21.07
+Santiago Teyahualco|MX|19.66|-99.12
+Smethwick|GB|52.49|-1.97
+Safaga|EG|26.75|33.94
+San Bartolomé de Tirajana;San Bartolome de Tirajana|ES|27.92|-15.57
+Shiquan|CN|33.04|108.24
+Suphan Buri|TH|14.47|100.12
+Sotsmisto|UA|48.74|37.59
+São Tomé;Sao Tome|ST|0.34|6.73
+Sri Dūngargarh;Sri Dungargarh|IN|28.10|74.01
+Sampang|ID|-7.19|113.24
+Sandīla;Sandila|IN|27.07|80.51
+Santa Isabel|BR|-23.32|-46.22
+Silivri|TR|41.07|28.25
+Sinan|KR|34.83|126.11
+Swakopmund|NA|-22.68|14.53
+Svyatoshyn|UA|50.46|30.35
+Sultānganj;Sultanganj|IN|25.24|86.74
+San José del Guaviare;San Jose del Guaviare|CO|2.57|-72.64
+Saint-Brieuc|FR|48.52|-2.77
+Sherman Oaks|US|34.15|-118.45
+São Francisco do Sul;Sao Francisco do Sul|BR|-26.24|-48.64
+Shiogama|JP|38.32|141.03
+Southaven|US|34.99|-90.01
+Saint Peters|US|38.80|-90.63
+Siruguppa|IN|15.63|76.89
+Sironj|IN|24.10|77.69
+South Hill|US|47.14|-122.27
+Songlingcun|CN|40.29|118.27
+Santo Estêvão;Santo Estevao|BR|-12.43|-39.25
+Sammamish|US|47.64|-122.08
+Sanzhuang|CN|35.50|119.17
+Shiraoka|JP|36.02|139.66
+Sé;Se|MO|22.19|113.55
+Sandwīp;Sandwip|BD|22.51|91.45
+Sar-e Pul|AF|36.22|65.93
+Sātkania;Satkania|BD|22.08|92.05
+San Severo|IT|41.69|15.38
+Secondigliano|IT|40.90|14.27
+Sa'dah|YE|16.94|43.76
+São Gabriel da Cachoeira;Sao Gabriel da Cachoeira|BR|-0.12|-67.09
+Saint John’s;Saint John's|AG|17.12|-61.84
+São Lourenço;Sao Lourenco|CN|22.19|113.53
+Segovia|ES|40.95|-4.12
+Sagrada Família;Sagrada Familia|ES|41.40|2.17
+Shahr-e Bābak;Shahr-e Babak|IR|30.12|55.12
+Sado|JP|38.02|138.36
+South Shore|US|41.76|-87.58
+Sūsangerd;Susangerd|IR|31.56|48.19
+Sanhui|CN|30.08|106.59
+Shorāpur;Shorapur|IN|16.52|76.76
+Stratford|US|41.18|-73.13
+Samfya|ZM|-11.36|29.56
+Sapé;Sape|BR|-7.10|-35.23
+Siocon|PH|7.71|122.14
+Shujālpur;Shujalpur|IN|23.41|76.71
+Susono|JP|35.17|138.91
+Sidlaghatta|IN|13.39|77.86
+Seydişehir;Seydisehir|TR|37.42|31.85
+Sidi Taibi|MA|34.19|-6.68
+Staines|GB|51.43|-0.51
+Shuijiang|CN|29.25|107.28
+Salo|FI|60.38|23.13
+Saint-Malo|FR|48.65|-2.01
+Sidikalang|ID|2.75|98.31
+Shanji|CN|34.20|117.60
+Sangkapura|ID|-5.85|112.65
+Suhum|GH|6.04|-0.45
+Saint Croix|VI|17.73|-64.75
+Skien|NO|59.21|9.61
+San Mateo|VE|10.21|-67.42
+Schwerte|DE|51.44|7.57
+Sunabeda|IN|18.73|82.83
+Speyer|DE|49.32|8.43
+Saint-Hyacinthe|CA|45.63|-72.96
+Sek’ot’a;Sek'ot'a|ET|12.63|39.03
+South Peabody|US|42.51|-70.95
+Saint-Gilles|BE|50.83|4.34
+Sālūr;Salur|IN|18.52|83.21
+Snezhinsk|RU|56.08|60.75
+Sfântu Gheorghe;Sfantu Gheorghe|RO|45.87|25.78
+Samara|ET|11.79|41.01
+Shelādiz;Sheladiz|IQ|37.03|43.78
+Sri Petaling|MY|3.07|101.69
+Semënovskoye;Semenovskoye|RU|55.68|37.55
+Stonecrest|US|33.71|-84.13
+Sayanogorsk|RU|53.10|91.41
+San Luis de la Paz|MX|21.30|-100.51
+Sardhana|IN|29.15|77.61
+Silkeborg|DK|56.17|9.55
+São Bento do Una;Sao Bento do Una|BR|-8.52|-36.44
+Shuanghe|CN|29.32|105.57
+Skarżysko-Kamienna;Skarzysko-Kamienna|PL|51.11|20.87
+Satka|RU|55.04|59.05
+Sorokyne|UA|48.29|39.73
+Sillanwali|PK|31.83|72.54
+Salekhard|RU|66.53|66.61
+Samaniego|CO|1.34|-77.60
+Skierniewice|PL|51.95|20.16
+Soloma|GT|15.66|-91.43
+Sungai Siput|MY|4.39|101.19
+Suwa|JP|36.04|138.11
+Sh'īarīah;Sh'iariah|SD|12.44|25.58
+Santiago|BR|-29.19|-54.87
+Singaparna|ID|-7.35|108.11
+Summerville|US|33.02|-80.18
+South Bel Air|US|39.53|-76.34
+South Benfleet|GB|51.55|0.56
+Sheboygan|US|43.75|-87.71
+Scafati|IT|40.76|14.54
+San Juan de los Lagos|MX|21.25|-102.33
+São Joaquim da Barra;Sao Joaquim da Barra|BR|-20.58|-47.85
+Sombor|RS|45.77|19.11
+Sanmu|JP|35.63|140.42
+Slonim|BY|53.09|25.32
+Sittard|NL|51.00|5.87
+Shtip|MK|41.75|22.20
+Sosnovaya Polyana|RU|59.84|30.15
+Saipan|MP|15.21|145.75
+Sonaguera|HN|15.63|-86.33
+San Lorenzo|IT|40.86|14.26
+Soest|DE|51.58|8.11
+Santa Ana Chiautempan|MX|19.31|-98.19
+Shināş;Shinas|OM|24.74|56.47
+Santangpu|CN|27.41|111.99
+Shuangfu|CN|29.41|106.27
+Sadasivpet|IN|17.62|77.95
+Salina|US|38.84|-97.61
+Shima|JP|34.33|136.83
+Sungai Raya|ID|0.70|108.90
+Saonré;Saonre|BF|12.28|-1.58
+Sufālat Samā’il;Sufalat Sama'il|OM|23.32|58.02
+São Benedito;Sao Benedito|BR|-4.05|-40.87
+Singen|DE|47.76|8.84
+Sidi Bouzid|TN|35.04|9.48
+Suluova|TR|40.83|35.65
+Stuttgart-Ost|DE|48.78|9.21
+Shakiso|ET|5.76|38.91
+Settimo Torinese|IT|45.14|7.77
+Shelekhov|RU|52.22|104.10
+Santana do Ipanema|BR|-9.38|-37.25
+São Francisco de Itabapoana;Sao Francisco de Itabapoana|BR|-21.30|-40.96
+Şebin Karahisar;Sebin Karahisar|TR|40.29|38.42
+San Luis Obispo|US|35.28|-120.66
+Sevran|FR|48.94|2.53
+Shunhe|CN|34.84|116.56
+Sri Aman|MY|1.25|111.45
+Shchuchinsk|KZ|52.94|70.19
+São José de Mipibu;Sao Jose de Mipibu|BR|-6.07|-35.24
+Starogard Gdański;Starogard Gdanski|PL|53.96|18.53
+Sawara|JP|35.88|140.50
+Santa Ana|PH|15.10|120.77
+Sidrolândia;Sidrolandia|BR|-20.93|-54.96
+Ṣowme‘eh Sarā;Sowme'eh Sara|IR|37.30|49.32
+San Marcos|GT|14.96|-91.79
+Sant Gervasi - Galvany|ES|41.40|2.14
+Sanremo|IT|43.82|7.78
+Shido|JP|34.32|134.17
+Sipe Sipe|BO|-17.45|-66.36
+Santurtzi|ES|43.33|-3.03
+San Jacinto|US|33.78|-116.96
+Sunlou|CN|34.67|116.58
+Selu|IN|19.46|76.44
+Saint-Herblain|FR|47.21|-1.65
+Singkil|ID|2.29|97.79
+Stepnogorsk|KZ|52.35|71.88
+São Domingos de Rana;Sao Domingos de Rana|PT|38.70|-9.34
+São Mateus do Sul;Sao Mateus do Sul|BR|-25.87|-50.38
+Shaji|CN|33.90|118.13
+Surin|TH|14.88|103.49
+Seohāra;Seohara|IN|29.21|78.59
+Sena Madureira|BR|-9.06|-68.67
+Sarakhs|IR|36.54|61.16
+Santa Cruz do Rio Pardo|BR|-22.90|-49.63
+Sardasht|IR|36.16|45.48
+Sankeshu|CN|26.56|108.07
+Shime|JP|33.59|130.49
+Staaken|DE|52.54|13.15
+Staryy Malgobek|RU|43.54|44.60
+Sadao|TH|6.64|100.42
+São Lourenço;Sao Lourenco|BR|-22.12|-45.05
+San Gil|CO|6.56|-73.14
+Shijiao|CN|28.92|106.76
+Staré Mesto;Stare Mesto|SK|48.15|17.09
+Stavroúpoli;Stavroupoli|GR|40.67|22.94
+Safonovo|RU|55.11|33.24
+Şafwá;Safwa|SA|26.65|49.96
+San Benedetto del Tronto|IT|42.96|13.88
+Santa Bárbara;Santa Barbara|VE|7.81|-71.18
+Shuanggou|CN|34.04|117.58
+Sesto Fiorentino|IT|43.83|11.20
+Syrets|UA|50.48|30.44
+Sarpol-e Z̄ahāb;Sarpol-e Zahab|IR|34.46|45.86
+Santo Domingo|CU|22.59|-80.24
+Shertallai|IN|9.69|76.34
+San Giorgio a Cremano|IT|40.83|14.34
+Sololá;Solola|GT|14.77|-91.18
+Santiago de Veraguas|PA|8.10|-80.98
+Soccavo|IT|40.85|14.19
+Sedrata|DZ|36.13|7.53
+Salcedo|DO|19.38|-70.42
+Spassk-Dal’niy;Spassk-Dal'niy|RU|44.60|132.82
+Saint Louis Park|US|44.95|-93.35
+Shebekino|RU|50.41|36.93
+Sidi Amar|DZ|36.82|7.72
+San Diego|ES|40.39|-3.67
+Soliman|TN|36.70|10.49
+Sundergarh|IN|22.12|84.03
+Sarāb;Sarab|IR|37.94|47.54
+Soest|NL|52.17|5.29
+Slavonski Brod|HR|45.16|18.02
+Sariaya|PH|13.96|121.53
+Sykiés;Sykies|GR|40.65|22.95
+Scandicci|IT|43.75|11.19
+Sayreville|US|40.46|-74.36
+Shangyun|CN|23.05|99.83
+Shinden|JP|36.00|139.62
+Santana do Paraíso;Santana do Paraiso|BR|-19.36|-42.57
+Strezhevoy|RU|60.73|77.59
+Sentani|ID|-2.57|140.51
+Salinópolis;Salinopolis|BR|-0.62|-47.35
+Si Sa Ket|TH|15.11|104.33
+Salisbury|GB|51.07|-1.80
+Sīdī Sālim;Sidi Salim|EG|31.27|30.79
+Suresnes|FR|48.87|2.23
+Strongsville|US|41.31|-81.84
+Straubing|DE|48.88|12.57
+Shuitu|CN|29.78|106.50
+Sieradz|PL|51.60|18.73
+São Sebastião do Passé;Sao Sebastiao do Passe|BR|-12.51|-38.50
+Sugito|JP|36.03|139.73
+Santo Antônio da Platina;Santo Antonio da Platina|BR|-23.30|-50.08
+Shinshiro|JP|34.90|137.50
+Sudoeste/Octagonal|BR|-15.80|-47.93
+São Miguel d'Oeste;Sao Miguel d'Oeste|BR|-26.73|-53.52
+Songhwa|KP|38.36|125.14
+Sonqor|IR|34.78|47.60
+Seabra|BR|-12.42|-41.77
+Severn|US|39.14|-76.70
+Siyabuswa|ZA|-25.11|29.04
+Şereflikoçhisar;Sereflikochisar|TR|38.94|33.54
+Souq Larb’a al Gharb;Souq Larb'a al Gharb|MA|34.69|-6.00
+Sihorā;Sihora|IN|23.49|80.10
+San Vicente de Tagua Tagua|CL|-34.44|-71.08
+Sarikei|MY|2.12|111.52
+Sour el Ghozlane|DZ|36.15|3.69
+Sayansk|RU|54.11|102.18
+Serrana|BR|-21.21|-47.60
+San Germán;San German|CU|20.60|-76.13
+Salinas|EC|-2.21|-80.95
+Shefar‘am;Shefar'am|IL|32.81|35.17
+Saint Thomas Mount|IN|13.00|80.20
+Salto de Pirapora|BR|-23.65|-47.57
+Shyorongi|RW|-1.85|29.96
+Sevilla|CO|4.27|-75.93
+Santa Quitéria;Santa Quiteria|BR|-4.33|-40.16
+Santo Antônio de Pádua;Santo Antonio de Padua|BR|-21.54|-42.18
+Shihao|CN|28.54|106.68
+Sertolovo|RU|60.14|30.20
+Sagae|JP|38.37|140.27
+Sakété;Sakete|BJ|6.74|2.66
+São Lourenço do Sul;Sao Lourenco do Sul|BR|-31.37|-51.98
+Shōranūr;Shoranur|IN|10.76|76.27
+Sabang|ID|5.89|95.32
+Suhl|DE|50.61|10.69
+Southington|US|41.60|-72.88
+Sierra Vista|US|31.55|-110.30
+Shimabara|JP|32.78|130.37
+Sainthia|IN|23.95|87.68
+San Bruno|US|37.63|-122.41
+Svitlovodsk|UA|49.06|33.25
+Schertz|US|29.55|-98.27
+Sojat|IN|25.92|73.67
+Sandıklı;Sandikli|TR|38.46|30.27
+Santo Antônio da Patrulha;Santo Antonio da Patrulha|BR|-29.82|-50.52
+Simdega|IN|22.62|84.50
+Sant Feliu de Llobregat|ES|41.38|2.05
+Sicklerville|US|39.72|-74.97
+Sayreville Junction|US|40.47|-74.33
+Sébikhotane;Sebikhotane|SN|14.75|-17.14
+Salaberry-de-Valleyfield|CA|45.25|-74.13
+Sivaganga|IN|9.85|78.48
+Santa Maria da Boa Vista|BR|-8.81|-39.83
+Su-ngai Kolok|TH|6.03|101.97
+Sharypovo|RU|55.54|89.20
+Seregno|IT|45.65|9.21
+San Antonio de los Baños;San Antonio de los Banos|CU|22.89|-82.51
+Sukheke Mandi|PK|31.87|73.51
+Simão Dias;Simao Dias|BR|-10.74|-37.81
+Seodong|KR|33.48|126.49
+Saran|KZ|49.80|72.83
+Shimo-tsuma|JP|36.18|139.97
+Selebi-Phikwe|BW|-21.98|27.84
+Suakin|SD|19.11|37.33
+Soavinandriana|MG|-19.17|46.73
+Santos Dumont|BR|-21.46|-43.55
+Sangarébougou;Sangarebougou|ML|12.71|-7.90
+Southglenn|US|39.59|-104.95
+Sikandra Rao|IN|27.69|78.38
+Santa Elena|EC|-2.23|-80.86
+State College|US|40.79|-77.86
+Santyoku|KR|37.44|129.17
+Sumoto|JP|34.34|134.89
+Saint-Eustache|CA|45.56|-73.91
+Smara|MA|26.74|-11.67
+Stretford|GB|53.45|-2.32
+Shonē;Shone|ET|7.13|37.95
+San Donà di Piave;San Dona di Piave|IT|45.63|12.57
+Sijung|KP|41.08|126.38
+Santa Rosa|EC|-3.46|-79.96
+Sali|SN|14.44|-17.02
+Stare Misto|UA|50.45|30.53
+Sūrampatti;Surampatti|IN|11.33|77.71
+Shādegān;Shadegan|IR|30.65|48.66
+Shiji|CN|34.20|118.48
+Schorndorf|DE|48.81|9.53
+Saint-Priest|FR|45.70|4.94
+Santa Maria de Jetibá;Santa Maria de Jetiba|BR|-20.03|-40.74
+Sorel-Tracy|CA|46.04|-73.11
+Shakhtinsk|KZ|49.71|72.59
+Slobozia|RO|44.56|27.36
+San Vicente|SV|13.64|-88.78
+Salima|MW|-13.78|34.46
+Sidi Yahia El Gharb|MA|34.30|-6.30
+Shāhīn Dezh;Shahin Dezh|IR|36.68|46.57
+Shirone|JP|37.76|139.02
+Salon-de-Provence|FR|43.64|5.09
+Shamkhir|AZ|40.83|46.02
+Shelton|US|41.32|-73.09
+Seevetal|DE|53.40|9.97
+Shubrākhīt;Shubrakhit|EG|31.03|30.71
+Saundatti|IN|15.77|75.12
+São Fidélis;Sao Fidelis|BR|-21.65|-41.75
+Sehwan|PK|26.42|67.86
+Santo António dos Olivais;Santo Antonio dos Olivais|PT|40.22|-8.41
+Saint-Germain-en-Laye|FR|48.90|2.09
+Shinjō;Shinjo|JP|38.76|140.30
+Sesimbra|PT|38.44|-9.10
+Strawberry Hill|CA|49.13|-122.88
+South Valley|US|35.01|-106.68
+Sengkurong|BN|4.88|114.83
+Salwá;Salwa|KW|29.30|48.08
+Świnoujście;Swinoujscie|PL|53.91|14.25
+São Gotardo;Sao Gotardo|BR|-19.31|-46.05
+Stittsville|CA|45.25|-75.92
+Sakhipur|BD|24.32|90.17
+Sirinhaém;Sirinhaem|BR|-8.59|-35.12
+Sants|ES|41.37|2.14
+Sumter|US|33.92|-80.34
+Shepetivka|UA|50.18|27.07
+Sinjai|ID|-5.12|120.25
+Swords|IE|53.46|-6.22
+Souma|DZ|36.52|2.91
+Sète;Sete|FR|43.40|3.69
+Sherman|US|33.64|-96.61
+Sherghāti;Sherghati|IN|24.56|84.79
+Savelugu|GH|9.62|-0.83
+Sighetu Marmaţiei;Sighetu Marmatiei|RO|47.93|23.89
+Sonyachnyi|UA|48.72|37.60
+Santa Rita do Sapucaí;Santa Rita do Sapucai|BR|-22.25|-45.70
+Šilainiai;Silainiai|LT|54.93|23.89
+Sciacca|IT|37.51|13.08
+Savanūr;Savanur|IN|14.97|75.34
+Südstadt;Suedstadt|DE|52.36|9.75
+Streamwood|US|42.03|-88.18
+Sihu|CN|34.63|117.97
+San Gabriel|US|34.10|-118.11
+Sabalgarh|IN|26.25|77.41
+Shamakhi|AZ|40.63|48.64
+Solan|IN|30.91|77.11
+Saḩāb;Sahab|JO|31.87|36.00
+Santa Rosalía de Camargo;Santa Rosalia de Camargo|MX|27.68|-105.17
+Soe|ID|-9.86|124.28
+San Javier|CL|-35.60|-71.73
+Salinas|BR|-16.17|-42.29
+São Paulo de Olivença;Sao Paulo de Olivenca|BR|-3.38|-68.87
+San Juan del Cesar|CO|10.77|-73.00
+Sasayama|JP|35.07|135.22
+Świdnik;Swidnik|PL|51.22|22.70
+San Pedro Sacatepéquez;San Pedro Sacatepequez|GT|14.97|-91.76
+Sathupalli|IN|17.25|80.87
+St. Johns|US|30.08|-81.55
+Shwenatha|MM|16.99|96.16
+Sama|ES|43.30|-5.68
+Shakopee|US|44.80|-93.53
+San Andrés Cholula;San Andres Cholula|MX|19.05|-98.30
+Segovia|CO|7.08|-74.70
+Shuanghuai|CN|30.18|106.56
+Sŭngho 1-tong;Sungho 1-tong|KP|38.99|125.98
+Sanjiang|CN|28.94|106.71
+Shu|KZ|43.61|73.76
+Santa Maria da Vitória;Santa Maria da Vitoria|BR|-13.39|-44.20
+Sawtelle|US|34.04|-118.45
+Svetlograd|RU|45.33|42.86
+Shepherds Bush|GB|51.51|-0.22
+Samālkha;Samalkha|IN|29.24|77.01
+Savigny-sur-Orge|FR|48.68|2.35
+Sanok|PL|49.56|22.21
+Spandau|DE|52.55|13.20
+Shichuan|CN|29.77|106.82
+Senekal|ZA|-28.32|27.62
+San Clemente|CL|-35.54|-71.49
+São Gonçalo dos Campos;Sao Goncalo dos Campos|BR|-12.43|-38.95
+Sabaneta|VE|8.75|-69.93
+San Fernando de Henares|ES|40.42|-3.53
+Simei New Town|SG|1.34|103.96
+San Pascual|PH|13.81|121.02
+San Martín;San Martin|SV|13.78|-88.92
+Saint-Ouen|FR|48.91|2.33
+Sedam|IN|17.18|77.29
+Sampsonievskiy|RU|59.98|30.34
+Sipitang|MY|5.08|115.55
+Soanierana Ivongo|MG|-16.92|49.58
+San José del Castillo;San Jose del Castillo|MX|20.51|-103.24
+Sirohi|IN|24.89|72.85
+Saña;Sana|PE|-6.92|-79.58
+Sultan sa Barongis|PH|6.80|124.64
+Siegburg|DE|50.80|7.21
+Sumerpur|IN|25.15|73.08
+Soria|ES|41.76|-2.47
+Sremska Mitrovica|RS|44.98|19.61
+Sakuragawa|JP|36.25|140.12
+Sidi Khaled|DZ|34.39|4.99
+Spruce Grove|CA|53.53|-113.92
+Shili|CN|33.95|105.29
+São Raimundo Nonato;Sao Raimundo Nonato|BR|-9.02|-42.70
+St. Thomas|CA|42.77|-81.18
+Stanton|US|33.80|-117.99
+Sunbury|AU|-37.58|144.73
+São Mateus do Maranhão;Sao Mateus do Maranhao|BR|-4.04|-44.48
+Sagauli|IN|26.76|84.74
+Skelmersdale|GB|53.55|-2.77
+Saint-Joseph|RE|-21.38|55.62
+Sanāwad;Sanawad|IN|22.17|76.07
+São Francisco do Conde;Sao Francisco do Conde|BR|-12.63|-38.68
+São João da Barra;Sao Joao da Barra|BR|-21.64|-41.05
+Sankt Ingbert|DE|49.28|7.12
+Safed|IL|32.96|35.50
+Schwabach|DE|49.33|11.02
+Santo Ovídio;Santo Ovidio|PT|41.11|-8.60
+Szczecinek|PL|53.71|16.70
+Santa Helena de Goiás;Santa Helena de Goias|BR|-17.81|-50.60
+Sharm el-Sheikh|EG|27.92|34.33
+Shinshicho|ET|7.21|37.78
+Saarlouis|DE|49.31|6.75
+Sinjār;Sinjar|IQ|36.32|41.88
+Sochaczew|PL|52.23|20.24
+Sīdī Barānī;Sidi Barani|EG|31.61|25.93
+Shawinigan|CA|46.57|-72.75
+Sant Antoni|ES|41.38|2.16
+Savalou|BJ|7.93|1.98
+Surbiton|GB|51.39|-0.30
+Sento Sé;Sento Se|BR|-9.75|-41.89
+Saronno|IT|45.63|9.04
+Sūlūru;Suluru|IN|13.70|80.02
+Songwŏn;Songwon|KP|40.38|125.88
+Songwŏn-ŭp;Songwon-up|KP|40.37|126.31
+Saint-Chamond|FR|45.48|4.51
+Shahbazpur|IN|26.31|87.29
+San José de los Cerrillos;San Jose de los Cerrillos|AR|-24.90|-65.48
+Spanish Fork|US|40.11|-111.65
+Stirling|GB|56.12|-3.94
+Steyr|AT|48.04|14.42
+Spartanburg|US|34.95|-81.93
+Santa Rosa de Osos|CO|6.65|-75.46
+Sint-Truiden|BE|50.82|5.19
+Santaluz|BR|-11.26|-39.37
+Sathyamangalam|IN|11.51|77.24
+Saray|AZ|40.53|49.72
+San Antonio de Padua|AR|-34.66|-58.70
+Saint-Raphaël;Saint-Raphael|HT|19.44|-72.20
+Stendal|DE|52.61|11.86
+Satānā;Satana|IN|20.59|74.20
+Staré Strašnice;Stare Strasnice|CZ|50.08|14.51
+Severna Park|US|39.07|-76.55
+St Albans|AU|-37.74|144.80
+Sungurlu|TR|40.17|34.37
+Sārangpur;Sarangpur|IN|23.57|76.47
+Sewell|US|39.77|-75.14
+Sandūr;Sandur|IN|15.09|76.55
+Struga|MK|41.18|20.68
+Santa Cruz|BR|-6.23|-36.02
+São Manuel;Sao Manuel|BR|-22.73|-48.57
+Santos Lugares|AR|-34.60|-58.54
+Sumusţā as Sulţānī;Sumusta as Sultani|EG|28.92|30.85
+Sestroretsk|RU|60.10|29.96
+Sderot|IL|31.52|34.60
+Sindgi|IN|16.92|76.23
+Salvatierra|MX|20.22|-100.88
+San Pablo|CO|10.05|-75.27
+South Jordan Heights|US|40.56|-111.95
+São Caitano;Sao Caitano|BR|-8.33|-36.14
+Sam Phran|TH|13.73|100.22
+Sirūr;Sirur|IN|18.83|74.37
+Sinsheim|DE|49.25|8.88
+Saint-Benoît;Saint-Benoit|RE|-21.04|55.72
+Sukhothai|TH|17.01|99.82
+Sassuolo|IT|44.54|10.78
+Serik|TR|36.92|31.10
+Santa Teresa|MX|19.84|-99.23
+Sarzedo|BR|-20.04|-44.14
+Skövde;Skoevde|SE|58.39|13.85
+Santiago|MX|25.43|-100.15
+San Jerónimo Cuatro Vientos;San Jeronimo Cuatro Vientos|MX|19.29|-98.84
+South Miami Heights|US|25.60|-80.38
+Stouffville|CA|43.97|-79.25
+Sunan|KP|39.20|125.69
+Sant Adrià de Besòs;Sant Adria de Besos|ES|41.43|2.22
+Stratford|GB|51.53|0.00
+Simpang|ID|-1.26|104.10
+Serdobsk|RU|52.46|44.22
+Schaffhausen|CH|47.70|8.63
+Shetou|TW|23.90|120.59
+San Juan|US|26.19|-98.16
+Salyan|AZ|39.60|48.98
+Sohna|IN|28.25|77.07
+Schwäbisch Hall;Schwaebisch Hall|DE|49.11|9.74
+Sunset|CA|49.22|-123.10
+Sarankhola|BD|22.31|89.79
+San Juan Capistrano|US|33.50|-117.66
+Sutton in Ashfield|GB|53.13|-1.26
+Sheybān;Sheyban|IR|31.41|48.79
+Sukhoy Log|RU|56.91|62.03
+Sakaiminato|JP|35.54|133.23
+Srono|ID|-8.40|114.27
+Solano|PH|16.52|121.18
+Slantsy|RU|59.12|28.09
+Sugai|JP|34.75|135.80
+Sheraro|ET|14.40|37.93
+Sadābād;Sadabad|IN|27.44|78.04
+Sokolohirsk|UA|48.63|38.52
+Serangoon Garden|SG|1.36|103.86
+Setouchi|JP|34.66|134.14
+Setor Complementar de Indústria e Abastecimento;Setor Complementar de Industria e Abastecimento|BR|-15.78|-47.99
+Shikaripura|IN|14.27|75.36
+Shirdi|IN|19.77|74.48
+Šeškinė;Seskine|LT|54.71|25.25
+Sepetiba|BR|-22.98|-43.70
+San José de Mayo;San Jose de Mayo|UY|-34.34|-56.71
+Sanmiao|CN|30.24|106.13
+Sanare|VE|9.75|-69.65
+Sai Kung|HK|22.38|114.27
+Saddat al Hindīyah;Saddat al Hindiyah|IQ|32.72|44.28
+Sōsa;Sosa|JP|35.72|140.55
+Shimen|CN|29.10|106.03
+Shisō;Shiso|JP|34.98|134.56
+Sinkat|SD|18.84|36.84
+Sholinganallur|IN|12.89|80.23
+San Salvario|IT|45.05|7.68
+Saint-Martin-d'Hères;Saint-Martin-d'Heres|FR|45.18|5.76
+Skellefteå;Skelleftea|SE|64.75|20.95
+Sidi ech Chahmi|DZ|35.66|-0.52
+Stutterheim|ZA|-32.57|27.42
+Şaḩneh;Sahneh|IR|34.48|47.69
+San Martín Azcatepec;San Martin Azcatepec|MX|19.69|-98.97
+Shidui|CN|36.39|119.31
+Sumberpucung|ID|-8.16|112.48
+Sūrandai;Surandai|IN|8.98|77.42
+Sinendé;Sinende|BJ|10.35|2.38
+Safranbolu|TR|41.25|32.69
+Santiago de las Vegas|CU|22.97|-82.39
+Shumerlya|RU|55.50|46.41
+San Pablo Autopan|MX|19.36|-99.66
+Saint Albans|AU|-37.73|144.80
+Smarhoń;Smarhon|BY|54.48|26.40
+Slavuta|UA|50.30|26.87
+Samut Songkhram|TH|13.41|100.00
+Sopot|PL|54.44|18.56
+Sabanagrande|CO|10.79|-74.76
+Sibu Jaya|MY|2.24|111.97
+Shu‘fāţ;Shu'fat|PS|31.82|35.23
+Staraya Derevnya|RU|59.99|30.24
+Shtime|XK|42.43|21.04
+Smíchov;Smichov|CZ|50.07|14.40
+Sungai Lalang|MY|5.70|100.51
+Sīrkāzhi;Sirkazhi|IN|11.24|79.74
+San Pedro Alcántara;San Pedro Alcantara|ES|36.49|-4.99
+Saint-Raphaël;Saint-Raphael|FR|43.42|6.77
+Santa Cruz|CL|-34.64|-71.37
+Simav|TR|39.09|28.98
+Saint-Leu|RE|-21.17|55.29
+San Isidro|CR|9.37|-83.70
+Sabana de Mendoza|VE|9.43|-70.77
+Sōma;Soma|JP|37.79|140.93
+Saïoua;Saioua|CI|6.49|-6.28
+Spišská Nová Ves;Spisska Nova Ves|SK|48.94|20.56
+São José do Belmonte;Sao Jose do Belmonte|BR|-7.86|-38.76
+Sinop|TR|42.03|35.16
+Selama|MY|5.22|100.69
+Stow|US|41.16|-81.44
+Santa Fé do Sul;Santa Fe do Sul|BR|-20.21|-50.93
+Six-Fours-les-Plages|FR|43.09|5.82
+Safidon|IN|29.41|76.67
+Sitten|CH|46.23|7.36
+Shikārpūr;Shikarpur|IN|28.28|78.01
+Sankeshwar|IN|16.26|74.48
+San Dimas|US|34.11|-117.81
+Salgótarján;Salgotarjan|HU|48.10|19.80
+San Miguel Topilejo|MX|19.20|-99.14
+San José de Metán;San Jose de Metan|AR|-25.50|-64.97
+Santa Cruz del Sur|CU|20.72|-78.00
+Steinfurt|DE|52.15|7.34
+Swadlincote|GB|52.77|-1.56
+Satun|TH|6.62|100.07
+Sighișoara;Sighisoara|RO|46.22|24.79
+Sundbyberg|SE|59.36|17.97
+Sassandra|CI|4.95|-6.09
+San Vicente|CR|9.96|-84.05
+San Vicente de Moravia|CR|9.96|-84.05
+São Domingos do Maranhão;Sao Domingos do Maranhao|BR|-5.58|-44.39
+Seelze|DE|52.40|9.59
+São Joaquim de Bicas;Sao Joaquim de Bicas|BR|-20.05|-44.27
+Sainte-Marie|RE|-20.90|55.55
+Soyāgaon;Soyagaon|IN|20.55|74.51
+Same|TZ|-4.07|37.73
+Sāngola;Sangola|IN|17.44|75.19
+Staraya Russa|RU|58.00|31.36
+Sāqultah;Saqultah|EG|26.66|31.67
+Sertânia;Sertania|BR|-8.07|-37.26
+São Desidério;Sao Desiderio|BR|-12.36|-44.97
+San Nicolas|PH|18.17|120.60
+Starokostyantyniv|UA|49.76|27.21
+Saraqib|SY|35.86|36.81
+Serra do Ramalho|BR|-13.54|-43.58
+San Antero|CO|9.37|-75.76
+Szekszárd;Szekszard|HU|46.35|18.71
+São Luís de Montes Belos;Sao Luis de Montes Belos|BR|-16.52|-50.37
+Sambir|UA|49.52|23.20
+Slavgorod|RU|53.00|78.65
+San Juan Nepomuceno|CO|9.95|-75.08
+Salto|AR|-34.29|-60.25
+Studio City|US|34.15|-118.40
+Somanda|TZ|-3.37|33.95
+Shrewsbury|US|42.30|-71.71
+Sabá;Saba|HN|15.47|-86.25
+Strumica|MK|41.44|22.64
+Schio|IT|45.71|11.36
+San Isidro|MX|19.34|-98.95
+Schwedt (Oder)|DE|53.06|14.28
+Sakhnīn;Sakhnin|IL|32.87|35.30
+Shuanghekou|CN|30.75|108.37
+Sainte-Geneviève-des-Bois;Sainte-Genevieve-des-Bois|FR|48.65|2.32
+Shōbara;Shobara|JP|34.85|133.02
+Schoten|BE|51.25|4.50
+Sonsón;Sonson|CO|5.71|-75.31
+Sicuani|PE|-14.27|-71.23
+Sant'Antimo|IT|40.94|14.23
+Surrey City Centre|CA|49.19|-122.85
+Suitland-Silver Hill|US|38.85|-76.93
+Severoural’sk;Severoural'sk|RU|60.15|59.95
+San Luis|PH|15.04|120.79
+Shetan|CN|29.99|107.62
+Sitionuevo|CO|10.78|-74.72
+Sidi Abid|TN|34.70|10.70
+Strood|GB|51.39|0.48
+Segezha|RU|63.75|34.32
+San Sebastián de Mariquita;San Sebastian de Mariquita|CO|5.20|-74.89
+Shiroishi|JP|38.00|140.62
+Soo|JP|31.65|130.99
+Santiago Atitlán;Santiago Atitlan|GT|14.64|-91.23
+São Luiz Gonzaga;Sao Luiz Gonzaga|BR|-28.41|-54.96
+Shuangfeng|CN|30.02|106.43
+Salāya;Salaya|IN|22.31|69.60
+Saumur|FR|47.26|-0.08
+Socorro|US|31.65|-106.30
+Siaya|KE|0.06|34.29
+Sibiti|CG|-3.68|13.35
+São Lázaro;Sao Lazaro|CN|22.20|113.55
+Seaside|US|36.61|-121.85
+Shawei|CN|22.52|114.03
+Sidi Slimane Echcharaa|MA|34.91|-2.35
+Southport|AU|-27.97|153.40
+San Onofre|CO|9.74|-75.53
+San Kamphaeng|TH|18.74|99.12
+Srvanampatti|IN|11.08|77.00
+Silver Lake|US|34.09|-118.27
+Sakumona|GH|5.62|-0.05
+Security-Widefield|US|38.75|-104.71
+Sānchor;Sanchor|IN|24.75|71.77
+Sneek|NL|53.03|5.66
+Şarkîkaraağaç;Sarkikaraagac|TR|38.08|31.37
+Sungkai|MY|4.00|101.32
+Santana do Acaraú;Santana do Acarau|BR|-3.46|-40.21
+Sélibaby;Selibaby|MR|15.16|-12.18
+Setharja Old|PK|27.21|68.47
+Stains|FR|48.95|2.38
+Shaqlāwah;Shaqlawah|IQ|36.40|44.33
+San Donato|IT|45.08|7.66
+Shamshabad|IN|17.25|78.42
+Sebdou|DZ|34.64|-1.33
+Sik|MY|5.83|100.75
+Soro|IN|21.28|86.69
+Stuhr|DE|53.03|8.75
+Solomyanka|UA|50.43|30.45
+Saoner|IN|21.39|78.92
+Somma Vesuviana|IT|40.87|14.44
+Ṣafādasht;Safadasht|IR|35.69|50.85
+Santa Rosa Beach|US|30.40|-86.23
+Shaodian|CN|34.13|118.43
+Santana do Araguaia|BR|-9.34|-50.35
+Saknepalli|IN|18.93|79.46
+Sun Prairie|US|43.18|-89.21
+Slobodskoy|RU|58.73|50.17
+Saybag|CN|37.15|79.66
+Schiltigheim|FR|48.61|7.75
+Springville|US|40.17|-111.61
+São Gabriel da Palha;Sao Gabriel da Palha|BR|-19.02|-40.54
+Shaqra|SA|25.24|45.25
+San Narciso|PH|15.01|120.08
+Snowdon|CA|45.49|-73.63
+São Domingos do Capim;Sao Domingos do Capim|BR|-1.67|-47.77
+Sint-Amandsberg|BE|51.06|3.75
+Shunzhou|CN|26.62|100.55
+Shepparton|AU|-36.38|145.40
+San Pawl il-Baħar;San Pawl il-Bahar|MT|35.95|14.42
+São Miguel Arcanjo;Sao Miguel Arcanjo|BR|-23.88|-48.00
+Sant Joan Despí;Sant Joan Despi|ES|41.37|2.06
+Shirley|GB|52.41|-1.82
+Sibut|CF|5.72|19.07
+Shafi Pur Ranhola|IN|28.66|77.04
+Santo Antônio do Tauá;Santo Antonio do Taua|BR|-1.15|-48.13
+Saint-Dizier|FR|48.64|4.95
+Slagelse|DK|55.40|11.35
+Saḩar;Sahar|YE|15.32|44.31
+Sādpalli;Sadpalli|IN|17.21|80.84
+Sattur|IN|9.36|77.92
+Sharqpur Sharif|PK|31.46|74.10
+Sāsvad;Sasvad|IN|18.34|74.03
+Santa Rita|VE|10.54|-71.51
+São Luís do Quitunde;Sao Luis do Quitunde|BR|-9.32|-35.56
+Shek Lei|HK|22.37|114.14
+Santa Pola|ES|38.19|-0.57
+Santa Maria Capua Vetere|IT|41.08|14.25
+Sosnovoborsk|RU|56.12|93.34
+San Carlos de Bolívar;San Carlos de Bolivar|AR|-36.23|-61.12
+Salqīn;Salqin|SY|36.14|36.45
+Sīdī Bin Zīnah;Sidi Bin Zinah|LY|32.89|11.99
+Sijua|IN|23.78|86.33
+San Luis|US|32.49|-114.78
+San Carlos|CL|-36.42|-71.96
+Sédhiou;Sedhiou|SN|12.71|-15.56
+Sapezal|BR|-13.54|-58.82
+Samjiyŏn-ŭp;Samjiyon-up|KP|41.80|128.32
+Stratford|CA|43.37|-80.95
+Savé;Save|BJ|8.03|2.49
+San Javier|ES|37.81|-0.84
+Songo|AO|-7.35|14.85
+Sri Mādhopur;Sri Madhopur|IN|27.47|75.60
+Souk et Tnine Jorf el Mellah|MA|34.49|-5.51
+Santa Eulària des Riu;Santa Eularia des Riu|ES|38.98|1.53
+Stanley|GB|54.87|-1.70
+San José Guadalupe Otzacatipan;San Jose Guadalupe Otzacatipan|MX|19.34|-99.59
+Savonlinna|FI|61.87|28.88
+Sarahs|TM|36.52|61.21
+Sakai-nakajima|JP|36.27|139.25
+Siliana|TN|36.08|9.37
+Singānallūr;Singanallur|IN|11.00|77.03
+Sasaguri|JP|33.62|130.55
+Songbai|CN|31.76|110.67
+Saint-Georges|CA|46.11|-70.67
+Shrīgonda;Shrigonda|IN|18.62|74.70
+Šibenik;Sibenik|HR|43.73|15.89
+Songo|MZ|-15.60|32.76
+Shambu|ET|9.57|37.10
+Soissons|FR|49.38|3.32
+Surfers Paradise|AU|-28.00|153.43
+San Giuliano Milanese|IT|45.39|9.29
+São José do Egito;Sao Jose do Egito|BR|-7.48|-37.27
+Sarpi|IT|45.48|9.17
+Şān al Ḩajar al Qiblīyah;San al Hajar al Qibliyah|EG|30.97|31.87
+Saratoga|US|37.26|-122.02
+Shuangtang|CN|34.37|118.47
+Sidi Moussa|DZ|36.61|3.09
+Senigallia|IT|43.72|13.21
+Sholinghur|IN|13.12|79.42
+South Kingstown|US|41.45|-71.52
+San Andrés del Rabanedo;San Andres del Rabanedo|ES|42.61|-5.62
+Saint Neots|GB|52.22|-0.27
+Saint-Ambroise|FR|48.86|2.38
+San Luis de Sincé;San Luis de Since|CO|9.24|-75.15
+San Benito|GT|16.92|-89.92
+Sorochinsk|RU|52.43|53.15
+Statesboro|US|32.45|-81.78
+Şūrān;Suran|SY|35.29|36.75
+Shagang|CN|21.67|109.03
+Smolyan|BG|41.57|24.71
+Salt|ES|41.97|2.79
+Sotteville-lès-Rouen;Sotteville-les-Rouen|FR|49.41|1.09
+Sabirabad|AZ|40.01|48.48
+São José da Tapera;Sao Jose da Tapera|BR|-9.56|-37.38
+Spalding|GB|52.79|-0.15
+Synelnykove|UA|48.32|35.53
+Santa Paula|US|34.35|-119.06
+Suzak|KG|40.90|72.90
+San Pedro de Urabá;San Pedro de Uraba|CO|8.28|-76.38
+Şaḩnāyā;Sahnaya|SY|33.43|36.23
+Springfield Gardens|US|40.66|-73.76
+Sandaoling Lutiankuang Wuqi Nongchang|CN|43.01|92.88
+Stratford-upon-Avon|GB|52.19|-1.71
+Stella|IT|40.86|14.25
+Sam Sen Nai|TH|13.78|100.55
+Starominskaya|RU|46.53|39.05
+Sint-Pieters-Leeuw|BE|50.78|4.24
+Siraspur|IN|28.76|77.13
+San Agustín;San Agustin|MX|20.55|-103.47
+Schönebeck;Schoenebeck|DE|52.02|11.73
+San Pablo|US|37.96|-122.35
+Śrem;Srem|PL|52.09|17.02
+Savage|US|44.78|-93.34
+Saladillo|AR|-35.64|-59.78
+Sarkhej|IN|22.98|72.50
+Sidareja|ID|-7.48|108.79
+Schwelm|DE|51.29|7.29
+Shibushi|JP|31.48|131.10
+Şidfā;Sidfa|EG|26.97|31.38
+Serenje|ZM|-13.23|30.24
+Selogiri|ID|-7.78|110.87
+Svishtov|BG|43.62|25.35
+Shangpa|CN|26.92|98.95
+Schnelsen|DE|53.64|9.92
+Seoni Mālwa;Seoni Malwa|IN|22.45|77.47
+Shatura|RU|55.57|39.53
+Suong|KH|11.91|105.66
+Socorro|CO|6.47|-73.26
+Sombrio|BR|-29.11|-49.62
+Shūrash;Shurash|IQ|35.52|44.84
+Southlake|US|32.94|-97.13
+San Carlos|US|37.51|-122.26
+Sesheke|ZM|-17.48|24.30
+Săcele;Sacele|RO|45.62|25.71
+Serra Negra|BR|-22.61|-46.70
+Sasovo|RU|54.35|41.92
+San Rafael del Sur|NI|11.85|-86.44
+Shiyeli|KZ|44.17|66.73
+Springe|DE|52.21|9.55
+San Paolo|IT|41.12|16.79
+Shar’ya;Shar'ya|RU|58.37|45.52
+Santa Elena de Uairén;Santa Elena de Uairen|VE|4.60|-61.11
+San Miguel Ajusco|MX|19.22|-99.20
+Shahrak-e Qods|IR|35.76|51.38
+Soledad|VE|8.16|-63.57
+Shāhbāzpur Town;Shahbazpur Town|BD|24.05|91.17
+Saint-Médard-en-Jalles;Saint-Medard-en-Jalles|FR|44.90|-0.72
+Sovetskaya Gavan’;Sovetskaya Gavan'|RU|48.97|140.29
+Sardrūd;Sardrud|IR|38.03|46.15
+Sidi Amrane|DZ|33.50|6.01
+Sanana|ID|-2.06|125.98
+Stadera|IT|45.43|9.18
+Santa Rita|IT|45.05|7.64
+Seýdi;Seydi|TM|39.48|62.91
+Sebauh|MY|3.12|113.27
+São Gabriel do Oeste;Sao Gabriel do Oeste|BR|-19.40|-54.57
+Sola|NO|58.89|5.65
+Srandakan|ID|-7.94|110.25
+Stanford-le-Hope|GB|51.52|0.43
+Saint-Laurent-du-Var|FR|43.67|7.19
+Saintes|FR|45.75|-0.63
+Sevenoaks|GB|51.27|0.19
+Sidi Okba|DZ|34.75|5.90
+Silistra|BG|44.12|27.26
+Santa Vitória do Palmar;Santa Vitoria do Palmar|BR|-33.52|-53.37
+Sankagiri|IN|11.48|77.87
+Sāgwāra;Sagwara|IN|23.68|74.02
+Singojuruh|ID|-8.32|114.23
+South Horizons|HK|22.24|114.15
+Santarém;Santarem|PT|39.23|-8.69
+Sosnogorsk|RU|63.60|53.89
+Smach Mean Chey|KH|11.55|103.04
+Şemikler;Semikler|TR|38.47|27.10
+Santa Isabel|MX|32.63|-115.57
+Southgate|US|42.21|-83.19
+Saint-Leu|FR|46.73|4.50
+Shīnḏanḏ;Shindand|AF|33.30|62.15
+Saito|JP|32.08|131.40
+San Roque|ES|36.21|-5.38
+Seonghwan|KR|36.92|127.13
+Saint-Sébastien-sur-Loire;Saint-Sebastien-sur-Loire|FR|47.21|-1.50
+Santiago Sacatepéquez;Santiago Sacatepequez|GT|14.64|-90.68
+Shahhat|LY|32.80|21.87
+São João dos Inhamuns;Sao Joao dos Inhamuns|BR|-6.00|-40.28
+Santa Cruz Cabrália;Santa Cruz Cabralia|BR|-16.28|-39.02
+South Horizons (Estate)|HK|22.24|114.15
+San Fernando|MX|24.85|-98.15
+San Sebastián;San Sebastian|GT|14.56|-91.65
+Selçuk;Selcuk|TR|37.95|27.37
+Shizhi|CN|30.05|107.79
+San Simon|PH|15.00|120.78
+Sirsāganj;Sirsaganj|IN|27.06|78.69
+Shelek|KZ|43.60|78.26
+Sainte-Julie|CA|45.58|-73.33
+Swarzędz;Swarzedz|PL|52.41|17.09
+Santa Clara|AO|-10.19|15.43
+Senftenberg|DE|51.53|14.00
+Saint-Étienne-du-Rouvray;Saint-Etienne-du-Rouvray|FR|49.38|1.10
+Suār;Suar|IN|29.03|79.06
+Senhora da Hora|PT|41.19|-8.65
+Sumiyoshi|JP|34.75|138.25
+Sueca|ES|39.20|-0.31
+Sarny|UA|51.34|26.61
+Santa Cruz das Palmeiras|BR|-21.83|-47.25
+Saint-Cloud|FR|48.85|2.20
+Sarno|IT|40.81|14.62
+San Miguel|CR|9.87|-84.06
+Sikka|IN|22.43|69.84
+Sirdaryo|UZ|40.84|68.66
+Schererville|US|41.48|-87.45
+Simancas|ES|40.44|-3.63
+Shwe Lin Ban|MM|16.90|96.07
+Sens|FR|48.20|3.28
+Santo Tomás;Santo Tomas|CO|10.76|-74.75
+Sabaa Aiyoun|MA|33.90|-5.37
+Soron|IN|27.89|78.75
+Santo Antônio do Sudoeste;Santo Antonio do Sudoeste|BR|-26.07|-53.73
+Socorro Mission Number 1 Colonia|US|31.64|-106.29
+Sue|JP|33.59|130.50
+Sūryampālaiyam;Suryampalaiyam|IN|11.40|77.71
+Sanqu|CN|29.64|105.62
+Shipley|GB|53.83|-1.77
+Sept-Îles;Sept-Iles|CA|50.20|-66.38
+Sandanski|BG|41.57|23.28
+Sequeira|PT|40.55|-7.23
+Sa Kaeo|TH|13.81|102.07
+Sumpango|GT|14.65|-90.73
+Sant Pere de Ribes|ES|41.26|1.77
+San Donato Milanese|IT|45.41|9.27
+Sonāmukhi;Sonamukhi|IN|23.31|87.41
+Saky|UA|45.13|33.60
+Segrate|IT|45.49|9.30
+Sujānpur;Sujanpur|IN|32.32|75.61
+Schwandorf in Bayern|DE|49.33|12.11
+SeaTac|US|47.45|-122.29
+Sursuru|TR|38.66|39.20
+Shiggaon|IN|14.99|75.22
+Stockbridge|US|33.54|-84.23
+San Sebastián el Grande;San Sebastian el Grande|MX|20.53|-103.43
+Sīdī Ghāzī;Sidi Ghazi|EG|31.21|31.05
+Sheohar|IN|26.51|85.29
+Suisun|US|38.24|-122.04
+Sachīn;Sachin|IN|21.09|72.88
+Sungai Dua|MY|5.44|100.43
+South Chicago|US|41.74|-87.55
+Sibulan|PH|9.36|123.28
+Shcherbinka|RU|55.50|37.56
+Shangi|RW|-2.40|29.01
+Sheoganj|IN|25.14|73.07
+Stuttgart Feuerbach|DE|48.81|9.16
+Saalfeld|DE|50.65|11.37
+Saint Helier|JE|49.19|-2.10
+Sahavato|MG|-20.60|48.33
+Shanwa|TZ|-3.17|33.77
+San Francisco Acuautla|MX|19.35|-98.86
+Slidell|US|30.28|-89.78
+Sanctorum|MX|19.10|-98.25
+Sfizef|DZ|35.23|-0.24
+Sulur|IN|11.02|77.13
+Sant Vicenç dels Horts;Sant Vicenc dels Horts|ES|41.39|2.01
+Szentes|HU|46.66|20.26
+South Riverdale|CA|43.65|-79.34
+Seguin|US|29.57|-97.96
+Sisak|HR|45.47|16.38
+Shirley|US|40.80|-72.87
+Sabana de Torres|CO|7.39|-73.50
+Şāfītā;Safita|SY|34.82|36.12
+Sijunjung|ID|-0.70|100.98
+Sunbury-on-Thames|GB|51.40|-0.42
+Sønderborg;Sonderborg|DK|54.91|9.79
+St. James-Assiniboia East|CA|49.89|-97.23
+Santa Rosa de Copán;Santa Rosa de Copan|HN|14.77|-88.78
+São José do Norte;Sao Jose do Norte|BR|-32.01|-52.04
+Sitges|ES|41.24|1.81
+Sundern|DE|51.33|8.00
+Shaker Heights|US|41.47|-81.54
+Sofifi|ID|0.74|127.56
+Sita Road|PK|27.03|67.85
+São Miguel do Iguaçu;Sao Miguel do Iguacu|BR|-25.35|-54.24
+Shakhtarske|UA|48.35|36.40
+Selm|DE|51.70|7.47
+Sānkrāil;Sankrail|IN|22.55|88.23
+San Pedro|CR|9.93|-84.05
+San Carlos|UY|-34.79|-54.92
+Sausar|IN|21.66|78.80
+Sestao|ES|43.31|-3.01
+Soroca|MD|48.16|28.28
+San Rafael Abajo|CR|9.83|-84.29
+Sol’-Iletsk;Sol'-Iletsk|RU|51.16|54.99
+Shalqar|KZ|47.83|59.62
+Santa Rita de Cássia;Santa Rita de Cassia|BR|-11.01|-44.52
+Santiago de Tolú;Santiago de Tolu|CO|9.52|-75.58
+Sādri;Sadri|IN|25.19|73.45
+Saint-Josse-ten-Noode|BE|50.85|4.37
+Saint-Constant|CA|45.37|-73.57
+Shakaskraal|ZA|-29.45|31.22
+Sŏnbong;Sonbong|KP|42.35|130.38
+Svendborg|DK|55.06|10.61
+Santo Antônio do Monte;Santo Antonio do Monte|BR|-20.09|-45.29
+Siburan|MY|1.37|110.40
+Santo Amaro da Imperatriz|BR|-27.69|-48.78
+Sebeş;Sebes|RO|45.96|23.57
+Spanaway|US|47.10|-122.43
+Simen|CN|34.62|105.01
+São Joaquim;Sao Joaquim|BR|-28.29|-49.93
+San Giovanni Rotondo|IT|41.71|15.73
+Sikonge|TZ|-5.63|32.77
+Shalkar|KZ|48.03|48.90
+Santa Uxía de Ribeira;Santa Uxia de Ribeira|ES|42.55|-8.99
+Smederevska Palanka|RS|44.37|20.96
+São Sebastião da Boa Vista;Sao Sebastiao da Boa Vista|BR|-1.71|-49.53
+Siavonga|ZM|-16.54|28.71
+Shovot|UZ|41.66|60.29
+Şāmitah;Samitah|SA|16.60|42.94
+São Bernardo;Sao Bernardo|BR|-3.36|-42.42
+Semīrom;Semirom|IR|31.42|51.57
+Sungai Besar|MY|3.67|100.99
+Şafāshahr;Safashahr|IR|30.61|53.20
+Sinkassé;Sinkasse|TG|11.10|0.01
+Stoughton|US|42.13|-71.10
+Sankt Wendel|DE|49.47|7.17
+Sāmba;Samba|IN|32.56|75.12
+San Giuseppe Vesuviano|IT|40.84|14.50
+Sannois|FR|48.97|2.25
+Stabat|ID|3.73|98.45
+Stalybridge|GB|53.48|-2.06
+Shenkottai|IN|8.98|77.25
+Srīnivāspur;Srinivaspur|IN|13.34|78.21
+Sayula|MX|19.88|-103.60
+Salou|ES|41.08|1.14
+Samokov|BG|42.34|23.56
+Sacramento|BR|-19.87|-47.44
+Strausberg|DE|52.58|13.89
+Stantsiya Novyy Afon|GE|43.08|40.84
+Sibi|ML|12.38|-8.34
+Saugus|US|42.46|-71.01
+Sé;Se|BJ|6.51|1.83
+Stevens Point|US|44.52|-89.57
+Selinunte|IT|45.47|9.14
+Shuanglu|CN|29.49|105.76
+Superior|US|46.72|-92.10
+Supía;Supia|CO|5.45|-75.65
+Sidi Akkacha|DZ|36.46|1.30
+Sankarapatti|IN|10.05|78.75
+Shofirkon Shahri|UZ|40.12|64.50
+Songadh|IN|21.17|73.56
+Shāhganj;Shahganj|IN|26.05|82.68
+Sooretama|BR|-19.20|-40.10
+Salor|UZ|41.38|69.35
+São Martinho;Sao Martinho|PT|32.64|-16.94
+Shoreview|US|45.08|-93.15
+Smithtown|US|40.86|-73.20
+Santa Catalina|PH|9.33|122.86
+Ségbana;Segbana|BJ|10.93|3.69
+Sant Andreu de la Barca|ES|41.45|1.97
+Sprockhövel;Sprockhoevel|DE|51.35|7.24
+San Miniato Basso|IT|43.69|10.84
+Sapouy|BF|11.55|-1.77
+Sanchez-Mira|PH|18.56|121.23
+San Jerónimo Chicahualco;San Jeronimo Chicahualco|MX|19.28|-99.59
+Saikai|JP|32.98|129.68
+Semiluki|RU|51.68|39.03
+Sangzhe|CN|29.28|108.40
+Statesville|US|35.78|-80.89
+Susaki|JP|33.39|133.29
+Sintra|PT|38.80|-9.38
+Sant Martí de Provençals;Sant Marti de Provencals|ES|41.42|2.20
+South Pasadena|US|34.12|-118.15
+Shituo|CN|29.72|107.14
+Schmallenberg|DE|51.15|8.29
+Sutrāpāra;Sutrapara|IN|20.84|70.48
+Santiago Papasquiaro|MX|25.04|-105.42
+South Laurel|US|39.07|-76.85
+Stuttgart Mühlhausen;Stuttgart Muehlhausen|DE|48.84|9.23
+São José da Lapa;Sao Jose da Lapa|BR|-19.70|-43.96
+San Juan|CR|9.96|-84.08
+Sungai Udang|MY|2.27|102.14
+Szczytno|PL|53.56|20.99
+Saaxo|SO|6.77|46.80
+São João dos Patos;Sao Joao dos Patos|BR|-6.50|-43.70
+Si Satchanalai|TH|17.52|99.76
+Santo António;Santo Antonio|PT|32.66|-16.93
+São Mamede de Infesta;Sao Mamede de Infesta|PT|41.19|-8.61
+Savigny-le-Temple|FR|48.57|2.58
+Sagara|JP|34.69|138.20
+Shaykh Miskīn;Shaykh Miskin|SY|32.83|36.16
+Siyazan|AZ|41.08|49.12
+Stara Darnytsya|UA|50.43|30.63
+Scandiano|IT|44.60|10.70
+Sham Tseng|HK|22.37|114.05
+Sofiivska Borschahivka|UA|50.41|30.36
+Shimo-furano|JP|43.35|142.38
+Santa Isabel do Rio Negro|BR|-0.41|-65.02
+Semboku|JP|39.71|140.75
+Świecie;Swiecie|PL|53.41|18.45
+Suitland|US|38.85|-76.92
+Sokoni|TZ|-6.43|39.55
+Suşehri;Susehri|TR|40.16|38.08
+Shahrak-e Ţāleqānī;Shahrak-e Taleqani|IR|30.84|50.20
+Severobaykal’sk;Severobaykal'sk|RU|55.64|109.33
+Strathfield|AU|-33.88|151.08
+Sarubetsu|JP|42.87|143.34
+Santa Quitéria do Maranhão;Santa Quiteria do Maranhao|BR|-3.50|-42.56
+Staveley|GB|53.27|-1.35
+Sahuarita|US|31.96|-110.96
+Silao|IN|25.08|85.43
+Silapathar|IN|27.59|94.72
+Sepuka|TZ|-4.75|34.53
+Sydney Central Business District|AU|-33.86|151.21
+Shanghuang|CN|31.32|109.48
+Soure|BR|-0.72|-48.52
+São João Nepomuceno;Sao Joao Nepomuceno|BR|-21.54|-43.01
+Shek Kip Mei Estate|HK|22.33|114.17
+South Portland|US|43.64|-70.24
+Shāhedshahr;Shahedshahr|IR|35.57|51.09
+Sakuradai|JP|35.74|139.66
+San Vicente de Cañete;San Vicente de Canete|PE|-13.08|-76.39
+Subaykhān;Subaykhan|SY|34.85|40.60
+Sendafa|ET|9.15|39.02
+SS2|MY|3.12|101.62
+Soko|ID|-7.48|112.43
+Salaga|GH|8.55|-0.52
+Senador Pompeu|BR|-5.59|-39.37
+Saddleworth|GB|53.55|-2.00
+San Rafael|CR|9.93|-84.14
+Showţ;Showt|IR|39.22|44.77
+Saraj|MK|42.00|21.33
+Salamína;Salamina|GR|37.96|23.50
+Starkville|US|33.45|-88.82
+Shardara|KZ|41.26|67.97
+Sundarnagar|IN|31.54|76.91
+Surif City|PS|31.65|35.06
+South Yarra|AU|-37.84|144.99
+Sainte-Thérèse;Sainte-Therese|CA|45.64|-73.83
+Sapanca|TR|40.69|30.27
+Steveston|CA|49.13|-123.18
+Sandusky|US|41.45|-82.71
+Santa Ana|PE|-12.87|-72.72
+Saryaghash|KZ|41.46|69.17
+Sidi Mérouane;Sidi Merouane|DZ|36.52|6.26
+Saiha|IN|22.49|92.98
+Sanchaba|GM|13.42|-16.71
+Sandomierz|PL|50.68|21.75
+Shrīrangapattana;Shrirangapattana|IN|12.42|76.68
+Stonegate-Queensway|CA|43.64|-79.50
+Santa Perpètua de Mogoda;Santa Perpetua de Mogoda|ES|41.53|2.18
+Santa Cruz de los Taques|VE|11.82|-70.26
+Sohāgpur;Sohagpur|IN|22.70|78.20
+Sīwah;Siwah|EG|29.20|25.52
+Sucy-en-Brie|FR|48.77|2.53
+Sāndi;Sandi|IN|27.29|79.95
+Soledad|US|36.42|-121.33
+Satuba|BR|-9.56|-35.82
+Seririt|ID|-8.19|114.94
+Shiraguppi|IN|16.62|74.71
+Stung Treng|KH|13.53|105.97
+Shali|RU|43.15|45.90
+Saujana|SG|1.38|103.77
+Sirari|TZ|-1.25|34.48
+Sho‘rchi;Sho'rchi|UZ|38.00|67.79
+Santa Maria do Pará;Santa Maria do Para|BR|-1.35|-47.58
+Souza Gare|CM|4.23|9.62
+Saginaw Township North|US|43.46|-84.01
+San Andrés Itzapa;San Andres Itzapa|GT|14.62|-90.84
+South Morang|AU|-37.65|145.10
+San Felipe|CR|9.90|-84.11
+Sadulshahar|IN|29.91|74.18
+Sanger|US|36.71|-119.56
+Sakleshpur|IN|12.94|75.78
+San Fernando|US|34.28|-118.44
+Santeramo in Colle|IT|40.79|16.76
+Sagurē;Sagure|ET|7.75|39.15
+San Francisco Coaxusco|MX|19.27|-99.62
+Skegness|GB|53.14|0.34
+Szigetszentmiklós;Szigetszentmiklos|HU|47.34|19.04
+Soignies|BE|50.58|4.07
+Srīperumbūdūr;Sriperumbudur|IN|12.97|79.94
+Selby|GB|53.78|-1.07
+Santa Rita do Passa Quatro|BR|-21.71|-47.48
+South Granville|CA|49.26|-123.14
+Sarrià;Sarria|ES|41.40|2.12
+Shelui|TZ|-4.37|34.20
+Susurluk|TR|39.91|28.16
+Safīpur;Safipur|IN|26.74|80.34
+São Lourenço do Oeste;Sao Lourenco do Oeste|BR|-26.36|-52.85
+South Salt Lake|US|40.72|-111.89
+Solenzo|BF|12.18|-4.08
+San Francisco de Yojoa|HN|15.01|-87.97
+Short Pump|US|37.65|-77.61
+Sandviken|SE|60.62|16.77
+São Geraldo do Araguaia;Sao Geraldo do Araguaia|BR|-6.40|-48.55
+Saltpond|GH|5.21|-1.06
+San Luis Jilotepeque|GT|14.65|-89.72
+Siraha|NP|26.65|86.21
+Shāmgarh;Shamgarh|IN|24.19|75.64
+Saint-Dié-des-Vosges;Saint-Die-des-Vosges|FR|48.28|6.95
+Steeles|CA|43.81|-79.33
+Seal Beach|US|33.74|-118.10
+San Borja|BO|-14.85|-66.75
+San Luis|HN|15.13|-88.44
+Sankt Pölten;Sankt Poelten|AT|48.21|15.64
+Sevlievo|BG|43.02|25.10
+Shwegyin|MM|17.92|96.88
+Salzkotten|DE|51.67|8.60
+Sachse|US|32.98|-96.60
+Sun City West|US|33.66|-112.34
+San Benito|US|26.13|-97.63
+Sastamala|FI|61.35|22.91
+Slavutych|UA|51.52|30.72
+Singāpur;Singapur|IN|17.47|78.13
+Sahaspur|IN|29.12|78.62
+Sarreguemines|FR|49.11|7.07
+San Felipe|GT|14.62|-91.59
+Šumperk;Sumperk|CZ|49.97|16.97
+São Sebastião do Caí;Sao Sebastiao do Cai|BR|-29.59|-51.38
+Staunton|US|38.15|-79.07
+São Jerônimo;Sao Jeronimo|BR|-29.96|-51.72
+South Windsor|US|41.82|-72.62
+Smaliavičy;Smaliavicy|BY|54.02|28.09
+San Antonio Tecómitl;San Antonio Tecomitl|MX|19.22|-98.99
+Saint-Bruno-de-Montarville|CA|45.53|-73.35
+Saddle Ridge|CA|51.13|-113.95
+St Austell|GB|50.34|-4.77
+Skopin|RU|53.82|39.55
+Sants - Badal|ES|41.37|2.13
+Scaggsville|US|39.15|-76.90
+Sotouboua|TG|8.56|0.98
+Shuangshi|CN|29.40|105.84
+Santa Luzia do Paruá;Santa Luzia do Parua|BR|-2.54|-45.78
+Siribala Coro|ML|14.04|-6.11
+Semënov;Semenov|RU|56.79|44.50
+Sainte-Suzanne|RE|-20.91|55.61
+South Plainfield|US|40.58|-74.41
+Saint-Laurent-du-Maroni|GF|5.50|-54.03
+Syke|DE|52.91|8.82
+Santa Terezinha de Itaipu|BR|-25.44|-54.40
+Sabana de Parra|VE|10.12|-69.04
+South Riding|US|38.92|-77.50
+Shandan|CN|34.75|104.83
+Sitārganj;Sitarganj|IN|28.93|79.70
+Spinaceto|IT|41.78|12.44
+Siuliban|IN|23.75|86.78
+Songgang|CN|22.78|113.85
+Searcy|US|35.25|-91.74
+Sikandarpur|IN|26.04|84.05
+Samphanthawong|TH|13.74|100.51
+Srīsailain;Srisailain|IN|16.07|78.87
+Salvaterra|BR|-0.75|-48.52
+San Juan Ixtayopan|MX|19.23|-99.00
+Samborondón;Samborondon|EC|-1.96|-79.73
+Schleswig|DE|54.52|9.57
+Suryaraopeta|IN|17.00|82.22
+Summerlin South|US|36.12|-115.33
+Sōmēshvara;Someshvara|IN|12.80|74.86
+Sebastian|US|27.82|-80.47
+Setakamachi-takayanagi|JP|33.15|130.47
+San Miguel el Alto|MX|21.03|-102.40
+São Gonçalo do Sapucaí;Sao Goncalo do Sapucai|BR|-21.89|-45.60
+Svay Rieng|KH|11.09|105.80
+Scottburgh|ZA|-30.29|30.75
+Sabanagrande|HN|13.81|-87.26
+Starnberg|DE|48.00|11.34
+São João da Ponte;Sao Joao da Ponte|BR|-15.93|-44.01
+Sudbury|GB|52.04|0.73
+São João do Paraíso;Sao Joao do Paraiso|BR|-15.31|-42.01
+Sonneberg|DE|50.36|11.17
+Shendi|ET|10.64|36.95
+South Portland Gardens|US|43.64|-70.32
+Santa Eugenia|ES|40.38|-3.61
+Strathroy|CA|42.96|-81.62
+Sliedrecht|NL|51.82|4.78
+Sāvantvādi;Savantvadi|IN|15.90|73.82
+San Giovanni a Teduccio|IT|40.84|14.31
+São João;Sao Joao|BR|-8.88|-36.37
+Se|BR|-23.55|-46.63
+Senja|SG|1.39|103.76
+Squamish|CA|49.70|-123.16
+Şarkışla;Sarkisla|TR|39.35|36.41
+Sadalgi|IN|16.56|74.53
+Sarjamda|IN|22.75|86.23
+Sbeitla|TN|35.23|9.12
+Sora|IT|41.72|13.61
+San Pedro del Pinatar|ES|37.84|-0.79
+Sèvres;Sevres|FR|48.82|2.22
+Spinea-Orgnano|IT|45.49|12.15
+Sovetskiy|RU|61.36|63.58
+Srīkandamangalam;Srikandamangalam|IN|9.66|76.36
+Skawina|PL|49.98|19.83
+Semi|BJ|6.37|2.62
+Saint-Pol-sur-Mer|FR|51.03|2.34
+Songwa|TZ|-3.52|33.52
+Santa Gertrudes|BR|-22.46|-47.53
+Szentendre|HU|47.67|19.08
+Sidi Ifni|MA|29.38|-10.17
+San Fermín;San Fermin|ES|40.37|-3.69
+Shoham|IL|32.00|34.95
+Scotch Plains|US|40.66|-74.39
+Semikarakorsk|RU|47.52|40.81
+Steenbergen|NL|51.58|4.32
+San Jacinto|CO|9.83|-75.12
+San Ignacio de Velasco|BO|-16.38|-60.96
+Selouane|MA|35.07|-2.94
+Seriate|IT|45.69|9.72
+Santa Cruz de El Seibo|DO|18.76|-69.04
+Sidi Abdelli|DZ|35.07|-1.14
+San Carlos|CO|8.80|-75.70
+Sreekaryam|IN|8.55|76.92
+San Martín de los Andes;San Martin de los Andes|AR|-40.16|-71.35
+Shivpur Charcha|IN|23.33|82.53
+San Martín Cuautlalpan;San Martin Cuautlalpan|MX|19.27|-98.83
+Stellingen|DE|53.59|9.93
+Shīshgarh;Shishgarh|IN|28.73|79.31
+San José Iturbide;San Jose Iturbide|MX|21.00|-100.39
+Sevilimedu|IN|12.81|79.69
+Sanzhi|TW|25.26|121.50
+San Lorenzo|US|37.67|-122.13
+Santa Rosa de Viterbo|BR|-21.47|-47.36
+Scampia|IT|40.90|14.24
+Sobue|JP|35.25|136.72
+Sangerhausen|DE|51.47|11.30
+San Marcos|NI|11.91|-86.20
+Salah Bey|DZ|35.85|5.29
+Srimangal|BD|24.31|91.73
+Shirahama|JP|33.68|135.35
+Soygaon|IN|20.60|75.62
+Shurugwi|ZW|-19.67|30.01
+Selargius|IT|39.26|9.16
+Sete Rios|PT|38.74|-9.16
+Schoemansdal|ZA|-25.71|31.51
+São João de Pirabas;Sao Joao de Pirabas|BR|-0.77|-47.18
+Santo Antônio de Posse;Santo Antonio de Posse|BR|-22.61|-46.92
+Schijndel|NL|51.62|5.43
+Senador Guiomard|BR|-10.15|-67.74
+South Old Bridge|US|40.41|-74.35
+San Sebastiano|IT|45.65|10.26
+Świebodzice;Swiebodzice|PL|50.86|16.32
+Sisophon|KH|13.59|102.97
+Santa Fe de Antioquia|CO|6.56|-75.83
+Sucre|CO|8.81|-74.72
+Sibaté;Sibate|CO|4.49|-74.26
+Staßfurt;Stassfurt|DE|51.85|11.59
+Shirahamachō-usazakiminami;Shirahamacho-usazakiminami|JP|34.78|134.72
+Seondha|IN|26.15|78.78
+Sasel|DE|53.65|10.11
+San Jorge Pueblo Nuevo|MX|19.25|-99.63
+Stadthagen|DE|52.32|9.20
+Sehnde|DE|52.31|9.97
+Solon|US|41.39|-81.44
+San Lorenzo Acopilco|MX|19.33|-99.33
+Starý Bohumín;Stary Bohumin|CZ|49.92|18.34
+Siófok;Siofok|HU|46.90|18.06
+Sechura|PE|-5.56|-80.82
+Simunjan|MY|1.38|110.75
+Sanza Pombo|AO|-7.31|16.00
+Scheveningen|NL|52.10|4.28
+Sremčica;Sremcica|RS|44.68|20.39
+São Jorge de Arroios;Sao Jorge de Arroios|PT|38.73|-9.14
+Saint-Ouen-l'Aumône;Saint-Ouen-l'Aumone|FR|49.04|2.12
+Swinton|GB|53.50|-2.35
+Şafwān;Safwan|IQ|30.12|47.72
+San Antonio de Areco|AR|-34.25|-59.47
+Saidpur|IN|25.54|83.22
+Sibbo|FI|60.38|25.27
+Shahriston|TJ|39.77|68.81
+Sheno|ET|9.33|39.29
+San Antonio de Cortés;San Antonio de Cortes|HN|15.12|-88.04
+Sinngu|MM|16.91|96.10
+Sainte-Anne|GP|16.23|-61.38
+Sant Pere, Santa Caterina i La Ribera|ES|41.38|2.18
+Severskaya|RU|44.85|38.68
+Sāmbhar;Sambhar|IN|26.91|75.19
+São José do Vale do Rio Preto;Sao Jose do Vale do Rio Preto|BR|-22.15|-42.92
+Sühbaatar;Suehbaatar|MN|50.23|106.21
+Schmargendorf|DE|52.48|13.29
+Seveso|IT|45.65|9.14
+San Mateo Otzacatipan|MX|19.33|-99.60
+Southbank|AU|-37.82|144.96
+Shibao|CN|34.11|105.32
+San Miguel Coatlinchán;San Miguel Coatlinchan|MX|19.45|-98.87
+Sarandë;Sarande|AL|39.88|20.00
+Schwetzingen|DE|49.38|8.58
+Sliema|MT|35.91|14.50
+Saint-Nicolas|BE|50.63|5.53
+Seaford|GB|50.77|0.10
+Sholavandan|IN|10.02|77.96
+San Vicente|CL|-34.43|-71.08
+Somerset East|ZA|-32.72|25.59
+San José del Valle;San Jose del Valle|MX|20.76|-105.23
+Segundo Ensanche|ES|42.81|-1.64
+San Francisco Zapotitlán;San Francisco Zapotitlan|GT|14.59|-91.52
+Sidi Rahal|MA|33.48|-7.94
+Saint-Ghislain|BE|50.45|3.82
+Sirakoro Méguétana;Sirakoro Meguetana|ML|12.56|-7.92
+Sānehwāl;Sanehwal|IN|30.84|75.99
+Shuen Wan|HK|22.47|114.21
+Senapparetti|IN|10.96|78.11
+Saikū;Saiku|JP|34.53|136.63
+South Ockendon|GB|51.51|0.28
+Shizunai-furukawachō;Shizunai-furukawacho|JP|42.33|142.37
+Sifra|ET|11.60|40.02
+Shakhun’ya;Shakhun'ya|RU|57.68|46.61
+Sofo-Birnin-Gwari|NG|11.02|6.78
+Seaham|GB|54.84|-1.35
+South Elgin|US|41.99|-88.29
+Sergach|RU|55.53|45.46
+San José de Barlovento;San Jose de Barlovento|VE|10.30|-65.99
+San Lazzaro|IT|44.47|11.41
+Suket|IN|24.65|76.04
+San Lorenzo|HN|13.42|-87.45
+Sandyford|IE|53.27|-6.23
+Setti Fatma|MA|31.23|-7.68
+Strakonice|CZ|49.26|13.90
+Silvânia;Silvania|BR|-16.67|-48.61
+Snina|SK|48.99|22.15
+Sahāwar;Sahawar|IN|27.80|78.83
+Sidhaulī;Sidhauli|IN|27.28|80.83
+Shabestar|IR|38.18|45.70
+South Bradenton|US|27.46|-82.58
+Santo Antônio;Santo Antonio|BR|-6.31|-35.48
+Springvale|AU|-37.95|145.15
+Shōbu;Shobu|JP|36.07|139.60
+Sarapāka;Sarapaka|IN|17.69|80.87
+Someshwar|IN|13.49|75.07
+Shigang|CN|31.14|109.36
+Sunny Isles Beach|US|25.95|-80.12
+Svetlyy|RU|54.68|20.13
+Staraya Kupavna|RU|55.81|38.18
+San Cataldo|IT|37.48|13.99
+São João da Madeira;Sao Joao da Madeira|PT|40.90|-8.49
+Summit|US|40.72|-74.36
+Siwāna;Siwana|IN|25.65|72.42
+Scharnhorst|DE|51.55|7.54
+San Giovanni la Punta|IT|37.58|15.09
+South Holland|US|41.60|-87.61
+Silva Jardim|BR|-22.65|-42.39
+Santiago de Cao|PE|-7.96|-79.24
+Sant Feliu de Guíxols;Sant Feliu de Guixols|ES|41.78|3.03
+Saktī;Sakti|IN|22.03|82.96
+Serro|BR|-18.60|-43.38
+Soltau|DE|52.99|9.84
+Sysert’;Sysert'|RU|56.50|60.82
+Sant Joan d'Alacant|ES|38.40|-0.44
+Sancoale|IN|15.38|73.90
+Seesen|DE|51.89|10.18
+Sokolov|CZ|50.18|12.64
+St. Pauli|DE|53.56|9.96
+São Miguel do Araguaia;Sao Miguel do Araguaia|BR|-13.28|-50.16
+São Francisco de Paula;Sao Francisco de Paula|BR|-29.45|-50.58
+Sainte-Foy-lès-Lyon;Sainte-Foy-les-Lyon|FR|45.73|4.80
+Smithfield|US|41.92|-71.55
+Siyeke|CN|36.89|81.52
+Sant Antoni de Portmany|ES|38.98|1.30
+Santa Maria das Barreiras|BR|-8.87|-49.71
+South Parkdale|CA|43.64|-79.44
+Sangod|IN|24.93|76.29
+Swanley|GB|51.40|0.17
+Sakaraha|MG|-22.90|44.53
+Sondershausen|DE|51.37|10.87
+Santa María de Jesús;Santa Maria de Jesus|GT|14.49|-90.71
+San Miguel del Monte|AR|-35.44|-58.81
+South Euclid|US|41.52|-81.52
+Santa María Atzompa;Santa Maria Atzompa|MX|17.10|-96.78
+Sakri|IN|20.99|74.31
+Świebodzin;Swiebodzin|PL|52.25|15.53
+Środa Wielkopolska;Sroda Wielkopolska|PL|52.23|17.28
+Shendurjana|IN|21.52|78.28
+Sugar Hill|US|34.11|-84.03
+Saint-Lô;Saint-Lo|FR|49.12|-1.09
+South Lake Tahoe|US|38.93|-119.98
+Sombrerete|MX|23.63|-103.64
+Sūrajgarh;Surajgarh|IN|28.31|75.73
+San Pablo|CR|10.00|-84.10
+São Miguel do Guaporé;Sao Miguel do Guapore|BR|-11.69|-62.71
+Shahrak-e ‘Alā’īn;Shahrak-e 'Ala'in|IR|35.58|51.46
+Samthar|IN|25.84|78.91
+Shawan|CN|33.63|104.56
+Suai|TL|-9.31|125.26
+Santa Rita|HN|15.20|-87.88
+Sahline|TN|35.75|10.71
+Selydove|UA|48.15|37.30
+Sedalia|US|38.70|-93.23
+Sceaux|FR|48.78|2.29
+Shimanovsk|RU|52.00|127.68
+Srisailam Project RFC Township|IN|16.07|78.87
+Sintra-Nema|GW|11.86|-15.60
+Shahpur Chakar|PK|26.15|68.65
+Stoneham|US|42.48|-71.10
+Shangchong|CN|26.25|108.66
+Stadtallendorf|DE|50.82|9.01
+São João do Piauí;Sao Joao do Piaui|BR|-8.36|-42.25
+Speke|GB|53.34|-2.84
+Siilinjärvi;Siilinjaervi|FI|63.08|27.67
+Schortens|DE|53.54|7.95
+Sugita|JP|35.38|139.62
+Sīrē;Sire|ET|8.32|39.48
+Seligenstadt|DE|50.04|8.97
+Sonthofen|DE|47.52|10.28
+Saint-Mandé;Saint-Mande|FR|48.84|2.42
+Siqueira Campos|BR|-23.69|-49.83
+Santo Antônio do Içá;Santo Antonio do Ica|BR|-3.10|-67.94
+South Milwaukee|US|42.91|-87.86
+San Ignacio|BZ|17.16|-89.07
+Santa Cruz de Mora|VE|8.40|-71.64
+Sampués;Sampues|CO|9.18|-75.38
+Sanaur|IN|30.30|76.46
+Sheksna|RU|59.21|38.51
+São José da Laje;Sao Jose da Laje|BR|-9.01|-36.06
+Shāzand;Shazand|IR|33.93|49.41
+Serchhīp;Serchhip|IN|23.29|92.85
+Saint Andrews|US|34.04|-81.10
+San José de Ocoa;San Jose de Ocoa|DO|18.55|-70.51
+San Nicola la Strada|IT|41.05|14.33
+Sasmuan|PH|14.94|120.62
+São Domingos do Araguaia;Sao Domingos do Araguaia|BR|-5.54|-48.73
+Santa Bárbara do Pará;Santa Barbara do Para|BR|-1.22|-48.29
+Sulmona|IT|42.05|13.93
+São Marcos;Sao Marcos|BR|-28.97|-51.07
+San Pedro Totoltepec|MX|19.31|-99.57
+Samtredia|GE|42.15|42.34
+Suvorov|RU|54.12|36.50
+Shin’ichi;Shin'ichi|JP|34.56|133.27
+Stowmarket|GB|52.19|1.00
+Shuren|CN|29.99|107.74
+Shigu|CN|26.87|99.96
+Sanjianzai|CN|22.73|113.78
+Soanindrariny|MG|-19.90|47.23
+Sitampiky|MG|-16.67|46.10
+Sabunçu;Sabuncu|AZ|40.44|49.95
+Solin|HR|43.54|16.49
+Swellendam|ZA|-34.02|20.44
+São Simão;Sao Simao|BR|-18.99|-50.54
+Santa Vitória;Santa Vitoria|BR|-18.84|-50.12
+Sindi|IN|20.74|78.59
+Shama Junction|GH|5.02|-1.66
+Shonai|JP|38.85|139.90
+Sarauli|IN|28.49|79.09
+Shōwa;Showa|JP|35.63|138.54
+Sendagi|JP|35.73|139.76
+Silver Firs|US|47.87|-122.16
+Saint-Genis-Laval|FR|45.70|4.79
+South El Monte|US|34.05|-118.05
+Senanga|ZM|-16.12|23.27
+San Rafael|MX|19.21|-98.76
+Saint-Louis|FR|47.59|7.56
+Sidney|US|40.28|-84.16
+Sālamedu;Salamedu|IN|11.91|79.49
+Sömmerda;Soemmerda|DE|51.16|11.12
+Sweetwater|US|25.76|-80.37
+Sahoua|CI|5.06|-6.26
+Saint-Michel-sur-Orge|FR|48.63|2.31
+Saclepea|LR|6.96|-8.84
+Saw Bwar Gyi Kone|MM|16.89|96.13
+Sandhurst|GB|51.35|-0.79
+Šuto Orizare;Suto Orizare|MK|42.04|21.43
+San Juan de Aznalfarache|ES|37.36|-6.04
+Sortavala|RU|61.71|30.71
+Shisui|JP|35.72|140.27
+Simpsonville|US|34.74|-82.25
+Sant'Anastasia|IT|40.87|14.40
+San Lucas Sacatepéquez;San Lucas Sacatepequez|GT|14.61|-90.66
+Saparmyrat Türkmenbaşy;Saparmyrat Tuerkmenbasy|TM|42.38|58.81
+Suntu|ET|8.10|36.95
+Sāmalāpuram;Samalapuram|IN|11.07|77.20
+Shek O|HK|22.23|114.25
+Surovikino|RU|48.61|42.86
+Shanghe|CN|30.16|105.93
+Sedan|FR|49.70|4.94
+Senago|IT|45.58|9.13
+Sligo|IE|54.27|-8.47
+Stadtlohn|DE|51.99|6.92
+Stamford|GB|52.65|-0.48
+Stourport-on-Severn|GB|52.34|-2.28
+Sāvda;Savda|IN|21.15|75.89
+Silvania|CO|4.40|-74.39
+Sapulpa|US|36.00|-96.11
+Sāmpla;Sampla|IN|28.78|76.77
+South San Jose Hills|US|34.01|-117.90
+Sheung Shui|HK|22.52|114.12
+Sobinka|RU|55.99|40.02
+Schofield-Wheeler|US|21.48|-158.05
+São Joaquim do Monte;Sao Joaquim do Monte|BR|-8.43|-35.80
+Sarzana|IT|44.11|9.96
+San Pablo Jocopilas|GT|14.59|-91.45
+Secunda|ZA|-26.55|29.17
+Sena Nikhom|TH|13.84|100.58
+Suibara|JP|37.85|139.23
+Sukhodilsk|UA|48.35|39.73
+Sensuntepeque|SV|13.88|-88.63
+Sainte-Marie|MQ|14.78|-60.99
+Schilde|BE|51.24|4.58
+Sokal|UA|50.47|24.28
+Sarwar|IN|26.24|75.13
+Sharīfābād;Sharifabad|IR|36.21|50.15
+Saint-Vincent de Paul|FR|48.88|2.36
+São José de Piranhas;Sao Jose de Piranhas|BR|-7.12|-38.50
+Santa Anita|MX|20.55|-103.44
+Somoto|NI|13.48|-86.58
+Senta|RS|45.93|20.08
+Saatlı;Saatli|AZ|39.93|48.37
+São Felipe;Sao Felipe|BR|-12.85|-39.09
+Stoke|NZ|-41.32|173.23
+Sebt Gzoula|MA|32.11|-9.08
+Strzelce Opolskie|PL|50.51|18.30
+Šaľa;Sala|SK|48.15|17.88
+Settūr;Settur|IN|9.41|77.48
+San Lorenzo de Esmeraldas|EC|1.29|-78.84
+Stebnyk|UA|49.30|23.55
+Saperna Slobidka|UA|50.40|30.53
+San Antonio de la Cal|MX|17.03|-96.70
+Sainte-Rose|GP|16.33|-61.70
+Skive|DK|56.57|9.03
+Surajpur|IN|23.21|82.87
+Sulphur|US|30.24|-93.38
+Shiozawa|JP|37.04|138.85
+Sredneuralsk|RU|56.99|60.47
+South Saint Paul|US|44.89|-93.03
+Sampaloc|PH|14.54|121.36
+Sandown|GB|50.65|-1.16
+Stephenville|US|32.22|-98.20
+Sekong|LA|15.35|106.72
+Senec|SK|48.22|17.40
+Schagen|NL|52.79|4.80
+Sūleswaranpatti;Suleswaranpatti|IN|10.64|77.01
+Sunagawa|JP|43.49|141.91
+Shemonaikha|KZ|50.63|81.91
+Shilongba|CN|26.58|101.36
+Sirumugai|IN|11.32|77.01
+Schroeder|BR|-26.41|-49.07
+Singānuram;Singanuram|IN|18.82|79.50
+Shimosuwa|JP|36.07|138.08
+Sing Buri|TH|14.89|100.40
+Saraipali|IN|21.32|83.01
+Sürmene;Suermene|TR|40.91|40.13
+San Giovanni Lupatoto|IT|45.38|11.04
+Salgado|BR|-11.03|-37.48
+Schwanewede|DE|53.22|8.59
+Sankt Martin|AT|46.62|14.28
+Sawar|IN|25.76|75.22
+Surian|IR|30.46|53.65
+Sambiase|IT|38.97|16.28
+Stadskanaal|NL|52.99|6.95
+Surkhpur|PK|32.72|74.45
+Sook Kalan|PK|32.60|74.15
+Slobodka|RU|55.87|37.58
+Setun’;Setun'|RU|55.72|37.42
+Sungai Simpang|SG|1.44|103.83
+Sultonobod|UZ|40.76|72.98
+Stenløse;Stenlose|DK|55.77|12.20
+San Juan de Urabá;San Juan de Uraba|CO|8.76|-76.53
+Sueyoshichō-ninokata;Sueyoshicho-ninokata|JP|31.65|131.02
+Sullya|IN|12.56|75.39
+Socastee|US|33.68|-79.00
+Siswā Bāzār;Siswa Bazar|IN|27.15|83.76
+Sīāhkal;Siahkal|IR|37.15|49.87
+Sarigam INA|IN|20.29|72.85
+Saynshand|MN|44.88|110.12
+Saint-Lazare|CA|45.40|-74.13
+Seddouk|DZ|36.55|4.69
+Saint-Jean-de-Braye|FR|47.91|1.98
+Sirka|IN|23.65|85.43
+Steinhagen|DE|52.00|8.40
+St Clair|AU|-33.80|150.78
+Sarāt ‘Abīdah;Sarat 'Abidah|SA|18.09|43.13
+Selden|US|40.87|-73.04
+Sankaraperi|IN|8.84|78.11
+Selangau|MY|2.52|112.33
+Santa Luzia do Pará;Santa Luzia do Para|BR|-1.52|-46.90
+Southbury|US|41.48|-73.21
+Sonāri;Sonari|IN|27.02|95.02
+Sawankhalok|TH|17.32|99.83
+Sand Springs|US|36.14|-96.11
+Şile;Sile|TR|41.18|29.61
+Slovyansk|UA|48.85|37.60
+Simonésia;Simonesia|BR|-20.12|-42.00
+Sendamangalam|IN|11.28|78.23
+Saint-Gratien|FR|48.97|2.29
+Snellville|US|33.86|-84.02
+Seminyih|MY|2.95|101.85
+Sparta|US|41.03|-74.64
+Shui Chuen O|HK|22.37|114.20
+Sam Roi Yot|TH|12.27|99.87
+Sarai Naurang|PK|32.83|70.78
+Suárez;Suarez|CO|2.95|-76.70
+Suutarila|FI|60.28|25.02
+Salmon Creek|US|45.71|-122.65
+Samrāla;Samrala|IN|30.84|76.19
+Sinchu Alagi|GM|13.37|-16.68
+San Cristóbal Verapaz;San Cristobal Verapaz|GT|15.37|-90.48
+Sevan|AM|40.55|44.95
+Spanish Lake|US|38.79|-90.22
+Soho|GB|51.51|-0.14
+Samuyuzi|CN|43.72|81.86
+San Juan Zitlaltepec|MX|19.81|-99.15
+Seferihisar|TR|38.20|26.84
+Sungai Jawi|MY|5.20|100.49
+Schmalkalden|DE|50.72|10.44
+São José da Coroa Grande;Sao Jose da Coroa Grande|BR|-8.90|-35.15
+Saint Kilda|AU|-37.87|144.98
+Sint-Katelijne-Waver|BE|51.07|4.53
+Santrampur|IN|23.19|73.90
+Sil-li|KP|39.49|125.47
+Schwalmtal|DE|51.22|6.27
+Salcajá;Salcaja|GT|14.88|-91.46
+Salmon Arm|CA|50.70|-119.27
+Sojītra;Sojitra|IN|22.54|72.72
+Singur|IN|22.81|88.23
+Shusha|AZ|39.76|46.75
+Singarāyakonda;Singarayakonda|IN|15.23|80.03
+Schopfheim|DE|47.65|7.82
+Sengés;Senges|BR|-24.11|-49.46
+Sulzbach-Rosenberg|DE|49.50|11.75
+Shitan|CN|30.07|106.50
+Senica|SK|48.68|17.37
+Steilshoop|DE|53.61|10.06
+Sint-Andries|BE|51.20|3.18
+Sabaudia|IT|41.30|13.03
+Sansheng|CN|29.89|106.63
+Sironko|UG|1.23|34.25
+Sun Valley|US|39.60|-119.78
+Sukumo|JP|32.93|132.73
+Schwalmstadt|DE|50.93|9.22
+Spoleto|IT|42.74|12.74
+Sun City Center|US|27.72|-82.35
+Strășeni;Straseni|MD|47.14|28.61
+Sardulgarh|IN|29.69|75.24
+Schifferstadt|DE|49.38|8.38
+Sondrio|IT|46.17|9.87
+Silverdale|US|47.64|-122.69
+Schneverdingen|DE|53.12|9.79
+Shchigry|RU|51.88|36.91
+Seven Hills|AU|-33.78|150.93
+'s-Gravenzande|NL|52.00|4.17
+Sabalpur|IN|25.56|85.27
+Shoreham-by-Sea|GB|50.83|-0.27
+Shehera|IN|22.95|73.63
+Shaoyun|CN|29.98|105.98
+Sanary-sur-Mer|FR|43.12|5.80
+Senlis|FR|49.21|2.59
+Suriānwān;Surianwan|IN|25.46|82.42
+Siwāni;Siwani|IN|28.91|75.61
+Secaucus|US|40.79|-74.06
+Sedeh Lanjān;Sedeh Lanjan|IR|32.38|51.32
+San Rafael Oriente|SV|13.38|-88.35
+Sokółka;Sokolka|PL|53.41|23.50
+Sung Wong Toi|HK|22.32|114.19
+Saco|US|43.50|-70.44
+Southbridge|US|42.08|-72.03
+Samho-rodongjagu|KP|39.95|127.87
+Saratok|MY|1.73|111.33
+São Tiago de Custoias;Sao Tiago de Custoias|PT|41.20|-8.63
+São Raimundo das Mangabeiras;Sao Raimundo das Mangabeiras|BR|-7.02|-45.48
+Silla|ES|39.36|-0.41
+Şemdinli;Semdinli|TR|37.31|44.57
+Sylvania|US|41.72|-83.71
+Sanxi|CN|31.13|110.09
+So Uk|HK|22.34|114.16
+Sélestat;Selestat|FR|48.26|7.45
+Stonegate|US|33.71|-117.74
+Sarayköy;Saraykoey|TR|37.92|28.93
+São João da Talha;Sao Joao da Talha|PT|38.82|-9.10
+Shimokizukuri|JP|40.82|140.38
+Shirati|TZ|-1.13|33.98
+Si Mahosot|TH|13.89|101.41
+Sabie|ZA|-25.10|30.78
+Suhe|CN|34.06|105.22
+Skhodnya|RU|55.95|37.30
+Somandepalle|IN|14.01|77.61
+Sierpc|PL|52.86|19.67
+Sant'Antonio Abate|IT|40.72|14.54
+South Elmsall|GB|53.60|-1.28
+Syosset|US|40.83|-73.50
+Slyudyanka|RU|51.66|103.71
+Siu Sai Wan Estate|HK|22.26|114.25
+Solsumba|IN|20.16|72.79
+San José de Colinas;San Jose de Colinas|HN|15.04|-88.30
+South Burlington|US|44.47|-73.17
+Staroshcherbinovskaya|RU|46.63|38.66
+Santa María Totoltepec;Santa Maria Totoltepec|MX|19.30|-99.59
+Sompeta|IN|18.94|84.58
+Sai Wan Ho|HK|22.28|114.22
+Shushenskoye|RU|53.32|91.94
+Serrita|BR|-7.93|-39.30
+Saint-Roch|FR|43.71|7.29
+Sunchales|AR|-30.94|-61.56
+Shādīpur Julāna;Shadipur Julana|IN|29.12|76.41
+Sumag|PH|10.60|122.92
+So Uk Estate|HK|22.34|114.16
+Shekou|CN|22.49|113.92
+San Marcelino|PH|14.97|120.16
+Sarstedt|DE|52.23|9.85
+São Benedito do Rio Preto;Sao Benedito do Rio Preto|BR|-3.33|-43.53
+Sinda|ZM|-14.21|31.76
+Schwalbach|DE|49.30|6.82
+Samraong|KH|14.18|103.52
+Suwanee|US|34.05|-84.07
+Srirāmpur;Srirampur|IN|22.95|88.02
+Sorgues|FR|44.01|4.87
+Sinmak|KP|38.42|126.23
+San Mariano|PH|7.50|126.00
+Saint-Barthélémy;Saint-Barthelemy|FR|43.33|5.40
+Sugamo|JP|35.73|139.73
+Stroitel|RU|50.79|36.48
+Sanharó;Sanharo|BR|-8.36|-36.57
+Silvāni;Silvani|IN|23.30|78.44
+Seara|BR|-27.15|-52.31
+Seputeh|MY|3.12|101.68
+Saylac|SO|11.35|43.47
+Sachsenheim|DE|48.96|9.06
+Seynod|FR|45.89|6.09
+Szamotuły;Szamotuly|PL|52.61|16.58
+Santa Iria da Azóia;Santa Iria da Azoia|PT|38.84|-9.10
+Serasa|BN|5.02|115.06
+Schramberg|DE|48.22|8.39
+Sunshine West|AU|-37.79|144.82
+Starodub|RU|52.59|32.76
+San Diego|CO|10.33|-73.18
+San Mauro Torinese|IT|45.10|7.77
+San Bartolomé;San Bartolome|ES|29.00|-13.61
+Southsea|GB|50.78|-1.09
+Santa Rosa Jáuregui;Santa Rosa Jauregui|MX|20.74|-100.45
+Shumikha|RU|55.23|63.29
+Szczepin|PL|51.12|17.01
+Schkeuditz|DE|51.40|12.22
+Sāvli;Savli|IN|22.56|73.22
+Sant Quirze del Vallès;Sant Quirze del Valles|ES|41.53|2.08
+Stafford|US|29.62|-95.56
+Sirgittī;Sirgitti|IN|22.05|82.15
+Sulejówek;Sulejowek|PL|52.25|21.27
+Santa Elena|AR|-30.94|-59.79
+Saint Andrews|GB|56.34|-2.80
+San José de los Olvera;San Jose de los Olvera|MX|20.55|-100.42
+San Ferdinando|IT|40.83|14.25
+Santa Cruz del Norte|CU|23.15|-81.92
+Shenandoah|US|30.40|-91.00
+Saint Ives|AU|-33.73|151.16
+Santa Rosa|CO|10.44|-75.37
+Solonópole;Solonopole|BR|-5.73|-39.01
+Seppa|IN|27.36|93.04
+Saladas|AR|-28.26|-58.62
+Shafter|US|35.50|-119.27
+Say|NE|13.10|2.37
+Shaoyu|CN|34.06|105.37
+San Pascual|ES|40.44|-3.65
+Santa Brígida;Santa Brigida|ES|28.03|-15.50
+Sapucaia|BR|-22.00|-42.91
+Sherrelwood|US|39.84|-105.00
+Sagua de Tánamo;Sagua de Tanamo|CU|20.58|-75.24
+Saint-Avold|FR|49.10|6.70
+Shimoigusa|JP|35.72|139.62
+San Martín de la Vega;San Martin de la Vega|ES|40.21|-3.57
+Saint-Omer|FR|50.75|2.26
+Santiago Ixcuintla|MX|21.81|-105.21
+Sokołów Podlaski;Sokolow Podlaski|PL|52.41|22.25
+Siquirres|CR|10.10|-83.51
+Studeničani;Studenicani|MK|41.92|21.53
+Steubenville|US|40.37|-80.63
+Springboro|US|39.55|-84.23
+São Francisco de Assis;Sao Francisco de Assis|BR|-29.55|-55.13
+San Po Kong|HK|22.34|114.20
+Sestu|IT|39.30|9.09
+Sarvestān;Sarvestan|IR|29.27|53.22
+San Benito Abad|CO|8.93|-75.03
+Szarvas|HU|46.87|20.55
+Sel’tso;Sel'tso|RU|53.37|34.10
+Sulaco|HN|14.92|-87.27
+São Luís Gonzaga do Maranhão;Sao Luis Gonzaga do Maranhao|BR|-4.38|-44.67
+Seminole|US|27.84|-82.79
+Souzas|BR|-22.88|-46.96
+Singampunari|IN|10.19|78.42
+Shōbudahama;Shobudahama|JP|38.28|141.06
+São Caetano de Odivelas;Sao Caetano de Odivelas|BR|-0.75|-48.02
+Shek Kip Mei|HK|22.33|114.17
+Salamina|CO|5.41|-75.49
+Santa Rosa|PE|-10.92|-74.88
+Sulechów;Sulechow|PL|52.08|15.63
+Sátoraljaújhely;Satoraljaujhely|HU|48.39|21.66
+San Vicente|CO|6.29|-75.33
+São João do Rio do Peixe;Sao Joao do Rio do Peixe|BR|-6.73|-38.45
+Santa Fe Springs|US|33.95|-118.09
+San Andrés Cuexcontitlán;San Andres Cuexcontitlan|MX|19.36|-99.63
+Satyāmangala;Satyamangala|IN|13.02|76.12
+Sakchu-ŭp;Sakchu-up|KP|40.39|125.05
+Serra Preta|BR|-12.16|-39.33
+Stony Plain|CA|53.53|-114.00
+Son Rapinya|ES|39.59|2.62
+Sint-Genesius-Rode|BE|50.75|4.36
+Sir Muttra|IN|26.52|77.37
+Sandbach|GB|53.15|-2.36
+St. Marys|US|30.73|-81.55
+Santo Anastácio;Santo Anastacio|BR|-21.98|-51.65
+Samdari|IN|25.81|72.58
+Skadovsk|UA|46.11|32.91
+Saiyad-ul-ajaib|IN|28.52|77.20
+Sanniquellie|LR|7.36|-8.71
+San Lorenzo de El Escorial|ES|40.59|-4.15
+Scarsdale|US|41.01|-73.78
+Sinzig|DE|50.54|7.25
+Sheridan|US|44.80|-106.96
+Sarāi Mīr;Sarai Mir|IN|26.03|82.92
+Sunnybank Hills|AU|-27.61|153.05
+São José dos Quatro Marcos;Sao Jose dos Quatro Marcos|BR|-15.62|-58.18
+Salaspils|LV|56.86|24.37
+Sīlappādi;Silappadi|IN|10.39|78.01
+St. Andrew-Windfields|CA|43.76|-79.38
+Saint-Amand-les-Eaux|FR|50.45|3.43
+Seyah Cheshmeh|IR|39.07|44.38
+Santa María Ajoloapan;Santa Maria Ajoloapan|MX|19.76|-98.96
+Sa‘īr;Sa'ir|PS|31.58|35.14
+San Pa Tong|TH|18.63|98.90
+Spennymoor|GB|54.70|-1.60
+Saýat;Sayat|TM|38.78|63.88
+Shiraoi|JP|42.55|141.35
+Santuario|CO|6.14|-75.26
+Sacavém;Sacavem|PT|38.79|-9.11
+Santana do Cariri|BR|-7.19|-39.74
+Sycamore|US|41.99|-88.69
+Salpêtrière;Salpetriere|FR|48.84|2.36
+Sin-le-Noble|FR|50.36|3.13
+San José del Quince;San Jose del Quince|MX|20.54|-103.28
+Svobody|RU|44.03|43.05
+Sint-Gillis-Waas|BE|51.22|4.12
+South Hadley|US|42.26|-72.57
+São Miguel do Tapuio;Sao Miguel do Tapuio|BR|-5.50|-41.32
+Shaw|US|38.91|-77.02
+Sigatoka|FJ|-18.14|177.51
+Santiago Momoxpan|MX|19.07|-98.27
+San Vito dei Normanni|IT|40.66|17.71
+Shirhatti|IN|15.23|75.58
+Scarborough|AU|-31.90|115.76
+Stowbtsy|BY|53.48|26.74
+Schmelz|DE|49.43|6.85
+Sagrada Familia|CL|-35.00|-71.38
+Słubice;Slubice|PL|52.35|14.56
+Százhalombatta;Szazhalombatta|HU|47.33|18.94
+Salonta|RO|46.80|21.65
+Stevenson Ranch|US|34.39|-118.57
+South Houston|US|29.66|-95.24
+Saint-Jean-de-la-Ruelle|FR|47.91|1.86
+Settiyārpatti;Settiyarpatti|IN|9.39|77.49
+Sigli|ID|5.38|95.96
+Sylvan Lake|CA|52.31|-114.08
+Saint Matthews|US|38.25|-85.66
+Saint-Lin-Laurentides|CA|45.85|-73.77
+Safety Harbor|US|27.99|-82.69
+Skvyra|UA|49.73|29.66
+Sarāi Ākil;Sarai Akil|IN|25.38|81.51
+Soisy-sous-Montmorency|FR|48.99|2.30
+San Pedro|BZ|17.92|-87.97
+Saraktash|RU|51.79|56.36
+Sapeaçu;Sapeacu|BR|-12.73|-39.18
+San Rafael de Onoto|VE|9.68|-68.97
+Shioiri|JP|34.16|133.85
+São Domingos do Prata;Sao Domingos do Prata|BR|-19.86|-42.97
+Sleaford|GB|53.00|-0.41
+San Giovanni in Fiore|IT|39.25|16.70
+San Bonifacio|IT|45.40|11.27
+Sudbury|US|42.38|-71.42
+Solrød Strand;Solrod Strand|DK|55.53|12.22
+Saint-Cyr-sur-Loire|FR|47.40|0.67
+Sidi Allal El Bahraoui|MA|34.01|-6.53
+Şehitler;Sehitler|TR|40.59|43.09
+San Pietro a Patierno|IT|40.89|14.29
+Sivagirippatti|IN|10.45|77.53
+South Orange|US|40.75|-74.26
+Stabroek|BE|51.33|4.37
+Seabrook|US|38.97|-76.85
+Santo Antônio do Amparo;Santo Antonio do Amparo|BR|-20.95|-44.92
+Saint-Augustin-de-Desmaures|CA|46.74|-71.45
+San Cristobal|ES|40.34|-3.69
+San Salvador El Seco|MX|19.13|-97.64
+Suvorovskaya|RU|44.19|42.66
+Schlüchtern;Schluechtern|DE|50.35|9.53
+Sonobe|JP|33.42|130.50
+Slaný;Slany|CZ|50.23|14.09
+Seaford|AU|-38.10|145.13
+Sanxenxo|ES|42.40|-8.81
+Sīmīn Shahr;Simin Shahr|IR|37.01|54.23
+Santa-Luzia|GW|11.89|-15.59
+Siwei|CN|38.02|114.15
+Sitangkai|PH|4.66|119.40
+Santa Bárbara;Santa Barbara|GT|14.44|-91.23
+Serinhisar|TR|37.58|29.27
+São Paulo de Frades;Sao Paulo de Frades|PT|40.25|-8.39
+Sake|CD|-1.57|29.04
+Steenwijk|NL|52.79|6.12
+Selb|DE|50.17|12.13
+Sa‘ādat Shahr;Sa'adat Shahr|IR|30.08|53.13
+San Salvador Atenco|MX|19.55|-98.92
+San Salvo|IT|42.04|14.73
+Sashiōgi;Sashiogi|JP|35.91|139.58
+Sakassou|CI|7.45|-5.29
+Shajing Residential District|CN|22.73|113.81
+San Esteban|CL|-32.80|-70.58
+Shaktinagar|IN|16.36|77.36
+Samālka;Samalka|IN|28.53|77.09
+Sítio Novo;Sitio Novo|BR|-5.88|-46.70
+Svalyava|UA|48.55|22.99
+Serra Dourada|BR|-12.76|-43.95
+Souto Soares|BR|-12.09|-41.64
+Sumé;Sume|BR|-7.67|-36.88
+Solânea;Solanea|BR|-6.75|-35.66
+São Sepé;Sao Sepe|BR|-30.16|-53.57
+São Pedro da Cova;Sao Pedro da Cova|PT|41.14|-8.50
+San Fernando de Monte Cristi|DO|19.85|-71.65
+Sadabe|MG|-18.63|47.70
+Scarborough|TT|11.18|-60.74
+San Diego|CR|9.90|-84.00
+Stekene|BE|51.21|4.04
+Saint-Joseph|MQ|14.67|-61.04
+San Antonio Oeste|AR|-40.73|-64.95
+Sestri Levante|IT|44.27|9.40
+Serafina Corrêa;Serafina Correa|BR|-28.71|-51.94
+Svilengrad|BG|41.77|26.20
+South Ogden|US|41.19|-111.97
+Sint-Oedenrode|NL|51.57|5.46
+Shenzhenwan|CN|22.49|113.94
+Samobor|HR|45.80|15.72
+San Miniato|IT|43.68|10.85
+São João do Soter;Sao Joao do Soter|BR|-5.11|-43.81
+San Jorge|AR|-31.90|-61.86
+Sirālkoppa;Siralkoppa|IN|14.38|75.25
+Sant Celoni|ES|41.69|2.49
+Sithurajapuram|IN|9.42|77.79
+Sibanicú;Sibanicu|CU|21.24|-77.53
+Sayville|US|40.74|-73.08
+Stockach|DE|47.85|9.01
+Sabana Grande de Boyá;Sabana Grande de Boya|DO|18.94|-69.79
+Sawang Daen Din|TH|17.48|103.46
+San Carlos Park|US|26.47|-81.80
+Salinas de Hidalgo|MX|22.63|-101.71
+Saint Ives|GB|52.33|-0.08
+Saoula|DZ|36.70|3.02
+South Ruislip|GB|51.56|-0.41
+Savigliano|IT|44.65|7.66
+Santo Antônio do Leverger;Santo Antonio do Leverger|BR|-15.87|-56.08
+Sasazuka|JP|35.68|139.67
+Sierre|CH|46.29|7.54
+Sartell|US|45.62|-94.21
+São Paulo do Potengi;Sao Paulo do Potengi|BR|-5.89|-35.76
+Schneeberg|DE|50.59|12.64
+Solothurn|CH|47.21|7.54
+Serinyol|TR|36.36|36.21
+Shorewood|US|41.52|-88.20
+Segev Shalom|IL|31.20|34.84
+Shimobuchi|JP|34.39|135.79
+Sallanches|FR|45.94|6.63
+Scarborough Village|CA|43.74|-79.22
+Sāmbūrvadakara;Samburvadakara|IN|9.00|77.39
+Saint Pierre|MU|-20.22|57.53
+Santa Rosa Treinta|MX|18.70|-99.18
+Shpola|UA|49.01|31.39
+Sarangpore|IN|21.64|73.05
+San Lorenzo|CO|1.50|-77.22
+Scordia|IT|37.30|14.84
+Suchiapa|MX|16.62|-93.10
+Salitre|BR|-7.28|-40.46
+Santa Clara del Mar|AR|-37.83|-57.51
+Sun Tin Wai|HK|22.37|114.19
+Sacile|IT|45.95|12.50
+Saffron Walden|GB|52.02|0.24
+Swift Current|CA|50.28|-107.80
+Sudak|UA|44.85|34.97
+Saginomiya|JP|35.72|139.64
+San Juan Bautista|PY|-26.67|-57.14
+Sigmaringen|DE|48.09|9.23
+Samurou|IN|24.70|93.90
+Sandalfoot Cove|US|26.34|-80.19
+Suzzara|IT|44.99|10.74
+San Felice A Cancello|IT|41.02|14.49
+Severo-Zadonsk|RU|54.03|38.40
+Shintomi|JP|32.06|131.49
+Stockelsdorf|DE|53.89|10.65
+Sālūmbar;Salumbar|IN|24.14|74.04
+Savanna-la-Mar|JM|18.22|-78.13
+Santa María;Santa Maria|AR|-26.69|-66.05
+Sonkach|IN|22.97|76.35
+Stockerau|AT|48.38|16.22
+Saluzzo|IT|44.65|7.49
+Segbwema|SL|7.99|-10.95
+Swansea|US|41.75|-71.19
+San Estanislao|CO|10.40|-75.15
+South Norwood|GB|51.40|-0.07
+San Francisco Tlalcilalcalpan|MX|19.29|-99.77
+Sekimachi-minami|JP|35.72|139.58
+Seka|TH|17.93|103.96
+Sevierville|US|35.87|-83.56
+Saint Peter Port|GG|49.46|-2.54
+Snuol|KH|12.07|106.42
+Stuart|US|27.20|-80.25
+Sundakkāmpālaiyam;Sundakkampalaiyam|IN|10.57|77.21
+Suurmetsä;Suurmetsae|FI|60.27|25.05
+San Antonio Acahualco|MX|19.28|-99.77
+Santa Lucía;Santa Lucia|UY|-34.45|-56.39
+Sikeston|US|36.88|-89.59
+Sindkhed Raja|IN|19.95|76.13
+Susner|IN|23.95|76.09
+Sam Shing|HK|22.38|113.98
+Sertanópolis;Sertanopolis|BR|-23.06|-51.04
+Saint Michael|US|45.21|-93.66
+South River|US|40.45|-74.39
+Santa Margarida|BR|-20.38|-42.25
+Seeheim-Jugenheim|DE|49.77|8.65
+Stonebridge|CA|52.08|-106.62
+Sunset|US|25.71|-80.35
+San Ignacio de Sabaneta|DO|19.48|-71.34
+Sulzbach|DE|49.30|7.06
+Schofield Barracks|US|21.50|-158.07
+Saint-Cyr-l'École;Saint-Cyr-l'Ecole|FR|48.80|2.07
+Shopian|IN|33.72|74.83
+San Pedro Carchá;San Pedro Carcha|GT|15.48|-90.31
+Sananduva|BR|-27.95|-51.81
+Shuzenji|JP|34.97|138.92
+Streetsboro|US|41.24|-81.35
+Schiebroek|NL|51.96|4.47
+Shāhgarh;Shahgarh|IN|24.31|79.12
+São Francisco do Guaporé;Sao Francisco do Guapore|BR|-12.05|-63.57
+Straßgang;Strassgang|AT|47.03|15.40
+Shizukuishi|JP|39.69|140.98
+San Martín de Pangoa;San Martin de Pangoa|PE|-11.43|-74.49
+San Pedro de Lloc|PE|-7.43|-79.50
+Saran|FR|47.95|1.88
+Sparta|GR|37.07|22.43
+Stepney|GB|51.52|-0.04
+Seseña;Sesena|ES|40.10|-3.70
+Stara Pazova|RS|44.98|20.16
+Surkhakhi|RU|43.19|44.90
+Sa‘īdābād;Sa'idabad|IR|35.67|51.19
+Sudley|US|38.79|-77.50
+Svyatopetrivske|UA|50.38|30.32
+Stadt Winterthur (Kreis 1)|CH|47.49|8.72
+Stern|DE|52.38|13.14
+San Miguel De Abona|ES|28.10|-16.62
+Shahr Sultan|PK|29.58|71.02
+Shilovo|RU|54.32|40.88
+San Francisco|SV|13.69|-88.10
+Sānwer;Sanwer|IN|22.97|75.83
+Svatove|UA|49.41|38.16
+Schrobenhausen|DE|48.56|11.26
+Staszów;Staszow|PL|50.56|21.17
+Santa Ana Xalmimilulco|MX|19.21|-98.38
+San Francisco de los Romo|MX|22.07|-102.27
+San Vicente|PH|15.29|120.65
+Scicli|IT|36.79|14.70
+Strzegom|PL|50.96|16.35
+Shahrak-e Mohandesī-ye Zerā‘ī;Shahrak-e Mohandesi-ye Zera'i|IR|35.77|50.96
+Sukhinichi|RU|54.10|35.34
+Sulphur Springs|US|33.14|-95.60
+Saint-Loup|FR|43.28|5.43
+Siloam Springs|US|36.19|-94.54
+Santiago Tulantepec|MX|20.04|-98.36
+Saint-Leu-la-Forêt;Saint-Leu-la-Foret|FR|49.02|2.25
+Svitavy|CZ|49.76|16.47
+Sezze|IT|41.50|13.06
+Seafair|CA|49.15|-123.18
+San Juan de Flores|HN|14.27|-87.03
+São Lourenço da Serra;Sao Lourenco da Serra|BR|-23.85|-46.94
+Shāhi;Shahi|IN|28.55|79.32
+Siuna|NI|13.73|-84.78
+Saint-Fons|FR|45.71|4.85
+Świerczewo;Swierczewo|PL|53.43|14.51
+Simga|IN|21.63|81.70
+Sátiro Dias;Satiro Dias|BR|-11.60|-38.58
+Saint-Avertin|FR|47.36|0.74
+San Giovanni Valdarno|IT|43.57|11.53
+Sint-Kruis|BE|51.21|3.25
+Sarigerme|TR|36.72|28.70
+San Rafael Tlanalapan|MX|19.29|-98.47
+Sodhri|PK|32.46|74.18
+Seven Sisters|GB|51.58|-0.08
+Sangre Grande|TT|10.59|-61.13
+Shahrak|AF|34.11|64.31
+Starobilsk|UA|49.28|38.91
+Sunland Park|US|31.80|-106.58
+Shan Chaung|MM|16.86|96.09
+Southchase|US|28.39|-81.38
+Senirkent|TR|38.10|30.55
+Saint-Égrève;Saint-Egreve|FR|45.23|5.68
+Sava|IT|40.40|17.55
+Seagoville|US|32.64|-96.54
+Sayō;Sayo|JP|35.00|134.36
+Sankt Leonhard|AT|47.07|15.46
+Santiago Tlacotepec|MX|19.22|-99.67
+Srivaikuntam|IN|8.63|77.91
+Sanarate|GT|14.79|-90.20
+Sunel|IN|24.37|75.96
+Sagalo|ML|12.20|-10.70
+Steinbach|CA|49.53|-96.68
+Surry Hills|AU|-33.88|151.21
+Slobozhanske|UA|49.59|36.52
+San Nicandro Garganico|IT|41.84|15.57
+San Clemente|PE|-13.67|-76.15
+Sant Just Desvern|ES|41.38|2.07
+Swanscombe|GB|51.45|0.31
+Saint-Henri|CA|45.47|-73.60
+Sinnai|IT|39.30|9.20
+San Giovanni in Persiceto|IT|44.64|11.18
+Salgar|CO|5.97|-75.97
+Schiffweiler|DE|49.37|7.13
+Strawberry Mansion|US|39.98|-75.18
+Sonpet|IN|19.03|76.47
+Staphorst|NL|52.65|6.21
+Santa Lucía;Santa Lucia|CO|10.32|-74.96
+Salsomaggiore Terme|IT|44.82|9.99
+Santa Juliana|BR|-19.31|-47.53
+Svetogorsk|RU|61.11|28.86
+Świdwin;Swidwin|PL|53.77|15.78
+Şimleu Silvaniei;Simleu Silvaniei|RO|47.23|22.80
+Soba|NG|10.98|8.06
+Shively|US|38.20|-85.82
+Steffisburg|CH|46.78|7.63
+Střížkov;Strizkov|CZ|50.13|14.49
+Sinanju|KP|39.60|125.61
+Stjørdalshalsen;Stjordalshalsen|NO|63.47|10.93
+Semender|RU|42.99|47.40
+Sumidouro|BR|-22.05|-42.67
+Sashiki|JP|32.30|130.50
+Santa Cruz de la Palma|ES|28.68|-17.76
+Stará Ľubovňa;Stara Lubovna|SK|49.30|20.69
+Siderno|IT|38.27|16.30
+San Antonio|PE|-17.22|-70.93
+Sarai Sidhu|PK|30.59|71.97
+Sim|RU|54.99|57.70
+Spenge|DE|52.14|8.48
+Sātalkheri;Satalkheri|IN|24.65|76.00
+Salangaippālaiyam;Salangaippalaiyam|IN|11.43|77.57
+San Javier|AR|-30.58|-59.93
+Saint-Basile-le-Grand|CA|45.53|-73.28
+Santa María Tulantongo;Santa Maria Tulantongo|MX|19.53|-98.88
+Shimo’ochiai;Shimo'ochiai|JP|35.72|139.70
+São Pedro do Sul;Sao Pedro do Sul|BR|-29.62|-54.18
+Sabanitas|PA|9.35|-79.81
+Saltash|GB|50.41|-4.23
+Sanjan|IN|20.19|72.82
+Satipo|PE|-11.25|-74.64
+Sant Carles de la Ràpita;Sant Carles de la Rapita|ES|40.62|0.60
+Sassenheim|NL|52.23|4.52
+San Pablo Oztotepec|MX|19.19|-99.07
+Shushary|RU|59.81|30.38
+South Hayling|GB|50.79|-0.98
+Strunino|RU|56.37|38.58
+Setauket-East Setauket|US|40.93|-73.10
+Schwarzenberg|DE|50.54|12.79
+San Juan de Dios|CR|9.88|-84.08
+Skalica|SK|48.84|17.23
+Santiago Tuxtla|MX|18.47|-95.30
+Şahindere;Sahindere|TR|40.14|43.12
+Stapleford|GB|52.92|-1.27
+Sonzacate|SV|13.73|-89.71
+Santa Barbara|PH|16.00|120.40
+Seen (Kreis 3)|CH|47.48|8.77
+Sarıkamış;Sarikamis|TR|40.33|42.59
+Santafé;Santafe|ES|37.19|-3.72
+Siemiatycze|PL|52.43|22.86
+San Mateo Huitzilzingo|MX|19.23|-98.93
+Somotillo|NI|13.04|-86.91
+Sang-e Chārak;Sang-e Charak|AF|35.85|66.44
+Sāyla;Sayla|IN|22.55|71.48
+Schwechat|AT|48.13|16.47
+Staffanstorp|SE|55.64|13.21
+Seoni Chhapāra;Seoni Chhapara|IN|22.39|79.54
+Suzun|RU|53.78|82.32
+Slobozia|MD|46.73|29.70
+Simití;Simiti|CO|7.96|-73.94
+San Luis del Palmar|AR|-27.51|-58.56
+Storrs|US|41.81|-72.25
+Sárvár;Sarvar|HU|47.25|16.94
+Straelen|DE|51.44|6.27
+Sayan|IN|21.32|72.88
+Santo Cristo|BR|-27.82|-54.66
+Santomera|ES|38.06|-1.05
+Sunland|US|34.27|-118.30
+São João Evangelista;Sao Joao Evangelista|BR|-18.55|-42.76
+São Martinho do Bispo;Sao Martinho do Bispo|PT|40.21|-8.46
+Solhan|TR|38.97|41.05
+Seaford|US|40.67|-73.49
+Shāl;Shal|IR|35.90|49.77
+Sashalom|HU|47.52|19.17
+Sucre|EC|-1.28|-80.42
+Saint-Charles-Borromée;Saint-Charles-Borromee|CA|46.05|-73.47
+Saint-Pierre-des-Corps|FR|47.39|0.75
+Srīvardhan;Srivardhan|IN|18.05|73.02
+Stallings|US|35.09|-80.69
+Sofrino|RU|56.15|37.93
+Saint John West|CA|45.26|-66.08
+Susanville|US|40.42|-120.65
+Soumagne|BE|50.61|5.75
+Santa Cruz|AW|12.51|-69.98
+Sereď;Sereg|SK|48.29|17.73
+Saint-Maximin-la-Sainte-Baume|FR|43.45|5.86
+Salto do Lontra|BR|-25.78|-53.31
+South Yuba City|US|39.12|-121.64
+Santa Teresita|AR|-36.54|-56.69
+Sāram;Saram|IN|23.76|85.83
+Soma|GM|13.43|-15.53
+Shihui|CN|29.57|108.61
+Salesópolis;Salesopolis|BR|-23.53|-45.85
+Safi|JO|31.04|35.47
+São Félix do Coribe;Sao Felix do Coribe|BR|-13.40|-44.19
+Saint-Vincent-de-Paul|CA|45.62|-73.65
+Sinazongwe|ZM|-17.26|27.46
+Schwyz|CH|47.02|8.65
+Soalala|MG|-16.10|45.32
+Sultan Pur|IN|28.50|77.16
+Seven Oaks|US|34.05|-81.15
+Sant Agustí;Sant Agusti|ES|39.55|2.60
+Sarykemer|KZ|43.01|71.51
+Southwest Waterfront|US|38.88|-77.02
+Sinfin|GB|52.88|-1.49
+Shchuchyn|BY|53.60|24.75
+Solec Kujawski|PL|53.08|18.23
+Shrivardhan|IN|18.05|73.00
+Saligram|IN|13.50|74.71
+Santa Bárbara;Santa Barbara|HN|14.92|-88.24
+Sorada|IN|19.76|84.43
+Setsan|MM|16.81|96.11
+Shadwell|GB|51.51|-0.06
+Sanyang|GM|13.27|-16.76
+Sooke|CA|48.37|-123.73
+Springfield Lakes|AU|-27.67|152.92
+San Andrés Xecul;San Andres Xecul|GT|14.90|-91.48
+Spanish Springs|US|39.65|-119.71
+Sabou|BF|12.07|-2.23
+San Rafael Arriba|CR|9.88|-84.07
+Sumbal|IN|34.23|74.65
+Santiago de María;Santiago de Maria|SV|13.48|-88.47
+Sakaki|JP|36.47|138.18
+Shanto|ET|7.02|37.86
+Suluktu|KG|39.94|69.57
+Saint George's|GD|12.05|-61.75
+Saint-Pierre|PM|46.78|-56.18
+San Marino|SM|43.94|12.45
+Stanley|FK|-51.69|-57.86

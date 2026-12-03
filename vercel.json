@@ -64,6 +64,16 @@
       ],
       "destination": "https://wrappedaudiotwin.com/:path*",
       "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/:page((?:(?:de|es|pt|fr)/)?(?:audio-twin(?:-not-showing|-match|-card-checklist)?|contact-audio-twin|spotify-wrapped-2026)|de|es|pt|fr)/index.html",
+      "destination": "/:page/",
+      "permanent": true
     }
   ]
 }

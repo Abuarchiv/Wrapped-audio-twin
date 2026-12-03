@@ -8,8 +8,9 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   trailingSlash: true,
-  // English lives at "/", every other language under its prefix. The URL alone decides the language:
-  // no redirects based on the browser's Accept-Language, so every address is stable and indexable.
+  // English lives at "/", every other language under its prefix. An address with a prefix always shows that
+  // language. Only the bare "/" follows the visitor (their country, then their device): that is src/proxy.ts,
+  // so the detection built into Next.js, which knows the device only, stays off.
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE, localeDetection: false },
   // The build fails on type errors anyway; linting is its own CI step.
   typescript: { ignoreBuildErrors: false },

@@ -11,6 +11,7 @@ import { createStage } from '../client/stage.ts';
 import type { Stage } from '../client/stage.ts';
 import { LOCALES, LOCALE_NAMES, isLocale, pagePath } from '../domain/locales.ts';
 import type { Locale, PageSlug } from '../domain/locales.ts';
+import { LOCALE_COOKIE } from '../domain/preferred-locale.ts';
 import type { MailState, PulseResponse } from '../domain/types.ts';
 import { MESSAGES } from '../i18n/index.ts';
 import { AppContext, SiteContext } from './app-context.ts';
@@ -98,8 +99,11 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
   );
 
   const changeLanguage = (value: string): void => {
-    // A full page load: the address decides the language, and every text on the page changes with it.
-    if (isLocale(value) && value !== locale) location.assign(pagePath(value, slug) + location.hash);
+    if (!isLocale(value) || value === locale) return;
+    // A choice made here outranks country and device whenever the bare address is opened again (src/proxy.ts).
+    document.cookie = `${LOCALE_COOKIE}=${value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+    // A full page load: every text on the page changes with the language.
+    location.assign(pagePath(value, slug) + location.hash);
   };
 
   return (

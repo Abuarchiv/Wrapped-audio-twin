@@ -6,11 +6,11 @@ import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
-import { publicInviteUrl, shareInvitation } from '../src/client/invite.ts';
+import { PUBLIC_INVITE_URL, shareInvitation } from '../src/client/invite.ts';
 import { shots } from '../src/client/scenes.ts';
 import { keyFromHash, keyFromLink, keyLink } from '../src/client/session.ts';
 import { storySlides } from '../src/client/story.ts';
-import { LOCALES, homePath } from '../src/domain/locales.ts';
+import { LOCALES } from '../src/domain/locales.ts';
 import type { Checks, Link, PublicCard } from '../src/domain/types.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
@@ -188,14 +188,11 @@ test('the key travels in the link: pasted in any form, never mistaken', () => {
 });
 
 test('the public invitation never carries the private key or anything from a card', async () => {
-  for (const locale of LOCALES) {
-    const url = publicInviteUrl(locale);
-    assert.equal(url, `https://wrappedaudiotwin.com${homePath(locale)}#/add`);
-    assert.doesNotMatch(url, /[?&]k=|\?/, 'no key, no query string');
-    assert.match(MESSAGES[locale].inviteMsg, /Spotify Wrapped/, `${locale}: says what it is about`);
-  }
+  assert.equal(PUBLIC_INVITE_URL, 'https://wrappedaudiotwin.com/#/add', 'no language either: the receiving device decides');
+  assert.doesNotMatch(PUBLIC_INVITE_URL, /[?&]k=|\?/, 'no key, no query string');
+  for (const locale of LOCALES) assert.match(MESSAGES[locale].inviteMsg, /Spotify Wrapped/, `${locale}: says what it is about`);
   // The share sheet gets exactly the public text and link; where it is unavailable, the same two are copied.
-  const invitation = { text: MESSAGES.en.inviteMsg, url: publicInviteUrl('en'), poster: null };
+  const invitation = { text: MESSAGES.en.inviteMsg, url: PUBLIC_INVITE_URL, poster: null };
   const shared: unknown[] = [];
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { share: async (data: unknown) => { shared.push(data); } } });
   assert.equal(await shareInvitation(invitation), null);

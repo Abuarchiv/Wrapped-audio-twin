@@ -92,7 +92,7 @@ Where we exceed the video, answering the replies:
     `linkForA.them.open === true` and `linkForA.connected === false`.
   - `connected when both opted in, contact stays null without a detail`.
   - `POST /api/me/verdict confirm+share works without contact`: expect 200 and not `contact_missing`.
-- [ ] **Step 2:** Run `npm test -- test/match.test.ts test/api.test.ts`. The tests must fail.
+- [ ] **Step 2:** Run `node --test test/match.test.ts test/api.test.ts`. The tests must fail.
 - [ ] **Step 3:** Implement the change. Remove the `contact_missing` guard in `POST /api/me/verdict`. Remove the
   block in `PUT /api/me` that resets `share` when the contact is emptied, because `share` no longer depends on the
   contact. `Link.contact` still stays null without a detail. Remove `'contact_missing'` from `ErrorCode`, `errorText`
@@ -172,7 +172,7 @@ Where we exceed the video, answering the replies:
   - Stage 3 (connected) gives `mutual`, then `shared`.
   - `coincidence(30, 1000)` equals `1073741.824`.
   - `sharedMusic` never returns the other person's self-reported artists while `connected` is false.
-- [ ] **Step 2:** Run `npm test -- test/client.test.ts`. The tests must fail.
+- [ ] **Step 2:** Run `node --test test/client.test.ts`. The tests must fail.
 - [ ] **Step 3:** Implement the slides.
   - **Connect** has "Yes, connect us", which calls `api.verdict(pair, true, true)`, and "Not now", which calls
     `onDone`. While `connect` is shown, auto-advance is off.

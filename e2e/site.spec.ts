@@ -313,17 +313,15 @@ test('two people type in their cards, find each other, and see contact only afte
   await a.reload();
   await expect(a.locator('[data-yes]'), 'the story plays only once').toBeVisible();
 
-  await expect(a.locator('[data-share]'), 'sharing contact is never pre-selected').not.toBeChecked();
-  await a.check('[data-share]');
+  // One tap connects, as in the story: the button says that it opens a chat. Nothing opens until the twin says yes too.
+  await expect(a.locator('[data-yes]')).toHaveText(MESSAGES.en.cn.yes);
   await a.click('[data-yes]');
-  await expect(a.locator('.link-card')).toContainText(MESSAGES.en.waiting);
+  await expect(a.locator('[data-waiting]')).toHaveText(MESSAGES.en.cn.sent);
   await expect(a.locator('.contact')).toHaveCount(0);
-  // B says yes without sharing contact: both have confirmed, but nothing opens until B decides to share.
+  await b.reload();
+  await expect(b.locator('.link-card .quiet').nth(1), 'B sees that A is open to a chat').toHaveText(MESSAGES.de.cn.text);
   await b.click('[data-yes]');
-  await expect(b.locator('.link-card')).toContainText(MESSAGES.de.waitShare);
-  await expect(b.locator('.contact')).toHaveCount(0);
-  await b.click('[data-sharenow]');
-  // Contact opening is told as a story again.
+  // Connecting is told as a story again.
   await skipStory(b);
   await expect(b.locator('.contact .how')).toHaveText('@e2e-a');
   await a.reload();

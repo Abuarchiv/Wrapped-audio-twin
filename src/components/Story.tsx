@@ -39,6 +39,8 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat }: S
   const [position, setPosition] = useState(0);
   const index = Math.min(position, slides.length - 1), slide = slides[index];
   const auto = Boolean(slide) && !slide?.last && !prefersReducedMotion();
+  // Pictures with more to take in stay longer: the facts, and the moment you are both in.
+  const long = Boolean(slide?.facts) || slide?.kind === 'mutual';
   const nextButton = useRef<HTMLButtonElement>(null);
 
   const step = (by: number): void => {
@@ -60,9 +62,9 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat }: S
   }, [stage, slide]);
   useEffect(() => {
     if (!auto) return;
-    const timer = setTimeout(() => onStep(1), slide?.facts ? 8000 : 4800);
+    const timer = setTimeout(() => onStep(1), long ? 8000 : 4800);
     return () => clearTimeout(timer);
-  }, [auto, index, slide?.facts]);
+  }, [auto, index, long]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const onControl = e.target instanceof Element && e.target.closest('button, a, input'); // controls react to Enter and Space themselves
@@ -99,7 +101,7 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat }: S
   return (
     <section className={`story${slide.facts ? ' has-facts' : ''}${slide.kind ? ` kind-${slide.kind}` : ''}`} aria-roledescription={t.yRole} aria-label={t.yOf(index + 1, slides.length)} onClick={tap}>
       <div className="story-bars" aria-hidden="true">
-        {slides.map((s, k) => <span key={k} className={k < index || (k === index && !auto) ? 'done' : k === index ? (s.facts ? 'run long' : 'run') : undefined} />)}
+        {slides.map((s, k) => <span key={k} className={k < index || (k === index && !auto) ? 'done' : k === index ? (s.facts || s.kind === 'mutual' ? 'run long' : 'run') : undefined} />)}
       </div>
       <button type="button" className="textlink story-skip" data-story="skip" onClick={onDone}>{t.ySkip}</button>
       <div className="story-text" aria-live="polite">

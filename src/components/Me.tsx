@@ -19,6 +19,8 @@ import { Story } from './Story.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
 const SEEN_ENTRIES = 'wat.seen';
+/** How often "my search" looks again by itself while waiting on the twin. */
+const LIVE_MS = 20_000;
 /** Connections furthest along come first. */
 const byStage = (links: Link[]): Link[] => [...links].sort((a, b) => stageOf(b) - stageOf(a));
 
@@ -85,6 +87,18 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
     return () => { live = false; };
   }, [attempt]);
   const refresh = (): void => { setChecking(true); setRefreshProblem(''); setAttempt((n) => n + 1); };
+  // While a connection is under way, the page keeps looking by itself: a yes or a message from the twin shows up
+  // (and is told as a story) without reloading. Only while the page is in view, and never during a story or chat.
+  const waitingOnTwin = loaded.kind === 'ready' && loaded.data.status.links.some((l) => l.me.confirm === 1 && l.me.share);
+  const quiet = useEffectEvent((): void => {
+    if (document.visibilityState !== 'visible' || story || chat) return;
+    api.me().then(arrived, () => { /* the next look will try again */ });
+  });
+  useEffect(() => {
+    if (!waitingOnTwin) return;
+    const timer = setInterval(quiet, LIVE_MS);
+    return () => clearInterval(timer);
+  }, [waitingOnTwin]);
 
   if (loaded.kind === 'loading') return <Pending />;
   if (loaded.kind === 'failed') return <Failed message={loaded.message} checking={checking} onRetry={refresh} />;
@@ -223,7 +237,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
       {links.map((l, i) => l.connected
         ? <Connected key={l.pair} link={l} showTitle={i > 0} alias={entry.alias} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
-        : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
+        : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
@@ -280,6 +294,8 @@ interface LinkCardProps {
   /** The first connection is named by the page's heading; further ones carry their own. */
   showTitle: boolean;
   ownClaim: ClaimCard;
+  /** The viewer's own name, for their avatar. */
+  alias: string | null;
   /** A decision is on its way: every control that decides is locked. */
   busy: boolean;
   setBusy(busy: boolean): void;
@@ -290,13 +306,11 @@ interface LinkCardProps {
 }
 
 /** One connection: what fits, what differs, and the decision. Contact appears only after two yeses. */
-function LinkCard({ link, showTitle, ownClaim, busy, setBusy, onStatus, onGone, onReplay }: LinkCardProps) {
+function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, onGone, onReplay }: LinkCardProps) {
   const { t, locale } = useApp();
   // Sharing one's contact is a choice of its own: never pre-selected.
-  const [shareOnConfirm, setShareOnConfirm] = useState(false);
   const [noArmed, setNoArmed] = useState(false);
   const [status, setStatus] = useState('');
-  const copy = useCopy(setStatus, t.copied);
   const decide = (confirm: boolean, share: boolean): void => {
     setBusy(true);
     api.verdict(link.pair, confirm, share).then((res) => onStatus(res.status), (err: unknown) => {
@@ -314,24 +328,25 @@ function LinkCard({ link, showTitle, ownClaim, busy, setBusy, onStatus, onGone, 
           {linkRows(link, ownClaim, t, locale).map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}
         </ul>
       )}
-      {link.kind === 'mutual' && !link.contact && <p className="note">{t.myCardFits}</p>}
-      {link.contact ? (
-        <div className="contact">
-          <span className="who">{link.contact.alias || t.twin}</span><span className="how">{link.contact.contact}</span>
-          <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copy(link.contact?.contact ?? '')}>{t.copy}</button></div>
-        </div>
-      ) : link.me.confirm == null ? (
+      {link.kind === 'mutual' && <p className="note">{t.myCardFits}</p>}
+      {link.me.confirm == null ? (
         <>
           {link.contradictions > 0 && <p className="callout">{t.contradiction}</p>}
-          <label className="check"><input type="checkbox" data-share disabled={busy} checked={shareOnConfirm} onChange={(e) => setShareOnConfirm(e.target.checked)} /><span>{t.shareOnConfirm}</span></label>
+          <TwinPair t={t} me={alias} twin={null} meOpen={false} twinOpen={link.them.open} small />
+          <p className="quiet">{link.them.open ? t.cn.text : t.cn.first}</p>
           <div className="row">
-            <button type="button" className="btn" data-yes disabled={busy} onClick={() => decide(true, shareOnConfirm)}>{t.yes}</button>
+            {/* One tap, as in the story: the button itself says that it opens a chat. */}
+            <button type="button" className="btn btn-connect" data-yes disabled={busy} onClick={() => decide(true, true)}>{t.cn.yes}</button>
             {/* Saying no is final, so it takes a second click. */}
             <button type="button" className="btn-line btn-danger" data-no disabled={busy} onClick={() => (noArmed ? decide(false, false) : setNoArmed(true))}>{noArmed ? t.noSure : t.no}</button>
           </div>
+          <p className="hint">{t.cn.foot}</p>
         </>
-      ) : link.them.confirm !== 1 ? (
-        <p className="quiet">{t.waiting}</p>
+      ) : link.me.share ? (
+        <>
+          <TwinPair t={t} me={alias} twin={null} meOpen twinOpen={false} small />
+          <p className="quiet" data-waiting>{t.cn.sent}</p>
+        </>
       ) : (
         <>
           <p className="quiet">{t.waitShare}</p>

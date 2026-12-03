@@ -53,8 +53,12 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
     };
     look();
     const timer = setInterval(look, POLL_MS);
-    return () => { live = false; clearInterval(timer); };
+    // Coming back to the tab: look at once instead of waiting for the next tick.
+    document.addEventListener('visibilitychange', look);
+    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', look); };
   }, [link.pair]);
+  // With a mouse, the cursor waits in the field. On a phone the keyboard would hide the first lines, so it does not.
+  useEffect(() => { if (matchMedia('(pointer: fine)').matches) input.current?.focus(); }, []);
   // New messages scroll into view.
   useEffect(() => { list.current?.lastElementChild?.scrollIntoView({ block: 'end' }); }, [messages?.length]);
   useEffect(() => {

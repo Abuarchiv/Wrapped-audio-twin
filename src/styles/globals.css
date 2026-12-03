@@ -369,7 +369,7 @@ main[data-view='story'] ~ .legal { display: none; }
 @media (prefers-reduced-motion: reduce) { .drop .say, .drop-screens span { transition: none; } .drop.over .say, .drop.over .drop-screens span { transform: none; } }
 
 /* ---------- Connecting with the twin ---------- */
-.twin-pair { display: flex; justify-content: center; gap: clamp(1.6rem, 7vw, 3.4rem); margin-bottom: 0.8rem; }
+.twin-pair { position: relative; display: flex; justify-content: center; gap: clamp(1.6rem, 7vw, 3.4rem); margin-bottom: 0.8rem; }
 .twin-pair figure { display: grid; justify-items: center; gap: 0.55rem; margin: 0; }
 .twin-pair .ring { position: relative; display: grid; place-items: center; width: clamp(6.2rem, 22vw, 8rem); aspect-ratio: 1; border-radius: 50%; padding: 0.32rem; isolation: isolate; }
 /* The ring is the Wrapped aura: lime, ice, lavender and coral, slowly turning, with a soft glow. */
@@ -387,6 +387,15 @@ main[data-view='story'] ~ .legal { display: none; }
 .twin-pair.small .tick { width: 1.5rem; height: 1.5rem; background-size: 0.65rem; }
 @keyframes ring-turn { to { transform: rotate(1turn); } }
 @keyframes tick-pop { from { transform: scale(0); } 60% { transform: scale(1.25); } }
+.btn-connect { background: var(--lime); }
+/* "It's mutual": the two of you fly in from the sides and meet, then a ring of light bursts from where you met. */
+.kind-mutual .twin-pair figure:first-child { animation: meet-l 1.1s var(--ease) 0.15s both; }
+.kind-mutual .twin-pair figure:last-child { animation: meet-r 1.1s var(--ease) 0.15s both; }
+.kind-mutual .twin-pair::after { content: ''; position: absolute; left: 50%; top: clamp(3.1rem, 11vw, 4rem); width: 5rem; aspect-ratio: 1; margin: -2.5rem 0 0 -2.5rem; border-radius: 50%; box-shadow: 0 0 0 0.25rem var(--lime), 0 0 2.5rem 0.6rem rgb(205 237 116 / 0.6); opacity: 0; pointer-events: none; animation: burst 1.4s var(--ease) 1s both; }
+.kind-mutual .twin-pair .tick { animation-delay: 1.15s; }
+@keyframes meet-l { from { opacity: 0; transform: translateX(-38vw) rotate(-14deg); } }
+@keyframes meet-r { from { opacity: 0; transform: translateX(38vw) rotate(14deg); } }
+@keyframes burst { 0% { opacity: 0; transform: scale(0.3); } 12% { opacity: 1; transform: scale(0.6); } 100% { opacity: 0; transform: scale(5); } }
 .odds { color: var(--lime); font-weight: 700; font-size: 0.92rem; letter-spacing: 0.01em; }
 
 .story.kind-connect .story-text, .story.kind-mutual .story-text { align-self: center; padding-top: 6svh; padding-bottom: 0; }
@@ -445,7 +454,7 @@ main[data-view='story'] ~ .legal { display: none; }
 .chat-form textarea:focus { outline: none; }
 .chat-form:focus-within { box-shadow: 0 0 0 2px var(--lime); }
 .send { width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: var(--lime); color: #0b0c08; font-size: 1.2rem; font-weight: 900; cursor: pointer; }
-.send:disabled { opacity: 0.4; cursor: default; }
+.send:disabled { background: none; box-shadow: inset 0 0 0 1px var(--rule); color: var(--dim); cursor: default; }
 .chat-rules { font-size: 0.75rem; }
 .chat-ended { padding: 2rem 0; color: var(--ink); font-weight: 600; }
 .chat-safety { padding-top: 0.4rem; }
@@ -453,5 +462,6 @@ main[data-view='story'] ~ .legal { display: none; }
 @keyframes sheet-up { from { translate: 0 100%; } }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .twin-pair .ring::before, .twin-pair .tick, .tile, .ranks li, .msg, .chat, .chat-scrim { animation: none; }
+  .twin-pair .ring::before, .twin-pair .tick, .tile, .ranks li, .msg, .chat, .chat-scrim, .kind-mutual .twin-pair figure { animation: none; }
+  .kind-mutual .twin-pair::after { display: none; }
 }

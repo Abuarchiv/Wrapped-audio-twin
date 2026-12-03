@@ -71,6 +71,10 @@ test('Orte auflösen: eindeutig oder gar nicht', () => {
   assert.equal(run("resolvePlace('Valencia')"), null, 'mehrdeutig ohne Land');
   assert.equal(run("resolvePlace('Valencia', 'VE')").cc, 'VE');
   assert.equal(run("resolvePlace('Atlantis')"), null);
+  // Namen, die sich nur im Akzent unterscheiden, dürfen eine Stadt nicht mehrdeutig machen.
+  for (const [text, cc] of [['Reykjavik, Iceland', 'IS'], ['Reykjavík, Island', 'IS'], ['Zürich, Schweiz', 'CH'], ['Zurich', 'CH'], ['Sao Paulo, Brazil', 'BR'], ['São Paulo', 'BR'], ['Düsseldorf', 'DE'], ['Bogota, Colombia', 'CO'], ['Montreal, Canada', 'CA'], ['Málaga, Spanien', 'ES']]) {
+    assert.equal(run(`resolvePlace(${JSON.stringify(text)})`)?.cc, cc, `${text} hat Koordinaten`);
+  }
   assert.equal(run('nearestPlace(41.5, 2.1)').names[0], 'Barcelona');
 });
 
@@ -81,6 +85,9 @@ test('Alle Städte: Liste lädt nach, kleine Städte werden gefunden, Land im Te
   assert.ok(run('PLACES.length') > 30000);
   assert.equal(run("resolvePlace('Lahr, Deutschland')").cc, 'DE');
   assert.equal(run("resolvePlace('Tuebingen')").names[0], 'Tübingen');
+  for (const [text, cc] of [['Reykjavik, Iceland', 'IS'], ['Zürich, Schweiz', 'CH'], ['Sao Paulo, Brazil', 'BR'], ['Bogota, Colombia', 'CO'], ['Montreal, Canada', 'CA'], ['Wellington, New Zealand', 'NZ']]) {
+    assert.equal(run(`resolvePlace(${JSON.stringify(text)})`)?.cc, cc, `${text} hat auch nach dem Nachladen Koordinaten`);
+  }
   assert.equal(run("resolvePlace('Valencia')"), null, 'weiter mehrdeutig ohne Land');
   assert.equal(run("resolvePlace('Valencia, Spain')").cc, 'ES', 'englischer Ländername im Text reicht');
   assert.equal(run("resolvePlace('Valencia, Spanien', 'DE')").cc, 'ES', 'das Land im Text schlägt das gewählte Land');
@@ -159,3 +166,13 @@ for (const language of ['de-DE', 'en-US']) {
     assert.doesNotMatch(main.innerHTML, /<script>/);
   });
 }
+
+test('Jeder Ortsvorschlag lässt sich auflösen: was die Liste anbietet, hat auch Koordinaten', async () => {
+  for (const language of ['en-US', 'de-DE']) {
+    const { run } = boot(language);
+    await run('loadCities()');
+    const bad = run(`(() => { const out = []; for (const p of PLACES) { const r = resolvePlace(placeLabel(p), ''); if (!r || Math.hypot(r.lat - p.lat, r.lon - p.lon) > 1) out.push(placeLabel(p)); } return out; })()`);
+    console.log(`${language}: ${bad.length} nicht auflösbar, z. B. ${bad.slice(0, 12).join(' | ')}`);
+    assert.equal(bad.length, 0, `${language}: ${bad.length} Vorschläge ohne Koordinaten`);
+  }
+});

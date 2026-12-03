@@ -1,14 +1,22 @@
 // Match notifications by email. With RESEND_API_KEY the mail goes out through Resend, otherwise it lands in a local
 // outbox file. No mail ever contains data from a card: only the note that something happened, and the unsubscribe link.
+// Every mail goes out twice in one: as plain text, and as "a story in the inbox" (brand book, chapter 20).
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_LOCALE, homePath, isLocale } from '../domain/locales.ts';
 import type { Locale } from '../domain/locales.ts';
 
 export type MailKind = 'confirm' | 'match' | 'yes' | 'open' | 'message';
-export interface Mail { to: string; subject: string; text: string }
+/** `html` is the designed version of the same words; a note to the operator goes out as plain text only. */
+export interface Mail { to: string; subject: string; text: string; html?: string }
 type Body = (url: string, code: string) => string;
-type Texts = Record<MailKind, [subject: string, body: Body]> & { stop: Body };
+type Texts = Record<MailKind, [subject: string, body: Body]> & {
+  stop: Body;
+  /** What the button of each mail says. */
+  cta: Record<MailKind, string>;
+  /** The foot of the designed mail: why it came, how to stop it, the legal notice, and who we are not. */
+  foot: [why: string, stop: string, imprint: string, independent: string];
+};
 
 const TEXT: Record<Locale, Texts> = {
   de: {
@@ -18,6 +26,8 @@ const TEXT: Record<Locale, Texts> = {
     open: ['Ihr habt euch gefunden', (u) => `Ihr habt beide Ja gesagt. Ihr könnt euch jetzt schreiben:\n${u}/#/me`],
     message: ['Dein Twin hat dir geschrieben', (u) => `Auf Wrapped Audio Twin wartet eine neue Nachricht von deinem Twin:\n${u}/#/me`],
     stop: (u, c) => `Keine Mails mehr: ${u}/#/mail?do=stop&c=${c}`,
+    cta: { confirm: 'Adresse bestätigen', match: 'Treffer ansehen', yes: 'Nachsehen', open: 'Kontakt ansehen', message: 'Nachricht lesen' },
+    foot: ['Du bekommst diese Mail, weil du sie auf wrappedaudiotwin.com bestellt hast.', 'Keine Mails mehr', 'Impressum', 'Wrapped Audio Twin ist ein unabhängiges Fan-Projekt und gehört nicht zu Spotify.'],
   },
   en: {
     confirm: ['Please confirm your email address', (u, c) => `You asked to be told when something happens with your search on Wrapped Audio Twin.\n\nConfirm your address here:\n${u}/#/mail?do=ok&c=${c}\n\nNot you? Then do nothing. Without confirmation we will never write again.`],
@@ -26,6 +36,8 @@ const TEXT: Record<Locale, Texts> = {
     open: ['You found each other', (u) => `You both said yes. You can write to each other now:\n${u}/#/me`],
     message: ['Your twin wrote to you', (u) => `A new message from your twin is waiting on Wrapped Audio Twin:\n${u}/#/me`],
     stop: (u, c) => `No more emails: ${u}/#/mail?do=stop&c=${c}`,
+    cta: { confirm: 'Confirm address', match: 'See my match', yes: 'Have a look', open: 'See contact', message: 'Read message' },
+    foot: ['You get this email because you asked for it on wrappedaudiotwin.com.', 'No more emails', 'Legal notice', 'Wrapped Audio Twin is an independent fan project, not affiliated with Spotify.'],
   },
   es: {
     confirm: ['Confirma tu dirección de correo', (u, c) => `Pediste que te avisemos cuando pase algo con tu búsqueda en Wrapped Audio Twin.\n\nConfirma tu dirección aquí:\n${u}/#/mail?do=ok&c=${c}\n\n¿No fuiste tú? Entonces no hagas nada. Sin confirmación no volveremos a escribirte.`],
@@ -34,6 +46,8 @@ const TEXT: Record<Locale, Texts> = {
     open: ['Se encontraron', (u) => `Los dos dijeron que sí. Ya pueden escribirse:\n${u}/#/me`],
     message: ['Tu twin te escribió', (u) => `Tienes un mensaje nuevo de tu twin en Wrapped Audio Twin:\n${u}/#/me`],
     stop: (u, c) => `No más correos: ${u}/#/mail?do=stop&c=${c}`,
+    cta: { confirm: 'Confirmar dirección', match: 'Ver mi coincidencia', yes: 'Echar un vistazo', open: 'Ver contacto', message: 'Leer mensaje' },
+    foot: ['Recibes este correo porque lo pediste en wrappedaudiotwin.com.', 'No más correos', 'Aviso legal', 'Wrapped Audio Twin es un proyecto independiente de fans, sin relación con Spotify.'],
   },
   pt: {
     confirm: ['Confirme seu endereço de e-mail', (u, c) => `Você pediu um aviso quando algo acontecer com a sua busca no Wrapped Audio Twin.\n\nConfirme seu endereço aqui:\n${u}/#/mail?do=ok&c=${c}\n\nNão foi você? Então não faça nada. Sem confirmação, nunca mais escreveremos.`],
@@ -42,6 +56,8 @@ const TEXT: Record<Locale, Texts> = {
     open: ['Vocês se encontraram', (u) => `Vocês dois disseram sim. Agora podem conversar:\n${u}/#/me`],
     message: ['Seu twin te escreveu', (u) => `Uma nova mensagem do seu twin está esperando no Wrapped Audio Twin:\n${u}/#/me`],
     stop: (u, c) => `Chega de e-mails: ${u}/#/mail?do=stop&c=${c}`,
+    cta: { confirm: 'Confirmar endereço', match: 'Ver meu match', yes: 'Dar uma olhada', open: 'Ver contato', message: 'Ler mensagem' },
+    foot: ['Você recebe este e-mail porque pediu em wrappedaudiotwin.com.', 'Chega de e-mails', 'Aviso legal', 'O Wrapped Audio Twin é um projeto independente de fãs, sem ligação com o Spotify.'],
   },
   fr: {
     confirm: ['Confirme ton adresse e-mail', (u, c) => `Tu as demandé un message dès qu’il se passe quelque chose dans ta recherche sur Wrapped Audio Twin.\n\nConfirme ton adresse ici\u00a0:\n${u}/#/mail?do=ok&c=${c}\n\nCe n’était pas toi\u00a0? Alors ne fais rien. Sans confirmation, nous ne t’écrirons plus jamais.`],
@@ -50,16 +66,94 @@ const TEXT: Record<Locale, Texts> = {
     open: ['Vous vous êtes trouvés', (u) => `Vous avez dit oui tous les deux. Vous pouvez maintenant vous écrire\u00a0:\n${u}/#/me`],
     message: ['Ton twin t’a écrit', (u) => `Un nouveau message de ton twin t’attend sur Wrapped Audio Twin\u00a0:\n${u}/#/me`],
     stop: (u, c) => `Plus d’e-mails\u00a0: ${u}/#/mail?do=stop&c=${c}`,
+    cta: { confirm: 'Confirmer l’adresse', match: 'Voir mon match', yes: 'Jeter un œil', open: 'Voir le contact', message: 'Lire le message' },
+    foot: ['Tu reçois cet e-mail parce que tu l’as demandé sur wrappedaudiotwin.com.', 'Plus d’e-mails', 'Mentions légales', 'Wrapped Audio Twin est un projet de fans indépendant, sans lien avec Spotify.'],
   },
 };
 
 /** Builds one mail. Every mail but the confirmation request ends with the unsubscribe link. */
-export function mailText(lang: Locale, kind: MailKind, url: string, code: string, to: string): Mail {
+export function mailText(lang: Locale, kind: MailKind, url: string, code: string, to: string): Mail & { html: string } {
   // A card stored without a known language gets the default one, in the text and in the links alike.
   const known = isLocale(lang) ? lang : DEFAULT_LOCALE, t = TEXT[known], [subject, body] = t[kind];
   // Links open the site in the language of the mail. The texts append "/#/…" themselves, so the root comes without its slash.
   const home = url + homePath(known).replace(/\/$/, '');
-  return { to, subject: `Wrapped Audio Twin: ${subject}`, text: kind === 'confirm' ? body(home, code) : `${body(home, code)}\n\n${t.stop(home, code)}` };
+  const text = body(home, code);
+  return { to, subject: `Wrapped Audio Twin: ${subject}`, text: kind === 'confirm' ? text : `${text}\n\n${t.stop(home, code)}`, html: mailHtml(known, kind, subject, text, t, url, home, code) };
+}
+
+// The colour each mail speaks in (brand book, chapter 07): lavender for proof, coral for the twin, ice for the match.
+const STORY: Record<MailKind, string> = { confirm: '#a1a2f7', match: '#f7948b', yes: '#a1a2f7', open: '#ccfcfc', message: '#ccfcfc' };
+const DISPLAY = "font-family:Anybody,'Arial Black',Arial,sans-serif;", PLAIN = "font-family:Figtree,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;";
+const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
+
+/**
+ * The designed mail. Tables and inline styles on purpose: Gmail, Outlook and Apple Mail ignore most of modern CSS.
+ * It says the same as the plain text: the lines of the body become paragraphs, its link becomes the button.
+ */
+function mailHtml(lang: Locale, kind: MailKind, subject: string, body: string, t: Texts, origin: string, home: string, code: string): string {
+  const lines = body.split('\n').map((line) => line.trim()).filter(Boolean);
+  const link = lines.find((line) => /^https?:/.test(line)) ?? home;
+  // A line that only led up to the link ("Confirm your address here:") ends in a full stop here: the button follows.
+  const paragraphs = lines.filter((line) => !/^https?:/.test(line)).map((line) => line.replace(/\s*:$/, '.'));
+  const [lead = '', ...rest] = paragraphs;
+  const [why, stop, imprint, independent] = t.foot;
+  const p = (line: string, color: string, size: number, margin: string): string => `<p style="margin:${margin}; ${PLAIN} font-size:${size}px; line-height:1.55; color:${color}; text-align:center;">${esc(line)}</p>`;
+  const foot = [esc(why), `${kind === 'confirm' ? '' : `<a href="${esc(`${home}/#/mail?do=stop&c=${code}`)}" style="color:#ffffff; text-decoration:underline;">${esc(stop)}</a> &nbsp;·&nbsp; `}<a href="${esc(`${home}/#/imprint`)}" style="color:#ffffff; text-decoration:underline;">${esc(imprint)}</a>`, esc(independent)].join('<br>');
+  return `<!DOCTYPE html>
+<html lang="${lang}" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>${esc(subject)}</title>
+<style>
+  @media (max-width: 620px) { .wrap { width: 100% !important; } .pad { padding-left: 24px !important; padding-right: 24px !important; } .h { font-size: 26px !important; } }
+  a { color: inherit; }
+</style>
+</head>
+<body style="margin:0; padding:0; background:#1f1f1f; -webkit-font-smoothing:antialiased;">
+<div style="display:none; max-height:0; overflow:hidden; opacity:0; color:#1f1f1f;">${esc(lead)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#1f1f1f" style="background:#1f1f1f;">
+  <tr>
+    <td align="center" style="padding:32px 12px 48px;">
+      <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px; max-width:600px;">
+        <tr>
+          <td style="border-radius:28px 28px 0 0; overflow:hidden; line-height:0; font-size:0;">
+            <img src="${esc(origin)}/brand/email-band.jpg" width="600" height="180" alt="" style="display:block; width:100%; max-width:600px; height:auto; border:0; border-radius:28px 28px 0 0;">
+          </td>
+        </tr>
+        <tr>
+          <td bgcolor="#2a2a2a" class="pad" align="center" style="background:#2a2a2a; padding:40px 56px 16px; border-radius:0 0 28px 28px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="padding-right:10px; vertical-align:middle;"><img src="${esc(origin)}/brand/mark-ink.png" width="30" height="25" alt="" style="display:block; border:0;"></td>
+                <td style="vertical-align:middle; ${DISPLAY} font-weight:800; font-size:13px; letter-spacing:0.02em; color:#ffffff;">Wrapped Audio Twin</td>
+              </tr>
+            </table>
+            <h1 class="h" style="margin:36px 0 16px; ${DISPLAY} font-weight:800; font-size:30px; line-height:1.15; letter-spacing:-0.01em; color:${STORY[kind]}; text-align:center;">${esc(subject)}</h1>
+            ${p(lead, '#ffffff', 16, '0 0 32px')}
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
+              <tr>
+                <td bgcolor="#ffffff" style="background:#ffffff; border-radius:999px;">
+                  <a href="${esc(link)}" style="display:inline-block; padding:16px 34px; ${PLAIN} font-weight:700; font-size:16px; line-height:1.2; color:#1f1f1f; text-decoration:none; border-radius:999px;">${esc(t.cta[kind])}</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:20px 0 ${rest.length ? 20 : 32}px; ${PLAIN} font-size:12px; line-height:1.5; color:#b3b3b3; text-align:center; word-break:break-all;">${esc(link)}</p>
+            ${rest.map((line, i) => p(line, '#b3b3b3', 13, `0 0 ${i === rest.length - 1 ? 32 : 10}px`)).join('\n            ')}
+          </td>
+        </tr>
+        <tr>
+          <td class="pad" align="center" style="padding:28px 56px 0; ${PLAIN} font-size:12px; line-height:1.6; color:#b3b3b3;">${foot}</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>`;
 }
 
 export interface Mailer {
@@ -74,14 +168,15 @@ export function mailer({ key = process.env.RESEND_API_KEY, from = process.env.MA
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST', signal: AbortSignal.timeout(8000),
         headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text }),
+        body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html }),
       });
       if (!res.ok) throw new Error(`Sending mail failed: ${res.status}`);
       return;
     }
     if (!outbox) throw new Error('No mail delivery configured (RESEND_API_KEY, MAIL_FROM)');
     await mkdir(path.dirname(outbox), { recursive: true });
-    await appendFile(outbox, `${JSON.stringify({ at: new Date().toISOString(), ...mail })}\n`);
+    // The outbox is for reading during development: it keeps the text and leaves the designed version out.
+    await appendFile(outbox, `${JSON.stringify({ at: new Date().toISOString(), to: mail.to, subject: mail.subject, text: mail.text })}\n`);
   }
   return Object.assign(send, { ready: Boolean((key && from) || outbox) });
 }

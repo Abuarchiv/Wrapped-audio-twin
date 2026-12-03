@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useSite } from '../components/app-context.ts';
+import { Emblem } from '../components/Emblem.tsx';
 
 export default function NotFound() {
   const { t, locale } = useSite();
@@ -11,6 +12,8 @@ export default function NotFound() {
         <meta name="robots" content="noindex" />
       </Head>
       <section className="flow solo">
+        {/* Nothing here: the cells of the mark have flown apart. */}
+        <Emblem shape="lost" />
         <h1 className="title">{t.notFound}</h1>
         <div className="row"><Link className="btn-line" href="/" locale={locale}>{t.back}</Link></div>
       </section>

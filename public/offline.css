@@ -1,2 +1,2 @@
-body { display: grid; min-height: 100svh; margin: 0; place-items: center; background: #070806; color: #f2f2ea; font: 1.1rem/1.5 system-ui, sans-serif; }
+body { display: grid; min-height: 100svh; margin: 0; place-items: center; background: #0e0e0e; color: #ffffff; font: 1.1rem/1.5 system-ui, sans-serif; }
 main { max-width: 26rem; padding: 1.5rem; }

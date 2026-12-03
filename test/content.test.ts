@@ -46,6 +46,10 @@ test('every language is complete: interface texts, legal texts, emails, and the 
     for (const kind of ['confirm', 'match', 'yes', 'open'] as const) {
       const mail = mailText(locale, kind, 'https://twin.example', 'c0de', 'a@example.org');
       assert.ok(mail.subject.length > 20 && mail.text.includes(`https://twin.example${homePath(locale)}#/`) && !mail.text.includes('undefined'), `${locale}.${kind}: links open the site in the language of the mail`);
+      // The designed version says the same: the body's link is its button, and only the confirmation request has no way to unsubscribe.
+      const link = /https:\/\/twin\.example\S+/.exec(mail.text)?.[0] ?? '';
+      assert.ok(mail.html.includes(`href="${link.replace(/&/g, '&amp;')}"`) && !/undefined|\{\{/.test(mail.html), `${locale}.${kind}: the button of the designed mail`);
+      assert.equal(mail.html.includes('do=stop&amp;c=c0de'), kind !== 'confirm', `${locale}.${kind}: unsubscribe link in the designed mail`);
     }
     const card = { contact: '@ana', consent: { adult: true, store: true }, self: { country: 'DE', age: 29 }, claim: { country: 'ES' } };
     assert.equal(normalizeEntry({ ...card, lang: locale }).lang, locale, `${locale}: notifications arrive in the chosen language`);

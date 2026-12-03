@@ -6,8 +6,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#070806",
-  "theme_color": "#070806",
+  "background_color": "#0e0e0e",
+  "theme_color": "#0e0e0e",
   "categories": ["music", "social"],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -30,10 +30,10 @@ export function Invitation({ poster }: InvitationProps) {
     a.click();
   };
   return (
-    <div>
+    <div className="invite">
       <h2 id="inv">{t.invite}</h2><p className="quiet">{t.inviteText}</p>
       <div className="row">
-        <button type="button" className="btn-line" data-invite onClick={() => void share()}>{t.shareBtn}</button>
+        <button type="button" className="btn" data-invite onClick={() => void share()}>{t.shareBtn}</button>
         <button type="button" className="btn-line" data-copy={url} onClick={() => void copy(url)}>{t.copyInvite}</button>
         {poster !== undefined && <button type="button" className="btn-line" data-poster disabled={!poster} onClick={savePoster}>{t.savePoster}</button>}
       </div>

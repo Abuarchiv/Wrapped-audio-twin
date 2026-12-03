@@ -150,7 +150,7 @@ export function buildPages(origin = '') {
     const vars = {
       lang, langOptions, seo, title: esc(title), desc: esc(desc),
       main: match ? renderMatchDemo(g, t, PATHS[lang]) : guide ? guideMain({ ...g, lang }, t, PATHS[lang], missing) : fill(HOME_MAIN, { guideHref: PATHS[lang] + GUIDE_SLUG, missingHref: PATHS[lang] + MISSING_SLUG, missingLink: esc(MISSING[lang].link), matchHref: PATHS[lang] + MATCH_SLUG, matchLink: esc(MATCH[lang].link),
-        englishIntro: lang === 'en' ? '<p>Use this free finder to look for the specific person from your Spotify Wrapped 2026 Audio Twin card. Both people need to enter their own clues. No Spotify login is required.</p><p><a class="textlink" href="/#/eintragen">Start your Audio Twin search</a></p>' : '',
+        englishIntro: lang === 'en' ? `<p><a class="btn" href="/#/eintragen">${esc(t.start)}</a></p><p><a class="textlink" href="/audio-twin-card-checklist/">Which cards do I need?</a></p><p>Both people need to enter their own clues. Contact is only shared if both agree.</p>` : '',
         englishResources: lang === 'en' ? `<p>${englishLinks()}</p>` : '',
       }, t, lang),
       markHref: guide ? PATHS[lang] : '#/', guideHref: PATHS[lang] + GUIDE_SLUG,

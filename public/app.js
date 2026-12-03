@@ -1,38 +1,55 @@
-// Klassische Skripte statt ES-Module: i18n.js, places.js, field.js und tone.js werden vorher geladen
+// Klassische Skripte statt ES-Module: i18n.js, places.js und field.js werden vorher geladen
 // und teilen sich den globalen Gültigkeitsbereich. So läuft die Oberfläche auch ohne Build-Schritt.
-const $ =(s, r = document) => r.querySelector(s);
+const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const main = $('#main');
 const field = createField($('#field'));
-const wide = () => innerWidth > 900;
+const mobile = () => innerWidth < 860;
 
-let lang = localStorage.getItem('unisono.lang') || (navigator.language?.toLowerCase().startsWith('de') ? 'de' : 'en');
+// Sprache: Eine Adresse wie /de/ legt sie fest. Sonst gilt die eigene Wahl, dann die Sprache des Geräts, sonst Englisch.
+const pathLang = (location.pathname || '/').split('/')[1];
+const known = (l) => (l && Object.hasOwn(T, l) ? l : null);
+const deviceLang = () => (navigator.languages || [navigator.language || '']).map((l) => known(String(l).toLowerCase().slice(0, 2))).find(Boolean);
+let lang = (pathLang !== 'en' && known(pathLang)) || known(localStorage.getItem('wat.lang')) || deviceLang() || 'en';
 let t = T[lang];
-const KEY = 'unisono.key';
+const KEY = 'wat.key';
 const getKey = () => localStorage.getItem(KEY);
 
 /* ---------- Orte ---------- */
 const fold = (s) => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const region = (cc, l = lang) => { try { return new Intl.DisplayNames([l], { type: 'region' }).of(cc); } catch { return cc; } };
+const DN = {};
+const region = (cc, l = lang) => { try { return (DN[l] ??= new Intl.DisplayNames([l], { type: 'region' })).of(cc); } catch { return cc; } };
 const monthName = (m) => new Intl.DateTimeFormat(lang, { month: 'long' }).format(new Date(2020, m - 1, 1));
 const cityName = (p) => (lang === 'en' && p.names[1] ? p.names[1] : p.names[0]);
 const placeLabel = (p) => `${cityName(p)}, ${region(p.cc)}`;
 
-const lookup = new Map();
-for (const p of PLACES) {
-  for (const n of p.names) {
-    for (const k of [n, `${n}, ${region(p.cc, 'de')}`, `${n}, ${region(p.cc, 'en')}`, `${n}, ${p.cc}`]) {
-      const key = fold(k);
-      if (!lookup.has(key)) lookup.set(key, new Set());
-      lookup.get(key).add(p);
-    }
-  }
+const byName = new Map(); // gefalteter Stadtname -> Orte
+const byRegion = new Map(); // Ländername (deutsch, englisch) oder Code -> Code
+for (const cc of COUNTRIES) for (const k of [cc, region(cc, 'de'), region(cc, 'en')]) byRegion.set(fold(k), cc);
+function indexPlaces(list) {
+  for (const p of list) for (const n of p.names) { const k = fold(n); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(p); }
 }
-// Eindeutig oder gar nicht: "Valencia" ohne Land bleibt offen, bis das Land gewählt ist.
+indexPlaces(PLACES);
+// places.js bringt die großen Städte mit deutschen und englischen Namen sofort mit. Der Rest der Welt
+// (GeoNames, gut 30.000 Städte) lädt nach, sobald jemand ein Formular öffnet.
+let citiesReady = null;
+function loadCities() {
+  return (citiesReady ??= fetch('/cities.txt').then((r) => (r.ok ? r.text() : '')).then((txt) => {
+    const more = txt.split('\n').filter(Boolean).map((line) => { const [names, cc, lat, lon] = line.split('|'); return { names: names.split(';'), cc, lat: +lat, lon: +lon }; });
+    PLACES.push(...more);
+    indexPlaces(more);
+    if ((route.current === 'flow' || route.current === 'edit') && $('[data-flow]', main)) sceneFlow();
+  }).catch(() => {}));
+}
+// Eindeutig oder gar nicht: "Valencia" ohne Land bleibt offen, bis das Land gewählt ist. "Valencia, Spanien" trägt das Land schon in sich.
 function resolvePlace(text, cc) {
   if (!text) return null;
-  let hits = [...(lookup.get(fold(text)) || [])];
+  let city = text, hits = byName.get(fold(text)) || [];
+  const i = text.lastIndexOf(',');
+  if (!hits.length && i > 0) { city = text.slice(0, i); hits = byName.get(fold(city)) || []; cc = byRegion.get(fold(text.slice(i + 1))) || cc; }
   if (hits.length > 1 && cc) hits = hits.filter((p) => p.cc === cc);
+  // "Löhne" und "Lohne" sind ohne Umlaut gleich: dann zählt die genaue Schreibweise.
+  if (hits.length > 1) { const exact = hits.filter((p) => p.names.some((n) => n.toLowerCase() === city.trim().toLowerCase())); if (exact.length === 1) hits = exact; }
   return hits.length === 1 ? hits[0] : null;
 }
 function nearestPlace(lat, lon) {
@@ -43,22 +60,30 @@ function nearestPlace(lat, lon) {
   }
   return bd * 111 < 150 ? best : null;
 }
-function buildDatalist() {
+// Vorschläge: höchstens zwölf, passend zum Getippten. Die Liste ist nach Größe sortiert, also kommen große Städte zuerst.
+function suggest(text = '') {
   let dl = $('#cities');
   if (!dl) { dl = document.createElement('datalist'); dl.id = 'cities'; document.body.append(dl); }
-  dl.innerHTML = PLACES.map(placeLabel).sort((a, b) => a.localeCompare(b, lang)).map((l) => `<option value="${esc(l)}"></option>`).join('');
+  const q = fold(text.split(',')[0]), exact = [], out = [];
+  if (q) for (const p of PLACES) {
+    const n = p.names.find((x) => fold(x).startsWith(q));
+    if (!n) continue;
+    const label = `${fold(cityName(p)).startsWith(q) ? cityName(p) : n}, ${region(p.cc)}`;
+    if (p.names.some((x) => fold(x) === q)) exact.push(label); else if (out.length < 12) out.push(label); // "Lahr" vor "Lahraouyine"
+  }
+  dl.innerHTML = [...exact, ...out].slice(0, 12).map((l) => `<option value="${esc(l)}"></option>`).join('');
 }
 
 /* ---------- Entwurf ---------- */
 const blank = () => ({
   claim: { place: '', country: '', age: '', sign: '', listen: '', jm: '', jy: '', a1: '', a2: '', shared: '', genre: '', songT: '', songA: '', giftT: '', giftA: '', plays: '' },
   self: { place: '', country: '', geo: null, age: '', sign: '', listen: '', jm: '', jy: '', artists: '', genres: '', songs: '' },
-  alias: '', contact: '', adult: false, store: false,
+  alias: '', contact: '', email: '', adult: false, store: false,
 });
-let draft = JSON.parse(sessionStorage.getItem('unisono.draft') || 'null') || blank();
+let draft = JSON.parse(sessionStorage.getItem('wat.draft') || 'null') || blank();
 let mode = 'new';
 let flowStep = 0;
-const saveDraft = () => { if (mode === 'new') sessionStorage.setItem('unisono.draft', JSON.stringify(draft)); };
+const saveDraft = () => { if (mode === 'new') sessionStorage.setItem('wat.draft', JSON.stringify(draft)); };
 const getPath = (k) => k.split('.').reduce((o, p) => o?.[p], draft);
 const setPath = (k, v) => { const ps = k.split('.'); const last = ps.pop(); ps.reduce((o, p) => o[p], draft)[last] = v; };
 
@@ -73,7 +98,7 @@ function placeFor(text, cc, geo) {
 function toPayload(d) {
   const c = d.claim, s = d.self;
   return {
-    alias: d.alias, contact: d.contact, lang,
+    alias: d.alias, contact: d.contact, email: (d.email || '').trim() || null, lang,
     consent: { adult: d.adult, store: d.store },
     self: {
       country: s.country || null, place: placeFor(s.place, s.country, s.geo), age: num(s.age), sign: s.sign || null, listen: s.listen || null,
@@ -94,8 +119,87 @@ function fromEntry(e) {
   return {
     claim: { place: v(c.place?.label), country: v(c.country), age: v(c.age), sign: v(c.sign), listen: v(c.listen), jm: v(c.joined?.m), jy: v(c.joined?.y), a1: v(c.link.artists[0]), a2: v(c.link.artists[1]), shared: v(c.link.shared), genre: v(c.link.genre), songT: v(c.link.song?.title), songA: v(c.link.song?.artist), giftT: v(c.gift.title), giftA: v(c.gift.artist), plays: v(c.gift.plays) },
     self: { place: v(s.place?.label), country: v(s.country), geo: s.place?.lat != null ? { lat: s.place.lat, lon: s.place.lon } : null, age: v(s.age), sign: v(s.sign), listen: v(s.listen), jm: v(s.joined?.m), jy: v(s.joined?.y), artists: s.artists.join('\n'), genres: s.genres.join('\n'), songs: s.songs.map((x) => (x.artist ? `${x.title} – ${x.artist}` : x.title)).join('\n') },
-    alias: v(e.alias), contact: v(e.contact), adult: true, store: true,
+    alias: v(e.alias), contact: v(e.contact), email: v(e.email), adult: true, store: true,
   };
+}
+
+/* ---------- Szene: wo Farbbänder, Erde und Zellen stehen ---------- */
+const EX_A = [2.17, 41.39], EX_B = [13.4, 52.52]; // Barcelona, Berlin: das Beispiel auf der Startseite
+const CDIR = [0.62, 0.78];
+let pulseData = { entries: 0, cells: [] }, pulseNew = 0;
+const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
+function scene(o, { tied = false, snap = false } = {}) {
+  scene.tied = tied;
+  field.shift(tied ? scrollY : 0);
+  field.set({ ...FIELD_DEFAULTS, cdir: CDIR, pts: [], ...shots().frame, ...o, snap });
+}
+function shots() {
+  const W = innerWidth, H = innerHeight, m = mobile();
+  const big = Math.max(W * (m ? 1.3 : 0.74), H * (m ? 0.9 : 1.15));
+  const horizon = (top) => ({ gx: W / 2, gy: H * top + big, gr: big, pitch: 50, lat: 38, halo: 0.2 });
+  const port = m ? { gx: W / 2, gy: H * 0.19, gr: Math.min(W * 0.27, H * 0.125), halo: 1 } : { gx: W * 0.7, gy: H * 0.52, gr: Math.min(W * 0.18, H * 0.3), halo: 1 };
+  const below = { gx: W / 2, gy: H * 1.5 + big, gr: big, pitch: 50, lat: 38 };
+  // Die Öffnung in den Farbbändern: Mitte und Halbachsen. Außerhalb fließt die Farbe.
+  const open = (ox, oy, orx, ory, lw = m ? 170 : Math.max(300, H * 0.46)) => ({ ox, oy, orx, ory, lw });
+  const frame = open(W / 2, H / 2, W * (m ? 0.86 : 0.58), H * (m ? 0.62 : 0.64)); // Arbeitsseiten: Farbe nur in den Ecken
+  const tight = m ? open(W / 2, H / 2, W * 0.7, H * 0.44) : frame; // am Handy kommt die Farbe aus den Ecken
+  return { W, H, m, big, horizon, port, below, open, frame, tight };
+}
+
+// Die Startseite ist eine Wrapped-Story zum Scrollen: sieben Bilder auf einer stehenden Bühne.
+// Zwischen zwei Bildern schließt sich die Öffnung, die Farbe flutet das Bild und gibt das nächste frei.
+const REEL = ['intro', 'place', 'card', 'two', 'meet', 'rules', 'now'];
+const pair = (s, o) => ({ cx: s.W / 2, cy: s.H * (s.m ? 0.3 : 0.33), cr: Math.min(s.W * 0.15, s.H * 0.1, 96), cshow: 1, twin: 1, cdir: [1, 0], ...o });
+const HOME_SHOTS = {
+  intro: (s) => ({ ...s.below, ...s.open(s.W / 2, s.H / 2, s.W * 1.5, s.H * (s.m ? 0.25 : 0.29)) }),
+  place: (s) => { const gr = Math.min(s.W * 0.32, s.H * 0.23), gy = s.H * (s.m ? 0.6 : 0.6); return { gx: s.W / 2, gy, gr, halo: 1, lon: EX_A[0], lat: EX_A[1] - 8, a: EX_A, aS: 1, ...s.open(s.W / 2, gy - gr * 0.25, gr * (s.m ? 2.6 : 2.25), gr * 2.25) }; },
+  card: (s) => ({ ...s.horizon(s.m ? 0.9 : 0.86), lon: EX_A[0], lat: EX_A[1], a: EX_A, aS: 1, ...pair(s, { cy: s.H * (s.m ? 0.17 : 0.2), cr: Math.min(34, s.H * 0.045), sep: 0.62, heat: 0.3 }), ...s.open(s.W / 2, s.H * 0.46, s.m ? s.W * 0.7 : Math.min(s.W * 0.36, s.H * 0.72), s.H * (s.m ? 0.44 : 0.66)) }),
+  two: (s) => ({ ...s.horizon(s.m ? 0.9 : 0.86), lon: mid(EX_A, EX_B)[0], lat: mid(EX_A, EX_B)[1], a: EX_A, b: EX_B, aS: 1, bS: 1, arc: 1, ...pair(s, { sep: 1.75, twin: 0.12 }), ...s.open(s.W / 2, s.H * 0.46, s.m ? s.W * 0.7 : Math.min(s.W * 0.4, s.H * 0.8), s.H * (s.m ? 0.44 : 0.68)) }),
+  meet: (s) => ({ ...s.horizon(s.m ? 0.94 : 0.9), lon: mid(EX_A, EX_B)[0], lat: mid(EX_A, EX_B)[1], a: EX_A, b: EX_B, aS: 1, bS: 1, arc: 1, ...pair(s, meetAt()), ...s.open(s.W / 2, s.H * 0.46, s.m ? s.W * 0.7 : Math.min(s.W * 0.4, s.H * 0.8), s.H * (s.m ? 0.44 : 0.68)) }),
+  rules: (s) => ({ ...s.below, ...pair(s, { cy: s.H * (s.m ? 0.2 : 0.23), cr: Math.min(s.W * 0.11, s.H * 0.075, 70), sep: 0.42, heat: 1 }), warm: 1, ...s.open(s.W / 2, s.H * 0.6, s.m ? s.W * 0.7 : Math.min(s.W * 0.36, s.H * 0.74), s.H * (s.m ? 0.44 : 0.6)) }),
+  now: (s) => ({ ...s.below, ...s.open(s.W / 2, s.H * 0.5, s.m ? s.W * 0.52 : Math.min(s.W * 0.3, s.H * 0.52), s.H * (s.m ? 0.4 : 0.44), Math.max(190, s.H * 0.27)) }),
+};
+// "meet": Das Scrollen selbst schiebt die beiden Zellen ineinander.
+let homeShot = '', homeF = 0.5, homeOpen = null;
+const meetAt = () => { const k = ease((homeF - 0.22) / 0.5); return { sep: 1.75 - 1.25 * k, heat: k, warm: k, twin: 0.12 + 0.88 * ease(k * 1.6) }; };
+function sceneHome(force) {
+  const reel = $('[data-how]', main), stage = reel && $('.reel-stage', reel);
+  if (!reel?.getBoundingClientRect || !stage?.style) return;
+  const H = innerHeight, N = REEL.length;
+  // Jedes Bild hat eine Fensterhöhe Scrollweg; seine ruhige Mitte liegt dort, wo das Scrollen einrastet.
+  const p = Math.max(0.5, Math.min(N - 0.5, -reel.getBoundingClientRect().top / H + 0.5));
+  const act = Math.min(N - 1, Math.floor(p)), f = (homeF = p - act), name = REEL[act];
+  const k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : ease(f / 0.24) * ease((1 - f) / 0.24);
+  if (name !== homeShot || force) {
+    homeShot = name;
+    stage.dataset.act = act;
+    const o = HOME_SHOTS[name](shots());
+    homeOpen = [o.orx, o.ory];
+    scene({ ...o, spin: name === 'intro' || name === 'now' ? 2.4 : 0, pts: name === 'now' ? pulseData.cells : [] });
+  }
+  stage.style.setProperty('--k', k.toFixed(3));
+  field.set({ orx: homeOpen[0] * (0.08 + 0.92 * k), ory: homeOpen[1] * (0.08 + 0.92 * k), ...(name === 'meet' ? meetAt() : {}) });
+}
+const coordsOf = (who) => {
+  const d = draft[who];
+  if (who === 'self' && d.geo) return [d.geo.lon, d.geo.lat];
+  const p = resolvePlace(d.place, d.country);
+  return p ? [p.lon, p.lat] : null;
+};
+function sceneFlow() {
+  const s = shots(), a = coordsOf('claim'), b = coordsOf('self');
+  const gr = Math.min(84, s.H * 0.11);
+  const port = s.m ? { gx: s.W / 2, gy: 68 + gr * 1.55, gr, halo: 1 } : { gx: s.W * 0.73, gy: s.H * 0.5, gr: Math.min(s.W * 0.16, s.H * 0.28), halo: 1 };
+  main.style.setProperty('--port', `${Math.round(68 + gr * 3.2)}px`);
+  const mine = flowStep >= 3, both = flowStep === 5 && a && b;
+  const focus = both ? mid(a, b) : (mine ? b || a : a || b) || [10, 34];
+  scene({ ...port, lon: focus[0], lat: focus[1] - 5, a: a || [0, 0], b: b || [0, 0], aS: a ? 1 : 0, bS: b && mine ? 1 : 0, arc: both ? 1 : 0, ...(s.m ? {} : s.open(s.W * 0.36, s.H * 0.5, s.W * 0.72, s.H * 0.86)) }, { tied: s.m });
+}
+function scenePlain(lon = 10) {
+  const s = shots();
+  scene({ ...s.horizon(s.m ? 0.8 : 0.74), lon, spin: 1.2, pts: pulseData.cells });
 }
 
 /* ---------- Formularbausteine ---------- */
@@ -103,7 +207,7 @@ const idOf = (k) => `f-${k.replace(/\./g, '-')}`;
 const labelHtml = (label, optional) => `${esc(label)}${optional ? ` <span class="opt">(${esc(t.optional)})</span>` : ''}`;
 function inputF(k, label, { optional = true, wide: w = false, hint = '', attrs = '' } = {}) {
   return `<div class="field${w ? ' wide' : ''}"><label for="${idOf(k)}">${labelHtml(label, optional)}</label>
-    <input class="input" id="${idOf(k)}" data-k="${k}" value="${esc(getPath(k))}" autocomplete="off" ${hint ? `aria-describedby="${idOf(k)}-h"` : ''} ${attrs}>
+    <input class="input" id="${idOf(k)}" data-k="${k}" value="${esc(getPath(k))}" ${attrs.includes('autocomplete') ? '' : 'autocomplete="off"'} ${hint ? `aria-describedby="${idOf(k)}-h"` : ''} ${attrs}>
     ${hint ? `<span class="hint" id="${idOf(k)}-h">${esc(hint)}</span>` : ''}</div>`;
 }
 const numF = (k, label, o = {}) => inputF(k, label, { ...o, attrs: `inputmode="numeric" pattern="[0-9]*" maxlength="6" ${o.attrs || ''}` });
@@ -122,11 +226,11 @@ function joinedF(prefix) {
   const years = []; for (let y = 2026; y >= 2008; y--) years.push([y, y]);
   const months = Array.from({ length: 12 }, (_, i) => [i + 1, monthName(i + 1)]);
   return `<fieldset class="field wide fieldset"><legend>${labelHtml(t.joined, true)}</legend>
-    <div class="pair">${selectF(`${prefix}.jm`, t.month, months, { optional: false, empty: t.unknown })}${selectF(`${prefix}.jy`, t.year, years, { optional: false, empty: t.unknown })}</div></fieldset>`;
+    <div class="pair">${selectF(`${prefix}.jm`, t.month, months, { optional: false, empty: t.month })}${selectF(`${prefix}.jy`, t.year, years, { optional: false, empty: t.year })}</div></fieldset>`;
 }
 function areaF(k, label, hint) {
   return `<div class="field wide"><label for="${idOf(k)}">${labelHtml(label, true)}</label>
-    <textarea class="input" id="${idOf(k)}" data-k="${k}" rows="5" placeholder="${esc(hint || '')}">${esc(getPath(k))}</textarea></div>`;
+    <textarea class="input" id="${idOf(k)}" data-k="${k}" rows="4" placeholder="${esc(hint || '')}">${esc(getPath(k))}</textarea></div>`;
 }
 function checkF(k, label) {
   return `<label class="check wide"><input type="checkbox" data-k="${k}"${getPath(k) ? ' checked' : ''}><span>${esc(label)}</span></label>`;
@@ -136,20 +240,20 @@ const inRange = (v) => v === '' || (/^\d+$/.test(v) && +v >= 18 && +v <= 110);
 const STEPS = [
   {
     title: () => t.s1t, intro: () => t.s1,
-    body: () => inputF('claim.place', t.twinPlace, { wide: true, optional: false, hint: t.placeHint, attrs: 'list="cities"' })
+    body: () => scanBox() + inputF('claim.place', t.twinPlace, { wide: true, optional: false, hint: t.placeHint, attrs: 'list="cities"' })
       + selectF('claim.country', t.country, countryOptions())
       + numF('claim.age', t.age) + signF('claim.sign') + listenF('claim.listen') + joinedF('claim'),
     check: () => (!draft.claim.place && !draft.claim.country ? t.errWhere : !inRange(draft.claim.age) ? t.errAge : null),
   },
   {
-    title: () => t.s2t, intro: () => t.s2,
+    title: () => t.s2t, intro: () => t.s2, free: ['claim.a1', 'claim.a2', 'claim.shared', 'claim.genre', 'claim.songT', 'claim.songA'],
     body: () => inputF('claim.a1', t.linkFrom) + inputF('claim.a2', t.linkTo)
       + numF('claim.shared', t.linkShared) + inputF('claim.genre', t.linkGenre)
       + inputF('claim.songT', `${t.linkSong}: ${t.songTitle}`) + inputF('claim.songA', `${t.linkSong}: ${t.songArtist}`),
     check: () => null,
   },
   {
-    title: () => t.s3t, intro: () => t.s3,
+    title: () => t.s3t, intro: () => t.s3, free: ['claim.giftT', 'claim.giftA', 'claim.plays'],
     body: () => inputF('claim.giftT', t.songTitle) + inputF('claim.giftA', t.songArtist) + numF('claim.plays', t.plays),
     check: () => null,
   },
@@ -164,54 +268,83 @@ const STEPS = [
     check: () => (!draft.self.country ? t.errCountry : draft.self.age === '' || !inRange(draft.self.age) ? t.errAge : null),
   },
   {
-    title: () => t.s5t, intro: () => t.s5,
+    title: () => t.s5t, intro: () => t.s5, free: ['self.artists', 'self.genres', 'self.songs'],
     body: () => areaF('self.artists', t.myArtists, 'Trueno\nKacey Musgraves') + areaF('self.genres', t.myGenres, 'latin r&b') + areaF('self.songs', t.mySongs, t.songsHint),
     check: () => null,
   },
   {
     title: () => t.s6t, intro: () => t.s6,
     body: () => inputF('alias', t.alias) + inputF('contact', t.contact, { optional: false, hint: t.contactHint, attrs: 'maxlength="120"' })
-      + checkF('adult', t.adult) + checkF('store', t.store),
-    check: () => (!draft.contact.trim() ? t.errContact : !draft.adult || !draft.store ? t.errConsent : null),
+      + inputF('email', t.email, { wide: true, hint: t.emailHint, attrs: 'type="email" inputmode="email" autocomplete="email" maxlength="254"' })
+      + checkF('adult', t.adult) + checkF('store', t.store)
+      + `<p class="hint wide"><a class="textlink" href="#/datenschutz">${esc(t.privacyLink)}</a></p>`,
+    check: () => (!draft.contact.trim() ? t.errContact : (draft.email || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim()) ? t.errEmail : !draft.adult || !draft.store ? t.errConsent : null),
   },
 ];
+// Screenshots statt Abtippen: Der Browser liest die Karten selbst aus (scan.js), danach prüft man nur noch.
+const scanBox = () => `<div class="scan wide"><div><h2>${esc(t.scanTitle)}</h2><p>${esc(t.scanText)}</p></div>
+  <label class="btn-line scan-pick"><input class="sr" type="file" accept="image/*" multiple data-scan>${esc(t.scanBtn)}</label>
+  <p class="status-live" id="scan-status" aria-live="polite"></p></div>`;
+async function runScan(input) {
+  const files = [...input.files].slice(0, 6);
+  if (!files.length) return;
+  const say = (msg) => { const el = $('#scan-status'); if (el) el.textContent = msg; };
+  say(t.scanLoading);
+  try {
+    await loadCities();
+    const got = await scanImages(files, (i, n) => say(t.scanStep(i, n)));
+    if (!Object.keys(got).length) return say(t.scanNone);
+    Object.assign(draft.claim, got);
+    saveDraft();
+    renderFlow();
+    const names = [got.place && t.f.place, got.age && t.f.age, got.sign && t.f.sign, got.listen && t.f.listen, got.jy && t.f.joined, (got.a1 || got.shared || got.genre) && t.scanLink, got.giftT && t.f.giftSong].filter(Boolean);
+    say(t.scanDone(names.join(', ')));
+  } catch (e) { console.error(e); say(t.scanFail); }
+}
+
+// Freiwillige Schritte: Solange nichts drinsteht, heißt der Knopf "Überspringen".
+const nextLabel = () => {
+  const s = STEPS[flowStep];
+  if (flowStep === STEPS.length - 1) return mode === 'edit' ? t.saveChanges : t.save;
+  return s.free && s.free.every((k) => !String(getPath(k)).trim()) ? t.skipStep : t.next;
+};
 
 /* ---------- Ansichten ---------- */
 function focusTitle() { const h = $('h1', main); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
-const centre = (cyMobile = 0.32) => (wide() ? { cx: 0.42, cy: 0.06 } : { cx: 0, cy: cyMobile });
-
 function renderHome() {
+  const bcn = PLACES.find((p) => p.names[0] === 'Barcelona');
+  const card = (rows) => `<dl class="wcard">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const go = `<a class="btn" href="#/eintragen" data-go>${esc(t.start)}</a>`;
+  const n = pulseData.entries;
   main.innerHTML = `
-    <section class="hero">
-      <h1 class="display">${esc(t.heroTitle)}</h1>
-      <p class="lede">${esc(t.heroText)}</p>
-      <div class="actions"><a class="btn" href="#/eintragen">${esc(t.start)}</a><a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a></div>
-    </section>
-    <section class="sheet" aria-labelledby="how">
-      <h2 id="how">${esc(t.howTitle)}</h2>
-      <ol class="steps">
-        <li><h3>${esc(t.how1t)}</h3><p>${esc(t.how1)}</p></li>
-        <li><h3>${esc(t.how2t)}</h3><p>${esc(t.how2)}</p></li>
-        <li><h3>${esc(t.how3t)}</h3><p>${esc(t.how3)}</p></li>
-      </ol>
-    </section>
-    <section class="sheet" aria-labelledby="promise">
-      <h2 id="promise">${esc(t.promiseTitle)}</h2>
-      <dl class="promises">
-        ${[1, 2, 3, 4].map((i) => `<div><dt>${esc(t[`p${i}t`])}</dt><dd>${esc(t[`p${i}`])}</dd></div>`).join('')}
-      </dl>
-    </section>
-    <footer class="foot"><p>${esc(t.footer)}</p></footer>`;
-  field.set({ sep: 1, uni: 0, calm: Math.min(1, scrollY / innerHeight), ...centre() });
-  tune(1);
+    <section class="reel" data-how>
+      <div class="reel-stage" data-act="0">
+        <div class="scene"><h1 class="say">${esc(t.r1)}</h1><p class="sub">${esc(t.r1s)}</p>
+          <div class="go">${go}<a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a></div></div>
+        <div class="scene top"><h2 class="say">${esc(t.r2)}</h2><p class="sub">${esc(t.r2s)}</p></div>
+        <div class="scene"><p class="sub">${esc(t.exNear)}</p><h2 class="say">${esc(placeLabel(bcn))}</h2>
+          ${card([[t.age, 33], [t.sign, t.signs[5]], [t.listen, t.listens[3]], [t.joined, `${monthName(6)} 2020`]])}<p class="sub">${esc(t.r3s)}</p></div>
+        <div class="scene low"><h2 class="say">${esc(t.r4)}</h2><p class="sub">${esc(t.r4s)}</p></div>
+        <div class="scene low"><h2 class="say">${esc(t.r5)}</h2><p class="sub">${esc(t.r5s)}</p></div>
+        <div class="scene low"><h2 class="say">${esc(t.r6)}</h2>${card([1, 2, 3, 4].map((i) => [t[`v${i}k`], t[`v${i}`]]))}</div>
+        <div class="scene"><p class="num" id="pulse-n">${n}</p><h2 class="say" id="pulse">${esc(t.pulse(n))}</h2>
+          <p class="sub fresh" id="pulse-new">${pulseNew > 0 ? esc(t.newSince(pulseNew)) : ''}</p>
+          <div class="go">${go}</div><p class="foot">${esc(t.footer)}</p></div>
+        <p class="next" aria-hidden="true">${esc(t.next)} <span>↓</span></p>
+      </div>
+      ${REEL.map(() => '<i class="snap"></i>').join('')}
+    </section>`;
+  homeShot = '';
+  if (renderHome.first !== false) { renderHome.first = false; const o = HOME_SHOTS.intro(shots()); scene({ ...o, orx: 20, ory: 20 }, { snap: true }); } // beim ersten Bild gibt die Farbe den Text frei
+  sceneHome(true);
 }
 
 function renderFlow() {
-  const s = STEPS[flowStep], last = flowStep === STEPS.length - 1;
+  const s = STEPS[flowStep];
   main.innerHTML = `
-    <section class="flow" aria-labelledby="flow-title">
-      <div class="progress" aria-hidden="true"><span></span></div>
-      <p class="count">${esc(t.stepOf(flowStep + 1, STEPS.length))}</p>
+    <section class="flow" aria-labelledby="flow-title" data-who="${flowStep < 3 ? 'twin' : 'you'}">
+      <p class="count"><b>${esc(t.who[flowStep < 3 ? 0 : flowStep < 5 ? 1 : 2])}</b>${esc(t.stepOf(flowStep + 1, STEPS.length))}</p>
+      <div class="progress" aria-hidden="true">${STEPS.map((_, i) => `<span${i <= flowStep ? ' class="on"' : ''}></span>`).join('')}</div>
       <h1 class="title" id="flow-title">${esc(s.title())}</h1>
       <p class="quiet">${esc(s.intro())}</p>
       <form class="form" novalidate data-flow>
@@ -219,37 +352,33 @@ function renderFlow() {
         <p class="error" role="alert"></p>
         <div class="flow-nav">
           <button type="button" class="btn-line" data-back>${esc(t.back)}</button>
-          <button class="btn" type="submit">${esc(last ? (mode === 'edit' ? t.saveChanges : t.save) : t.next)}</button>
+          <button class="btn" type="submit" id="next">${esc(nextLabel())}</button>
         </div>
       </form>
     </section>`;
-  $('.progress span', main).style.setProperty('--p', (flowStep + 1) / STEPS.length);
-  const sep = 1 - ((flowStep + 1) / STEPS.length) * 0.72;
-  field.set({ sep, uni: 0, calm: 0.9, ...(wide() ? { cx: 0.62, cy: 0 } : { cx: 0, cy: 0.62 }) });
-  tune(sep);
+  sceneFlow();
   focusTitle();
 }
 
+const keyLink = () => `${location.origin}/#/ich?k=${getKey()}`;
 function renderSaved() {
-  const link = `${location.origin}/#/ich?k=${getKey()}`;
   main.innerHTML = `
-    <section class="flow">
-      <h1 class="title">${esc(t.savedTitle)}</h1>
-      <p class="quiet">${esc(t.savedText)}</p>
+    <section class="flow solo">
+      <h1 class="say">${esc(t.savedTitle)}</h1>
+      <p class="quiet">${esc(t.savedText)}${lastMail === 'asked' ? ` ${esc(t.mailAsked)}` : lastMail === 'limit' || lastMail === 'failed' ? ` ${esc(t.mailFailed)}` : ''}</p>
       <div class="keybox">
-        <code>${esc(link)}</code>
-        <div class="row"><button type="button" class="btn-line" data-copy="${esc(link)}">${esc(t.copy)}</button><a class="btn" href="#/ich">${esc(t.toMine)}</a></div>
+        <code>${esc(keyLink())}</code>
+        <div class="row"><button type="button" class="btn-line" data-copy="${esc(keyLink())}">${esc(t.copy)}</button><a class="btn" href="#/ich">${esc(t.toMine)}</a></div>
         <p class="status-live" aria-live="polite"></p>
       </div>
     </section>`;
-  field.set({ sep: 0.3, uni: 0, calm: 0.7, ...centre(0.6) });
-  tune(0.3);
+  scenePlain();
   focusTitle();
 }
 
 function renderKey(error = '') {
   main.innerHTML = `
-    <section class="flow" aria-labelledby="key-title">
+    <section class="flow solo" aria-labelledby="key-title">
       <h1 class="title" id="key-title">${esc(t.keyTitle)}</h1>
       <p class="quiet">${esc(t.keyText)}</p>
       <form class="form" novalidate data-keyform>
@@ -258,18 +387,18 @@ function renderKey(error = '') {
         <div class="flow-nav"><a class="btn-line" href="#/">${esc(t.back)}</a><button class="btn" type="submit">${esc(t.keyOpen)}</button></div>
       </form>
     </section>`;
-  field.set({ sep: 0.8, uni: 0, calm: 0.85, ...centre(0.6) });
+  scenePlain(-60);
   focusTitle();
 }
 
-let meData = null;
+let meData = null, meStage = 0, lastMail = null;
 async function renderMe() {
   if (!getKey()) return renderKey();
   try {
     meData = await api('GET', '/api/me');
   } catch (e) {
     if (e.status === 401) { localStorage.removeItem(KEY); updateChrome(); return renderKey(e.message); }
-    main.innerHTML = `<section class="flow"><h1 class="title">${esc(e.message)}</h1></section>`;
+    main.innerHTML = `<section class="flow solo"><h1 class="title">${esc(e.message)}</h1></section>`;
     return;
   }
   drawMe();
@@ -302,7 +431,7 @@ function linkCard(l, i, ownClaim) {
   const intro = l.contact ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[l.kind];
   let actions = '';
   if (l.contact) {
-    actions = `<div class="contact"><span class="who">${esc(l.contact.alias || '—')}</span><span class="how">${esc(l.contact.contact)}</span>
+    actions = `<div class="contact"><span class="who">${esc(l.contact.alias || t.twin)}</span><span class="how">${esc(l.contact.contact)}</span>
       <div class="row"><button type="button" class="btn-line" data-copy="${esc(l.contact.contact)}">${esc(t.copy)}</button></div></div>`;
   } else if (l.me.confirm == null) {
     actions = `${l.contradictions ? `<p class="callout">${esc(t.contradiction)}</p>` : ''}
@@ -320,46 +449,161 @@ function linkCard(l, i, ownClaim) {
     ${l.kind === 'mutual' && !l.contact ? `<p class="note">${esc(t.myCardFits)}</p>` : ''}
     ${actions}
     <p class="status-live" aria-live="polite"></p>
+    <button type="button" class="textlink replay" data-replay="${esc(l.pair)}">${esc(t.yReplay)}</button>
   </article>`;
 }
 
-function describeClaim(c) {
-  const parts = [];
-  if (c.age != null) parts.push(c.age);
-  if (c.sign) parts.push(t.signs[SIGN_KEYS.indexOf(c.sign)]);
-  if (c.place?.label) parts.push(`${t.nearPlace} ${c.place.label}`);
-  else if (c.country) parts.push(region(c.country));
-  if (c.joined) parts.push(`${t.since} ${c.joined.m ? `${monthName(c.joined.m)} ` : ''}${c.joined.y}`);
-  return parts.join(', ');
+function claimLines(c) {
+  const where = c.place?.label ? `${t.nearPlace} ${c.place.label}` : c.country ? region(c.country) : '';
+  const who = [c.age, c.sign && t.signs[SIGN_KEYS.indexOf(c.sign)]].filter((x) => x != null && x !== '').join(', ');
+  const since = c.joined ? `${t.since} ${c.joined.m ? `${monthName(c.joined.m)} ` : ''}${c.joined.y}` : '';
+  return [where, who, since].filter(Boolean);
+}
+const describeClaim = (c) => claimLines(c).join(', ');
+
+const LOOKS = [{ sep: 1.85, twin: 0, heat: 0, warm: 0 }, { sep: 1.22, twin: 1, heat: 0.15, warm: 0.2 }, { sep: 0.95, twin: 1, heat: 0.5, warm: 0.55 }, { sep: 0.5, twin: 1, heat: 1, warm: 1 }];
+function sceneMe(stage, entry) {
+  const s = shots(), look = LOOKS[stage], duo = $('.duo', main);
+  const cr = s.m ? 50 : 62;
+  duo.style.setProperty('--duo-h', `${Math.round(cr * 5.5)}px`);
+  duo.style.setProperty('--ox', `${(CDIR[0] * look.sep * cr).toFixed(1)}px`);
+  duo.style.setProperty('--oy', `${(CDIR[1] * look.sep * cr).toFixed(1)}px`);
+  const r = duo.getBoundingClientRect();
+  const a = entry.claim.place?.lat != null ? [entry.claim.place.lon, entry.claim.place.lat] : null;
+  const b = entry.self.place?.lat != null ? [entry.self.place.lon, entry.self.place.lat] : null;
+  const focus = (stage > 0 && a && b ? mid(a, b) : a || b) || [10, 40]; // solange niemand da ist: dorthin schauen, wo der Twin sein soll
+  const docH = Math.max(document.documentElement.scrollHeight || 0, s.H);
+  scene({
+    gx: s.W / 2, gy: docH - s.H * 0.24 + s.big, gr: s.big, pitch: 50, lon: focus[0], lat: focus[1], halo: 0.2, warm: look.warm,
+    a: a || [0, 0], b: b || [0, 0], aS: a ? 1 : 0, bS: b ? 1 : 0, arc: a && b && stage > 0 ? 1 : 0,
+    cx: s.W / 2, cy: (r.top + r.height / 2 || cr * 3.4) + scrollY, cr, cshow: 1, sep: look.sep, twin: look.twin, heat: look.heat,
+  }, { tied: true });
 }
 
 function drawMe() {
   const { entry, status } = meData;
   const links = [...status.links].sort((a, b) => stageOf(b) - stageOf(a));
-  const stage = links.length ? stageOf(links[0]) : 0;
+  const stage = (meStage = links.length ? stageOf(links[0]) : 0);
+  if (links.length && storyDue(links[0])) return playStory(links[0], entry, drawMe); // erst die Geschichte, dann die Übersicht
+  const mailLine = meData.mail === 'ok' ? t.mailOn(entry.email) : meData.mail === 'asked' ? t.mailWait(entry.email) : t.mailOff;
   const head = stage === 0 ? t.openTitle : titleOf(links[0]);
-  const sub = stage === 0 ? `${t.openText} ${t.count(status.search.entries)}` : '';
+  const seen = Number(localStorage.getItem('wat.seen')) || 0, fresh = status.search.entries - seen;
+  localStorage.setItem('wat.seen', status.search.entries);
+  const sub = stage === 0 ? `${t.openText} ${t.count(status.search.entries)}${seen && fresh > 0 ? ` ${t.newSince(fresh)}` : ''}` : '';
   const inviteText = t.inviteMsg(describeClaim(entry.claim));
   main.innerHTML = `
     <section class="me">
-      <header class="me-head"><h1 class="display">${esc(head)}</h1>${sub ? `<p class="lede">${esc(sub)}</p>` : ''}</header>
+      <div class="duo" aria-hidden="true">${stage === 3 ? '' : `<span class="a">${esc(t.you)}</span><span class="b${stage === 0 ? ' ghost' : ''}">${stage === 0 ? '?' : esc(t.twin)}</span>`}</div>
+      <header class="me-head"><h1 class="say">${esc(head)}</h1>${sub ? `<p class="lede">${esc(sub)}</p>` : ''}</header>
       ${stage === 0 && !status.search.hasRareDetail ? `<div class="callout"><p>${esc(t.thin)}</p><a class="textlink" href="#/bearbeiten">${esc(t.addDetail)}</a></div>` : ''}
       ${links.map((l, i) => linkCard(l, i, entry.claim)).join('')}
-      ${stage < 3 ? `<section class="panel" aria-labelledby="inv"><h2 id="inv">${esc(t.invite)}</h2><p class="quiet">${esc(t.inviteText)}</p>
-        <p class="callout">${esc(inviteText)}</p>
-        <div class="row"><button type="button" class="btn-line" data-invite="${esc(inviteText)}">${esc(t.shareBtn)}</button></div><p class="status-live" aria-live="polite"></p></section>` : ''}
+      ${stage < 3 ? `<section class="panel share" aria-labelledby="inv"><div><h2 id="inv">${esc(t.invite)}</h2><p class="quiet">${esc(t.inviteText)}</p>
+        <div class="row"><button type="button" class="btn" data-invite="${esc(inviteText)}">${esc(t.shareBtn)}</button><button type="button" class="btn-line" data-poster>${esc(t.savePoster)}</button></div>
+        <p class="status-live" aria-live="polite"></p></div>
+        <img class="poster" id="poster" alt="${esc(t.posterAlt)}" width="1080" height="1350" hidden></section>` : ''}
       <section class="panel" aria-labelledby="mng"><h2 id="mng">${esc(t.manage)}</h2>
         <div class="row">
           <a class="btn-line" href="#/bearbeiten">${esc(t.edit)}</a>
-          <button type="button" class="btn-line" data-copy="${esc(`${location.origin}/#/ich?k=${getKey()}`)}">${esc(t.copyKey)}</button>
+          <button type="button" class="btn-line" data-copy="${esc(keyLink())}">${esc(t.copyKey)}</button>
           <button type="button" class="btn-line" data-logout>${esc(t.logout)}</button>
           <button type="button" class="btn-line btn-danger" data-delete>${esc(t.del)}</button>
-        </div><p class="status-live" aria-live="polite"></p></section>
+        </div><p class="hint mail-line">${esc(mailLine)}</p><p class="status-live" aria-live="polite"></p></section>
     </section>`;
-  const looks = [{ sep: 0.85, uni: 0, calm: 0.35 }, { sep: 0.34, uni: 0.1, calm: 0.4 }, { sep: 0.12, uni: 0.55, calm: 0.4 }, { sep: 0, uni: 1, calm: 0.3 }][stage];
-  field.set({ ...looks, ...centre(0.45) });
-  tune(looks.sep);
+  sceneMe(stage, entry);
+  if (stage < 3) showPoster(entry);
   focusTitle();
+}
+
+/* ---------- E-Mail bestätigen oder abbestellen, Rechtstexte ---------- */
+function renderMail() {
+  const q = new URLSearchParams(location.hash.split('?')[1] || ''), stop = q.get('do') === 'stop';
+  main.innerHTML = `
+    <section class="flow solo">
+      <h1 class="title">${esc(stop ? t.mailStopTitle : t.mailOkTitle)}</h1>
+      <p class="quiet">${esc(stop ? t.mailStopText : t.mailOkText)}</p>
+      <div class="row"><button type="button" class="btn" data-mailgo="${stop ? 'stop' : 'ok'}" data-code="${esc(q.get('c') || '')}">${esc(stop ? t.mailStopBtn : t.mailOkBtn)}</button></div>
+      <p class="status-live" aria-live="polite"></p>
+    </section>`;
+  scenePlain(60);
+  focusTitle();
+}
+async function mailGo(b) {
+  const box = b.closest('section');
+  try {
+    const { state } = await api('POST', '/api/mail', { code: b.dataset.code, action: b.dataset.mailgo });
+    box.innerHTML = `<h1 class="title">${esc(state === 'stopped' ? t.mailStopped : t.mailConfirmed)}</h1><div class="row"><a class="btn" href="${getKey() ? '#/ich' : '#/'}">${esc(getKey() ? t.toMine : t.back)}</a></div>`;
+    focusTitle();
+  } catch (e) { box.querySelector('.status-live').textContent = e.message; }
+}
+function renderLegal(which) {
+  const [title, body] = LEGAL[lang][which];
+  main.innerHTML = `<article class="legal-page"><h1 class="title">${esc(title)}</h1>${body(legalOperator(lang))}<div class="row"><a class="btn-line" href="#/">${esc(t.back)}</a></div></article>`;
+  const s = shots();
+  scene({ ...s.horizon(0.93), lon: 140, spin: 1.2 }); // nur ein Streifen Erde: hier wird gelesen
+  focusTitle();
+}
+
+/* ---------- Suchbild: ein Bild zum Teilen, damit der Twin die Suche sieht ---------- */
+let posterBlob = null;
+async function makePoster(entry) {
+  const W = 1080, H = 1350;
+  const glc = document.createElement('canvas');
+  glc.width = W; glc.height = H;
+  const f = createField(glc, { still: true });
+  if (!f.ok) return null;
+  await f.loaded;
+  const c = entry.claim, a = c.place?.lat != null ? [c.place.lon, c.place.lat] : null;
+  // Wie ein Bild aus Wrapped: die Erde in einer ruhigen Öffnung, außen fließt die Farbe.
+  f.set({ gx: W / 2, gy: 640, gr: 196, halo: 1, lon: a ? a[0] : 10, lat: a ? a[1] - 6 : 30, a: a || [0, 0], aS: a ? 1 : 0, ox: W / 2, oy: 690, orx: 470, ory: 590, lw: 330, snap: true });
+  f.frame(0);
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const g = out.getContext('2d');
+  g.drawImage(glc, 0, 0);
+  f.destroy();
+  await document.fonts?.load('800 64px Anybody');
+  const text = (str, y, size, { weight = 800, wide = true, color = '#d2f66a', lh = 1.14, max = W - 330 } = {}) => {
+    g.font = `${weight} ${size}px Anybody, sans-serif`;
+    if ('fontStretch' in g) g.fontStretch = wide ? 'extra-expanded' : 'normal';
+    g.fillStyle = color; g.textAlign = 'center';
+    const rows = [''];
+    for (const w of String(str).split(' ')) { const test = rows.at(-1) ? `${rows.at(-1)} ${w}` : w; if (g.measureText(test).width > max && rows.at(-1)) rows.push(w); else rows[rows.length - 1] = test; }
+    rows.forEach((r, i) => g.fillText(r, W / 2, y + i * size * lh));
+    return y + rows.length * size * lh;
+  };
+  text(t.posterTitle, 300, 50, { max: 560 });
+  const [where, ...rest] = claimLines(c);
+  let y = text(where || '', 930, 40, { max: 640 }) + 8;
+  for (const r of rest) y = text(r, y, 28, { weight: 500, wide: false, color: '#eef2e2', lh: 1.4, max: 620 });
+  text(t.posterCall, 1118, 26, { weight: 700, wide: false, color: '#eef2e2', max: 520 });
+  text(location.host, 1160, 24, { max: 520 });
+  return new Promise((res) => out.toBlob(res, 'image/jpeg', 0.92)); // JPEG: das Korn macht ein PNG fast 3 MB groß
+}
+async function showPoster(entry) {
+  posterBlob = null;
+  try {
+    const blob = await makePoster(entry), img = $('#poster');
+    if (!blob || !img) return;
+    posterBlob = blob;
+    img.src = URL.createObjectURL(blob);
+    img.hidden = false;
+    if (route.current === 'me' && meData) sceneMe(meStage, meData.entry); // Seite ist länger geworden: Erde ans neue Ende
+  } catch { /* ohne Bild bleibt der Text zum Teilen */ }
+}
+function savePoster() {
+  if (!posterBlob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(posterBlob);
+  a.download = 'wrapped-audio-twin.jpg';
+  a.click();
+}
+async function shareSearch(textMsg, el) {
+  const file = posterBlob && typeof File === 'function' ? new File([posterBlob], 'wrapped-audio-twin.jpg', { type: 'image/jpeg' }) : null;
+  try {
+    if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text: `${textMsg} ${location.origin}` });
+    if (navigator.share) return await navigator.share({ text: textMsg, url: location.origin });
+  } catch (e) { if (e?.name === 'AbortError') return; } // abgebrochen heißt abgebrochen; bei jedem anderen Fehler bleibt der Text zum Kopieren
+  copy(`${textMsg} ${location.origin}`, el);
 }
 
 /* ---------- Server ---------- */
@@ -374,20 +618,36 @@ async function api(method, path, body) {
   if (!res.ok) throw Object.assign(new Error(json.error || res.statusText), { status: res.status });
   return json;
 }
+async function loadPulse() {
+  try {
+    pulseData = await api('GET', '/api/pulse');
+    // Ehrlich gezählt: wie viele Karten seit dem letzten Besuch auf diesem Gerät dazugekommen sind.
+    const last = Number(localStorage.getItem('wat.pulse')) || 0;
+    if (last && pulseData.entries > last) pulseNew = pulseData.entries - last;
+    localStorage.setItem('wat.pulse', pulseData.entries);
+    if ($('#pulse') && route.current === 'home') {
+      $('#pulse-n').textContent = pulseData.entries; $('#pulse').textContent = t.pulse(pulseData.entries);
+      $('#pulse-new').textContent = pulseNew > 0 ? t.newSince(pulseNew) : '';
+      sceneHome(true);
+    }
+  } catch { /* die Zeile bleibt bei "noch niemand" */ }
+}
 
 async function finishFlow(form) {
   const btn = form.querySelector('[type=submit]');
   btn.disabled = true;
   try {
+    await loadCities(); // sonst fehlen einer kleineren Stadt die Koordinaten
     if (mode === 'edit') {
-      await api('PUT', '/api/me', toPayload(draft));
-      draft = blank(); mode = 'new';
+      lastMail = (await api('PUT', '/api/me', toPayload(draft))).mail;
+      draft = blank(); mode = 'new'; flowStep = 0;
       location.hash = '#/ich';
     } else {
-      const { token } = await api('POST', '/api/entries', toPayload(draft));
+      const { token, mail } = await api('POST', '/api/entries', toPayload(draft));
+      lastMail = mail;
       localStorage.setItem(KEY, token);
-      sessionStorage.removeItem('unisono.draft');
-      draft = blank();
+      sessionStorage.removeItem('wat.draft');
+      draft = blank(); flowStep = 0; // sonst startet der nächste Eintrag beim letzten Schritt
       location.hash = '#/gespeichert';
     }
   } catch (e) {
@@ -416,20 +676,25 @@ main.addEventListener('input', (e) => {
   const k = e.target.dataset.k;
   if (!k) return;
   setPath(k, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+  if (k === 'claim.place' || k === 'self.place') suggest(e.target.value);
   if (k === 'self.place') { draft.self.geo = null; const s = $('#locate-status'); if (s) s.textContent = ''; }
   e.target.removeAttribute('aria-invalid');
+  const next = $('#next');
+  if (next) next.textContent = nextLabel();
   saveDraft();
 });
 main.addEventListener('change', (e) => {
+  if (e.target.matches('[data-scan]')) return runScan(e.target);
   const k = e.target.dataset.k;
-  if (k !== 'claim.place' && k !== 'self.place') return;
+  if (!k || !/^(claim|self)\.(place|country)$/.test(k)) return;
   const who = k.split('.')[0];
   const p = resolvePlace(draft[who].place, draft[who].country);
   const sel = $(`#${idOf(`${who}.country`)}`);
-  const hint = $(`#${idOf(k)}-h`);
-  if (p && sel) { draft[who].country = p.cc; sel.value = p.cc; }
+  const hint = $(`#${idOf(`${who}.place`)}-h`);
+  if (p && sel && k.endsWith('place')) { draft[who].country = p.cc; sel.value = p.cc; }
   if (hint) hint.textContent = draft[who].place && !p ? t.placeUnknown : t.placeHint;
   saveDraft();
+  sceneFlow(); // die Erde dreht sich zu dem Ort, den du gerade eingetragen hast
 });
 main.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -445,18 +710,32 @@ main.addEventListener('submit', (e) => {
   if (!form.matches('[data-flow]')) return;
   const err = STEPS[flowStep].check();
   if (err) { form.querySelector('.error').textContent = err; return; }
-  if (flowStep < STEPS.length - 1) { flowStep++; renderFlow(); scrollTo(0, 0); } else finishFlow(form);
+  if (flowStep < STEPS.length - 1) { flowStep++; scrollTo(0, 0); renderFlow(); } else finishFlow(form);
 });
 main.addEventListener('click', (e) => {
+  if (story) {
+    // Wie in Wrapped: rechts tippen geht weiter, links zurück. Die Knöpfe unten tun dasselbe für Tastatur und Screenreader.
+    const sb = e.target.closest('[data-story]');
+    if (sb) return sb.dataset.story === 'skip' ? endStory() : stepStory(sb.dataset.story === 'prev' ? -1 : 1);
+    if (!dragged && !e.target.closest('button, a')) stepStory(e.clientX < innerWidth * 0.3 ? -1 : 1);
+    return;
+  }
   const b = e.target.closest('button, a');
   if (!b) return;
   const d = b.dataset;
-  if ('back' in d) { if (flowStep === 0) location.hash = mode === 'edit' ? '#/ich' : '#/'; else { flowStep--; renderFlow(); } }
+  if ('go' in d && field.ok && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Die Farbe schließt sich über dem Bild, dann geht es weiter.
+    e.preventDefault();
+    field.set({ orx: 0, ory: 0 });
+    return void setTimeout(() => { location.hash = b.getAttribute('href'); }, 480);
+  }
+  if ('back' in d) { if (flowStep === 0) location.hash = mode === 'edit' ? '#/ich' : '#/'; else { flowStep--; scrollTo(0, 0); renderFlow(); } }
   else if ('copy' in d) copy(d.copy, b);
-  else if ('invite' in d) {
-    if (navigator.share) navigator.share({ text: d.invite, url: location.origin }).catch(() => {});
-    else copy(`${d.invite} ${location.origin}`, b);
-  } else if ('locate' in d) locate();
+  else if ('invite' in d) shareSearch(d.invite, b);
+  else if ('poster' in d) savePoster();
+  else if ('locate' in d) locate();
+  else if (d.mailgo) mailGo(b);
+  else if (d.replay) { const l = meData.status.links.find((x) => x.pair === d.replay); if (l) playStory(l, meData.entry, drawMe); }
   else if (d.yes) { const card = b.closest('.link-card'); verdict(d.yes, true, card.querySelector('[data-share]').checked, card); }
   else if (d.no) {
     const card = b.closest('.link-card');
@@ -468,8 +747,8 @@ main.addEventListener('click', (e) => {
     if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = t.delSure; return; }
     api('DELETE', '/api/me').then(() => {
       localStorage.removeItem(KEY); updateChrome();
-      main.innerHTML = `<section class="flow"><h1 class="title">${esc(t.deleted)}</h1><div class="actions"><a class="btn-line" href="#/">${esc(t.back)}</a></div></section>`;
-      field.set({ sep: 1, uni: 0, calm: 0.6 }); focusTitle();
+      main.innerHTML = `<section class="flow solo"><h1 class="title">${esc(t.deleted)}</h1><div class="row"><a class="btn-line" href="#/">${esc(t.back)}</a></div></section>`;
+      scenePlain(); focusTitle(); loadPulse();
     }).catch((err) => { b.closest('.panel').querySelector('.status-live').textContent = err.message; });
   }
 });
@@ -489,32 +768,72 @@ function locate() {
   }, () => { status.textContent = t.locateFail; }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 6e5 });
 }
 
-addEventListener('scroll', () => { if (route.current === 'home') field.set({ calm: Math.min(1, scrollY / innerHeight) }); }, { passive: true });
-
-/* ---------- Kopfzeile, Sprache, Ton ---------- */
+addEventListener('scroll', () => {
+  if (scene.tied) field.offsetY = scrollY;
+  if (route.current === 'home') sceneHome();
+}, { passive: true });
+let resizeTimer = 0;
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(relayout, 150);
+});
+function relayout() {
+  {
+    if (story) { story.slides = storySlides(story.l, story.entry); story.i = Math.min(story.i, story.slides.length - 1); return showSlide(); }
+    if (route.current === 'home') { if (renderHome.m !== mobile()) renderHome(); else sceneHome(true); }
+    else if (route.current === 'flow' || route.current === 'edit') { if ($('[data-flow]', main)) sceneFlow(); }
+    else if (route.current === 'me' && meData) drawMe();
+    else if (route.current === 'saved') renderSaved();
+    else scenePlain();
+  }
+}
+/* ---------- Erde anfassen ---------- */
+// Nur auf freier Fläche: Wo Text oder ein Bedienelement liegt, bleibt Markieren und Klicken, wie man es kennt.
+const NO_GRAB = 'a, button, input, select, textarea, label, h1, h2, h3, p, li, dl, code, img, .link-card, .panel, .story-nav';
+let grab = null, dragged = false;
+addEventListener('pointerdown', (e) => {
+  dragged = false;
+  if (e.button || e.target.closest?.(NO_GRAB) || !field.grab(e.clientX, e.clientY)) return;
+  grab = { x: e.clientX, y: e.clientY, t: e.timeStamp, touch: e.pointerType === 'touch', moved: 0 };
+  document.documentElement.classList.add('grabbing');
+});
+addEventListener('pointermove', (e) => {
+  field.pointer(e.clientX, e.clientY);
+  if (!grab) {
+    if (e.pointerType === 'mouse') document.documentElement.classList.toggle('can-grab', !e.target.closest?.(NO_GRAB) && field.hit(e.clientX, e.clientY));
+    return;
+  }
+  const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+  if ((grab.moved += Math.abs(dx) + Math.abs(dy)) > 6) dragged = true;
+  field.drag(dx, grab.touch ? 0 : dy, (e.timeStamp - grab.t) / 1000); // auf dem Handy gehört die Senkrechte dem Scrollen
+  Object.assign(grab, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+});
+const letGo = (e) => { if (e?.pointerType === 'touch') field.pointer(null); if (!grab) return; grab = null; field.release(); document.documentElement.classList.remove('grabbing'); };
+addEventListener('pointerup', letGo);
+addEventListener('pointercancel', letGo);
+document.addEventListener('pointerleave', () => field.pointer(null));
+/* ---------- Kopfzeile, Sprache ---------- */
 function updateChrome() {
   document.documentElement.lang = lang;
+  document.title = t.metaTitle;
+  $('meta[name="description"]')?.setAttribute('content', t.metaDesc);
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t[el.dataset.t];
   const langBtn = $('#lang');
   langBtn.textContent = lang === 'de' ? 'EN' : 'DE';
   langBtn.lang = lang === 'de' ? 'en' : 'de';
   langBtn.setAttribute('aria-label', lang === 'de' ? 'Switch to English' : 'Auf Deutsch wechseln');
-  const snd = $('#sound');
-  snd.textContent = snd.getAttribute('aria-pressed') === 'true' ? t.soundOff : t.soundOn;
   $('#mine').hidden = !getKey() || route.current === 'me';
+  main.dataset.view = route.current || 'home';
 }
 $('#lang').addEventListener('click', () => {
-  lang = lang === 'de' ? 'en' : 'de';
+  const to = lang === 'de' ? 'en' : 'de';
+  localStorage.setItem('wat.lang', to);
+  if (known(pathLang) && to !== pathLang) return void (location.href = `/${location.hash}`); // die deutsche Adresse zeigt nie Englisch
+  lang = to;
   t = T[lang];
-  localStorage.setItem('unisono.lang', lang);
-  buildDatalist();
+  endStory(false);
   updateChrome();
   if (route.current === 'me' && meData) drawMe(); else route();
-});
-$('#sound').addEventListener('click', (e) => {
-  const on = toggleTone();
-  e.currentTarget.setAttribute('aria-pressed', String(on));
-  updateChrome();
 });
 
 /* ---------- Routen ---------- */
@@ -524,23 +843,28 @@ function route() {
   const h = location.hash.replace(/\?.*$/, '') || '#/';
   if (h === '#main') return;
   const prev = route.current;
-  route.current = { '#/eintragen': 'flow', '#/bearbeiten': 'edit', '#/ich': 'me', '#/schluessel': 'key', '#/gespeichert': 'saved' }[h] || 'home';
+  endStory(false);
+  route.current = { '#/eintragen': 'flow', '#/bearbeiten': 'edit', '#/ich': 'me', '#/schluessel': 'key', '#/gespeichert': 'saved', '#/mail': 'mail', '#/impressum': 'imprint', '#/datenschutz': 'privacy' }[h] || 'home';
   updateChrome();
-  if (route.current !== prev) scrollTo(0, 0);
+  if (route.current !== prev) { scrollTo(0, 0); if (prev) field.flood(); }
+  if (route.current === 'flow' || route.current === 'edit') loadCities();
   switch (route.current) {
     case 'flow':
-      if (mode !== 'new') { mode = 'new'; draft = JSON.parse(sessionStorage.getItem('unisono.draft') || 'null') || blank(); flowStep = 0; }
+      if (mode !== 'new') { mode = 'new'; draft = JSON.parse(sessionStorage.getItem('wat.draft') || 'null') || blank(); flowStep = 0; }
       return renderFlow();
     case 'edit':
       if (!getKey()) return renderKey();
       return api('GET', '/api/me').then(({ entry }) => { mode = 'edit'; draft = fromEntry(entry); flowStep = 0; renderFlow(); }).catch((e) => renderKey(e.message));
     case 'me': return renderMe();
     case 'key': return renderKey();
+    case 'mail': return renderMail();
+    case 'imprint': case 'privacy': return renderLegal(route.current);
     case 'saved': return getKey() ? renderSaved() : renderHome();
     default: return renderHome();
   }
 }
 
-buildDatalist();
+suggest();
 addEventListener('hashchange', route);
 route();
+loadPulse();

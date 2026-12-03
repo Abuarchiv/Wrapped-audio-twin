@@ -38,22 +38,25 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
 
   // Answers can arrive out of order (a poll that started before a send). Only the newest request may set the list.
   const latest = useRef(0);
+  // Once the chat has ended it stops asking: there is nothing more to hear, and the card may be gone.
+  const over = useRef(false);
+  const end = (): void => { over.current = true; setEnded(true); };
   const take = (res: { messages: ChatMessage[]; open: boolean }, seq: number): void => {
     if (seq < latest.current) return;
     latest.current = seq;
-    if (!res.open) { setEnded(true); return; }
+    if (!res.open) { end(); return; }
     setMessages(res.messages);
   };
   const asked = useRef(0);
   const fail = (err: unknown): void => {
-    if (err instanceof ApiError && (err.status === 404 || err.status === 401)) setEnded(true);
+    if (err instanceof ApiError && (err.status === 404 || err.status === 401)) end();
     else setProblem(errorText(err, t));
   };
   const onLook = useEffectEvent(take), onLookFail = useEffectEvent(fail);
   useEffect(() => {
     let live = true;
     const look = (): void => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || over.current) return;
       const seq = ++asked.current;
       api.chat(link.pair).then((res) => { if (live) onLook(res, seq); }, (err: unknown) => { if (live) onLookFail(err); });
     };

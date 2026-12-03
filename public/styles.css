@@ -265,9 +265,9 @@ main[data-view='home'] ~ .legal { margin-top: calc(-3.4rem - var(--badge)); just
 .legal a { padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); }
 .legal a:hover { color: var(--lime); }
 main[data-view='story'] ~ .legal { display: none; }
-/* Netlify blendet im Gratis-Tarif unten rechts eine Plakette ein (iframe#nl-badge-frame, etwa 200 × 64 px).
+/* Netlify blendet im Gratis-Tarif unten rechts eine Plakette ein (iframe#nl-badge-frame; mit unserer CSP bleibt es leer, 216 × 92 px).
    Auf schmalen Bildschirmen rücken Fußzeile und Story-Knöpfe darüber, damit nichts verdeckt wird. */
-@media (max-width: 760px) { :root:has(#nl-badge-frame) { --badge: 4.2rem; } }
+@media (max-width: 760px) { :root:has(#nl-badge-frame) { --badge: 6rem; } }
 .legal-page { max-width: 40rem; margin: 0 auto 0 max(var(--gut), 12vw); padding: clamp(6.5rem, 16svh, 9rem) 1.25rem 30svh 0; }
 .legal-page h2 { margin: 2rem 0 0.4rem; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 128%; font-size: 1.05rem; line-height: 1.25; }
 .legal-page p { max-width: 38rem; text-wrap: pretty; }

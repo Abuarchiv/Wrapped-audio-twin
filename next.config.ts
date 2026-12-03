@@ -31,7 +31,10 @@ const config: NextConfig = {
     const others = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).join('|'), slugs = [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS].join('|');
     const moved = (source: string, destination: string) => ({ source: `${source}/index.html`, destination, permanent: true, locale: false as const });
     return [
-      { source: '/:path*', has: [{ type: 'host', value: 'www.wrappedaudiotwin.com' }], destination: 'https://wrappedaudiotwin.com/:path*', permanent: true, locale: false },
+      ...['www.wrappedaudiotwin.com', 'wrapped-audio-twin.vercel.app'].map((host) => ({
+        source: '/:path*', has: [{ type: 'host' as const, value: host }],
+        destination: 'https://wrappedaudiotwin.com/:path*', permanent: true as const, locale: false as const,
+      })),
       moved(`/:locale(${DEFAULT_LOCALE})?`, '/'),
       moved(`/:locale(${DEFAULT_LOCALE})?/:slug(${slugs})`, '/:slug/'),
       moved(`/:locale(${others})`, '/:locale/'),

@@ -83,6 +83,15 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
     expect(moved.status(), old).toBe(308);
     expect(moved.headers().location, old).toBe(now);
   }
+  const hostingAlias = await request.get('/de/audio-twin-not-showing/?via=alias', {
+    headers: { host: 'wrapped-audio-twin.vercel.app' }, maxRedirects: 0,
+  });
+  expect(hostingAlias.status()).toBe(308);
+  const hostingLocation = new URL(hostingAlias.headers().location ?? '');
+  expect(hostingLocation.origin).toBe('https://wrappedaudiotwin.com');
+  expect(hostingLocation.pathname.replace(/\/$/, '')).toBe('/de/audio-twin-not-showing');
+  expect(hostingLocation.search).toBe('?via=alias');
+
   const missing = await request.get('/no-such-page/');
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toContain(MESSAGES.en.notFound);
@@ -128,7 +137,9 @@ test('without JavaScript the page stays readable', async ({ browser }) => {
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.locator('.static h1')).toHaveText(MESSAGES.en.r1);
-  await expect(page.locator('.static')).toHaveCSS('opacity', '1', { timeout: 8000 });
+  await expect(page.locator('.static')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.static-intro h1')).toBeInViewport();
+  await expect(page.locator('.static-intro [data-go]')).toBeInViewport();
   await page.goto('/pt/audio-twin/');
   await expect(page.locator('article h1')).toBeVisible();
   await context.close();

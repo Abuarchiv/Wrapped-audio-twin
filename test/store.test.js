@@ -49,6 +49,52 @@ test(`Ablage (${pg ? 'Postgres' : 'SQLite'}): zwei Instanzen sehen die Änderung
   }
 });
 
+test(`Ablage (${pg ? 'Postgres' : 'SQLite'}): nach einer fremden Änderung lädt eine Instanz nur das Geänderte nach`, async () => {
+  // Zählt, wie viele Karten die Datenbank an diese Instanz ausliefert (das ist bei Neon der begrenzte Datenverkehr).
+  const counting = async () => { const d = await driver(); const c = { rows: 0 }; return [{ ...d, all: async (sql, p) => { const r = await d.all(sql, p); if (/^SELECT id, data/.test(sql)) c.rows += r.length; return r; } }, c]; };
+  const [d1] = await counting(), [d2, seen] = await counting();
+  const one = await openStore(d1), two = await openStore(d2);
+  try {
+    const tag = `inc-${Date.now()}`, now = Date.now(), ids = Array.from({ length: 40 }, (_, i) => `${tag}-${i}`);
+    for (const id of ids) await one.insert(id, `h-${id}`, { alias: id, self: {} }, now);
+    assert.equal((await two.sync()).entries.has(ids[39]), true, 'erster Abgleich lädt alles');
+    const base = seen.rows;
+
+    await one.insert(`${tag}-neu`, `h-${tag}-neu`, { alias: 'neu', self: {} }, now + 5);
+    await one.update(ids[3], { alias: 'geändert', self: {} }, now + 6);
+    let c = await two.sync();
+    assert.equal(c.entries.get(`${tag}-neu`).alias, 'neu');
+    assert.equal(c.entries.get(ids[3]).alias, 'geändert');
+    // Gleiche Millisekunde wie die 40 ersten Karten wäre erlaubt (Überlappung); entscheidend: nicht noch einmal alle.
+    assert.ok(seen.rows - base <= 42 + 2, `nachgeladen: ${seen.rows - base} Karten`);
+
+    // Später, außerhalb der Überlappung: eine einzelne Änderung kostet eine Handvoll Zeilen, nicht den Bestand.
+    const later = now + 10 * 60_000;
+    await one.insert(`${tag}-spät`, `h-${tag}-spät`, { alias: 'spät', self: {} }, later);
+    await two.sync();
+    const mid = seen.rows;
+    await one.update(ids[5], { alias: 'spät geändert', self: {} }, later + 1000);
+    await one.setVerdict(`${ids[5]}:${ids[6]}`, ids[5], 1, 0, later + 1000);
+    c = await two.sync();
+    assert.equal(c.entries.get(ids[5]).alias, 'spät geändert');
+    assert.deepEqual(c.verdicts.get(`${ids[5]}:${ids[6]}|${ids[5]}`), { confirm: 1, share: 0 });
+    assert.ok(seen.rows - mid <= 3, `nachgeladen: ${seen.rows - mid} Karten statt aller`);
+
+    await one.remove(ids[5]);
+    c = await two.sync();
+    assert.equal(c.entries.has(ids[5]), false, 'Gelöschtes verschwindet');
+    assert.equal([...c.verdicts.keys()].some((k) => k.includes(ids[5])), false, 'samt Urteilen');
+
+    // Eine Karte mit uraltem Zeitstempel (Uhr einer Instanz falsch): Die Zählung passt nicht, also wird ganz neu geladen.
+    await one.insert(`${tag}-alt`, `h-${tag}-alt`, { alias: 'alt', self: {} }, 1000);
+    assert.equal((await two.sync()).entries.get(`${tag}-alt`).alias, 'alt', 'nichts geht verloren');
+    for (const id of [...ids, `${tag}-neu`, `${tag}-spät`, `${tag}-alt`]) await one.remove(id);
+    assert.equal([...(await two.sync()).entries.keys()].some((k) => k.startsWith(tag)), false);
+  } finally {
+    await one.close(); await two.close();
+  }
+});
+
 test('vercel.json setzt dieselben Sicherheits-Header wie der lokale Server', () => {
   const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   const all = Object.fromEntries(v.headers.find((h) => h.source === '/(.*)').headers.map((h) => [h.key, h.value]));

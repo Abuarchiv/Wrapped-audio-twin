@@ -33,8 +33,9 @@ Daten liegen in `data/twin.db` (SQLite, wird beim ersten Start angelegt). E-Mail
 | `public/scan.js` | Screenshots lesen: Texterkennung im Browser, füllt das Formular |
 | `public/legal.js` | Impressum und Datenschutz (DE/EN), Betreiberangaben in `OPERATOR` |
 | `tools/page.html`, `tools/build-pages.js` | Vorlage und Bau der Einstiegsseiten: `public/index.html` (Englisch), je Sprache `public/<sprache>/index.html` (Deutsch, Spanisch, Portugiesisch, Französisch), `robots.txt`, mit öffentlicher Adresse auch `sitemap.xml` |
+| `tools/indexnow.js` | Meldet alle Adressen an IndexNow (Bing und andere), Schlüssel in `public/<schlüssel>.txt`. Nach einem Deploy mit neuem Inhalt: `PUBLIC_URL=https://wrappedaudiotwin.com node tools/indexnow.js` |
 | `tools/guide.js` | Der Ratgeber „So findest du deinen Audio Twin“ in allen fünf Sprachen: eigene Adresse je Sprache (`/audio-twin/`, `/de/audio-twin/` …), Text fertig im HTML, Fragen als strukturierte Daten (`FAQPage`). Aussagen über Spotify nur, soweit belegt. |
-| `public/` sonst | `i18n.js` (EN/DE), `og.jpg` (Vorschaubild 1200×630), `places.js` + `cities.txt` (Städte), `land.png` (Landmaske), `fonts/`, `vendor/tesseract/` |
+| `public/` sonst | `i18n.js` (EN/DE), `og.jpg` (Vorschaubild 1200×630), `places.js` + `cities.txt` (Städte), `land.webp` (Landmaske, 1024 × 512), `fonts/`, `vendor/tesseract/` |
 | `tools/build-cities.py` | Baut `public/cities.txt` aus GeoNames `cities15000.txt` |
 | `seed.js` | Vorführdaten für den lokalen Prototyp |
 
@@ -98,7 +99,7 @@ Die Seite sieht aus wie eine Story aus Spotify Wrapped: Schwarz, in dem flüssig
 
 ## Grenzen und offene Punkte
 
-- **Noch nicht öffentlich.** Der Code ist für Vercel vorbereitet, deployt ist nichts. Es fehlen die Konten für Datenbank und Mailversand.
+- **Öffentlich seit 2026-12-03** unter wrappedaudiotwin.com (Netlify + Neon, beides im Gratis-Tarif). Mailversand ist nicht eingerichtet; die Seite bietet dann kein E-Mail-Feld an.
 - **Rechtstexte sind ein Entwurf.** Impressum ohne Postanschrift, Datenschutzerklärung nicht juristisch geprüft; als Anbieter sind Vercel, Neon und Resend eingetragen (`OPERATOR` in `public/legal.js`).
 - Der Name enthält „Wrapped“ und „Audio Twin“. Vor einem öffentlichen Start die Markenrichtlinien von Spotify prüfen.
 - Im Browser geprüft: Chrome auf dem Desktop und WebKit (Safari-Engine) bei 390 px und 1280 px. Nicht geprüft: Firefox, echte Handys.
@@ -106,6 +107,8 @@ Die Seite sieht aus wie eine Story aus Spotify Wrapped: Schwarz, in dem flüssig
 - Städte: rund 32.000 (alle ab 15.000 Einwohnern). Kleinere Orte fehlen; dann zählt nur das Land. Bei gleichnamigen Orten in einem Land bleibt nur der klar größere.
 - Texterkennung: getestet mit drei englischen Referenzkarten. Andere Sprachen, Zuschnitte und Fotos vom Bildschirm sind ungeprüft.
 - Welche Werte „Hört meistens“ in Wrapped annimmt, ist nicht belegt; die vier Optionen sind eine Annahme.
-- Alle Karten liegen je Instanz im Speicher, O(N) pro Statusabfrage (~7 ms bei 1500). Gut bis einige zehntausend Karten. Für Millionen braucht der Abgleich eine Vorauswahl in der Datenbank (Land und Ortszelle als Index), das ist noch nicht gebaut.
+- **Wie viele Karten der Abgleich trägt** (gemessen am 2026-12-03 auf einem Laptop, erfundene Karten, etwa 640 Byte je Karte): Alle Karten liegen je Instanz im Speicher, eine Statusabfrage liest sie alle. 1.000 Karten: 0,08 s. 10.000: 0,5 s. 50.000: 2,5 s. 200.000: 9,5 s und 900 MB, das trägt eine Funktion nicht mehr. Gut also bis etwa 10.000 Karten; darüber braucht der Abgleich eine Vorauswahl in der Datenbank (Land und Ortszelle als Index), das ist noch nicht gebaut. Nach fremden Änderungen lädt eine Instanz nur das Geänderte nach; alles lädt sie nur beim Start (je Kaltstart also Kartenzahl × 640 Byte aus der Datenbank).
+- **Kontingente der Gratis-Tarife** (Stand 2026-12-03, vor einem größeren Aufruf nachsehen): Netlify gibt 300 Credits im Monat, ohne Nachkauf; sind sie aufgebraucht, **pausiert die Seite bis zum nächsten Abrechnungsmonat**. Ein Produktions-Deploy kostet 15 Credits, 1 GB Übertragung 20, 10.000 Anfragen 2. Ein Besuch der Startseite überträgt rund 195 KB in 15 Anfragen, mit Formular kommen 426 KB Städteliste dazu: Das sind etwa 70 bis 150 Credits je 10.000 Besuche. Neon gibt je Monat 100 CU-Stunden (bei 0,25 CU rund 400 Stunden wache Datenbank, sie schläft nach 5 Minuten ohne Anfrage) und 5 GB Datenverkehr. Der Zähler der Startseite liegt deshalb 5 Minuten am CDN und weckt die Datenbank nicht bei jedem Besuch. Wer mit mehr als einigen tausend Besuchen rechnet, braucht einen bezahlten Tarif.
+- Sparpotenzial, noch nicht gebaut: die Städteliste in zwei Stufen laden (große Städte sofort, der Rest erst bei Bedarf) und die sieben Skripte zu einer Datei bündeln (sechs Anfragen weniger je Besuch).
 - Sprachen: Englisch, Deutsch, Spanisch, Portugiesisch, Französisch. Die drei neuen Übersetzungen hat kein Muttersprachler gegengelesen. Die Texterkennung liest nur englische und deutsche Karten; wer eine andere Wrapped-Sprache hat, tippt ab.
 - Schutz vor Missbrauch ist minimal (8 neue Karten und 5 Bestätigungsmails pro Stunde und Adresse). Für einen öffentlichen Betrieb fehlen Moderation und Meldeweg.

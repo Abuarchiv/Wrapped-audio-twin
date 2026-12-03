@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 import { GUIDE, GUIDE_SLUG } from './guide.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,6 +17,10 @@ export const PAGES = { home: '', guide: GUIDE_SLUG };                           
 const NAMES = { en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français' }; // jede Sprache in ihrer eigenen Schreibweise
 const OG_LOCALE = { en: 'en_US', de: 'de_DE', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Skripte und Stile tragen ihren Inhalt als Versionsnummer in der Adresse und dürfen deshalb dauerhaft im Browser liegen
+// (netlify.toml): Wer wiederkommt, fragt nur noch die Seite selbst ab. Ändert sich eine Datei, ändert sich ihre Adresse.
+export const stamped = (html) => html.replace(/(src|href)="\/([\w-]+\.(?:js|css))"/g, (_, attr, file) =>
+  `${attr}="/${file}?v=${createHash('sha256').update(readFileSync(path.join(ROOT, 'public', file))).digest('hex').slice(0, 8)}"`);
 const plain = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:;?!])/g, '$1').trim();
 
 // Derselbe Inhalt wie die Story der Startseite, für Leser ohne JavaScript. Die App ersetzt ihn beim Start.
@@ -89,7 +94,7 @@ export function buildPages(origin = '') {
       main: guide ? guideMain(g, t, PATHS[lang]) : fill(HOME_MAIN, {}, t, lang),
       markHref: guide ? PATHS[lang] : '#/', guideHref: PATHS[lang] + GUIDE_SLUG,
     };
-    out[`${(PATHS[lang] + slug).slice(1)}index.html`] = fill(tpl, vars, t, lang);
+    out[`${(PATHS[lang] + slug).slice(1)}index.html`] = stamped(fill(tpl, vars, t, lang));
     urls.push([PATHS[lang] + slug, slug]);
   }
   out['robots.txt'] = `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;

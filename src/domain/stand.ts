@@ -8,18 +8,23 @@ import type { Stand, StoredEntry } from './types.ts';
 
 const DAY = 86_400_000, MIN_PLACE = 3, MIN_NAME = 5, MIN_CROWD = 10, TOP = 5, NAME_MAX = 40;
 
-type Tally = Map<string, { name: string; n: number }>;
+type Tally = Map<string, { n: number; spellings: Map<string, number> }>;
+const small = (s: string): number => Number(s === s.toLowerCase());
+/** A spelling with capitals before one typed all small ("Bad Bunny" before "bad bunny"), then the one most cards use. */
+const spelling = (spellings: Map<string, number>): string => [...spellings].sort((a, b) => small(a[0]) - small(b[0]) || b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? '';
 const top = (tally: Tally, min: number): [string, number][] => [...tally.values()].filter((x) => x.n >= min)
-  .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, TOP).map((x) => [x.name, x.n]);
-/** One vote per card and name, whatever the spelling; the first spelling seen is the one shown. */
+  .map((x): [string, number] => [spelling(x.spellings), x.n]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, TOP);
+/** One vote per card and name, whatever the spelling. */
 function vote(tally: Tally, names: readonly (string | null)[]): void {
   const seen = new Set<string>();
   for (const raw of names) {
     const name = raw?.trim() ?? '', key = norm(name);
     if (!key || name.length > NAME_MAX || seen.has(key)) continue;
     seen.add(key);
-    const row = tally.get(key);
-    if (row) row.n++; else tally.set(key, { name, n: 1 });
+    const row = tally.get(key) ?? { n: 0, spellings: new Map<string, number>() };
+    row.n++;
+    row.spellings.set(name, (row.spellings.get(name) ?? 0) + 1);
+    tally.set(key, row);
   }
 }
 /** The most common value, if a crowd answered and at least three agree. */
@@ -44,7 +49,7 @@ export function standOf(entries: Iterable<StoredEntry>, created: ReadonlyMap<str
     }
     if (e.self.country) vote(places, [e.self.country]);
     vote(artists, [...e.self.artists, ...e.claim.link.artists]);
-    vote(genres, [...e.self.genres, e.claim.link.genre]);
+    vote(genres, [...e.self.genres, e.claim.link.genre].map((genre) => genre?.toLowerCase() ?? null)); // genres are written small, as Wrapped writes them
     count(signs, e.self.sign);
     count(listens, e.self.listen);
     if (e.self.age != null) ages.push(e.self.age);

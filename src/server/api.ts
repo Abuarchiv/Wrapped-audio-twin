@@ -71,9 +71,11 @@ export interface ApiOptions {
   publicUrl: string;
   /** Salt for the address hash behind the rate limit. */
   salt?: string;
+  /** New cards per address and hour. Raised only for the end-to-end tests, which create many cards from one address. */
+  cardsPerHour?: number;
 }
 
-export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Api {
+export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = 8 }: ApiOptions): Api {
   // Derived data, valid for one generation of the snapshot.
   let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
   let lastPurge = 0;
@@ -148,7 +150,7 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
     const route = `${req.method} ${req.path}`;
     if (route === 'POST /api/entries') {
       const entry = normalizeEntry(req.body);
-      if (!(await store.allow(`c:${ip}`, 8, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');
+      if (!(await store.allow(`c:${ip}`, cardsPerHour, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');
       const id = randomUUID(), token = randomBytes(32).toString('base64url');
       await store.insert(id, hash(token), entry, now);
       const u: StoredEntry = { ...entry, id }, mail = await syncMail(u);

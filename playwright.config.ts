@@ -24,6 +24,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/pulse/`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: { SQLITE_FILE: ':memory:', PUBLIC_URL: 'https://twin.example' },
+    env: { SQLITE_FILE: ':memory:', PUBLIC_URL: 'https://twin.example', E2E_CARDS_PER_HOUR: '100' },
   },
 });

@@ -38,9 +38,12 @@ test('form -> server validation: a draft becomes a valid card, and back again fo
   assert.deepEqual(draftCoords(index, back, 'claim'), [2.17, 41.39]);
   assert.equal(back.visible, false, 'not listed unless asked for');
   // Editing a listed card keeps it listed.
-  const listed = normalizeEntry(JSON.parse(JSON.stringify(toPayload({ ...filledDraft(), visible: true }, 'de', index))));
+  const listed = normalizeEntry(JSON.parse(JSON.stringify(toPayload({ ...filledDraft(), visible: true, bio: ' Vinyl on Sundays ' }, 'de', index))));
   assert.equal(listed.visible, true);
+  assert.equal(listed.bio, 'Vinyl on Sundays');
   assert.equal(fromEntry(listed).visible, true);
+  assert.equal(fromEntry(listed).bio, 'Vinyl on Sundays', 'editing keeps the bio');
+  assert.equal(back.bio, '');
   assert.equal(normalizeEntry(JSON.parse(JSON.stringify(toPayload(fromEntry(listed), 'de', index)))).visible, true);
 });
 
@@ -172,6 +175,8 @@ test('views behind the "#": English names, and the German ones from links alread
     assert.equal(parseHash(`#/${old}`).view, view, old);
   }
   assert.equal(parseHash('#/compare/card').view, 'compare/card');
+  const profile = parseHash('#/p/abc:def');
+  assert.deepEqual([profile.view, profile.params.get('pair')], ['profile', 'abc:def'], 'a person\'s profile');
   assert.equal(parseHash('#/vergleichen?c=abc').params.get('c'), 'abc', 'a comparison link sent before the rename still carries its card');
   const mail = parseHash('#/mail?c=abc&do=stop');
   assert.equal(mail.view, 'mail');

@@ -356,11 +356,12 @@ test('two people type in their cards, find each other, and see contact only afte
 
 /** Fills in the card for the private comparison: the same form, five steps, nothing about contact. */
 /** A card typed in through the API: its twin search finds nobody, its owner likes two shared artists. Returns the key. */
-async function listedCard(request: APIRequestContext, alias: string, contact: string): Promise<string> {
+async function listedCard(request: APIRequestContext, alias: string, contact: string, extra: object = {}): Promise<string> {
   const res = await request.post('/api/entries/', { data: {
     alias, contact, lang: 'en', consent: { adult: true, store: true },
     self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: ['E2E Lantern', 'E2E Harbour', `${alias} Own`], genres: ['e2e folk'] },
     claim: { country: 'JP', age: 70, link: { artists: [`${alias} Twin One`, `${alias} Twin Two`] } },
+    ...extra,
   } });
   expect(res.status()).toBe(201);
   return ((await res.json()) as { token: string }).token;
@@ -392,9 +393,9 @@ test('no twin: two people who share artists find each other in the people list a
   await expect(panelB.locator('h2#ppl')).toHaveText(en.pplTitle(1));
   const elif = panelB.locator('[data-person]');
   await expect(elif).toHaveCount(1);
-  await expect(elif.locator('h2')).toHaveText('Elif');
-  await expect(elif.locator('.facts')).toContainText(en.pplWhy.artists(2));
-  await expect(elif.locator('.facts')).toContainText('E2E Lantern, E2E Harbour');
+  await expect(elif.locator('h3')).toHaveText('Elif');
+  await expect(elif.locator('.person-why')).toHaveText(`${en.pplWhy.artists(2)}: E2E Lantern, E2E Harbour`);
+  await expect(elif.locator('[data-also]'), 'the shared artists are not repeated').toHaveText(en.pplAlso('Elif Own'));
   await expect(elif).not.toContainText('@e2e-elif');
 
   // 3. Noor says hi; Elif sees it on her next visit and says hi back. Then both see each other's contact.
@@ -412,23 +413,61 @@ test('no twin: two people who share artists find each other in the people list a
 
   // 4. Searching by interest.
   await panelB.locator('#ppl-q').fill('Elif Own');
-  await panelB.locator('[data-search]').click();
+  await panelB.locator('#ppl-q').press('Enter');
   await expect(elif).toHaveCount(1);
   await panelB.locator('#ppl-q').fill('zzzz');
-  await panelB.locator('[data-search]').click();
+  await panelB.locator('#ppl-q').press('Enter');
   await expect(panelB.locator('[data-ppl-empty]')).toHaveText(en.pplNoHit);
   await panelB.locator('#ppl-q').fill('');
-  await panelB.locator('[data-search]').click();
+  await panelB.locator('#ppl-q').press('Enter');
+  await panelB.locator('#ppl-country').selectOption('PT');
+  await expect(elif, 'the country applies at once').toHaveCount(1);
 
-  // 5. Hiding takes two clicks and works both ways.
-  await elif.locator('[data-hide]').click();
-  await expect(elif.locator('[data-hide]')).toHaveText(en.pplHideSure);
-  await elif.locator('[data-hide]').click();
-  await expect(panelB.locator('[data-person]')).toHaveCount(0);
+  // 5. Hiding lives on the profile, takes two clicks and works both ways.
+  await elif.locator('[data-open]').click();
+  const hide = b.locator('.profile-page [data-hide]');
+  await hide.click();
+  await expect(hide).toHaveText(en.pplHideSure);
+  await hide.click();
+  await expect(b).toHaveURL(/#\/me$/);
+  await expect(b.locator('[data-people] [data-person]')).toHaveCount(0);
   await a.reload();
   await expect(panelA.locator('[data-ppl-empty]')).toHaveText(en.pplEmpty);
   expect(problems.flat()).toEqual([]);
   await contextA.close(); await contextB.close();
+});
+
+test('a person\'s profile opens from the list, shows more of the card, and says hi from there', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  const en = MESSAGES.en;
+  await listedCard(request, 'Rui', '@e2e-rui', { visible: true, bio: 'Fado at midnight', self: { country: 'PT', place: { label: 'Lisbon', lat: 38.72, lon: -9.14 }, age: 34, artists: ['E2E Lantern', 'E2E Harbour', 'Rui Own'], genres: ['e2e folk', 'fado'], joined: { y: 2016, m: 9 } } });
+  const keyS = await listedCard(request, 'Sana', '@e2e-sana', { visible: true });
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const problems = watch(page);
+  await page.goto(`/#/me?k=${keyS}`);
+  const rui = page.locator('[data-person]').filter({ hasText: 'Rui' });
+  await expect(rui.locator('[data-avatar]')).toHaveText('R');
+  await expect(page.locator('[data-person]').first().locator('[data-hide]'), 'hiding is not in the list').toHaveCount(0);
+  await rui.locator('[data-open]').click();
+  await expect(page).toHaveURL(/#\/p\/[^/]+:[^/]+$/);
+  const profile = page.locator('.profile-page [data-profile]');
+  await expect(profile.locator('.profile-name')).toHaveText('Rui');
+  await expect(profile.locator('[data-bio]')).toHaveText('Fado at midnight');
+  await expect(profile.locator('[data-stats]')).toContainText(en.pplWhy.artists(2));
+  await expect(profile.locator('[data-stats]')).toContainText(en.profSince('Sep 2016'));
+  await expect(profile.locator('[data-artists] li.shared')).toHaveCount(2);
+  await expect(profile.locator('[data-genres] li')).toHaveCount(2);
+  await expect(profile).not.toContainText('@e2e-rui');
+  await profile.locator('[data-hi]').click();
+  await expect(profile.locator('[data-hi-sent]')).toHaveText(en.pplHiSent);
+  await page.locator('[data-back]').click();
+  await expect(page).toHaveURL(/#\/me$/);
+  // One's own profile, exactly as others see it.
+  await page.locator('[data-own-profile] summary').click();
+  await expect(page.locator('[data-own-profile] .profile-name')).toHaveText('Sana');
+  expect(problems).toEqual([]);
+  await context.close();
 });
 
 async function fillCompareCard(page: Page, me: Person, twin: Person): Promise<void> {

@@ -27,6 +27,7 @@ const profile = (): object => {
 const ARTISTS = ['Trueno', 'Kacey Musgraves', 'Karol G', 'Rosalía', 'Bad Bunny', 'Radiohead', 'SZA', 'Fred again..', 'Peso Pluma', 'Charli xcx', 'Tame Impala', 'Mitski'];
 const GENRES = ['latin r&b', 'indie pop', 'reggaeton', 'alt rock', 'hyperpop', 'bedroom pop'];
 const NAMES = ['Lina', 'Jonas', 'Mara', 'Theo', 'Nia', 'Elias', 'Sofía', 'Kenji', 'Amara', 'Luca', 'Ida', 'Omar'];
+const BIOS = ['Vinyl on Sundays.', 'Concert buddy wanted.', 'Night bus playlists.', 'Always one more song.', null];
 const some = <T>(a: readonly T[], n: number): T[] => [...a].sort(() => Math.random() - 0.5).slice(0, n);
 const CROWD = 70;
 // Every second card is listed for people like you, with a name and music that overlaps with the others.
@@ -34,7 +35,7 @@ for (let i = 0; i < CROWD; i++) {
   const listed = i % 2 === 0;
   await add({
     contact: `demo${i}@example.org`, consent: { adult: true, store: true }, claim: profile(), visible: listed,
-    ...(listed ? { alias: NAMES[i % NAMES.length] } : {}),
+    ...(listed ? { alias: NAMES[i % NAMES.length], bio: pick(BIOS) } : {}),
     self: { ...profile(), ...(listed ? { artists: some(ARTISTS, int(3, 6)), genres: some(GENRES, int(1, 3)) } : {}) },
   });
 }

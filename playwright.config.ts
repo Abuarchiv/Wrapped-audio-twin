@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4391;
+// Several checkouts of the repository can test side by side, each on its own port.
+const PORT = Number(process.env.E2E_PORT) || 4391;
 
 // End-to-end tests run against a production build with an in-memory database, so they never touch real cards.
 export default defineConfig({

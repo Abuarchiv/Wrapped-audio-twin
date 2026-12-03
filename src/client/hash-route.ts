@@ -1,7 +1,7 @@
 // The app's views live behind the "#": the server never sees which view is open, and the key in "#/me?k=…" never
 // reaches it either. The page itself (home or a guide) shows when the hash names no view.
 
-export const VIEWS = ['add', 'edit', 'me', 'key', 'saved', 'mail', 'imprint', 'privacy', 'compare', 'compare/card'] as const;
+export const VIEWS = ['add', 'edit', 'me', 'key', 'saved', 'mail', 'imprint', 'privacy', 'compare', 'compare/card', 'profile'] as const;
 export type View = (typeof VIEWS)[number];
 
 // The site started out with German hashes. Emails that were already sent and links people saved keep working.
@@ -20,6 +20,8 @@ export interface HashRoute {
 export function parseHash(hash: string): HashRoute {
   const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?');
   const name = path.replace(/\/$/, '');
+  // A person's profile: "#/p/<pair>". The pair is the handle the people list gave out, nothing more.
+  if (name.startsWith('p/')) return { view: 'profile', params: new URLSearchParams({ pair: decodeURIComponent(name.slice(2)) }) };
   const view = (VIEWS as readonly string[]).includes(name) ? (name as View) : LEGACY[name] ?? null;
   return { view, params: new URLSearchParams(query) };
 }

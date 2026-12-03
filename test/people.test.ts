@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SelfCard, StoredEntry } from '../src/domain/types.ts';
-import { peopleFor } from '../src/domain/people.ts';
+import { peopleFor, profileFor } from '../src/domain/people.ts';
 import type { HelloState } from '../src/domain/people.ts';
 
 const card = (id: string, self: Partial<SelfCard>, extra: Partial<StoredEntry> = {}): StoredEntry => ({
@@ -103,4 +103,25 @@ test('said hi first, contact only when both said hi', () => {
   assert.deepEqual([r.total, r.hi, r.people[0]?.pair], [1, 1, 'm:s']);
   const both = peopleFor(me, [me, x], new Map<string, HelloState>([['m:x|x', 1], ['m:x|m', 1]]), new Set(), {}).people[0];
   assert.equal(both?.contact, '@x');
+});
+
+test('a profile shows more of the card, under the same rules as the list', () => {
+  const me = card('m', { artists: ['Radiohead', 'Björk'], genres: ['art pop'] }, { contact: '@me' });
+  const x = card('x', { artists: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'bjork', 'A10', 'A11'], genres: ['Art Pop', 'trip hop'], joined: { y: 2014, m: 2 } }, { bio: 'Hi there', contact: '@x', email: 'x@example.org' });
+  const p = profileFor(me, x, none, new Set());
+  assert.ok(p);
+  assert.deepEqual([p.artists.length, p.artists[0], p.artistsShared], [10, 'bjork', 1]);
+  assert.deepEqual([p.bio, p.genres, p.joined, p.contact], ['Hi there', ['Art Pop', 'trip hop'], { y: 2014, m: 2 }, null]);
+  assert.deepEqual(p.reasons, ['artists', 'genres']);
+  const text = JSON.stringify(p);
+  for (const hidden of ['@x', 'x@example.org', '"lat"', 'claim']) assert.equal(text.includes(hidden), false, hidden);
+  // The same rules as the list.
+  assert.equal(profileFor(me, { ...x, visible: false }, none, new Set()), null);
+  assert.equal(profileFor({ ...me, visible: false }, x, none, new Set()), null);
+  assert.equal(profileFor(me, x, none, new Set(['m:x'])), null);
+  assert.equal(profileFor(me, x, new Map<string, HelloState>([['m:x|x', 0]]), new Set()), null);
+  // One's own profile shows what others see, without anything "in common".
+  const own = profileFor(x, x, none, new Set());
+  assert.deepEqual([own?.pair, own?.reasons, own?.sharedArtists, own?.artistsShared, own?.contact, own?.bio, own?.artists.length], ['', [], [], 0, null, 'Hi there', 10]);
+  assert.equal(profileFor({ ...x, visible: false }, { ...x, visible: false }, none, new Set()), null);
 });

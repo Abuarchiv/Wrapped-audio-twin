@@ -342,6 +342,7 @@ export function Flow(props: FlowProps) {
           {/* Being listed for people like you is a choice of its own: never pre-selected, never required. */}
           <CheckField name="visible" checked={draft.visible} onChange={(on) => setDraft((d) => ({ ...d, visible: on }))}>{t.pplSwitch}</CheckField>
           <p className="hint wide">{t.pplSwitchHint}</p>
+          {draft.visible && <TextField {...bind('bio')} label={t.profBio} wide hint={t.profBioHint} input={{ maxLength: 160 }} />}
         </>
       ),
     },

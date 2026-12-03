@@ -98,7 +98,7 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
 }
 
 /** The calm scene behind the views that have nothing of the search to show. */
-function usePlainScene(): void {
+export function usePlainScene(): void {
   const { stage, layout, pulse } = useApp();
   const cells = pulse?.cells;
   useEffect(() => { stage.show(plainScene(stage.shots(), 10, cells ?? [])); }, [stage, layout, cells]);

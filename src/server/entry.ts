@@ -139,6 +139,7 @@ export function normalizeEntry(input: unknown): Entry {
     claim,
     // Only an explicit yes lists the card for people like this person.
     visible: input.visible === true,
+    bio: str(input.bio, 160, 'Bio'),
   };
 
   // A card without a location is still worth storing when it carries a clue that can single someone out.

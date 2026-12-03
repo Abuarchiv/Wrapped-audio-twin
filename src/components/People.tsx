@@ -8,6 +8,7 @@ import { listenName, signName } from '../i18n/index.ts';
 import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { useCopy } from './hooks.ts';
+import { Avatar, OwnProfile } from './Profile.tsx';
 
 interface PeopleProps {
   summary: MeResponse['people'];
@@ -51,14 +52,13 @@ export function People({ summary, hasTwin, hasContact }: PeopleProps) {
   const toggle = (on: boolean): void => {
     setBusy(true);
     setStatus('');
-    setVisible(on); // the box follows the click at once; a refusal turns it back
+    setVisible(on); // the box follows the click at once; only a refusal of the switch itself turns it back
     api.setVisible(on)
-      .then(async (res) => {
+      .then((res) => {
         setVisible(res.visible);
-        // Switched off: the list goes, the count of people who would be there stays.
-        if (!res.visible) { setLoaded({ kind: 'idle' }); setCount((await api.people({})).total); }
-      })
-      .catch((err: unknown) => { setVisible(!on); failed(err); })
+        // Switched off: the list goes, the count of people who would be there stays. Not getting the count changes nothing.
+        if (!res.visible) { setLoaded({ kind: 'idle' }); api.people({}).then((r) => setCount(r.total), failed); }
+      }, (err: unknown) => { setVisible(!on); failed(err); })
       .finally(() => setBusy(false));
   };
   const more = (): void => {
@@ -93,9 +93,11 @@ export function People({ summary, hasTwin, hasContact }: PeopleProps) {
       <p className="hint">{t.pplSwitchHint}</p>
       {!visible ? <p className="quiet" data-ppl-off>{t.pplOff(count)}</p> : (
         <>
+          <OwnProfile />
           <Filters query={query} countries={data?.countries ?? []} onQuery={setQuery} />
           {data && data.people.length === 0 && <p className="quiet" data-ppl-empty>{searching || query.by !== 'all' ? t.pplNoHit : t.pplEmpty}</p>}
-          {data?.people.map((p) => <PersonCard key={p.pair} person={p} busy={busy} hasContact={hasContact} onHi={() => act(() => api.sayHi(p.pair))} onHide={() => act(() => api.hidePerson(p.pair))} />)}
+          {!hasContact && <p className="hint" data-need-contact>{t.pplNeedContact} <a className="textlink" href="#/edit">{t.edit}</a></p>}
+          {data && data.people.length > 0 && <ul className="people-list">{data.people.map((p) => <li key={p.pair}><PersonCard person={p} busy={busy} hasContact={hasContact} onHi={() => act(() => api.sayHi(p.pair))} /></li>)}</ul>}
           {data && data.people.length < data.total && <div className="row"><button type="button" className="btn-line" data-more disabled={busy} onClick={more}>{t.pplMore}</button></div>}
         </>
       )}
@@ -107,11 +109,13 @@ export function People({ summary, hasTwin, hasContact }: PeopleProps) {
 function Filters({ query, countries, onQuery }: { query: PeopleQuery; countries: string[]; onQuery(query: PeopleQuery): void }) {
   const { t, locale } = useApp();
   const [text, setText] = useState(query.q ?? '');
-  const [country, setCountry] = useState(query.country ?? '');
+  const base = (): PeopleQuery => ({ by: query.by ?? 'all', ...(query.country ? { country: query.country } : {}) });
+  // The text runs on Enter, the country at once.
   const submit = (e: FormEvent): void => {
     e.preventDefault();
-    onQuery({ by: query.by ?? 'all', ...(text.trim() ? { q: text.trim() } : {}), ...(country ? { country } : {}) });
+    onQuery({ ...base(), ...(text.trim() ? { q: text.trim() } : {}) });
   };
+  const pickCountry = (country: string): void => onQuery({ by: query.by ?? 'all', ...(query.q ? { q: query.q } : {}), ...(country ? { country } : {}) });
   return (
     <>
       <div className="row" role="group" aria-label={t.pplFilterLabel}>
@@ -119,16 +123,17 @@ function Filters({ query, countries, onQuery }: { query: PeopleQuery; countries:
           <button key={by} type="button" className="btn-line chip" data-by={by} aria-pressed={(query.by ?? 'all') === by} onClick={() => onQuery({ ...query, by })}>{t.pplFilters[i]}</button>
         ))}
       </div>
-      <form className="row" role="search" noValidate onSubmit={submit}>
-        <label className="sr" htmlFor="ppl-q">{t.pplSearch}</label>
-        <input className="input" id="ppl-q" type="search" maxLength={80} autoComplete="off" placeholder={t.pplSearch} value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="row">
+        <form role="search" noValidate onSubmit={submit} className="people-search">
+          <label className="sr" htmlFor="ppl-q">{t.pplSearch}</label>
+          <input className="input" id="ppl-q" type="search" enterKeyHint="search" maxLength={80} autoComplete="off" placeholder={t.pplSearch} value={text} onChange={(e) => setText(e.target.value)} />
+        </form>
         <label className="sr" htmlFor="ppl-country">{t.pplAnyCountry}</label>
-        <select className="input" id="ppl-country" value={country} onChange={(e) => setCountry(e.target.value)}>
+        <select className="input" id="ppl-country" value={query.country ?? ''} onChange={(e) => pickCountry(e.target.value)}>
           <option value="">{t.pplAnyCountry}</option>
           {countries.map((cc) => <option key={cc} value={cc}>{regionName(cc, locale)}</option>)}
         </select>
-        <button type="submit" className="btn-line" data-search>{t.pplSearchGo}</button>
-      </form>
+      </div>
     </>
   );
 }
@@ -188,21 +193,38 @@ export function PersonActions({ person: p, busy, hasContact, onHi, onHide }: Per
   );
 }
 
-function PersonCard({ person: p, ...actions }: Omit<PersonActionsProps, 'person'> & { person: Person }) {
+/** The strongest reason someone is listed, in one line: "3 artists in common: Rosalía, Radiohead, Mitski". */
+export function whyLine(p: Person, t: Messages, locale: string): string {
+  const first = reasonRows(p, t, locale)[0];
+  return first ? (first.value ? `${first.label}: ${first.value}` : first.label) : '';
+}
+
+/** One person in the list: face, name and line, and saying hi. Everything else of the card opens the profile. */
+function PersonCard({ person: p, busy, hasContact, onHi }: { person: Person; busy: boolean; hasContact: boolean; onHi(): void }) {
   const { t, locale } = useApp();
   const name = p.alias || t.pplSomeone;
+  const also = p.artists.slice(p.artistsShared);
+  const why = whyLine(p, t, locale);
   return (
-    <article className="link-card" aria-label={name} data-person={p.pair}>
-      <h2>{name}</h2>
-      {p.hi.them && !p.contact && <p className="note" data-hi-them>{t.pplHiThem}</p>}
-      <p className="quiet">{personLine(p, t, locale)}</p>
-      {p.reasons.length > 0 && (
-        <ul className="facts">
-          {reasonRows(p, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}
-        </ul>
+    <article className="person" aria-label={name} data-person={p.pair}>
+      <Avatar seed={p.pair} alias={p.alias} artists={p.artists} />
+      <div className="person-text">
+        <h3 className="person-name"><a className="person-open" href={`#/p/${p.pair}`} data-open>{name}</a></h3>
+        <p className="person-line">{personLine(p, t, locale)}</p>
+      </div>
+      <div className="person-act">
+        {p.contact ? <span className="person-contact" data-contact><span className="how">{p.contact}</span></span>
+          : p.hi.me ? <span className="hint" data-hi-sent>{t.pplHiSent}</span>
+            : hasContact ? <button type="button" className="btn small" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button> : null}
+      </div>
+      {(why || (p.hi.them && !p.contact)) && (
+        <p className="person-why">
+          {p.hi.them && !p.contact && <span className="note" data-hi-them>{t.pplHiThem}</span>}
+          {p.hi.them && !p.contact && why && ' · '}
+          {why}
+        </p>
       )}
-      {p.artists.length > 0 && <p className="hint">{t.pplTop}: {p.artists.join(', ')}</p>}
-      <PersonActions person={p} {...actions} />
+      {also.length > 0 && <p className="person-also hint" data-also>{t.pplAlso(also.join(', '))}</p>}
     </article>
   );
 }

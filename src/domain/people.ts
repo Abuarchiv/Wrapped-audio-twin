@@ -1,7 +1,7 @@
 // People like you: everyone who opted in and shares something with a card, ranked by what they share.
 // Both directions: only people who are listed themselves see the list.
 import { km, norm, pairKey, same } from './match.ts';
-import type { PeopleQuery, PeopleReason, PeopleResponse, Person, StoredEntry } from './types.ts';
+import type { PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry } from './types.ts';
 
 export const PAGE = 20;
 export const MAX_OFFSET = 200;
@@ -21,7 +21,7 @@ const uniq = (names: readonly string[]): string[] => names.filter((a, i) => name
 const common = (mine: readonly string[], theirs: readonly string[]): string[] => uniq(mine).filter((a) => theirs.some((b) => same(a, b)));
 const geo = (p: StoredEntry['self']['place']) => (p?.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } : null);
 
-interface Row { x: StoredEntry; person: Person }
+interface Row { x: StoredEntry; person: Person; /** Their artists, shared ones first. */ ordered: string[]; shared: number }
 
 function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): Row {
   const a = u.self, b = x.self;
@@ -38,13 +38,14 @@ function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): 
     joined: a.joined && a.joined.y === b.joined?.y ? POINTS.joined : 0,
   };
   const reasons = ORDER.filter((r) => why[r] > 0).sort((p, q) => why[q] - why[p]); // stable: ties keep ORDER
-  const theirs = uniq(b.artists);
+  const theirs = uniq(b.artists), isShared = (n: string): boolean => sharedArtists.some((s) => same(n, s));
+  const ordered = [...theirs.filter(isShared), ...theirs.filter((n) => !isShared(n))];
   const me = hellos.get(`${pair}|${u.id}`) === 1, them = hellos.get(`${pair}|${x.id}`) === 1;
   return {
-    x,
+    x, ordered, shared: theirs.filter(isShared).length,
     person: {
       pair, alias: x.alias, age: b.age, country: b.country, place: b.place?.label ?? null, sign: b.sign, listen: b.listen,
-      artists: [...theirs.filter((n) => sharedArtists.some((s) => same(n, s))), ...theirs.filter((n) => !sharedArtists.some((s) => same(n, s)))].slice(0, 5),
+      artists: ordered.slice(0, 5), artistsShared: Math.min(theirs.filter(isShared).length, 5),
       sharedArtists, sharedGenres, reasons,
       score: ORDER.reduce((sum, r) => sum + why[r], 0),
       hi: { me, them },
@@ -63,6 +64,26 @@ const FILTER: Record<NonNullable<PeopleQuery['by']>, (p: Person) => boolean> = {
 };
 
 /**
+ * Whether `x` is listed for `u`: both switched on (`u` need not be with `anyViewer`), not a twin pair, and neither hid
+ * the other. The one rule behind the list, hellos and profiles.
+ */
+export function listed(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinPairs: ReadonlySet<string>, anyViewer = false): boolean {
+  const pair = pairKey(u.id, x.id);
+  return x.id !== u.id && (anyViewer || u.visible === true) && x.visible === true && !twinPairs.has(pair)
+    && hellos.get(`${pair}|${u.id}`) !== 0 && hellos.get(`${pair}|${x.id}`) !== 0;
+}
+
+/** The profile of `x` as `u` sees it, or null when `x` is not listed for `u`. `x` itself with `u === x`: how others see it. */
+export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinPairs: ReadonlySet<string>): PersonProfile | null {
+  const own = u.id === x.id;
+  if (own ? x.visible !== true : !listed(u, x, hellos, twinPairs)) return null;
+  // Seen by someone who shares nothing: one's own profile shows exactly what others see, without "in common".
+  const viewer: StoredEntry = own ? { ...u, id: '', self: { ...u.self, artists: [], genres: [], songs: [], place: null, country: null, age: null, sign: null, listen: null, joined: null } } : u;
+  const { person, ordered, shared } = compare(viewer, x, own ? '' : pairKey(u.id, x.id), hellos);
+  return { ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(x.self.genres), joined: x.self.joined };
+}
+
+/**
  * The people list for `u`. `twinPairs`: pairs the twin search shows or has ruled out; they stay out of this list.
  * The query is trusted here: the API validates it.
  */
@@ -70,9 +91,8 @@ export function peopleFor(u: StoredEntry, entries: readonly StoredEntry[], hello
   const rows: Row[] = [];
   const countries = new Set<string>();
   for (const x of entries) {
-    if (x.id === u.id || x.visible !== true) continue;
+    if (x.id === u.id || !listed(u, x, hellos, twinPairs, true)) continue;
     const pair = pairKey(u.id, x.id);
-    if (twinPairs.has(pair) || hellos.get(`${pair}|${u.id}`) === 0 || hellos.get(`${pair}|${x.id}`) === 0) continue;
     if (x.self.country) countries.add(x.self.country);
     rows.push(compare(u, x, pair, hellos));
   }

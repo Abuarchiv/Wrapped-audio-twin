@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PeopleQuery, PeopleResponse, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -60,6 +60,8 @@ export const api = {
   people: (query: PeopleQuery) => request<PeopleResponse>('POST', '/api/me/people', query),
   /** "Show me to people like me". */
   setVisible: (on: boolean) => request<VisibleResponse>('PUT', '/api/me/visible', { on }),
+  /** One person's profile; without a pair, one's own as others see it. */
+  profile: (pair?: string) => request<PersonProfile>('POST', '/api/me/profile', pair === undefined ? {} : { pair }),
   sayHi: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair }),
   /** Hides two people from each other's lists for good. */
   hidePerson: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair, hide: true }),

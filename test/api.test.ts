@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PeopleResponse, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, PeopleResponse, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
@@ -481,6 +481,53 @@ test('people: at most 30 hellos per hour, and twins are never listed', async () 
     const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...BEA, visible: true })).json.token;
     assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links.length, 1);
     for (const t of [ta, tb]) assert.equal(JSON.stringify((await listOf(s, t)).json.people).match(/"alias":"(Ana|Bea)"/), null);
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: a profile shows more of the card under the same rules, and one\'s own shows what others see', async () => {
+  const s = await startApi();
+  try {
+    const tk = await addPerson(s, 'Kira', { bio: 'Night bus playlists', email: 'kira@example.org', self: { ...PERSON('Kira').self, genres: ['dream pop', 'shoegaze'], joined: { y: 2015, m: 4 } } });
+    const tl = await addPerson(s, 'Lou');
+    const pair = pairOf((await listOf(s, tl)).json, 'Kira');
+    const p = await s.call<PersonProfile>('POST', '/api/me/profile', { pair }, tl);
+    assert.equal(p.code, 200);
+    assert.deepEqual([p.json.alias, p.json.bio, p.json.genres, p.json.joined, p.json.artistsShared], ['Kira', 'Night bus playlists', ['dream pop', 'shoegaze'], { y: 2015, m: 4 }, 2]);
+    assert.deepEqual(p.json.artists.slice(0, 2), ['Shared Star', 'Common Band']);
+    const text = JSON.stringify(p.json);
+    for (const hidden of ['@kira', 'kira@example.org', '"lat"', '"lon"', 'Kira Twin', 'NZ']) assert.equal(text.includes(hidden), false, hidden);
+    // Own profile: exactly what others see, nothing "in common".
+    const own = await s.call<PersonProfile>('POST', '/api/me/profile', {}, tk);
+    assert.deepEqual([own.json.alias, own.json.bio, own.json.reasons, own.json.contact], ['Kira', 'Night bus playlists', [], null]);
+    // Refused like a hello.
+    for (const body of [{ pair: 'someone:else' }, { pair: pair.split(':').reverse().join(':') }]) assert.equal((await s.call<ErrorResponse>('POST', '/api/me/profile', body, tl)).json.code, 'link_gone');
+    assert.equal((await s.call('POST', '/api/me/profile', { pair: 7 }, tl)).code, 400);
+    await s.call('PUT', '/api/me/visible', { on: false }, tk);
+    assert.equal((await s.call('POST', '/api/me/profile', { pair }, tl)).code, 404, 'switched off: gone');
+    assert.equal((await s.call('POST', '/api/me/profile', {}, tk)).code, 404, 'and not shown as one\'s own either');
+    await s.call('PUT', '/api/me/visible', { on: true }, tk);
+    await s.call('POST', '/api/me/hello', { pair, hide: true }, tk);
+    assert.equal((await s.call('POST', '/api/me/profile', { pair }, tl)).code, 404, 'hidden: gone');
+  } finally {
+    await s.close();
+  }
+});
+
+test('people: a pair the twin search of either side claims cannot be greeted or opened', async () => {
+  const s = await startApi();
+  try {
+    // Una is offered Xavi's card as a possible twin. Xavi's own search does not show Una.
+    const tx = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...XAVI, visible: true })).json.token;
+    const tu = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...UNA, visible: true })).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates[0]?.pair ?? '';
+    assert.ok(pair);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.candidates.length, 0);
+    for (const [path, body] of [['/api/me/hello', { pair }], ['/api/me/profile', { pair }]] as const) {
+      const r = await s.call<ErrorResponse>('POST', path, body, tx);
+      assert.deepEqual([r.code, r.json.code], [404, 'link_gone'], path);
+    }
   } finally {
     await s.close();
   }

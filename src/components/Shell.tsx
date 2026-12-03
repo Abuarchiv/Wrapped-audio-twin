@@ -22,6 +22,7 @@ import { KeyForm } from './KeyForm.tsx';
 import { MailAction } from './MailAction.tsx';
 import { Mark } from './Mark.tsx';
 import { Me } from './Me.tsx';
+import { ProfilePage } from './Profile.tsx';
 import { Saved } from './Saved.tsx';
 
 // The legal texts of all five languages are only fetched when someone opens them, and so is the private comparison
@@ -127,6 +128,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
             : view === 'add' ? <Flow key="new" mode="new" />
               : view === 'edit' ? <EditFlow />
                 : view === 'me' ? <Me />
+                  : view === 'profile' ? <ProfilePage pair={route.params.get('pair') ?? ''} />
                   : view === 'key' ? <KeyForm />
                     : view === 'saved' ? (sessionKey ? <Saved /> : children)
                       : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop'} code={route.params.get('c') ?? ''} />

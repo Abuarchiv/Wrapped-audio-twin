@@ -7,7 +7,7 @@ import { email as normalizeEmail, normalizeEntry, ValidationError } from './entr
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
 import { answersCandidate, buildStats, pairKey, statusFor } from '../domain/match.ts';
-import { MAX_OFFSET, MAX_QUERY, peopleFor } from '../domain/people.ts';
+import { listed, MAX_OFFSET, MAX_QUERY, peopleFor, profileFor } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
 import type { Snapshot, Store } from './store.ts';
 
@@ -17,7 +17,7 @@ const MAX_BODY_CHARS = 32_000;
 /** Tries at naming a candidate's hidden artist, per person and hour. Right or wrong, every try counts. */
 const ANSWER_TRIES = 5;
 /** People-list requests and hellos per person and hour. */
-const PEOPLE_PER_HOUR = 120, HELLOS_PER_HOUR = 30;
+const PEOPLE_PER_HOUR = 300, HELLOS_PER_HOUR = 30;
 
 export interface ApiRequest {
   method: string;
@@ -214,6 +214,17 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       if (!(await store.allow(`ppl:${u.id}`, PEOPLE_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests. Try again in an hour.');
       return reply(200, await people(u, query));
     }
+    // One person's profile, under the rules of the list. Without a pair: one's own, exactly as others see it.
+    if (route === 'POST /api/me/profile') {
+      const pair = isRecord(req.body) ? req.body.pair : undefined;
+      if (pair !== undefined && (typeof pair !== 'string' || pair.length > 200)) return error(400, 'invalid', 'pair expected');
+      if (!(await store.allow(`ppl:${u.id}`, PEOPLE_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests. Try again in an hour.');
+      const x = pair === undefined ? u : db.entries.get(other(pair, u.id) ?? '');
+      // The twin search of either side can claim the pair: then it belongs there, not here.
+      const profile = x && (pair === undefined || (pairKey(u.id, x.id) === pair && !twinPairs(x).has(pair))) ? profileFor(u, x, await store.hellos(u.id), twinPairs(u)) : null;
+      if (!profile) return error(404, 'link_gone', 'This person is not listed (any more).');
+      return reply(200, profile);
+    }
     // "Show me to people like me": on lists the card and shows the list, off takes it out of every list at once.
     if (route === 'PUT /api/me/visible') {
       const on = isRecord(req.body) ? req.body.on : undefined;
@@ -228,10 +239,8 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       const { pair, hide } = b;
       if (typeof pair !== 'string' || pair.length > 200 || (hide !== undefined && hide !== true)) return error(400, 'invalid', 'pair (and hide) expected');
       if (hide !== true && !(await store.allow(`hi:${u.id}`, HELLOS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many hellos. Try again in an hour.');
-      const x = db.entries.get(other(pair, u.id) ?? ''), hellos = await store.hellos(u.id);
-      const listed = u.visible === true && x?.visible === true && pairKey(u.id, x.id) === pair && !twinPairs(u).has(pair)
-        && hellos.get(`${pair}|${u.id}`) !== 0 && hellos.get(`${pair}|${x.id}`) !== 0;
-      if (!x || !listed) return error(404, 'link_gone', 'This person is not listed (any more).');
+      const x = db.entries.get(other(pair, u.id) ?? '');
+      if (!x || pairKey(u.id, x.id) !== pair || !listed(u, x, await store.hellos(u.id), twinPairs(u)) || twinPairs(x).has(pair)) return error(404, 'link_gone', 'This person is not listed (any more).');
       if (hide === true) await store.setHello(pair, u.id, 0, now);
       else {
         if (!u.contact) return error(400, 'contact_missing', 'Add a way to reach you first (edit your card, last step).');

@@ -1,0 +1,162 @@
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { api, ApiError, errorText } from '../client/api.ts';
+import { go } from '../client/hash-route.ts';
+import type { Joined, PersonProfile } from '../domain/types.ts';
+import { useApp } from './app-context.ts';
+import { useTitleFocus } from './hooks.ts';
+import { KeyForm } from './KeyForm.tsx';
+import { usePlainScene } from './Me.tsx';
+import { PersonActions, personLine, reasonRows } from './People.tsx';
+
+// The site's Wrapped colours. A person keeps one, picked from their pair id, so the same face shows the same colour.
+const TONES = ['var(--lime)', 'var(--coral)', 'var(--turq)', 'var(--lav)', 'var(--ice)'] as const;
+const toneOf = (seed: string): string => TONES[[...seed].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7) % TONES.length] ?? TONES[0];
+/** Up to two initials of the name, or the first letter of the first top artist. */
+export function initialsOf(alias: string | null, artists: readonly string[]): string {
+  const words = (alias ?? '').trim().split(/\s+/).filter(Boolean);
+  const letters = words.length ? words.slice(0, 2).map((w) => [...w][0] ?? '') : [[...(artists[0] ?? '?')][0] ?? '?'];
+  return letters.join('').toLocaleUpperCase();
+}
+
+export function Avatar({ seed, alias, artists, photo = null, large = false }: { seed: string; alias: string | null; artists: readonly string[]; photo?: string | null; large?: boolean }) {
+  const style = { '--tone': toneOf(seed) } as CSSProperties;
+  return (
+    <span className={large ? 'avatar large' : 'avatar'} style={style} aria-hidden="true" data-avatar>
+      {/* A data URL made in the uploader's browser: next/image adds nothing here. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {photo ? <img src={photo} alt="" /> : initialsOf(alias, artists)}
+    </span>
+  );
+}
+
+/** "Sep 2016", or "2016" when the month is not known. */
+export const joinedText = (j: Joined, locale: string): string => (j.m ? new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(new Date(j.y, j.m - 1, 1)) : String(j.y));
+
+interface ProfileViewProps {
+  profile: PersonProfile;
+  /** One's own profile: no actions, nothing "in common". */
+  own?: boolean;
+  busy?: boolean;
+  onHi?(): void;
+  onHide?(): void;
+}
+
+/** Everything a profile shows. The same for one's own preview and for someone else's page. */
+export function ProfileView({ profile: p, own = false, busy = false, onHi, onHide }: ProfileViewProps) {
+  const { t, locale } = useApp();
+  const name = p.alias || t.pplSomeone;
+  const stats = [
+    !own && p.sharedArtists.length ? t.pplWhy.artists(p.sharedArtists.length) : '',
+    !own && p.sharedGenres.length ? t.pplWhy.genres(p.sharedGenres.length) : '',
+    p.joined ? t.profSince(joinedText(p.joined, locale)) : '',
+  ].filter(Boolean);
+  return (
+    <div className="profile" data-profile>
+      <div className="profile-head">
+        <Avatar seed={p.pair || name} alias={p.alias} artists={p.artists} large />
+        <div className="profile-who">
+          <p className="profile-name">{name}</p>
+          <p className="quiet" data-line>{personLine(p, t, locale)}</p>
+          {stats.length > 0 && <p className="hint" data-stats>{stats.join(' · ')}</p>}
+        </div>
+      </div>
+      {p.bio && <p className="lede" data-bio>{p.bio}</p>}
+      {!own && onHi && onHide && <PersonActions person={p} busy={busy} hasContact onHi={onHi} onHide={onHide} />}
+      {!own && p.reasons.length > 0 && (
+        <section aria-labelledby="prof-share">
+          <h2 id="prof-share">{t.profShare}</h2>
+          <ul className="facts">{reasonRows(p, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
+        </section>
+      )}
+      {p.artists.length > 0 && (
+        <section aria-labelledby="prof-artists">
+          <h2 id="prof-artists">{t.profArtists}</h2>
+          <ol className="chips" data-artists>
+            {p.artists.map((a, i) => <li key={a} className={i < p.artistsShared ? 'shared' : undefined}>{a}{i < p.artistsShared && <span className="sr"> ({t.profShared})</span>}</li>)}
+          </ol>
+        </section>
+      )}
+      {p.genres.length > 0 && (
+        <section aria-labelledby="prof-genres">
+          <h2 id="prof-genres">{t.profGenres}</h2>
+          <ul className="chips" data-genres>{p.genres.map((g) => <li key={g}>{g}</li>)}</ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+type Loaded = { kind: 'loading' } | { kind: 'gone'; message: string } | { kind: 'ready'; profile: PersonProfile };
+
+/** Someone's profile, opened from the people list: "#/p/<pair>". */
+export function ProfilePage({ pair }: { pair: string }) {
+  const { t, sessionKey } = useApp();
+  if (!sessionKey) return <KeyForm />;
+  return <ProfileLoader key={`${sessionKey}|${pair}`} pair={pair} gone={t.profGone} />;
+}
+
+function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
+  const { t } = useApp();
+  usePlainScene();
+  const titleRef = useTitleFocus();
+  const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const arrived = useEffectEvent((profile: PersonProfile) => setLoaded({ kind: 'ready', profile }));
+  const failed = useEffectEvent((err: unknown) => setLoaded({ kind: 'gone', message: err instanceof ApiError && err.status === 404 ? gone : errorText(err, t) }));
+  useEffect(() => {
+    let live = true;
+    api.profile(pair).then((p) => { if (live) arrived(p); }, (err: unknown) => { if (live) failed(err); });
+    return () => { live = false; };
+  }, [pair, attempt]);
+
+  const act = (call: () => Promise<unknown>, after: () => void): void => {
+    setBusy(true);
+    setStatus('');
+    call().then(after, (err: unknown) => {
+      if (err instanceof ApiError && err.status === 404) setAttempt((n) => n + 1);
+      else setStatus(errorText(err, t));
+    }).finally(() => setBusy(false));
+  };
+  const name = loaded.kind === 'ready' ? loaded.profile.alias || t.pplSomeone : t.pplTitleTwin;
+  return (
+    <section className="me profile-page" aria-labelledby="prof-title">
+      <h1 className="sr" id="prof-title" tabIndex={-1} ref={titleRef}>{name}</h1>
+      {loaded.kind === 'loading' && <p className="quiet" role="status">{t.checkingSearch}</p>}
+      {loaded.kind === 'gone' && <p className="quiet" role="alert" data-gone>{loaded.message}</p>}
+      {loaded.kind === 'ready' && (
+        <ProfileView
+          profile={loaded.profile} busy={busy}
+          onHi={() => act(() => api.sayHi(pair), () => setAttempt((n) => n + 1))}
+          onHide={() => act(() => api.hidePerson(pair), () => go('#/me'))}
+        />
+      )}
+      <p className="status-live" aria-live="polite">{status}</p>
+      <div className="row"><a className="btn-line" href="#/me" data-back>{t.profBack}</a></div>
+    </section>
+  );
+}
+
+/** "Your profile" on my search: one's own, exactly as people like you see it, with the way to change it. */
+export function OwnProfile() {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  const [profile, setProfile] = useState<PersonProfile | null>(null);
+  const [status, setStatus] = useState('');
+  const load = (): void => { api.profile().then(setProfile, (err: unknown) => setStatus(errorText(err, t))); };
+  return (
+    <details className="more own-profile" data-own-profile onToggle={(e) => { const on = e.currentTarget.open; setOpen(on); if (on && !profile) load(); }}>
+      <summary>{t.profYour}</summary>
+      {open && (
+        <>
+          <p className="hint">{t.profYourHint}</p>
+          {profile && <ProfileView profile={profile} own />}
+          <div className="row"><a className="btn-line" href="#/edit">{t.edit}</a></div>
+          <p className="status-live" aria-live="polite">{status}</p>
+        </>
+      )}
+    </details>
+  );
+}

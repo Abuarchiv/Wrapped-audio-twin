@@ -41,6 +41,8 @@ export interface Entry {
   claim: ClaimCard;
   /** Listed for people like this person, and sees them. Cards stored before this existed have no value: not listed. */
   visible?: boolean;
+  /** A few words for the profile. Only people who see the profile see it. */
+  bio?: string | null;
 }
 export interface StoredEntry extends Entry { id: string }
 
@@ -116,6 +118,7 @@ export interface EntryInput {
   lang?: string;
   consent?: { adult?: boolean; store?: boolean };
   visible?: boolean;
+  bio?: string | null;
   self?: Partial<Omit<SelfCard, 'place' | 'songs'>> & { place?: Partial<Place> | null; songs?: string[] };
   claim?: Partial<Omit<ClaimCard, 'place' | 'link' | 'gift'>> & {
     place?: Partial<Place> | null;
@@ -138,8 +141,10 @@ export interface Person {
   place: string | null;
   sign: Sign | null;
   listen: ListenTime | null;
-  /** Their top artists, shared ones first, at most five. */
+  /** Their top artists, shared ones first, at most five (ten on a profile). */
   artists: string[];
+  /** How many of `artists` the viewer shares: they come first. */
+  artistsShared: number;
   /** In the viewer's own spelling. */
   sharedArtists: string[];
   sharedGenres: string[];
@@ -149,6 +154,12 @@ export interface Person {
   hi: { me: boolean; them: boolean };
   /** Only when both said hi and the other person gave a contact detail. */
   contact: string | null;
+}
+/** One person's profile, as the viewer sees it: everything a list entry has, and more of the card. */
+export interface PersonProfile extends Person {
+  bio: string | null;
+  genres: string[];
+  joined: Joined | null;
 }
 export interface PeopleQuery { by?: PeopleFilter; q?: string; country?: string; offset?: number }
 /**

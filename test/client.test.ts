@@ -36,6 +36,12 @@ test('form -> server validation: a draft becomes a valid card, and back again fo
   assert.equal(back.self.songs, 'Dry Spell – Kacey Musgraves');
   assert.equal(back.adult && back.store, true, 'consent was given when the card was created');
   assert.deepEqual(draftCoords(index, back, 'claim'), [2.17, 41.39]);
+  assert.equal(back.visible, false, 'not listed unless asked for');
+  // Editing a listed card keeps it listed.
+  const listed = normalizeEntry(JSON.parse(JSON.stringify(toPayload({ ...filledDraft(), visible: true }, 'de', index))));
+  assert.equal(listed.visible, true);
+  assert.equal(fromEntry(listed).visible, true);
+  assert.equal(normalizeEntry(JSON.parse(JSON.stringify(toPayload(fromEntry(listed), 'de', index)))).visible, true);
 });
 
 test('"use my location" sends rounded coordinates, and typing a place drops them', () => {

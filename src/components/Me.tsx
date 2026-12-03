@@ -13,6 +13,7 @@ import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { Notify } from './Notify.tsx';
+import { People } from './People.tsx';
 import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
 import { Story } from './Story.tsx';
 
@@ -201,6 +202,8 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
       {links.map((l, i) => <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
+      {/* No twin yet: people like you come right after the search. With a twin they wait further down. */}
+      {searchStage === 0 && <People summary={data.people} hasTwin={false} hasContact={Boolean(entry.contact)} />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
       {wantsPoster && (
@@ -209,6 +212,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
           <PosterPreview poster={poster} clues={clues} onClues={setClues} />
         </section>
       )}
+      {searchStage > 0 && <People summary={data.people} hasTwin hasContact={Boolean(entry.contact)} />}
       <section className="panel" aria-labelledby="mng">
         <h2 id="mng">{t.manage}</h2>
         <div className="row">

@@ -88,6 +88,9 @@ body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0
 .btn:active, .btn-line:active { transform: scale(0.97); }
 .btn:disabled { opacity: 0.55; cursor: progress; }
 .btn-danger { color: #ffa9a8; border-color: rgb(255 109 108 / 0.4); }
+/* A filter that is on: the same lime as a hovered line button. */
+.chip { padding-block: 0.45rem; font-size: 0.88rem; }
+.chip[aria-pressed='true'] { border-color: var(--lime); color: var(--lime); }
 .btn-danger:hover { border-color: var(--coral); color: var(--coral); }
 .textlink { padding: 0.6rem 0; border: 0; background: none; color: var(--lime); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
 .textlink:hover { text-decoration-thickness: 2px; }

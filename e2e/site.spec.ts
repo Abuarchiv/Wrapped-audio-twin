@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
@@ -355,6 +355,82 @@ test('two people type in their cards, find each other, and see contact only afte
 });
 
 /** Fills in the card for the private comparison: the same form, five steps, nothing about contact. */
+/** A card typed in through the API: its twin search finds nobody, its owner likes two shared artists. Returns the key. */
+async function listedCard(request: APIRequestContext, alias: string, contact: string): Promise<string> {
+  const res = await request.post('/api/entries/', { data: {
+    alias, contact, lang: 'en', consent: { adult: true, store: true },
+    self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: ['E2E Lantern', 'E2E Harbour', `${alias} Own`], genres: ['e2e folk'] },
+    claim: { country: 'JP', age: 70, link: { artists: [`${alias} Twin One`, `${alias} Twin Two`] } },
+  } });
+  expect(res.status()).toBe(201);
+  return ((await res.json()) as { token: string }).token;
+}
+
+test('no twin: two people who share artists find each other in the people list and say hi', async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  const en = MESSAGES.en;
+  const keyA = await listedCard(request, 'Elif', '@e2e-elif'), keyB = await listedCard(request, 'Noor', '@e2e-noor');
+  const calm = { locale: 'en-US', reducedMotion: 'reduce' } as const;
+  const contextA = await browser.newContext(calm), contextB = await browser.newContext(calm);
+  const a = await contextA.newPage(), b = await contextB.newPage();
+  const problems = [a, b].map(watch);
+
+  // 1. Elif is alone in the list so far: the switch is off, and there is nobody to count yet.
+  await a.goto(`/#/me?k=${keyA}`);
+  await expect(a.locator('.me h1')).toHaveText(en.openTitle);
+  const panelA = a.locator('[data-people]');
+  await expect(panelA.locator('[data-visible]')).not.toBeChecked();
+  await expect(panelA.locator('[data-ppl-off]')).toHaveText(en.pplOff(0));
+  await panelA.locator('[data-visible]').check();
+  await expect(panelA.locator('[data-ppl-empty]')).toHaveText(en.pplEmpty);
+
+  // 2. Noor sees one person waiting, switches on, and finds Elif with the reason.
+  await b.goto(`/#/me?k=${keyB}`);
+  const panelB = b.locator('[data-people]');
+  await expect(panelB.locator('[data-ppl-off]')).toHaveText(en.pplOff(1));
+  await panelB.locator('[data-visible]').check();
+  await expect(panelB.locator('h2#ppl')).toHaveText(en.pplTitle(1));
+  const elif = panelB.locator('[data-person]');
+  await expect(elif).toHaveCount(1);
+  await expect(elif.locator('h2')).toHaveText('Elif');
+  await expect(elif.locator('.facts')).toContainText(en.pplWhy.artists(2));
+  await expect(elif.locator('.facts')).toContainText('E2E Lantern, E2E Harbour');
+  await expect(elif).not.toContainText('@e2e-elif');
+
+  // 3. Noor says hi; Elif sees it on her next visit and says hi back. Then both see each other's contact.
+  await elif.locator('[data-hi]').click();
+  await expect(elif.locator('[data-hi-sent]')).toHaveText(en.pplHiSent);
+  await a.reload();
+  const noor = panelA.locator('[data-person]');
+  await expect(panelA.locator('[data-hi-count]')).toHaveText(en.pplHiCount(1));
+  await expect(noor.locator('[data-hi-them]')).toHaveText(en.pplHiThem);
+  await expect(noor.locator('[data-hi]')).toHaveText(en.pplHiBack);
+  await noor.locator('[data-hi]').click();
+  await expect(noor.locator('[data-contact] .how')).toHaveText('@e2e-noor');
+  await b.reload();
+  await expect(elif.locator('[data-contact] .how')).toHaveText('@e2e-elif');
+
+  // 4. Searching by interest.
+  await panelB.locator('#ppl-q').fill('Elif Own');
+  await panelB.locator('[data-search]').click();
+  await expect(elif).toHaveCount(1);
+  await panelB.locator('#ppl-q').fill('zzzz');
+  await panelB.locator('[data-search]').click();
+  await expect(panelB.locator('[data-ppl-empty]')).toHaveText(en.pplNoHit);
+  await panelB.locator('#ppl-q').fill('');
+  await panelB.locator('[data-search]').click();
+
+  // 5. Hiding takes two clicks and works both ways.
+  await elif.locator('[data-hide]').click();
+  await expect(elif.locator('[data-hide]')).toHaveText(en.pplHideSure);
+  await elif.locator('[data-hide]').click();
+  await expect(panelB.locator('[data-person]')).toHaveCount(0);
+  await a.reload();
+  await expect(panelA.locator('[data-ppl-empty]')).toHaveText(en.pplEmpty);
+  expect(problems.flat()).toEqual([]);
+  await contextA.close(); await contextB.close();
+});
+
 async function fillCompareCard(page: Page, me: Person, twin: Person): Promise<void> {
   const place = async (id: string, typed: string): Promise<void> => {
     await page.fill(id, typed);

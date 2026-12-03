@@ -339,6 +339,9 @@ export function Flow(props: FlowProps) {
           {/* One box for both: being 18 or older and storing the card. The details of what is shown stay next to it. */}
           <CheckField name="consent" checked={draft.adult && draft.store} onChange={(on) => setDraft((d) => ({ ...d, adult: on, store: on }))}>{t.consent}</CheckField>
           <p className="hint wide">{t.consentMore} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>
+          {/* Being listed for people like you is a choice of its own: never pre-selected, never required. */}
+          <CheckField name="visible" checked={draft.visible} onChange={(on) => setDraft((d) => ({ ...d, visible: on }))}>{t.pplSwitch}</CheckField>
+          <p className="hint wide">{t.pplSwitchHint}</p>
         </>
       ),
     },

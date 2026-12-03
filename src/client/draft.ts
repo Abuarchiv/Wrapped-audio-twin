@@ -26,6 +26,8 @@ export interface Draft {
   claim: ClaimDraft;
   self: SelfDraft;
   alias: string; contact: string; email: string; adult: boolean; store: boolean;
+  /** "Show me to people like me": never pre-selected. */
+  visible: boolean;
 }
 export type ClaimField = keyof ClaimDraft;
 export type SelfField = Exclude<keyof SelfDraft, 'geo'>;
@@ -37,7 +39,7 @@ export type ScanMark = 'ok' | 'check';
 export const blankDraft = (): Draft => ({
   claim: { place: '', country: '', age: '', sign: '', listen: '', jm: '', jy: '', a1: '', a2: '', shared: '', genre: '', songT: '', songA: '', giftT: '', giftA: '', plays: '' },
   self: { place: '', country: '', geo: null, age: '', sign: '', listen: '', jm: '', jy: '', artists: '', genres: '', songs: '' },
-  alias: '', contact: '', email: '', adult: false, store: false,
+  alias: '', contact: '', email: '', adult: false, store: false, visible: false,
 });
 
 // A new card survives a reload within the tab, and the private comparison reads it from there.
@@ -78,6 +80,7 @@ export function toPayload(draft: Draft, locale: Locale, index: PlaceIndex): Entr
   return {
     alias: draft.alias, contact: draft.contact, email: draft.email.trim() || null, lang: locale,
     consent: { adult: draft.adult, store: draft.store },
+    visible: draft.visible,
     self: {
       country: s.country || null, place: placeFor(index, s.place, s.country, s.geo), age: num(s.age), sign: (s.sign || null) as Entry['self']['sign'], listen: (s.listen || null) as Entry['self']['listen'],
       joined: s.jy ? { y: Number(s.jy), m: num(s.jm) } : null,
@@ -106,7 +109,7 @@ export function fromEntry(entry: Entry): Draft {
       age: v(s.age), sign: v(s.sign), listen: v(s.listen), jm: v(s.joined?.m), jy: v(s.joined?.y),
       artists: s.artists.join('\n'), genres: s.genres.join('\n'), songs: s.songs.map((x) => (x.artist ? `${x.title} – ${x.artist}` : x.title)).join('\n'),
     },
-    alias: v(entry.alias), contact: v(entry.contact), email: v(entry.email), adult: true, store: true,
+    alias: v(entry.alias), contact: v(entry.contact), email: v(entry.email), adult: true, store: true, visible: entry.visible === true,
   };
 }
 

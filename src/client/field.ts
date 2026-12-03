@@ -126,6 +126,24 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
     return locations.get(name) ?? null;
   };
   gl.uniform1i(U('u_land'), 0);
+  // The picture depends on nothing but the uniforms. A frame that would send the same values again is not drawn:
+  // standing still (reduced motion, a finished transition) costs no rendering.
+  const sent: number[] = [];
+  let at = 0, fresh = true;
+  const note = (values: ArrayLike<number>): void => {
+    for (let i = 0; i < values.length; i++, at++) {
+      const value = values[i] ?? 0;
+      if (sent[at] !== value) { sent[at] = value; fresh = true; }
+    }
+  };
+  const send = (name: string, ...v: number[]): void => {
+    note(v);
+    const to = U(name);
+    if (v.length === 1) gl.uniform1f(to, v[0] ?? 0);
+    else if (v.length === 2) gl.uniform2fv(to, v);
+    else if (v.length === 3) gl.uniform3fv(to, v);
+    else gl.uniform4fv(to, v);
+  };
 
   let ready = 0, destroyed = false;
   const texture = gl.createTexture();
@@ -195,22 +213,26 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
       -cy * sz + sy * sxr * cz, cxr * cz, sy * sz + cy * sxr * cz,
       sy * cxr, -sxr, cy * cxr,
     ];
-    gl.uniform2f(U('u_res'), canvas.width, canvas.height);
-    gl.uniform1f(U('u_px'), px);
-    gl.uniform1f(U('u_t'), time + 40);
-    gl.uniform3f(U('u_globe'), cur.gx, cur.gy - offsetY, Math.max(1, cur.gr));
+    at = 0;
+    send('u_res', canvas.width, canvas.height);
+    send('u_px', px);
+    send('u_t', time + 40);
+    send('u_globe', cur.gx, cur.gy - offsetY, Math.max(1, cur.gr));
+    note(mat);
     gl.uniformMatrix3fv(U('u_rot'), false, mat);
-    gl.uniform1f(U('u_lod'), Math.max(0, Math.log2(1024 / (2 * Math.PI * Math.max(1, cur.gr) * px))));
-    gl.uniform1f(U('u_ready'), ready);
-    gl.uniform1f(U('u_halo'), cur.halo);
-    gl.uniform1f(U('u_warm'), cur.warm);
+    send('u_lod', Math.max(0, Math.log2(1024 / (2 * Math.PI * Math.max(1, cur.gr) * px))));
+    send('u_ready', ready);
+    send('u_halo', cur.halo);
+    send('u_warm', cur.warm);
     const n = Math.min(40, points.length);
     for (let i = 0; i < n; i++) { const p = points[i]; if (p) pts.set([...geoDir(p[0], p[1]), p[2] ?? 1], i * 4); }
+    note(pts);
     gl.uniform4fv(U('u_pts[0]'), pts);
+    note([n]);
     gl.uniform1i(U('u_npts'), n);
-    gl.uniform4f(U('u_a'), ...geoDir(placeA[0], placeA[1]), cur.aS);
-    gl.uniform4f(U('u_b'), ...geoDir(placeB[0], placeB[1]), cur.bS);
-    gl.uniform1f(U('u_arc'), cur.arc);
+    send('u_a', ...geoDir(placeA[0], placeA[1]), cur.aS);
+    send('u_b', ...geoDir(placeB[0], placeB[1]), cur.bS);
+    send('u_arc', cur.arc);
     // Two cells: bound, they face each other (sep = distance in diameters). Free, the first stays at the anchor and
     // the second follows the pointer; without a pointer it swings around the direction `oa`. With reduced motion it stands still.
     const R = cur.cr, anx = cur.cx, any = cur.cy - offsetY;
@@ -227,19 +249,21 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
       c1x += (anx - c1x) * f; c1y += (any - c1y) * f;
       c2x += (follow.x - c2x) * f; c2y += (follow.y - c2y) * f;
     } else follow.set = false;
-    gl.uniform4f(U('u_c1'), c1x, c1y, R, cur.cshow);
-    gl.uniform4f(U('u_c2'), c2x, c2y, 1 + (cur.r2 - 1) * Math.min(1, cur.free * 1.2), cur.twin);
-    gl.uniform1f(U('u_heat'), cur.heat);
-    gl.uniform4f(U('u_open'), cur.ox, cur.oy, Math.max(1, cur.orx), Math.max(1, cur.ory));
-    gl.uniform2f(U('u_liq'), cur.liq, Math.max(40, cur.lw));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    send('u_c1', c1x, c1y, R, cur.cshow);
+    send('u_c2', c2x, c2y, 1 + (cur.r2 - 1) * Math.min(1, cur.free * 1.2), cur.twin);
+    send('u_heat', cur.heat);
+    send('u_open', cur.ox, cur.oy, Math.max(1, cur.orx), Math.max(1, cur.ory));
+    send('u_liq', cur.liq, Math.max(40, cur.lw));
+    if (fresh) gl.drawArrays(gl.TRIANGLES, 0, 3);
+    fresh = false;
   };
 
   let raf = 0;
   const loop = (now: number): void => { frame(now); raf = requestAnimationFrame(loop); };
   const onVisibility = (): void => {
     cancelAnimationFrame(raf);
-    if (!document.hidden) { last = 0; raf = requestAnimationFrame(loop); }
+    // A tab that was hidden may have lost its picture: the next frame is drawn whatever it shows.
+    if (!document.hidden) { last = 0; sent.length = 0; raf = requestAnimationFrame(loop); }
   };
 
   const hit = (x: number, y: number): boolean => Math.hypot(x - cur.gx, y - (cur.gy - offsetY)) < cur.gr;

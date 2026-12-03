@@ -10,7 +10,7 @@ export const en = {
   mine: 'My search',
   who: ['Your twin', 'You', 'Both of you'],
   r1: 'Find your Spotify Audio Twin.',
-  r1s: 'Use your Spotify Wrapped Audio Twin screenshots or type the clues. No Spotify login needed.',
+  r1s: 'Use your Spotify Wrapped 2026 screenshots or type the card clues. No Spotify login needed.',
   r2: 'Somewhere, someone listens like you.',
   r2s: 'Wrapped knows the place. It keeps the name to itself.',
   r3s: 'That was all your card said.',

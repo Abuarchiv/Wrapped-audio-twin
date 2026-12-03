@@ -14,14 +14,11 @@ export function HomeStatic({ links }: { links: HomeLinks }) {
     <section className="static">
       <h1 className="say">{t.r1}</h1>
       <p className="sub">{t.r1s}</p>
-      {links.extras && (
-        <>
-          {links.extras.lead && <p>{links.extras.lead}</p>}
-          <p><a className="btn" href="#/add">{links.extras.start ?? t.start}</a></p>
-          {links.extras.checklist && <p><Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link></p>}
-          {links.extras.note && <p>{links.extras.note}</p>}
-        </>
-      )}
+      <p><a className="btn" href="#/add">{t.start}</a></p>
+      <p>
+        <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link>
+        {' · '}<Link className="textlink" href="/audio-twin-not-showing/" locale={locale}>{links.notShowing}</Link>
+      </p>
       <h2>{t.r2}</h2><p>{t.r2s}</p>
       <h2>{t.r4}</h2><p>{t.r4s}</p>
       <h2>{t.r5}</h2><p>{t.r5s}</p>
@@ -31,7 +28,6 @@ export function HomeStatic({ links }: { links: HomeLinks }) {
       </ul>
       <p>
         <Link className="textlink" href="/audio-twin/" locale={locale}>{t.guide}</Link>
-        {' · '}<Link className="textlink" href="/audio-twin-not-showing/" locale={locale}>{links.notShowing}</Link>
         {' · '}<Link className="textlink" href="/audio-twin-match/" locale={locale}>{links.match}</Link>
       </p>
       <p>{links.searchGuides.map((guide, i) => <Fragment key={guide.slug}>{i > 0 && ' · '}<Link className="textlink" href={`/${guide.slug}/`} locale={locale}>{guide.text}</Link></Fragment>)}</p>

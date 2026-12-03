@@ -89,6 +89,11 @@ function renderMatchDemo(g, t, home) {
   return `    <article class="legal-page guide match-demo">
       <h1 class="title">${esc(g.h1)}</h1>
       <p class="quiet">${esc(g.lede)} <a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>.</p>
+      <h2>${esc(g.compareTitle)}</h2>
+      <p>${esc(g.compareIntro)}</p>
+      <ol>${g.compareSteps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>
+      <p>${esc(g.comparePrivacy)}</p>
+      <p><a class="btn" href="${home}#/vergleichen">${esc(g.compareLink)}</a></p>
       <h2>${esc(g.demoTitle)}</h2>
       <p>${esc(g.demoIntro)}</p>
 ${examples}

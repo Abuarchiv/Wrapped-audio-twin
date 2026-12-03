@@ -253,6 +253,8 @@ test('Demo uses actual matching and contact rules with fictional cards only', ()
     assert.ok(page.includes(`<html lang="${lang}">`));
     assert.ok(page.includes(`<link rel="canonical" href="${origin + home + MATCH_SLUG}">`));
     assert.ok(page.includes(`href="${home}#/eintragen"`));
+    assert.ok(page.includes(`href="${home}#/vergleichen"`));
+    assert.equal(page.match(/<ol><li>.*?<\/ol>/g)?.length, 1);
     assert.ok(page.includes('href="https://github.com/Abuarchiv"'));
     assert.equal(page.match(/<details class="case">/g).length, 4);
     assert.doesNotMatch(page, /@example-|<form|<input/);

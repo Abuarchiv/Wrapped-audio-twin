@@ -500,7 +500,8 @@ test('people: a profile shows more of the card under the same rules, and one\'s 
     assert.deepEqual([p.json.alias, p.json.bio, p.json.genres, p.json.joined, p.json.artistsShared], ['Kira', 'Night bus playlists', ['dream pop', 'shoegaze'], { y: 2015, m: 4 }, 2]);
     assert.deepEqual(p.json.artists.slice(0, 2), ['Shared Star', 'Common Band']);
     const text = JSON.stringify(p.json);
-    for (const hidden of ['@kira', 'kira@example.org', '"lat"', '"lon"', 'Kira Twin', 'NZ']) assert.equal(text.includes(hidden), false, hidden);
+    for (const hidden of ['@kira', 'kira@example.org', '"lat"', '"lon"', 'Kira Twin Two', '174.76']) assert.equal(text.includes(hidden), false, hidden);
+    assert.deepEqual([p.json.twin?.country, p.json.twin?.place, p.json.twin?.age, p.json.twin?.artist], ['NZ', 'Auckland', 80, 'Kira Twin One'], 'who Kira is looking for, without the second connection artist');
     // Own profile: exactly what others see, nothing "in common".
     const own = await s.call<PersonProfile>('POST', '/api/me/profile', {}, tk);
     assert.deepEqual([own.json.alias, own.json.bio, own.json.reasons, own.json.contact], ['Kira', 'Night bus playlists', [], null]);

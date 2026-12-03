@@ -164,6 +164,28 @@ export interface PersonProfile extends Person {
   joined: Joined | null;
   /** Their top songs, the ones the viewer has too marked. */
   songs: (Song & { shared: boolean })[];
+  /** Kilometres to the viewer, rounded (0: under 10). Never coordinates. */
+  distance: number | null;
+  /** What their Wrapped showed about their twin, or null when it showed nothing of this. */
+  twin: TwinSummary | null;
+}
+/**
+ * "Who I'm looking for": the twin card without the second connection artist, which is the check question that keeps
+ * anyone from claiming to be someone's twin.
+ */
+export interface TwinSummary {
+  country: string | null;
+  place: string | null;
+  age: number | null;
+  sign: Sign | null;
+  listen: ListenTime | null;
+  joined: Joined | null;
+  /** The first connection artist only. */
+  artist: string | null;
+  shared: number | null;
+  genre: string | null;
+  song: Song | null;
+  gift: { title: string; artist: string | null; plays: number | null } | null;
 }
 export interface PeopleQuery { by?: PeopleFilter; q?: string; country?: string; offset?: number }
 /**

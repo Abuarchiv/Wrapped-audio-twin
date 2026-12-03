@@ -456,6 +456,12 @@ test('a person\'s profile opens from the list, shows more of the card, and says 
   await expect(profile.locator('[data-bio]')).toHaveText('Fado at midnight');
   await expect(profile.locator('[data-stats]')).toContainText(en.pplWhy.artists(2));
   await expect(profile.locator('[data-stats]')).toContainText(en.profSince('Sep 2016'));
+  await expect(profile.locator('[data-distance]'), 'Lisbon to Porto, about 274 km, in steps of 50').toHaveText(en.profDistance(300));
+  const twin = profile.locator('[data-twin]');
+  await expect(twin.locator('h2')).toHaveText(en.profLooking);
+  await expect(twin).toContainText('Japan');
+  await expect(twin).toContainText('Rui Twin One');
+  await expect(twin, 'never the second connection artist').not.toContainText('Rui Twin Two');
   await expect(profile.locator('[data-artists] li.shared')).toHaveCount(2);
   await expect(profile.locator('[data-genres] li')).toHaveCount(2);
   await expect(profile).not.toContainText('@e2e-rui');

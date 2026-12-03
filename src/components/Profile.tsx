@@ -4,7 +4,10 @@ import { api, ApiError, errorText } from '../client/api.ts';
 import { go } from '../client/hash-route.ts';
 import { squarePhoto } from '../client/photo.ts';
 import type { PhotoData } from '../client/photo.ts';
-import type { Joined, PersonProfile } from '../domain/types.ts';
+import { regionName } from '../client/places.ts';
+import type { Joined, PersonProfile, Song, TwinSummary } from '../domain/types.ts';
+import { listenName, signName } from '../i18n/index.ts';
+import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
 import { KeyForm } from './KeyForm.tsx';
@@ -30,6 +33,25 @@ export function Avatar({ seed, alias, artists, photo = null, large = false }: { 
       {photo ? <img src={photo} alt="" /> : initialsOf(alias, artists)}
     </span>
   );
+}
+
+const songText = (s: Song): string => (s.artist ? `${s.title} – ${s.artist}` : s.title);
+
+/** "Who I'm looking for", one row per fact the twin card has. */
+export function twinRows(w: TwinSummary, t: Messages, locale: string): { label: string; value: string }[] {
+  const rows: { label: string; value: string }[] = [];
+  const add = (label: string, value: string | null | false): void => { if (value) rows.push({ label, value }); };
+  add(t.f.place, [w.place, w.country ? regionName(w.country, locale) : null].filter(Boolean).join(', '));
+  add(t.f.age, w.age != null && String(w.age));
+  add(t.f.sign, w.sign && signName(t, w.sign));
+  add(t.f.listen, w.listen && listenName(t, w.listen));
+  add(t.f.joined, w.joined && joinedText(w.joined, locale));
+  add(t.f.linkArtist0, w.artist);
+  add(t.f.cardShared, w.shared != null && String(w.shared));
+  add(t.f.linkGenre, w.genre);
+  add(t.f.linkSong, w.song && songText(w.song));
+  add(t.f.giftSong, w.gift && [songText(w.gift), w.gift.plays != null ? t.profPlays(w.gift.plays) : ''].filter(Boolean).join(' · '));
+  return rows;
 }
 
 /** "Sep 2016", or "2016" when the month is not known. */
@@ -63,6 +85,7 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onHid
           <p className="profile-name">{name}</p>
           <p className="quiet" data-line>{personLine(p, t, locale)}</p>
           {stats.length > 0 && <p className="hint" data-stats>{stats.join(' · ')}</p>}
+          {p.distance != null && <p className="hint" data-distance>{t.profDistance(p.distance)}</p>}
         </div>
       </div>
       {!own && p.photo && onReport && (
@@ -94,8 +117,15 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onHid
         <section aria-labelledby="prof-songs">
           <h2 id="prof-songs">{t.profSongs}</h2>
           <ol className="chips" data-songs>
-            {p.songs.map((s) => <li key={`${s.title}|${s.artist ?? ''}`} className={s.shared ? 'shared' : undefined}>{s.artist ? `${s.title} – ${s.artist}` : s.title}{s.shared && <span className="sr"> ({t.profShared})</span>}</li>)}
+            {p.songs.map((s) => <li key={songText(s)} className={s.shared ? 'shared' : undefined}>{songText(s)}{s.shared && <span className="sr"> ({t.profShared})</span>}</li>)}
           </ol>
+        </section>
+      )}
+      {p.twin && (
+        <section aria-labelledby="prof-twin" data-twin>
+          <h2 id="prof-twin">{t.profLooking}</h2>
+          <p className="hint">{t.profLookingHint}</p>
+          <ul className="facts">{twinRows(p.twin, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
         </section>
       )}
     </div>

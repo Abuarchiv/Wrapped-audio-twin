@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SelfCard, StoredEntry } from '../src/domain/types.ts';
-import { peopleFor, profileFor } from '../src/domain/people.ts';
+import { peopleFor, profileFor, roundKm, twinSummary } from '../src/domain/people.ts';
 import type { HelloState } from '../src/domain/people.ts';
 
 const card = (id: string, self: Partial<SelfCard>, extra: Partial<StoredEntry> = {}): StoredEntry => ({
@@ -133,4 +133,23 @@ test('a profile shows the top songs and marks the ones the viewer has too', () =
   assert.deepEqual(p?.songs.map((s) => s.shared), [true, true, false]);
   assert.deepEqual(profileFor(x, x, none, new Set())?.songs.map((s) => s.shared), [false, false, false], 'one\'s own: nothing marked');
   assert.equal(peopleFor(me, [me, x], none, new Set(), {}).people[0]?.photo, null, 'the list itself never reads photos');
+});
+
+test('distances are rounded so that no place can be worked out', () => {
+  for (const [d, r] of [[0, 0], [9.9, 0], [10, 10], [14.9, 10], [15, 20], [96, 100], [99.9, 100], [100, 100], [124, 100], [125, 150], [999, 1000], [1000, 1000], [1049, 1000], [1051, 1100], [9876, 9900]] as const) assert.equal(roundKm(d), r, String(d));
+});
+
+test('a profile has the distance and what Wrapped showed about the twin, never the second connection artist', () => {
+  const me = card('m', { place: { label: 'Offenburg', lat: 48.47, lon: 7.94 }, artists: ['Radiohead'] });
+  const x = card('x', { place: { label: 'Kehl', lat: 48.57, lon: 7.82 }, artists: ['Radiohead'] }, {
+    claim: { country: 'BR', place: { label: 'São Paulo', lat: -23.55, lon: -46.63 }, age: 26, sign: 'gemini', listen: 'morning', joined: { y: 2018, m: 11 }, link: { artists: ['First Artist', 'Secret Second'], shared: 7, genre: 'mpb', song: { title: 'Águas de Março', artist: 'Elis Regina' } }, gift: { title: 'Evidências', artist: 'Chitãozinho & Xororó', plays: 41 } },
+  });
+  const p = profileFor(me, x, none, new Set());
+  assert.equal(p?.distance, 10);
+  assert.deepEqual(p?.twin, { country: 'BR', place: 'São Paulo', age: 26, sign: 'gemini', listen: 'morning', joined: { y: 2018, m: 11 }, artist: 'First Artist', shared: 7, genre: 'mpb', song: { title: 'Águas de Março', artist: 'Elis Regina' }, gift: { title: 'Evidências', artist: 'Chitãozinho & Xororó', plays: 41 } });
+  const text = JSON.stringify(p);
+  for (const hidden of ['Secret Second', '"lat"', '"lon"', '-23.55', '48.57']) assert.equal(text.includes(hidden), false, hidden);
+  assert.equal(profileFor(card('n', { artists: ['Radiohead'] }), x, none, new Set())?.distance, null, 'no place, no distance');
+  assert.equal(profileFor(x, x, none, new Set())?.distance, null, 'one\'s own: no distance');
+  assert.equal(twinSummary(card('e', {}).claim), null, 'nothing about the twin: no section');
 });

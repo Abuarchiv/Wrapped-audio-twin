@@ -1,7 +1,7 @@
 // People like you: everyone who opted in and shares something with a card, ranked by what they share.
 // Both directions: only people who are listed themselves see the list.
 import { km, norm, pairKey, same } from './match.ts';
-import type { PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry } from './types.ts';
+import type { ClaimCard, PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry, TwinSummary } from './types.ts';
 
 export const PAGE = 20;
 export const MAX_OFFSET = 200;
@@ -74,6 +74,23 @@ export function listed(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinPairs
     && hellos.get(`${pair}|${u.id}`) !== 0 && hellos.get(`${pair}|${x.id}`) !== 0;
 }
 
+/** A distance as a profile shows it: under 10 km is 0, then steps of 10 km up to 100, of 50 up to 1,000, of 100 above. */
+export function roundKm(d: number): number {
+  if (d < 10) return 0;
+  const step = d < 100 ? 10 : d < 1000 ? 50 : 100;
+  return Math.max(10, Math.round(d / step) * step);
+}
+
+/** The twin card for a profile: never the second connection artist. Null when the card says none of this. */
+export function twinSummary(c: ClaimCard): TwinSummary | null {
+  const t: TwinSummary = {
+    country: c.country, place: c.place?.label ?? null, age: c.age, sign: c.sign, listen: c.listen, joined: c.joined,
+    artist: c.link.artists[0] ?? null, shared: c.link.shared, genre: c.link.genre, song: c.link.song,
+    gift: c.gift.title ? { title: c.gift.title, artist: c.gift.artist, plays: c.gift.plays } : null,
+  };
+  return Object.values(t).some((v) => v != null) ? t : null;
+}
+
 /** The profile of `x` as `u` sees it, or null when `x` is not listed for `u`. `x` itself with `u === x`: how others see it. */
 export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinPairs: ReadonlySet<string>): PersonProfile | null {
   const own = u.id === x.id;
@@ -82,7 +99,11 @@ export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinP
   const viewer: StoredEntry = own ? { ...u, id: '', self: { ...u.self, artists: [], genres: [], songs: [], place: null, country: null, age: null, sign: null, listen: null, joined: null } } : u;
   const { person, ordered, shared } = compare(viewer, x, own ? '' : pairKey(u.id, x.id), hellos);
   const songs = x.self.songs.slice(0, 10).map((s) => ({ ...s, shared: viewer.self.songs.some((m) => same(m.title, s.title) && (!m.artist || !s.artist || same(m.artist, s.artist))) }));
-  return { ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(x.self.genres), joined: x.self.joined, songs };
+  const a = geo(viewer.self.place), b = geo(x.self.place);
+  return {
+    ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(x.self.genres), joined: x.self.joined, songs,
+    distance: a && b ? roundKm(km(a, b)) : null, twin: twinSummary(x.claim),
+  };
 }
 
 /**

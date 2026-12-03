@@ -61,11 +61,16 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
   useEffect(() => { if (matchMedia('(pointer: fine)').matches) input.current?.focus(); }, []);
   // New messages scroll into view.
   useEffect(() => { list.current?.lastElementChild?.scrollIntoView({ block: 'end' }); }, [messages?.length]);
+  // A native modal dialog: focus stays inside, Escape closes it, the page behind is inert, and focus returns to the
+  // button that opened it.
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    const d = dialog.current, opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (d && !d.open) d.showModal();
+    // No close() here: leaving the page takes the dialog out of the top layer by itself, and close() would report a
+    // close that nobody asked for (React runs effects twice in development). Focus goes back to whatever opened it.
+    return () => { if (opener?.isConnected) opener.focus(); };
+  }, []);
 
   const send = (e?: FormEvent): void => {
     e?.preventDefault();
@@ -87,15 +92,15 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
   const mine = messages?.filter((m) => m.mine).at(-1);
   const ice = icebreakers(sharedMusic(entry, link), t);
   return (
-    <div className="chat-scrim" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <section className="chat" role="dialog" aria-modal="true" aria-labelledby="chat-name">
+    <dialog className="chat" ref={dialog} aria-labelledby="chat-name" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+      <section className="chat-in">
         <header className="chat-head">
           <span className="av-mini" aria-hidden="true">{[...name][0]?.toUpperCase()}</span>
           <div className="chat-who">
             <h2 id="chat-name">{name}<span className="pill" title={t.cn.odds(oddsText(coincidence(link.bits, total), locale))}>{t.cn.oddsShort(oddsText(coincidence(link.bits, total), locale))}</span></h2>
             <p>{t.chat.sub(entry.claim.place?.label ?? null)}</p>
           </div>
-          <button type="button" className="chat-x" aria-label={t.chat.close} data-chat-close onClick={onClose}>×</button>
+          <button type="button" className="chat-x" aria-label={t.chat.close} data-chat-close onClick={() => dialog.current?.close()}>×</button>
         </header>
 
         {ended ? (
@@ -150,6 +155,6 @@ export function Chat({ link, entry, total, onClose, onEnded }: ChatProps) {
           )}
         </div>
       </section>
-    </div>
+    </dialog>
   );
 }

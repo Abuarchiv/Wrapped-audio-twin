@@ -428,9 +428,10 @@ main[data-view='story'] ~ .legal { display: none; }
 .badge { margin-left: 0.6rem; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--coral); color: #160605; font-size: 0.8rem; font-weight: 800; }
 
 /* ---------- Chat ---------- */
-.chat-scrim { position: fixed; inset: 0; z-index: 20; display: grid; align-items: end; justify-items: center; background: rgb(0 0 0 / 0.55); backdrop-filter: blur(6px); animation: fade-in 0.3s both; }
-.chat { display: grid; grid-template-rows: auto 1fr auto; width: min(100%, 34rem); max-height: min(88svh, 44rem); margin: 0 auto; padding: 1.1rem 1.1rem max(1rem, env(safe-area-inset-bottom)); border-radius: 1.8rem 1.8rem 0 0; background: #1c1d1a; box-shadow: 0 0 0 1px var(--rule), 0 -2rem 4rem rgb(0 0 0 / 0.5); animation: sheet-up 0.55s var(--ease) both; }
-@media (min-width: 700px) { .chat-scrim { align-items: center; } .chat { border-radius: 1.8rem; } }
+.chat { width: min(100%, 34rem); max-width: 100%; max-height: min(88svh, 44rem); margin: auto auto 0; padding: 0; border: 0; border-radius: 1.8rem 1.8rem 0 0; background: #1c1d1a; color: var(--ink); box-shadow: 0 0 0 1px var(--rule), 0 -2rem 4rem rgb(0 0 0 / 0.5); animation: sheet-up 0.55s var(--ease) both; }
+.chat::backdrop { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(6px); animation: fade-in 0.3s both; }
+.chat-in { display: grid; grid-template-rows: auto 1fr auto; max-height: inherit; padding: 1.1rem 1.1rem max(1rem, env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { .chat { margin: auto; border-radius: 1.8rem; } }
 .chat-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--rule); }
 .av-mini { display: grid; place-items: center; width: 2.6rem; aspect-ratio: 1; border-radius: 50%; background: var(--lav); color: #0b0a1d; font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: 1.2rem; box-shadow: 0 0 0 2px #1c1d1a, 0 0 0 4px var(--lime); }
 .chat-who h2 { display: flex; align-items: center; gap: 0.5rem; color: var(--ink); font-size: 1.05rem; font-weight: 800; }
@@ -462,6 +463,8 @@ main[data-view='story'] ~ .legal { display: none; }
 @keyframes sheet-up { from { translate: 0 100%; } }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .twin-pair .ring::before, .twin-pair .tick, .tile, .ranks li, .msg, .chat, .chat-scrim, .kind-mutual .twin-pair figure { animation: none; }
+  .twin-pair .ring::before, .twin-pair .tick, .tile, .ranks li, .msg, .chat, .chat::backdrop, .kind-mutual .twin-pair figure { animation: none; }
   .kind-mutual .twin-pair::after { display: none; }
 }
+.found-share { display: grid; justify-items: center; gap: 0.2rem; }
+.link-card .found-share { justify-items: start; }

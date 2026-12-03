@@ -3,6 +3,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { CandidateResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PulseCell, Status, StoredEntry } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
+import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
@@ -197,7 +198,11 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       const { pair, report } = b;
       if (typeof pair !== 'string' || typeof report !== 'boolean') return error(400, 'invalid', 'pair and report expected');
       if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
-      if (report) await store.report(pair, u.id, JSON.stringify(await store.messages(pair)), now);
+      if (report) {
+        await store.report(pair, u.id, JSON.stringify(await store.messages(pair)), now);
+        // The operator hears that there is something to review; what was written stays in the database, never in a mail.
+        await trySend({ to: OPERATOR.email, subject: 'Wrapped Audio Twin: a chat was reported', text: `A chat was reported on ${new Date(now).toISOString()}.\nPair: ${pair}\nThe copy is in the reports table and is deleted after ${RETENTION_DAYS} days.` });
+      }
       return reply(200, { status: await decide(u, pair, false, false) });
     }
     // A possible match that is not shown yet: "that's me" needs the hidden second artist of the connection card, "not me"

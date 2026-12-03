@@ -450,3 +450,34 @@ test('Chat mail: "your twin wrote" at most once per window, never the message it
     await s.close();
   }
 });
+
+test('Report: the operator hears about it, without a word of the chat', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ send: async (m) => { sent.push(m); } });
+  try {
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.pair ?? '';
+    for (const t of [ta, tb]) await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, t);
+    await s.call('POST', '/api/me/chat', { pair, body: 'something creepy about Trueno' }, ta);
+    await s.call('POST', '/api/me/block', { pair, report: false }, tb);
+    assert.equal(sent.length, 0, 'blocking alone tells nobody');
+    // A second pair to report: block ends the first one for good.
+    const s2 = await startApi({ send: async (m) => { sent.push(m); } });
+    try {
+      const xa = (await s2.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+      const xb = (await s2.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+      const p2 = (await s2.call<MeResponse>('GET', '/api/me', undefined, xa)).json.status.links[0]?.pair ?? '';
+      for (const t of [xa, xb]) await s2.call('POST', '/api/me/verdict', { pair: p2, confirm: true, share: true }, t);
+      await s2.call('POST', '/api/me/chat', { pair: p2, body: 'something creepy about Trueno' }, xa);
+      await s2.call('POST', '/api/me/block', { pair: p2, report: true }, xb);
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0]?.to, 'hallo@wrappedaudiotwin.com');
+      assert.doesNotMatch(JSON.stringify(sent[0]), /creepy|Trueno|Ana|Bea/);
+    } finally {
+      await s2.close();
+    }
+  } finally {
+    await s.close();
+  }
+});

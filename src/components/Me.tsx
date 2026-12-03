@@ -6,7 +6,7 @@ import { meLayout, meScene, plainScene } from '../client/scenes.ts';
 import type { Stage as SearchStage } from '../client/scenes.ts';
 import { keyLink, session } from '../client/session.ts';
 import { entryCoords, markStorySeen, storyDue } from '../client/story.ts';
-import type { ClaimCard, Link, MeResponse, Status } from '../domain/types.ts';
+import type { ClaimCard, Entry, Link, MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy, useTitleFocus } from './hooks.ts';
 import { Candidates } from './Candidates.tsx';
@@ -16,6 +16,7 @@ import { Notify } from './Notify.tsx';
 import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
 import { Chat } from './Chat.tsx';
 import { Story } from './Story.tsx';
+import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
 const SEEN_ENTRIES = 'wat.seen';
@@ -236,7 +237,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
       </header>
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
       {links.map((l, i) => l.connected
-        ? <Connected key={l.pair} link={l} showTitle={i > 0} alias={entry.alias} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
+        ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
@@ -265,14 +266,14 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
 }
 
 /** A connected pair: the two of you, the way in to the chat, and the contact detail if the twin gave one. */
-function Connected({ link, showTitle, alias, unread, total, onChat, onReplay }: { link: Link; showTitle: boolean; alias: string | null; unread: number; total: number; onChat(): void; onReplay(): void }) {
+function Connected({ link, entry, showTitle, unread, total, onChat, onReplay }: { link: Link; entry: Entry; showTitle: boolean; unread: number; total: number; onChat(): void; onReplay(): void }) {
   const { t, locale } = useApp();
   const [status, setStatus] = useState('');
   const copy = useCopy(setStatus, t.copied);
   return (
     <article className="link-card connected" aria-label={t.cn.connected}>
       {showTitle && <h2>{t.cn.connected}</h2>}
-      <TwinPair t={t} me={alias} twin={link.alias} meOpen twinOpen small />
+      <TwinPair t={t} me={entry.alias} twin={link.alias} meOpen twinOpen small />
       <p className="odds">{t.cn.odds(oddsText(coincidence(link.bits, total), locale))}</p>
       <div className="row">
         <button type="button" className="btn" data-chat onClick={onChat}>{t.chat.open}{unread > 0 && <span className="badge">{t.chat.unread(unread)}</span>}</button>
@@ -283,6 +284,7 @@ function Connected({ link, showTitle, alias, unread, total, onChat, onReplay }: 
           <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copy(link.contact?.contact ?? '')}>{t.copy}</button></div>
         </div>
       )}
+      <FoundShare link={link} entry={entry} total={total} />
       <p className="status-live" aria-live="polite">{status}</p>
       <button type="button" className="textlink replay" data-replay onClick={onReplay}>{t.yReplay}</button>
     </article>

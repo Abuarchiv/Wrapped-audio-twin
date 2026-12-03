@@ -336,6 +336,9 @@ test('two people type in their cards, find each other, and see contact only afte
   await expect(c.locator('.contact .how')).toHaveText('@e2e-b');
   await expect(c, 'the key leaves the address bar').toHaveURL(/#\/me$/);
 
+  // The moment can be shared as a picture: drawn in the browser, nothing about either person but the music.
+  await expect(a.locator('[data-share-found]')).toBeVisible();
+
   // The chat: a first line built from the shared music, read on the other side, then ended by "Block & report".
   await a.click('[data-chat]');
   await a.locator('[data-ice]').first().click();

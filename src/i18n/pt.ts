@@ -336,4 +336,13 @@ export const pt: Messages = {
       time: 'Onde você está quando mais ouve música?',
     },
   },
+  found: {
+    title: 'Encontrei meu Audio Twin.',
+    music: 'O que nós dois ouvimos',
+    call: 'Encontre o seu também',
+    share: 'Compartilhar este momento',
+    alt: 'Imagem para compartilhar: “Encontrei meu Audio Twin”, a música em comum e a chance de coincidência. Sem nomes, sem lugares.',
+    hint: 'Só a música em comum e a chance. Sem nomes, sem lugares.',
+    saved: 'Imagem salva.',
+  },
 };

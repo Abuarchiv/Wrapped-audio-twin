@@ -7,6 +7,7 @@ import { storySlides } from '../client/story.ts';
 import type { Entry, Link, PulseCell, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { prefersReducedMotion } from './hooks.ts';
+import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
 const NO_CELLS: readonly PulseCell[] = [];
@@ -112,6 +113,7 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat }: S
           {slide.text && <p className="lede">{waiting ? t.cn.sent : slide.text}</p>}
           {slide.kind === 'mutual' && <p className="odds">{odds}</p>}
           {slide.music && <SharedMusic music={slide.music} />}
+          {slide.kind === 'shared' && <FoundShare link={link} entry={entry} total={total} quiet />}
           {slide.facts && (
             <ul className="story-facts">
               {slide.facts.map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}

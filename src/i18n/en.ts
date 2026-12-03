@@ -337,6 +337,15 @@ export const en = {
       time: 'Where are you when you listen the most?',
     },
   },
+  found: {
+    title: 'I found my Audio Twin.',
+    music: 'What we both play',
+    call: 'Find yours too',
+    share: 'Share this moment',
+    alt: 'Picture to share: “I found my Audio Twin”, the music both play and the odds of a coincidence. No names, no places.',
+    hint: 'Only the music you share and the odds. No names, no places.',
+    saved: 'Picture saved.',
+  },
 };
 
 export type Messages = typeof en;

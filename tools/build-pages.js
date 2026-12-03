@@ -1,5 +1,5 @@
-// Baut die beiden Einstiegsseiten aus tools/page.html und den Texten in public/i18n.js:
-// public/index.html (Englisch, Standard) und public/de/index.html (Deutsch), dazu public/robots.txt.
+// Baut je Sprache eine Einstiegsseite aus tools/page.html und den Texten in public/i18n.js:
+// public/index.html (Englisch, Standard), public/de/index.html, public/es/index.html …, dazu public/robots.txt.
 // Kennt der Bau die öffentliche Adresse (PUBLIC_URL, sonst die Produktionsadresse von Vercel oder Netlify),
 // kommen Canonical, hreflang, absolute Vorschau-Adressen und public/sitemap.xml dazu.
 // Aufruf: npm run build
@@ -9,9 +9,9 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PATHS = { en: '/', de: '/de/' };          // erste Sprache = Standard (x-default)
-const NAMES = { en: 'English', de: 'Deutsch' }; // der Link zur anderen Sprache steht in deren Sprache
-const OG_LOCALE = { en: 'en_US', de: 'de_DE' };
+export const PATHS = { en: '/', de: '/de/', es: '/es/', pt: '/pt/', fr: '/fr/' }; // erste Sprache = Standard (x-default)
+const NAMES = { en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français' }; // jede Sprache in ihrer eigenen Schreibweise
+const OG_LOCALE = { en: 'en_US', de: 'de_DE', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function buildPages(origin = '') {
@@ -21,7 +21,8 @@ export function buildPages(origin = '') {
   const tpl = readFileSync(path.join(ROOT, 'tools/page.html'), 'utf8');
   const langs = Object.keys(PATHS), out = {};
   for (const lang of langs) {
-    const t = ctx.T[lang], other = langs.find((l) => l !== lang), url = origin + PATHS[lang];
+    const t = ctx.T[lang], url = origin + PATHS[lang];
+    if (!t) throw new Error(`Texte fehlen: ${lang}`);
     const ld = {
       '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Wrapped Audio Twin', description: t.metaDesc,
       applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
@@ -47,7 +48,8 @@ export function buildPages(origin = '') {
       '<meta name="twitter:card" content="summary_large_image">',
       `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
     ].map((l) => `  ${l}`).join('\n');
-    const vars = { lang, other, otherPath: PATHS[other], otherName: NAMES[other], seo };
+    const langOptions = langs.map((l) => `<option value="${l}" lang="${l}"${l === lang ? ' selected' : ''}>${NAMES[l]}</option>`).join('');
+    const vars = { lang, langOptions, seo };
     out[`${PATHS[lang].slice(1)}index.html`] = tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => {
       if (k in vars) return vars[k];
       if (typeof t[k] !== 'string') throw new Error(`Text fehlt: ${lang}.${k}`);

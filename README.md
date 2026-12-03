@@ -11,7 +11,7 @@ npm install      # einmalig: pg (nur für Postgres nötig, lokal läuft SQLite)
 npm run seed     # optional: 73 erfundene Karten, gibt drei Beispiel-Links aus
 npm start        # http://localhost:4173, Node >= 22.5
 npm test         # 31 Tests: Abgleich, API, Ablage, Texterkennung, Oberfläche, Einstiegsseiten, Belastungsprobe (~20 s)
-npm run build    # baut public/index.html, public/de/index.html und robots.txt neu (nach Änderungen an tools/page.html oder den Texten)
+npm run build    # baut public/index.html, die Sprachseiten (public/de/, es/, pt/, fr/) und robots.txt neu (nach Änderungen an tools/page.html oder den Texten)
 ```
 
 Daten liegen in `data/twin.db` (SQLite, wird beim ersten Start angelegt). E-Mails gehen lokal nicht raus, sondern landen in `data/outbox.log`.
@@ -32,7 +32,7 @@ Daten liegen in `data/twin.db` (SQLite, wird beim ersten Start angelegt). E-Mail
 | `public/story.js` | Der Treffer als Geschichte zum Durchtippen |
 | `public/scan.js` | Screenshots lesen: Texterkennung im Browser, füllt das Formular |
 | `public/legal.js` | Impressum und Datenschutz (DE/EN), Betreiberangaben in `OPERATOR` |
-| `tools/page.html`, `tools/build-pages.js` | Vorlage und Bau der Einstiegsseiten: `public/index.html` (Englisch), `public/de/index.html` (Deutsch), `robots.txt`, mit öffentlicher Adresse auch `sitemap.xml` |
+| `tools/page.html`, `tools/build-pages.js` | Vorlage und Bau der Einstiegsseiten: `public/index.html` (Englisch), je Sprache `public/<sprache>/index.html` (Deutsch, Spanisch, Portugiesisch, Französisch), `robots.txt`, mit öffentlicher Adresse auch `sitemap.xml` |
 | `public/` sonst | `i18n.js` (EN/DE), `og.jpg` (Vorschaubild 1200×630), `places.js` + `cities.txt` (Städte), `land.png` (Landmaske), `fonts/`, `vendor/tesseract/` |
 | `tools/build-cities.py` | Baut `public/cities.txt` aus GeoNames `cities15000.txt` |
 | `seed.js` | Vorführdaten für den lokalen Prototyp |
@@ -51,8 +51,8 @@ Im ersten Schritt lassen sich die Bilder der Twin-Karten auswählen. tesseract.j
 
 ## Sprachen und Suchmaschinen
 
-- Englisch ist Standard unter `/`, Deutsch liegt unter `/de/`. Unter `/` gilt: eigene Wahl (Link in der Fußzeile), sonst die Sprache des Geräts, sonst Englisch. `/de/` zeigt immer Deutsch.
-- Eine weitere Sprache braucht: einen Block in `public/i18n.js`, einen Eintrag in `PATHS` und `OG_LOCALE` in `tools/build-pages.js`, die Rechtstexte in `public/legal.js` und die Mailtexte in `lib/mail.js`. Der Sprach-Link in der Fußzeile kennt bisher genau zwei Sprachen.
+- Englisch ist Standard unter `/`. Deutsch, Spanisch, Portugiesisch (Brasilien) und Französisch liegen unter `/de/`, `/es/`, `/pt/`, `/fr/`. Unter `/` gilt: eigene Wahl (Auswahl in der Fußzeile), sonst die Sprache des Geräts, sonst Englisch. Eine Sprachadresse zeigt immer ihre Sprache.
+- Eine weitere Sprache braucht: einen Block in `public/i18n.js`, einen Eintrag in `PATHS` und `OG_LOCALE` in `tools/build-pages.js`, die Rechtstexte in `public/legal.js` und die Mailtexte in `lib/mail.js`. Der Test „Jede Sprache ist vollständig“ meldet, was fehlt.
 - Jede Einstiegsseite trägt Titel, Beschreibung, Open-Graph-Angaben, strukturierte Daten (`WebApplication`) und den Text der Story als normales HTML (für Leser ohne JavaScript).
 - Canonical, hreflang (`en`, `de`, `x-default`), absolute Vorschau-Adresse und `sitemap.xml` entstehen nur, wenn der Bau die öffentliche Adresse kennt: `PUBLIC_URL=https://… npm run build`. Auf Vercel und Netlify nimmt ein Produktionsbau die Adresse des Projekts, wenn `PUBLIC_URL` fehlt. Vorschauen bekommen keine.
 - Die Dateien im Projekt sind der Bau ohne Adresse; ein Test schlägt an, wenn sie veraltet sind.
@@ -106,5 +106,5 @@ Die Seite sieht aus wie eine Story aus Spotify Wrapped: Schwarz, in dem flüssig
 - Texterkennung: getestet mit drei englischen Referenzkarten. Andere Sprachen, Zuschnitte und Fotos vom Bildschirm sind ungeprüft.
 - Welche Werte „Hört meistens“ in Wrapped annimmt, ist nicht belegt; die vier Optionen sind eine Annahme.
 - Alle Karten liegen je Instanz im Speicher, O(N) pro Statusabfrage (~7 ms bei 1500). Gut bis einige zehntausend Karten. Für Millionen braucht der Abgleich eine Vorauswahl in der Datenbank (Land und Ortszelle als Index), das ist noch nicht gebaut.
-- Sprachen: Englisch und Deutsch. Die Texterkennung liest nur englische und deutsche Karten; wer eine andere Wrapped-Sprache hat, tippt ab.
+- Sprachen: Englisch, Deutsch, Spanisch, Portugiesisch, Französisch. Die drei neuen Übersetzungen hat kein Muttersprachler gegengelesen. Die Texterkennung liest nur englische und deutsche Karten; wer eine andere Wrapped-Sprache hat, tippt ab.
 - Schutz vor Missbrauch ist minimal (8 neue Karten und 5 Bestätigungsmails pro Stunde und Adresse). Für einen öffentlichen Betrieb fehlen Moderation und Meldeweg.

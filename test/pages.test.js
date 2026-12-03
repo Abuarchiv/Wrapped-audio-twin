@@ -253,6 +253,8 @@ test('Demo uses actual matching and contact rules with fictional cards only', ()
     assert.ok(page.includes(`<html lang="${lang}">`));
     assert.ok(page.includes(`<link rel="canonical" href="${origin + home + MATCH_SLUG}">`));
     assert.ok(page.includes(`href="${home}#/eintragen"`));
+    assert.ok(page.includes(`href="${home}#/vergleichen"`));
+    assert.equal(page.match(/<ol><li>.*?<\/ol>/g)?.length, 1);
     assert.ok(page.includes('href="https://github.com/Abuarchiv"'));
     assert.equal(page.match(/<details class="case">/g).length, 4);
     assert.doesNotMatch(page, /@example-|<form|<input/);
@@ -302,7 +304,8 @@ test('Spezialisierte Ratgeber haben passende Sprachalternativen und interne Link
   assert.match(built['index.html'], /"@type":"WebSite","name":"Wrapped Audio Twin"/);
   assert.match(built['contact-audio-twin/index.html'], /Not inside Spotify Wrapped/);
   assert.match(built['de/contact-audio-twin/index.html'], /Kann ich meinen Spotify Audio Twin kontaktieren/);
-  assert.match(built['de/audio-twin-card-checklist/index.html'], /ohne Stadt oder Land finden/);
+  assert.match(built['de/audio-twin-card-checklist/index.html'], /ohne den Ort meines Twins suchen/);
+  assert.match(built['de/audio-twin-card-checklist/index.html'], /meine eigene Wrapped-Zusammenfassung einlesen/);
   assert.match(built['de/spotify-wrapped-2026/index.html'], /Spotify Rap 2026/);
   assert.match(built['spotify-wrapped-2026/index.html'], /Your Top Songs 2026/);
 });

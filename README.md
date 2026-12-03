@@ -61,11 +61,13 @@ Im ersten Schritt lassen sich die Bilder der Twin-Karten auswählen. tesseract.j
 
 1. Postgres-Datenbank (z. B. Neon) und ein Resend-Konto mit bestätigter Absender-Domain.
 2. Variablen aus `.env.example` setzen: `DATABASE_URL`, `PUBLIC_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `IP_SALT`.
-3. Bau-Befehl `npm run build`, veröffentlicht wird `public/`. In `vercel.json` ist das eingetragen; bei Netlify gehört `command = "npm run build"` in `netlify.toml`.
+3. Bau-Befehl `npm run build`, veröffentlicht wird `public/`. Das steht in `netlify.toml` (Live-Seite: Netlify, Einstieg `netlify/functions/api.mjs`) und in `vercel.json` (Einstieg `api/index.js`).
 4. Auf der Live-Seite darf kein `X-Robots-Tag: noindex` gesetzt sein, auf Vorschau-Seiten schon.
 5. Nach dem Start `sitemap.xml` in der Google Search Console und in den Bing Webmaster Tools einreichen.
 
-Ohne `DATABASE_URL` antwortet die API mit 503. Ohne `RESEND_API_KEY` schlägt nur der Mailversand fehl; die Seite sagt das beim Speichern.
+Ohne `DATABASE_URL` antwortet die API mit 503. Ohne `RESEND_API_KEY` und `MAIL_FROM` bietet die Seite kein E-Mail-Feld an; alles andere läuft.
+
+Live: `https://wrappedaudiotwin.com` (Netlify-Seite `wrappedaudiotwin-544`, Datenbank: Neon-Projekt `wrappedaudiotwin-live` in Frankfurt). Veröffentlichen: auf `main` `netlify deploy --build --prod`.
 
 Geprüft ist lokal: derselbe Store-Test läuft gegen Postgres (`TEST_DATABASE_URL=… npm test`, zuletzt mit PGlite), und `api/index.js` wurde mit vorgeparstem Body und Rewrite nachgestellt.
 

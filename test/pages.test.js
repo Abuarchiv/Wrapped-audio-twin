@@ -96,3 +96,18 @@ test('Kein Sprach-Knopf in der Kopfzeile; die andere Sprache ist ein Link in der
     assert.ok(html.includes(`>${name}</a></footer>`));
   }
 });
+
+test('Ohne Versandweg meldet die API mail: false, damit die Oberfläche kein E-Mail-Feld anbietet', async () => {
+  const { createApi } = await import('../lib/app.js');
+  const { mailer } = await import('../lib/mail.js');
+  const { openStore, sqliteDriver } = await import('../lib/store.js');
+  const { asNetlifyHandler } = await import('../netlify/functions/api.mjs');
+  const store = await openStore(await sqliteDriver(':memory:'));
+  try {
+    const pulse = async (send) => (await (await asNetlifyHandler(async () => createApi({ store, send, publicUrl: 'https://twin.example' }))(new Request('https://twin.example/api/pulse'), {})).json()).mail;
+    assert.equal(await pulse(mailer({ key: '', from: '' })), false);
+    assert.equal(await pulse(mailer({ key: 'k', from: 'a@b.example' })), true);
+    assert.equal(await pulse(mailer({ key: '', from: '', outbox: '/tmp/x.log' })), true);
+  } finally { await store.close(); }
+  assert.match(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), /pulseData\.mail === false \? '' : inputF\('email'/);
+});

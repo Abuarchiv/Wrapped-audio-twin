@@ -430,7 +430,7 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
     const mutual = Boolean(l.in && l.out);
     // Outbound-only is shown once the described person has confirmed ("that's me").
     if (!l.in && them?.confirm !== 1) continue;
-    const bothConfirmed = me?.confirm === 1 && them?.confirm === 1;
+    const connected = me?.confirm === 1 && them?.confirm === 1 && Boolean(me.share) && Boolean(them.share);
     result.push({
       pair,
       kind: mutual ? 'mutual' : l.in ? 'inbound' : 'outbound',
@@ -438,8 +438,12 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
       myCard: l.out ? checks(l.out) : null,
       contradictions: Math.max(l.in?.contradictions ?? 0, l.out?.contradictions ?? 0),
       me: { confirm: me?.confirm ?? null, share: Boolean(me?.share) },
-      them: { confirm: them?.confirm ?? null },
-      contact: bothConfirmed && me?.share && them?.share ? { alias: x.alias, contact: x.contact } : null,
+      them: { confirm: them?.confirm ?? null, open: them?.confirm === 1 && Boolean(them.share) },
+      connected,
+      bits: Math.round(Math.max(l.in?.bits ?? 0, l.out?.bits ?? 0) * 10) / 10,
+      alias: connected ? x.alias : null,
+      together: connected ? u.self.artists.filter((a) => x.self.artists.some((b) => same(a, b))) : [],
+      contact: connected && x.contact ? { alias: x.alias, contact: x.contact } : null,
     });
   }
   // Cards that might describe u but are not shown as a connection (yet): u can claim one by naming the hidden artist.

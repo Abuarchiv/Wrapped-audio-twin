@@ -114,7 +114,8 @@ test('E-Mail-Bescheid: erst nach Bestätigung, jedes Ereignis einmal, nie Karten
     assert.equal((await call('POST', '/api/mail', { code: codeOf(sent[0]), action: 'ok' })).json.state, 'ok');
     assert.equal((await call('GET', '/api/me', null, a.json.token)).json.mail, 'ok');
 
-    // Bea speichert ihre Karte noch einmal: jetzt geht genau eine Treffer-Mail an Ana, beim zweiten Speichern keine weitere.
+    // The match already existed before Ana confirmed: confirming reports it once, saving Bea's card again does not repeat it.
+    assert.equal(sent.length, 2);
     await call('PUT', '/api/me', B, tb);
     await call('PUT', '/api/me', B, tb);
     assert.equal(sent.length, 2);
@@ -133,6 +134,34 @@ test('E-Mail-Bescheid: erst nach Bestätigung, jedes Ereignis einmal, nie Karten
     assert.equal(me.mail, null);
     assert.equal(me.entry.email, null);
     assert.equal(JSON.stringify((await call('GET', '/api/me', null, tb)).json).includes('ana@example.org'), false, 'die Adresse sieht sonst niemand');
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
+
+test('Notify me later: add, change and remove only the notification address from the search page', async () => {
+  const sent = [];
+  const server = await createApp({ dbFile: ':memory:', publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const call = async (method, path, body, token) => {
+    const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) });
+    return { code: res.status, json: await res.json() };
+  };
+  try {
+    const ta = (await call('POST', '/api/entries', A)).json.token;
+    assert.equal(sent.length, 0, 'no address, no mail');
+    assert.equal((await call('PUT', '/api/me/email', { email: 'Ana@Example.org' })).code, 401);
+    assert.equal((await call('PUT', '/api/me/email', { email: 'nope' }, ta)).code, 400);
+    assert.equal((await call('PUT', '/api/me/email', { email: 'Ana@Example.org' }, ta)).json.mail, 'asked');
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].subject, /bestätige/);
+    const me = (await call('GET', '/api/me', null, ta)).json;
+    assert.equal(me.entry.email, 'ana@example.org');
+    assert.equal(me.entry.claim.gift.title, 'Bby Wow', 'the card itself is unchanged');
+    assert.equal(me.mail, 'asked');
+    assert.equal((await call('PUT', '/api/me/email', { email: '' }, ta)).json.mail, null);
+    assert.equal((await call('GET', '/api/me', null, ta)).json.mail, null);
   } finally {
     await new Promise((r) => server.close(r));
   }

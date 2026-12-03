@@ -3,7 +3,7 @@
 const OPERATOR = {
   name: '',
   email: '',
-  host: 'Vercel Inc. (USA)',
+  host: 'Netlify, Inc. (USA)',
   db: 'Neon Inc. (USA)',
   mail: 'Resend Inc. (USA)',
 };

@@ -66,7 +66,11 @@ test('Der lokale Server liefert /, /de/ und /de, robots.txt und das Vorschaubild
 test('Netlify: dieselben Sicherheits-Header wie lokal, und die Funktion spricht die API', async () => {
   const { HEADERS } = await import('../lib/app.js');
   const toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');
-  for (const [k, v] of Object.entries(HEADERS)) assert.ok(toml.toLowerCase().includes(`${k} = "${v}"`.toLowerCase()), `netlify.toml: ${k}`);
+  // Netlifys CSP ist die lokale plus genau zwei Hashes für die Plakette des Gratis-Tarifs, sonst nichts.
+  const plain = toml.replace(/ 'sha256-[A-Za-z0-9+/=]+'/g, '');
+  assert.equal(toml.match(/'sha256-/g).length, 2);
+  assert.ok(!/unsafe-inline/.test(toml));
+  for (const [k, v] of Object.entries(HEADERS)) assert.ok(plain.toLowerCase().includes(`${k} = "${v}"`.toLowerCase()), `netlify.toml: ${k}`);
   assert.ok(!/x-robots-tag/i.test(toml), 'die Live-Seite darf nicht auf noindex stehen');
 
   const { asNetlifyHandler } = await import('../netlify/functions/api.mjs');

@@ -29,6 +29,7 @@
   --rule: rgb(238 242 226 / 0.17);
   --panel: rgb(9 11 7 / 0.88);
   --gut: clamp(1.1rem, 3.4vw, 3rem);
+  --badge: 0rem; /* Platz für die Plakette des Hosters unten rechts, siehe unten */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
 }
@@ -123,7 +124,7 @@ p, li, dd, dt, label, .hint, .say, .title { text-shadow: 0 0 1rem var(--bg), 0 0
 .num + .say { font-size: clamp(1.1rem, 0.95rem + 0.7vw, 1.5rem); max-width: 14em; }
 .fresh { color: var(--coral); font-weight: 600; }
 .fresh:empty { display: none; }
-.foot { position: absolute; left: 50%; bottom: 3.4rem; width: min(100% - 2 * var(--gut), 34rem); transform: translateX(-50%); color: var(--dim); font-size: 0.78rem; text-align: center; }
+.foot { position: absolute; left: 50%; bottom: calc(3.4rem + var(--badge)); width: min(100% - 2 * var(--gut), 34rem); transform: translateX(-50%); color: var(--dim); font-size: 0.78rem; text-align: center; }
 
 /* Ohne JavaScript bleibt der Text der Story als einfache Seite stehen. Er erscheint erst nach einem Moment,
    damit er beim normalen Start nicht kurz aufblitzt, bevor die App ihn ersetzt. */
@@ -232,7 +233,7 @@ html:not(.has-field) .duo .ghost { background: none; border: 2px dashed var(--li
 .grabbing, .grabbing main { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 
 /* ---------- Treffer-Geschichte ---------- */
-.story { --who: var(--coral); min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; justify-items: center; gap: 1.2rem; padding: 4.6rem 1.25rem max(1.6rem, env(safe-area-inset-bottom)); text-align: center; cursor: pointer; }
+.story { --who: var(--coral); min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; justify-items: center; gap: 1.2rem; padding: 4.6rem 1.25rem calc(max(1.6rem, env(safe-area-inset-bottom)) + var(--badge)); text-align: center; cursor: pointer; }
 .story-bars { display: flex; gap: 0.3rem; width: min(100%, 30rem); }
 .story-bars span { position: relative; flex: 1; height: 0.2rem; border-radius: 1rem; background: var(--rule); overflow: hidden; }
 .story-bars span::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--lime); transform: scaleX(0); transform-origin: left; }
@@ -256,14 +257,17 @@ html:not(.has-field) .duo .ghost { background: none; border: 2px dashed var(--li
 .story-nav { display: flex; gap: 0.75rem; justify-content: center; cursor: default; }
 
 /* ---------- Rechtliches ---------- */
-.legal { position: relative; z-index: 2; display: flex; justify-content: flex-start; gap: 1.6rem; height: 3.4rem; padding: 0.6rem var(--gut) 0; font-size: 0.84rem; }
-main { min-height: calc(100svh - 3.4rem); } /* der Fuß steht immer unten, auch auf kurzen Seiten */
+.legal { position: relative; z-index: 2; display: flex; justify-content: flex-start; align-items: flex-start; gap: 1.6rem; height: calc(3.4rem + var(--badge)); padding: 0 var(--gut); font-size: 0.84rem; }
+main { min-height: calc(100svh - 3.4rem - var(--badge)); } /* der Fuß steht immer unten, auch auf kurzen Seiten */
 main[data-view='story'] { min-height: 100svh; }
-main[data-view='home'] ~ .legal { margin-top: -3.4rem; justify-content: center; } /* auf der Startseite steht er im letzten Bild */
+main[data-view='home'] ~ .legal { margin-top: calc(-3.4rem - var(--badge)); justify-content: center; } /* auf der Startseite steht er im letzten Bild */
 .flow.solo > .row { margin-top: 1.5rem; }
-.legal a { color: var(--dim); text-underline-offset: 0.2em; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); }
+.legal a { padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); }
 .legal a:hover { color: var(--lime); }
 main[data-view='story'] ~ .legal { display: none; }
+/* Netlify blendet im Gratis-Tarif unten rechts eine Plakette ein (iframe#nl-badge-frame, etwa 200 × 64 px).
+   Auf schmalen Bildschirmen rücken Fußzeile und Story-Knöpfe darüber, damit nichts verdeckt wird. */
+@media (max-width: 760px) { :root:has(#nl-badge-frame) { --badge: 4.2rem; } }
 .legal-page { max-width: 40rem; margin: 0 auto 0 max(var(--gut), 12vw); padding: clamp(6.5rem, 16svh, 9rem) 1.25rem 30svh 0; }
 .legal-page h2 { margin: 2rem 0 0.4rem; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 128%; font-size: 1.05rem; line-height: 1.25; }
 .legal-page p { max-width: 38rem; text-wrap: pretty; }

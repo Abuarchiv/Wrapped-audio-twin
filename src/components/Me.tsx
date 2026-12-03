@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
 import { introOf, linkRows, outcomeText, stageOf, titleOf } from '../client/cards.ts';
 import { go } from '../client/hash-route.ts';
-import { POSTER_SIZE, makePoster } from '../client/poster.ts';
 import { meLayout, meScene, plainScene } from '../client/scenes.ts';
 import type { Stage as SearchStage } from '../client/scenes.ts';
 import { keyLink, session } from '../client/session.ts';
@@ -13,6 +12,7 @@ import { useCopy, useTitleFocus } from './hooks.ts';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { Notify } from './Notify.tsx';
+import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
 import { Story } from './Story.tsx';
 
 const SEEN_ENTRIES = 'wat.seen';
@@ -156,25 +156,14 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
   const searchStage: SearchStage = first ? stageOf(first) : 0;
   const duo = useRef<HTMLDivElement>(null);
   const titleRef = useTitleFocus();
-  const [poster, setPoster] = useState<{ blob: Blob; url: string } | null>(null);
   const [manageStatus, setManageStatus] = useState('');
   const [deleteArmed, setDeleteArmed] = useState(false);
   // While a decision is on its way to the server, nothing else may be decided or reloaded.
   const [deciding, setDeciding] = useState(false);
   const copyKey = useCopy(setManageStatus, t.copied);
 
-  // The search poster is the same for everyone, so it is drawn once per language. Without it the public link remains.
   const wantsPoster = searchStage < 3;
-  useEffect(() => {
-    if (!wantsPoster) return;
-    let url = '', live = true;
-    makePoster(t).then((blob) => {
-      if (!blob || !live) return;
-      url = URL.createObjectURL(blob);
-      setPoster({ blob, url });
-    }, () => { /* no picture, the public link still works */ });
-    return () => { live = false; setPoster(null); if (url) URL.revokeObjectURL(url); };
-  }, [t, wantsPoster]);
+  const { poster, clues, setClues } = usePosterOffer(wantsPoster ? entry.claim : undefined);
 
   // The two cells sit in the page, the globe at its end. A poster makes the page longer, so the scene follows.
   const posterUrl = poster?.url;
@@ -215,8 +204,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
       {wantsPoster && (
         <section className="panel share" aria-labelledby="inv">
           <Invitation poster={poster} />
-          {/* eslint-disable-next-line @next/next/no-img-element -- a picture generated in the browser (blob URL): nothing for the image optimiser to do */}
-          <img className="poster" id="poster" alt={t.posterAlt} width={POSTER_SIZE.width} height={POSTER_SIZE.height} hidden={!poster} src={poster?.url} />
+          <PosterPreview poster={poster} clues={clues} onClues={setClues} />
         </section>
       )}
       <section className="panel" aria-labelledby="mng">

@@ -11,6 +11,9 @@ const SCAN_SIGNS = [
   'capricorn steinbock capricornio capricorne capricorno steenbok', 'aquarius wassermann acuario verseau acquario aquario waterman', 'pisces fische piscis poissons pesci peixes vissen',
 ].map((s) => s.split(' '));
 const SCAN_LISTEN = [[/late night|spat|nacht|night/, 'latenight'], [/afternoon|nachmittag|tagsuber|mittag/, 'afternoon'], [/morning|morgen|vormittag/, 'morning'], [/evening|abend/, 'evening']];
+// Spotify's Spanish, Portuguese and French card wording is not verified yet (no public screenshot as of 2026-12-03):
+// these words are likely, so a hit fills the field but marks it for a second look.
+const SCAN_LISTEN_GUESS = [[/madrugada|nuit/, 'latenight'], [/apres midi|tarde/, 'afternoon'], [/manana|manha|matin/, 'morning'], [/noche|noite|soir/, 'evening']];
 
 let scanMonths = null, scanRegions = null;
 function scanTables() {
@@ -23,12 +26,14 @@ function scanTables() {
   }
 }
 
-// Text einer oder mehrerer Karten -> Felder für den Entwurf. Nur was eindeutig erkannt wurde; der Rest bleibt leer.
-function parseWrapped(text) {
+// Text of one or more cards -> draft fields. Only what was recognised clearly; the rest stays empty.
+// Fields read by structure instead of verified wording are added to `guessed`, so the form marks them for a check.
+function parseWrapped(text, guessed = new Set()) {
   scanTables();
   const out = {};
   const rows = String(text).split('\n').map((l) => l.replace(/[|_~«»<>]+/g, ' ').trim()).filter(Boolean);
-  const flat = rows.join(' ').replace(/\s+/g, ' ').replace(/[’‘`]/g, "'");
+  // "Top-" at the end of a line and "Artists" on the next are one word again.
+  const flat = rows.join(' ').replace(/\s+/g, ' ').replace(/[’‘`]/g, "'").replace(/(\p{L})- (\p{L})/gu, '$1-$2');
 
   // Karte 1: "Stadt, Land" in einer Zeile. Erst danach gelten Alter, Sternzeichen und Hörzeit, sonst
   // würden Zahlen und Wörter von den anderen Karten hineinrutschen.
@@ -45,14 +50,19 @@ function parseWrapped(text) {
     const sign = SCAN_SIGNS.findIndex((names) => names.some((n) => words.includes(n)));
     if (sign >= 0) out.sign = SIGN_KEYS[sign];
     const listen = SCAN_LISTEN.find(([re]) => re.test(rest.join(' ')));
-    if (listen) out.listen = listen[1];
+    const listenGuess = !listen && SCAN_LISTEN_GUESS.find(([re]) => re.test(rest.join(' ')));
+    if (listen || listenGuess) out.listen = (listen || listenGuess)[1];
+    if (listenGuess) guessed.add('listen');
     for (let k = 0; k < words.length - 1; k++) {
-      if (scanMonths.has(words[k]) && /^20[0-3]\d$/.test(words[k + 1])) { out.jm = String(scanMonths.get(words[k])); out.jy = words[k + 1]; break; }
+      // "June 2020", "Juni 2020", "junio de 2020", "junho de 2020"
+      const y = /^(de|del)$/.test(words[k + 1]) ? words[k + 2] : words[k + 1];
+      if (scanMonths.has(words[k]) && /^20[0-3]\d$/.test(y || '')) { out.jm = String(scanMonths.get(words[k])); out.jy = y; break; }
     }
     if (!out.jy) { const y = words.find((w) => /^20[0-3]\d$/.test(w)); if (y) out.jy = y; }
   }
 
-  // Karte 2 und 3: den Wortlaut kennen wir nur auf Englisch. In anderen Sprachen bleiben diese Felder zum Abtippen.
+  // Cards 2 and 3. English wording is verified; for German, Spanish, Portuguese and French Spotify's exact sentences
+  // are not public yet, so the fallbacks read the structure ("5 … artists", "27 … times", "from X to Y") and mark the result.
   const hop = /hop from (.+?) to (.+?) without/i.exec(flat);
   if (hop) { out.a1 = hop[1].trim(); out.a2 = hop[2].trim(); }
   const shared = /(\d+) of your top artists/i.exec(flat);
@@ -63,6 +73,25 @@ function parseWrapped(text) {
   if (played >= 2) {
     out.plays = /played it ([\d.,]+) times/i.exec(rows[played])[1].replace(/[.,]/g, '');
     out.giftT = rows[played - 2]; out.giftA = rows[played - 1];
+  }
+  const guess = (k, v) => { if (out[k] == null && v) { out[k] = v; guessed.add(k); } };
+  // "5 deiner Top-Artists", "5 de tus artistas", "5 dos seus artistas", "5 de vos artistes"
+  const sharedAny = /\b(\d{1,2})\s+(?:\p{L}+\s+){0,3}(?:top[- ]?)?(?:artist|künstler|kunstler)/iu.exec(flat);
+  if (sharedAny) guess('shared', sharedAny[1]);
+  // Only in the sentence that also names the shared artists, so city names or song titles elsewhere never match.
+  if (sharedAny && !hop) {
+    const sentence = flat.slice(Math.max(0, sharedAny.index - 240), sharedAny.index);
+    const from = /\b(?:von|de|desde|from)\s+(\p{Lu}[^,.]{0,40}?)\s+(?:zu|bis|a|à|para|to)\s+(\p{Lu}[^,.]{0,40}?)(?=\s+(?:\p{Ll}|und|y|e|et)|[,.]|$)/u.exec(sentence);
+    if (from) { guess('a1', from[1].trim()); guess('a2', from[2].trim()); }
+  }
+  const genreAny = /(?:teilt|teilen|habt|comparten|compartilham|partagez|partagent)\s+(?:ihr\s+|euch\s+|el\s+|o\s+|le\s+|la\s+)?(.+?)\s+(?:als|como|comme)\s+(?:ein\s+|un\s+|um\s+|une\s+)?(?:top[- ]?)?(?:genre|género|gênero|genero)/iu.exec(flat);
+  if (genreAny) guess('genre', genreAny[1].trim());
+  // "27 Mal gehört", "27 veces", "27 vezes", "27 fois": the two rows above are the song title and its artists.
+  const playedAny = played < 0 ? rows.findIndex((l) => /\b\d[\d.,]*\s*(?:mal|veces|vezes|fois)\b/i.test(l)) : -1;
+  // Every card heading mentions the twin ("Aus der Bibliothek deines Twins"); a heading is never the song title.
+  if (playedAny >= 2 && !/\btwin/i.test(rows[playedAny - 2])) {
+    guess('plays', /(\d[\d.,]*)\s*(?:mal|veces|vezes|fois)\b/i.exec(rows[playedAny])[1].replace(/[.,]/g, ''));
+    guess('giftT', rows[playedAny - 2]); guess('giftA', rows[playedAny - 1]);
   }
   return out;
 }
@@ -143,10 +172,10 @@ async function scanImages(files, onStep, parse = parseWrapped, l = lang) {
   for (const f of files) {
     onStep?.(++i, files.length);
     const { data } = await ocr.recognize(f, {}, { text: true, blocks: true });
-    const got = parse(data.text);
+    const guessed = new Set(), got = parse(data.text, guessed);
     const words = (data.blocks || []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((x) => x.words)));
     Object.assign(fields, got);
-    for (const k of unclearFields(got, words)) unclear.add(k);
+    for (const k of [...unclearFields(got, words), ...guessed]) unclear.add(k);
   }
   return { fields, unclear: [...unclear] };
 }

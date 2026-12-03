@@ -51,7 +51,7 @@ Freiwillig. Wer eine Adresse einträgt, bekommt zuerst eine Bestätigungsmail; o
 
 ## Screenshots statt Abtippen
 
-Im ersten Schritt lassen sich die Bilder der Twin-Karten auswählen. tesseract.js liest sie im Browser (Englisch und Deutsch, ~4 MB, wird erst bei Bedarf geladen), `parseWrapped` füllt die Felder. Die Bilder verlassen das Gerät nicht. Die Verbindungs- und die Geschenk-Karte werden nur im englischen Wortlaut erkannt.
+In step 1 you can pick the images of the twin cards; in step 5 the image of your own Wrapped summary. tesseract.js reads them in the browser (English plus the page language: German, Spanish, Portuguese or French, loaded only on demand), `parseWrapped` and `parseSummary` fill the fields. The images never leave the device. Card wording is verified in English only; in the other languages cards 2 and 3 are read by structure ("5 … artists", "27 … times", "from X to Y"), and such fields, low-confidence words and typical misreadings are marked for a check until edited.
 
 ## Sprachen und Suchmaschinen
 

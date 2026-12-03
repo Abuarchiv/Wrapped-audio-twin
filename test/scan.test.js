@@ -60,3 +60,51 @@ test('Screenshot fields with low confidence or typical misreadings are marked fo
   const words = [{ text: 'Coração', confidence: 92 }, { text: 'llusao', confidence: 89 }, { text: "Ain'tIn", confidence: 74 }, { text: 'Animal', confidence: 93 }, { text: '33', confidence: 60 }];
   assert.deepEqual(run(`unclearFields(${JSON.stringify({ songs: 'Coração Partido\nllusao', genres: 'Animal', age: '33', sign: 'virgo' })}, ${JSON.stringify(words)})`), ['songs', 'age']);
 });
+
+// Real OCR output (site models, eng + page language) of rendered cards with likely German, Spanish, Portuguese and French
+// wording. Spotify's localized card sentences were not public on 2026-12-03, so these fields are read by structure and marked.
+const LOCAL = {
+  "de": [
+    "Dein Audio Twin ist in der Nähe von\nBarcelona, Spanien\nAlter: Sternzeichen:\n\n33 Jungfrau\n\nHort meistens: Bei Spotify seit:\n\nSpät nachts Juni 2020\n",
+    "So seid ihr connected\n\nIhr springt von Trueno zu Kacey Musgraves,\nohne einen Beat zu verpassen. 5 eurer Top-\nArtists sind gleich. Und ihr teilt Latin R&B\nals Top-Genre.\n",
+    "Aus der Bibliothek deines Twins\n\nBbY WOW\n\nKAROL G, Judeline, rusowsky\n\nDein Twin hat ihn 27 Mal gehört. Vielleicht gefällt er dir auch.\n"
+  ],
+  "es": [
+    "Tu audio twin esta cerca de\nBarcelona, España\nEdad: Signo:\n\n33 Virgo\n\nSuele escuchar: Se unió a Spotify:\n\nDe madrugada junio de 2020\n",
+    "Cómo están conectados\n\nPasan de Trueno a Kacey Musgraves sin\nperder el ritmo. 5 de sus artistas top son los\nmismos. Y comparten Latin R&B como\ngénero top.\n",
+    "De la biblioteca de tu twin\n\nBbY WOW\n\nKAROL G, Judeline, rusowsky\n\nLo ha escuchado 27 veces. Creemos que también te puede\ngustar.\n"
+  ],
+  "pt": [
+    "Seu audio twin esta perto de\nBarcelona, Espanha\nIdade: Signo:\n\n33 Virgem\n\nCostuma ouvir: Entrou no Spotify:\n\nDe madrugada junho de 2020\n",
+    "Como vocês estão conectados\n\nVocês vão de Trueno a Kacey Musgraves\nsem perder o ritmo. 5 dos seus artistas\nfavoritos são os mesmos. E vocês\ncompartilham Latin R&B como gênero\nfavorito.\n",
+    "Da biblioteca do seu twin\n\nBbY WOW\n\nKAROL G, Judeline, rusowsky\n\nOuviu 27 vezes. Achamos que você também pode gostar.\n"
+  ],
+  "fr": [
+    "Ton audio twin est prés de\nBarcelone, Espagne\nAge : Signe :\n\n33 Vierge\n\nÉcoute surtout : A rejoint Spotify :\n\nLa nuit juin 2020\n",
+    "Comment vous étes connectés\n\nVous passez de Trueno a Kacey Musgraves\nsans perdre le rythme. 5 de vos artistes\npréférés sont les mémes. Et vous partagez\nLatin R&B comme genre préféré.\n",
+    "De la bibliothèque de ton twin\n\nBbY WOW\n\nKAROL G, Judeline, rusowsky\n\nIl l’a écouté 27 fois. On pense que ça pourrait te plaire.\n"
+  ]
+};
+
+test('Twin cards in German, Spanish, Portuguese and French: all three cards fill the form, structural reads are marked', () => {
+  const expect = (place) => ({ country: 'ES', place, age: '33', sign: 'virgo', listen: 'latenight', jm: '6', jy: '2020', shared: '5', a1: 'Trueno', a2: 'Kacey Musgraves', genre: 'Latin R&B', plays: '27', giftT: 'BbY WOW', giftA: 'KAROL G, Judeline, rusowsky' });
+  const places = { de: 'Barcelona, Spanien', es: 'Barcelona, España', pt: 'Barcelona, Espanha', fr: 'Barcelone, Espagne' };
+  for (const [l, cards] of Object.entries(LOCAL)) {
+    const ctx = vm.createContext({ Intl, console, lang: l });
+    const app = src('app.js');
+    const placeCode = app.slice(app.indexOf('/* ---------- Orte ---------- */'), app.indexOf('// places.js bringt die großen Städte'));
+    for (const code of [src('i18n.js'), src('places.js'), placeCode, app.slice(app.indexOf('// Eindeutig oder gar nicht'), app.indexOf('function nearestPlace')), src('scan.js')]) vm.runInContext(code, ctx);
+    const fields = {}, guessed = new Set();
+    for (const text of cards) { Object.assign(ctx, { __t: text, __g: guessed }); Object.assign(fields, JSON.parse(vm.runInContext('JSON.stringify(parseWrapped(__t, __g))', ctx))); }
+    assert.deepEqual(fields, expect(places[l]), l);
+    for (const k of ['shared', 'a1', 'a2', 'genre', 'plays', 'giftT', 'giftA']) assert.ok(guessed.has(k), `${l}: ${k} is marked for a check`);
+    for (const k of ['country', 'age', 'sign', 'jm', 'jy']) assert.ok(!guessed.has(k), `${l}: ${k} is not marked`);
+  }
+});
+
+test('Structural fallbacks stay quiet on unrelated text and never take a card heading as the song', () => {
+  const parse = boot('de');
+  assert.deepEqual(parse('Aus der Bibliothek deines Twins\nKAROL G, Judeline, rusowsky\nDein Twin hat ihn 27 Mal gehört.'), {}, 'title missing: heading is not used');
+  assert.deepEqual(parse('Wir fahren von Berlin zu Oma. 5 Kinder kommen mit.'), {}, 'no artist word: nothing');
+  assert.deepEqual(parse('Ich war 3 Mal in Rom'), {}, 'fewer than two rows above: nothing');
+});

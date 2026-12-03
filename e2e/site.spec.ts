@@ -125,12 +125,12 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
 
 test('the site can be installed: manifest, icons and worker are served from its own origin', async ({ request }) => {
   const home = await (await request.get('/')).text();
-  for (const tag of ['<link rel="manifest" href="/manifest.webmanifest"', '<link rel="apple-touch-icon" href="/apple-touch-icon.png"', '<meta name="apple-mobile-web-app-capable" content="yes"', '<meta name="mobile-web-app-capable" content="yes"', '<meta name="theme-color" content="#070806"']) expect(home).toContain(tag);
+  for (const tag of ['<link rel="manifest" href="/manifest.webmanifest"', '<link rel="apple-touch-icon" href="/apple-touch-icon.png"', '<meta name="apple-mobile-web-app-capable" content="yes"', '<meta name="mobile-web-app-capable" content="yes"', '<meta name="theme-color" content="#0e0e0e"']) expect(home).toContain(tag);
 
   const response = await request.get('/manifest.webmanifest');
   expect(response.headers()['content-type']).toContain('application/manifest+json');
   const manifest = await response.json() as Record<string, unknown> & { icons: { src: string; sizes: string; type: string; purpose: string }[] };
-  expect(manifest).toMatchObject({ name: 'Wrapped Audio Twin', start_url: '/', scope: '/', display: 'standalone', background_color: '#070806', theme_color: '#070806' });
+  expect(manifest).toMatchObject({ name: 'Wrapped Audio Twin', start_url: '/', scope: '/', display: 'standalone', background_color: '#0e0e0e', theme_color: '#0e0e0e' });
   expect(String(manifest.short_name).length).toBeGreaterThan(0);
   expect(manifest.icons.map((icon) => `${icon.sizes} ${icon.purpose}`).sort()).toEqual(['192x192 any', '512x512 any', '512x512 maskable']);
   const pngSize = (png: Buffer): string => `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;
@@ -297,7 +297,7 @@ test('a story poster can be downloaded before sending a search @phone', async ({
   await page.fill('#f-claim-a2', 'Paper Orbit');
   await page.getByText(MESSAGES.de.draftPoster, { exact: true }).click();
   const draftPoster = page.locator('.draft-poster');
-  const poster = draftPoster.locator('img.poster');
+  const poster = draftPoster.locator('#poster');
   await expect(poster).toBeVisible();
   await expect(draftPoster.locator('[data-poster-clues]')).not.toBeChecked();
   await expect(poster).toHaveAttribute('alt', MESSAGES.de.posterAlt);
@@ -869,7 +869,7 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await page.goto('/');
   const home = page.locator('.drop');
   await expect(home.locator('h1')).toHaveText(MESSAGES.en.dropTitle);
-  await expect(home.locator('.drop-screens li')).toHaveCount(3);
+  await expect(home.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const [chooser] = await Promise.all([
@@ -890,6 +890,8 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64'),
   });
   await expect(page).toHaveURL(/#\/add$/);
+  // What the screenshots said is told back as a short story first; it then hands over to the form by itself.
+  await expect(page.locator('.reveal .say')).toContainText('Barcelona');
   await expect(page.locator('#flow-title')).toBeVisible();
   await expect(page.locator('#f-claim-country')).toHaveValue('ES');
   await expect(page.locator('#f-claim-age')).toHaveValue('33');

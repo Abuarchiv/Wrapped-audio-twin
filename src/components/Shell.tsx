@@ -26,7 +26,7 @@ import { Mark } from './Mark.tsx';
 import { Me } from './Me.tsx';
 import { initialsOf } from './Profile.tsx';
 import { ProfilePage } from './Profile.tsx';
-import { Reveal } from './Reveal.tsx';
+import { SavedStory } from './SavedStory.tsx';
 
 // The legal texts of all five languages are only fetched when someone opens them, and so is the private comparison
 // with the matching code it runs in the browser.
@@ -52,6 +52,7 @@ const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-
 export function Shell({ locale, home, slug, children }: ShellProps) {
   const t = MESSAGES[locale];
   const mainRef = useRef<HTMLElement>(null);
+  const wordRef = useRef<HTMLParagraphElement>(null);
   const [lastMail, setLastMail] = useState<MailState>(null);
   const [newCardStep, setNewCardStep] = useState(0);
   const [stage, setStage] = useState<Stage | null>(null);
@@ -66,7 +67,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
   // The stage lives exactly as long as its canvas is in the document.
   const attachCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
     if (!canvas) return;
-    const created = createStage(canvas);
+    const created = createStage(canvas, wordRef.current);
     setStage(created);
     return () => { created.destroy(); setStage(null); };
   }, []);
@@ -112,14 +113,15 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
   }, []);
   useEffect(refreshPulse, [refreshPulse]);
 
-  // Changing the view starts at the top, and the new picture comes out of the colour.
+  // Changing the view starts at the top, and the new picture comes out of the colour. Between the twin's part of
+  // a card and one's own, the name of the part crosses the colour.
   const shown = view ?? (home ? 'home' : 'guide');
   const previous = useRef(shown);
   useLayoutEffect(() => {
     if (previous.current === shown) return;
     previous.current = shown;
     scrollTo(0, 0);
-    stage?.field.flood();
+    stage?.flood();
   }, [shown, stage]);
 
   const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
@@ -136,14 +138,6 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
     location.assign(pagePath(value, slug) + location.hash);
   };
 
-  // Long pages scroll under the fixed header: once the page has moved, a veil keeps the mark readable. At the top it looks as before.
-  const barRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const mark = (): void => { barRef.current?.classList.toggle('scrolled', window.scrollY > 8); };
-    mark();
-    window.addEventListener('scroll', mark, { passive: true });
-    return () => window.removeEventListener('scroll', mark);
-  }, []);
   return (
     <SiteContext value={site}>
       <AppContext value={app}>
@@ -153,17 +147,22 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
           {view !== null && <title>{isHomeView(view) || view === 'profile' ? `${t.mine} · Wrapped Audio Twin` : 'Wrapped Audio Twin'}</title>}
         </Head>
         <a className="skip" href="#main">{t.skip}</a>
+        <p className="flood-word poster" aria-hidden="true" ref={wordRef} />
         <canvas id="field" aria-hidden="true" ref={attachCanvas} />
-        <header className="bar" ref={barRef}>
-          {!home
-            ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></Link>
-            : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></a>}
+        {/* The story frame of the brand book (chapter 10): the way in on the left, the mark in the story colour and one's own mark on the right. */}
+        <header className="bar">
           <nav className="bar-nav" aria-label="Wrapped Audio Twin">
+            {shown === 'home' && !sessionKey && <a className="bar-link" href="#/key">{t.haveKey}</a>}
+          </nav>
+          <div className="bar-end">
+            {!home
+              ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
+              : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
             <a className="own-mark" href="#/card" id="mine" aria-label={t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
               <span aria-hidden="true">{sessionKey && markText ? markText : '·'}</span>
               {away && waiting > 0 && <span className="dot" data-waiting-count={waiting}><span className="sr">{t.chat.unread(waiting)}</span></span>}
             </a>
-          </nav>
+          </div>
         </header>
         <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
           {view === null ? children
@@ -172,7 +171,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
                 : isHomeView(view) ? <Me tab={view} params={route.params} />
                   : view === 'profile' ? <ProfilePage pair={route.params.get('pair') ?? ''} />
                   : view === 'key' ? <KeyForm />
-                    : view === 'saved' ? (sessionKey ? <Reveal /> : children)
+                    : view === 'saved' ? (sessionKey ? <SavedStory /> : children)
                       : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop'} code={route.params.get('c') ?? ''} />
                         : view === 'compare' ? <Compare code={route.params.get('c')} />
                           : view === 'compare/card' ? <Flow key="compare" mode="compare" />

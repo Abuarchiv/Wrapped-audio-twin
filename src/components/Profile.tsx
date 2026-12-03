@@ -14,11 +14,10 @@ import { ChatHost } from './ChatHost.tsx';
 import { MutualMoment } from './MutualMoment.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { readingScene } from '../client/scenes.ts';
-import { PersonActions, personLine, reasonRows } from './People.tsx';
 
 // The site's Wrapped colours. A person keeps one, picked from their pair id, so the same face shows the same colour.
 const TONES = ['var(--lime)', 'var(--coral)', 'var(--turq)', 'var(--lav)', 'var(--ice)'] as const;
-const toneOf = (seed: string): string => TONES[[...seed].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7) % TONES.length] ?? TONES[0];
+export const toneOf = (seed: string): string => TONES[[...seed].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7) % TONES.length] ?? TONES[0];
 /** Up to two initials of the name, or the first letter of the first top artist. */
 export function initialsOf(alias: string | null, artists: readonly string[]): string {
   const words = (alias ?? '').trim().split(/\s+/).filter(Boolean);
@@ -70,37 +69,52 @@ interface ProfileViewProps {
   onReport?(reason: 'photo' | 'profile'): void;
 }
 
+/** The one sentence that says why two people fit, from the strongest thing they share. */
+export function matchSentence(p: Pick<PersonProfile, 'sharedArtists' | 'sharedGenres' | 'reasons' | 'place' | 'sign' | 'age'>, t: Messages, locale: string): string {
+  const list = (items: readonly string[]): string => new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(items);
+  if (p.sharedArtists.length) return t.profMatchArtists(list(p.sharedArtists));
+  if (p.sharedGenres.length) return t.profMatchGenres(list(p.sharedGenres));
+  if (p.reasons.includes('city') && p.place) return t.profMatchPlace(p.place);
+  if (p.reasons.includes('age')) return t.profMatchAge;
+  if (p.reasons.includes('sign') && p.sign) return t.profMatchSign(signName(t, p.sign));
+  if (p.reasons.includes('listen')) return t.profMatchListen;
+  return t.profMatchNone;
+}
+
 /** Everything a profile shows. The same for one's own preview and for someone else's page. */
 export function ProfileView({ profile: p, own = false, busy = false, onHi, onChat, onHide, onReport }: ProfileViewProps) {
-  const [photoArmed, setPhotoArmed] = useState(false);
   const { t, locale } = useApp();
   const name = p.alias || t.pplSomeone;
-  const stats = [
-    !own && p.sharedArtists.length ? t.pplWhy.artists(p.sharedArtists.length) : '',
-    !own && p.sharedGenres.length ? t.pplWhy.genres(p.sharedGenres.length) : '',
-    p.joined ? t.profSince(joinedText(p.joined, locale)) : '',
-  ].filter(Boolean);
+  const where = [p.age != null ? String(p.age) : '', [p.place, p.country ? regionName(p.country, locale) : null].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  // The rest of what they have in common, and a little about them, in one line.
+  const rest = [p.sign ? signName(t, p.sign) : '', p.listen ? listenName(t, p.listen) : '', p.joined ? t.profSince(joinedText(p.joined, locale)) : '', p.distance != null ? t.profDistance(p.distance) : ''].filter(Boolean).join(' · ');
+  const mutual = p.hi.me && p.hi.them;
   return (
     <div className="profile" data-profile>
       <div className="profile-head">
         <Avatar seed={p.pair || name} alias={p.alias} artists={p.artists} photo={p.photo} large />
         <div className="profile-who">
           <p className="profile-name">{name}</p>
-          <p className="quiet" data-line>{personLine(p, t, locale)}</p>
-          {stats.length > 0 && <p className="hint" data-stats>{stats.join(' · ')}</p>}
-          {p.distance != null && <p className="hint" data-distance>{t.profDistance(p.distance)}</p>}
+          {where && <p className="quiet" data-line>{where}</p>}
         </div>
       </div>
-      {!own && p.photo && onReport && (
-        <button type="button" className="textlink" data-report-photo disabled={busy} onClick={() => (photoArmed ? onReport('photo') : setPhotoArmed(true))}>{photoArmed ? t.pplReportSure : t.profReportPhoto}</button>
-      )}
       {p.bio && <p className="lede" data-bio>{p.bio}</p>}
-      {!own && onHi && onChat && onHide && <PersonActions person={p} busy={busy} onChat={onChat} onHi={onHi} onHide={onHide} {...(onReport ? { onReport: () => onReport('profile') } : {})} />}
-      {!own && p.reasons.length > 0 && (
-        <section aria-labelledby="prof-share">
-          <h2 id="prof-share">{t.profShare}</h2>
-          <ul className="facts">{reasonRows(p, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
+      {!own && <p className="say big match-line" data-match>{matchSentence(p, t, locale)}</p>}
+      {rest && <p className="hint profile-rest" data-stats>{rest}</p>}
+      {p.twin && (
+        <section className="twin-card" aria-labelledby="prof-twin" data-twin data-story="twin">
+          {p.twinFits && <p className="fits" data-fits>{t.profCouldBeYou}</p>}
+          <h2 id="prof-twin">{t.profLooking}</h2>
+          <ul className="facts">{twinRows(p.twin, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
         </section>
+      )}
+      {!own && onHi && onChat && (
+        <div className="profile-act">
+          {mutual ? <button type="button" className="btn" data-chat onClick={onChat}>{t.chat.open}</button>
+            : p.hi.me ? <p className="quiet" data-hi-sent>{t.pplHiSent}</p>
+              : <button type="button" className="btn" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button>}
+          {!p.hi.me && <p className="hint">{t.pplHiHint}</p>}
+        </div>
       )}
       {p.artists.length > 0 && (
         <section aria-labelledby="prof-artists">
@@ -124,14 +138,25 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onCha
           </ol>
         </section>
       )}
-      {p.twin && (
-        <section aria-labelledby="prof-twin" data-twin>
-          <h2 id="prof-twin">{t.profLooking}</h2>
-          <p className="hint">{t.profLookingHint}</p>
-          <ul className="facts">{twinRows(p.twin, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
-        </section>
-      )}
+      {!own && onHide && <MoreMenu photo={Boolean(p.photo)} busy={busy} onHide={onHide} {...(onReport ? { onReport } : {})} />}
     </div>
+  );
+}
+
+/** Hide and report live behind "…": they are for the rare case, so they take a second click. */
+function MoreMenu({ photo, busy, onHide, onReport }: { photo: boolean; busy: boolean; onHide(): void; onReport?(reason: 'photo' | 'profile'): void }) {
+  const { t } = useApp();
+  const [armed, setArmed] = useState<'hide' | 'profile' | 'photo' | null>(null);
+  const ask = (what: 'hide' | 'profile' | 'photo', run: () => void) => (): void => { if (armed === what) run(); else setArmed(what); };
+  return (
+    <details className="more-menu" data-more>
+      <summary aria-label={t.profMore}>…</summary>
+      <div className="row">
+        <button type="button" className="btn-line btn-danger" data-hide disabled={busy} onClick={ask('hide', onHide)}>{armed === 'hide' ? t.pplHideSure : t.pplHide}</button>
+        {onReport && <button type="button" className="btn-line btn-danger" data-report disabled={busy} onClick={ask('profile', () => onReport('profile'))}>{armed === 'profile' ? t.pplReportSure : t.pplReport}</button>}
+        {onReport && photo && <button type="button" className="btn-line btn-danger" data-report-photo disabled={busy} onClick={ask('photo', () => onReport('photo'))}>{armed === 'photo' ? t.pplReportSure : t.profReportPhoto}</button>}
+      </div>
+    </details>
   );
 }
 
@@ -185,48 +210,14 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
           profile={loaded.profile} busy={busy}
           onHi={() => act(() => api.sayHi(pair), () => { setAttempt((n) => n + 1); if (loaded.profile.hi.them) void api.me().then(setMoment, () => undefined); })}
           onChat={() => act(() => api.me().then(setChat), () => undefined)}
-          onHide={() => act(() => api.hidePerson(pair), () => go('#/me'))}
-          onReport={(reason) => act(() => api.report(pair, reason), () => go('#/me'))}
+          onHide={() => act(() => api.hidePerson(pair), () => go('#/people'))}
+          onReport={(reason) => act(() => api.report(pair, reason), () => go('#/people'))}
         />
       )}
       <p className="status-live" aria-live="polite">{status}</p>
-      <div className="row"><a className="btn-line" href="#/me" data-back>{t.profBack}</a></div>
-      {chat && <ChatHost pair={pair} data={chat} onClose={() => { setChat(null); setAttempt((n) => n + 1); }} onEnded={() => go('#/me')} />}
+      <div className="row"><a className="btn-line" href="#/people" data-back>{t.profBack}</a></div>
+      {chat && <ChatHost pair={pair} data={chat} onClose={() => { setChat(null); setAttempt((n) => n + 1); }} onEnded={() => go('#/people')} />}
     </section>
-  );
-}
-
-/** "Your profile" on my search: one's own, exactly as people like you see it, with the way to change it. */
-export function OwnProfile() {
-  const { t } = useApp();
-  const [open, setOpen] = useState(false);
-  const [profile, setProfile] = useState<PersonProfile | null>(null);
-  const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
-  const load = (): void => { api.profile().then(setProfile, (err: unknown) => setStatus(errorText(err, t))); };
-  const run = (call: () => Promise<unknown>, done: string): void => {
-    setBusy(true);
-    setStatus('');
-    call().then(() => { setStatus(done); load(); }, (err: unknown) => setStatus(errorText(err, t))).finally(() => setBusy(false));
-  };
-  return (
-    <details className="more own-profile" data-own-profile onToggle={(e) => { const on = e.currentTarget.open; setOpen(on); if (on && !profile) load(); }}>
-      <summary>{t.profYour}</summary>
-      {open && (
-        <>
-          <p className="hint">{t.profYourHint}</p>
-          {profile?.photoHidden && <p className="callout" data-photo-hidden>{t.profPhotoHidden}</p>}
-          {profile && <ProfileView profile={profile} own />}
-          <div className="row">
-            <PhotoPicker busy={busy} onPhoto={(photo) => run(() => api.setPhoto(photo), t.profPhotoSaved)} onProblem={setStatus} />
-            {profile?.photo && <button type="button" className="btn-line" data-photo-remove disabled={busy} onClick={() => run(() => api.deletePhoto(), '')}>{t.profPhotoRemove}</button>}
-            <a className="btn-line" href="#/edit">{t.edit}</a>
-          </div>
-          <p className="hint">{t.profPhotoHint}</p>
-          <p className="status-live" aria-live="polite">{status}</p>
-        </>
-      )}
-    </details>
   );
 }
 
@@ -250,5 +241,5 @@ export function PhotoPicker({ busy = false, onPhoto, onProblem }: { busy?: boole
 /** A profile is read top to bottom: only a sliver of the globe, as on the legal pages, so no text sits on it. */
 function useReadingScene(): void {
   const { stage, layout } = useApp();
-  useEffect(() => { stage.show(readingScene(stage.shots(), 140)); }, [stage, layout]);
+  useEffect(() => { stage.story('match'); stage.show(readingScene()); }, [stage, layout]);
 }

@@ -3,13 +3,13 @@ import { api, ApiError, errorText } from '../client/api.ts';
 import { coincidence, introOf, linkRows, oddsText, outcomeText, personLink, stageOf, titleOf } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
-import { meLayout, meScene, plainScene } from '../client/scenes.ts';
-import type { Stage as SearchStage } from '../client/scenes.ts';
+import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
+import type { Stage as SearchStage, Story as StoryName } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
-import { entryCoords, markStorySeen, storyDue } from '../client/story.ts';
+import { markStorySeen, storyDue } from '../client/story.ts';
 import type { ChatSummary, ClaimCard, Entry, Link, MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
-import { useTitleFocus } from './hooks.ts';
+import { prefersReducedMotion, useTitleFocus } from './hooks.ts';
 import { CardAdmin } from './CardAdmin.tsx';
 import { HomeTabs } from './HomeTabs.tsx';
 import { Messages } from './Messages.tsx';
@@ -18,13 +18,15 @@ import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { Notify } from './Notify.tsx';
 import { People } from './People.tsx';
-import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
+import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
 import { ChatHost } from './ChatHost.tsx';
 import { MutualMoment } from './MutualMoment.tsx';
 import { Story } from './Story.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
+/** How long looking for matches is shown at least. */
+const LOOK = 1500;
 /** How often "my search" looks again by itself while waiting on the twin. */
 const LIVE_MS = 20_000;
 /** Connections furthest along come first. */
@@ -155,7 +157,7 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
         onChat={setChat}
       />
     )}
-    {tab === 'people' && <People summary={data.people} hasTwin={data.status.links.length > 0} onChat={setChat} onMutual={refresh} />}
+    {tab === 'people' && <People summary={data.people} onChat={setChat} onMutual={refresh} />}
     {tab === 'messages' && <Messages chats={data.chats} onOpen={setChat} />}
     {tab === 'card' && <CardAdmin data={data} onDeleted={onDeleted} onChanged={refresh} />}
     </>
@@ -163,10 +165,9 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
 }
 
 /** The calm scene behind the views that have nothing of the search to show. */
-export function usePlainScene(): void {
-  const { stage, layout, pulse } = useApp();
-  const cells = pulse?.cells;
-  useEffect(() => { stage.show(plainScene(stage.shots(), 10, cells ?? [])); }, [stage, layout, cells]);
+export function usePlainScene(story: StoryName = 'you'): void {
+  const { stage, layout } = useApp();
+  useEffect(() => { stage.story(story); stage.show(workScene(story)); }, [stage, layout, story]);
 }
 
 function Pending() {
@@ -227,31 +228,44 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   const [deciding, setDeciding] = useState(false);
 
   const wantsPoster = searchStage < 3;
-  const { poster, clues, setClues } = usePosterOffer(wantsPoster ? entry.claim : undefined);
+  const offer = usePosterOffer(wantsPoster ? entry.claim : undefined);
 
-  // The two cells sit in the page, the globe at its end. A poster makes the page longer, so the scene follows.
-  const posterUrl = poster?.url;
+  // Looking again is a moment of its own: the cells fly apart among the waiting cards, light streaks past, and they
+  // gather again around whatever the answer is. It lasts long enough to be seen, however fast the server is.
+  const [looking, setLooking] = useState(false);
+  const look = (): void => {
+    if (!prefersReducedMotion()) {
+      setLooking(true);
+      stage.field.beat(1);
+      setTimeout(() => setLooking(false), LOOK);
+    }
+    onRefresh();
+  };
+  const searching = looking || checking;
+
+  // The cells sit in the page and scroll away with it.
   useEffect(() => {
     const el = duo.current;
     if (!el) return;
-    const s = stage.shots(), box = meLayout(s, searchStage), { twin, self } = entryCoords(entry);
-    el.style.setProperty('--duo-h', `${box.duoHeight}px`);
-    el.style.setProperty('--ox', `${box.ox.toFixed(1)}px`);
-    el.style.setProperty('--oy', `${box.oy.toFixed(1)}px`);
-    const rect = el.getBoundingClientRect();
-    stage.show(meScene(s, searchStage, twin, self, (rect.top + rect.height / 2 || box.cr * 3.4) + scrollY, document.documentElement.scrollHeight), { tied: true });
-  }, [stage, layout, searchStage, entry, posterUrl]);
+    const s = stage.shots(), height = meCellsHeight(s);
+    el.style.setProperty('--duo-h', `${height}px`);
+    // Measured in the layout, not on screen: while the view arrives it is still scaled.
+    let top = 0;
+    for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
+    stage.story(storyOfStage(searchStage));
+    stage.show(searching ? lookingScene(s, searchStage, top + height / 2) : meScene(s, searchStage, top + height / 2), { tied: true });
+    if (!searching) stage.field.beat(0.5);
+  }, [stage, layout, searchStage, searching]);
 
   const lede = searchStage === 0 ? t.openText : '';
   return (
     <section className="me">
-      <div className="duo" aria-hidden="true" ref={duo}>
-        {searchStage < 3 && <><span className="a">{t.you}</span><span className={searchStage === 0 ? 'b ghost' : 'b'}>{searchStage === 0 ? '?' : t.twin}</span></>}
-      </div>
+      <div className="duo" aria-hidden="true" ref={duo} />
       <header className="me-head">
         <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : t.openTitle}</h1>
         {lede && <p className="lede">{lede}</p>}
-        <button type="button" className="btn-line" data-refresh disabled={checking || deciding} onClick={onRefresh}>{t.refreshSearch}</button>
+        {/* While nothing has been found, looking again is the one thing to do here. */}
+        <button type="button" className={first ? 'btn-line' : 'btn'} data-refresh disabled={searching || deciding} onClick={look}>{t.refreshSearch}</button>
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
@@ -265,8 +279,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
       {wantsPoster && (
         <section className="panel share" aria-labelledby="inv">
-          <Invitation poster={poster} />
-          <PosterPreview poster={poster} clues={clues} onClues={setClues} />
+          <PosterCard offer={offer} />
+          <Invitation poster={offer.poster} />
         </section>
       )}
     </section>
@@ -308,13 +322,17 @@ interface LinkCardProps {
 
 /** One connection: what fits, what differs, and the decision. Contact appears only after two yeses. */
 function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, onGone, onReplay }: LinkCardProps) {
-  const { t, locale } = useApp();
+  const { t, locale, stage } = useApp();
   // Sharing one's contact is a choice of its own: never pre-selected.
   const [noArmed, setNoArmed] = useState(false);
   const [status, setStatus] = useState('');
   const decide = (confirm: boolean, share: boolean): void => {
     setBusy(true);
-    api.verdict(link.pair, confirm, share).then((res) => onStatus(res.status), (err: unknown) => {
+    api.verdict(link.pair, confirm, share).then((res) => {
+      // A yes is answered by the picture: the colour swells in and lets go on the two standing closer.
+      if (confirm) { stage.field.flood(1100, 0.8); stage.field.beat(1.3); navigator.vibrate?.(14); }
+      onStatus(res.status);
+    }, (err: unknown) => {
       if (err instanceof ApiError && (err.status === 404 || err.status === 401)) onGone();
       else setStatus(errorText(err, t));
     }).finally(() => setBusy(false));

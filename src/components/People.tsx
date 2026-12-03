@@ -1,20 +1,18 @@
-import { useEffect, useEffectEvent, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { notePeople } from '../client/people-seen.ts';
 import { regionName } from '../client/places.ts';
-import { PEOPLE_FILTERS } from '../domain/types.ts';
-import type { MeResponse, PeopleFilter, PeopleQuery, PeopleResponse, Person } from '../domain/types.ts';
+import type { GroupKind, MeResponse, PeopleGroup, PeopleResponse, Person } from '../domain/types.ts';
 import { listenName, signName } from '../i18n/index.ts';
 import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
-import { Invitation } from './Invitation.tsx';
-import { Avatar, OwnProfile } from './Profile.tsx';
+import { useTitleFocus } from './hooks.ts';
+import { usePlainScene } from './Me.tsx';
+import { initialsOf, toneOf } from './Profile.tsx';
+import { firstName } from './SavedStory.tsx';
 
 interface PeopleProps {
   summary: MeResponse['people'];
-  /** The twin search already found someone: the list is then an extra, not the answer. */
-  hasTwin: boolean;
   /** Opens the chat with someone who said hi back. */
   onChat(pair: string): void;
   /** Saying hi made it mutual: the page looks again, and tells the moment. */
@@ -22,138 +20,6 @@ interface PeopleProps {
 }
 
 type Loaded = { kind: 'idle' } | { kind: 'ready'; data: PeopleResponse };
-
-/** "People like you": everyone who opted in and shares something with this card. Both directions: switch on to see and be seen. */
-export function People({ summary, hasTwin, onChat, onMutual }: PeopleProps) {
-  const { t, sessionKey } = useApp();
-  // People this browser had not shown for this card before; they keep their badge for this visit.
-  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
-  const [visible, setVisible] = useState(summary.visible);
-  const [count, setCount] = useState(summary.total);
-  const [hi, setHi] = useState(summary.hi);
-  const [query, setQuery] = useState<PeopleQuery>({ by: 'all' });
-  const [loaded, setLoaded] = useState<Loaded>({ kind: 'idle' });
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
-  const [attempt, setAttempt] = useState(0);
-
-  const failed = (err: unknown): void => {
-    setStatus(err instanceof ApiError && err.code === 'rate_limited' ? t.pplLimit : errorText(err, t));
-  };
-  const arrived = useEffectEvent((data: PeopleResponse): void => {
-    setLoaded({ kind: 'ready', data });
-    const added = notePeople(sessionKey ?? '', data.people.map((p) => p.pair));
-    if (added.length) setFresh((had) => new Set([...had, ...added]));
-    setVisible(data.visible);
-    setHi(data.hi);
-    if (!query.q && !query.country && (query.by ?? 'all') === 'all') setCount(data.total);
-  });
-  const fail = useEffectEvent(failed);
-  useEffect(() => {
-    if (!visible) return;
-    let live = true; // an answer for an older query must not replace the newer one
-    api.people(query).then((data) => { if (live) arrived(data); }, (err: unknown) => { if (live) fail(err); });
-    return () => { live = false; };
-  }, [visible, query, attempt]);
-
-  const toggle = (on: boolean): void => {
-    setBusy(true);
-    setStatus('');
-    setVisible(on); // the box follows the click at once; only a refusal of the switch itself turns it back
-    api.setVisible(on)
-      .then((res) => {
-        setVisible(res.visible);
-        // Switched off: the list goes, the count of people who would be there stays. Not getting the count changes nothing.
-        if (!res.visible) { setLoaded({ kind: 'idle' }); api.people({}).then((r) => setCount(r.total), failed); }
-      }, (err: unknown) => { setVisible(!on); failed(err); })
-      .finally(() => setBusy(false));
-  };
-  const more = (): void => {
-    if (loaded.kind !== 'ready') return;
-    setBusy(true);
-    const { data } = loaded;
-    api.people({ ...query, offset: data.people.length })
-      .then((next) => setLoaded({ kind: 'ready', data: { ...next, people: [...data.people, ...next.people] } }), failed)
-      .finally(() => setBusy(false));
-  };
-  /** Replaces the list after a hello or a hide. A person that is gone makes the list load again. */
-  const act = (call: () => Promise<PeopleResponse>, pair?: string): void => {
-    setBusy(true);
-    setStatus('');
-    call()
-      .then((data) => { setHi(data.hi); setAttempt((n) => n + 1); const p = data.people.find((x) => x.pair === pair); if (p?.hi.me && p.hi.them) onMutual(); })
-      .catch((err: unknown) => { if (err instanceof ApiError && err.status === 404) setAttempt((n) => n + 1); else failed(err); })
-      .finally(() => setBusy(false));
-  };
-
-  const title = !hasTwin && count > 0 ? t.pplTitle(count) : t.pplTitleTwin;
-  const data = loaded.kind === 'ready' ? loaded.data : null;
-  const searching = Boolean(query.q || query.country);
-  return (
-    <section className="panel people" aria-labelledby="ppl" data-people>
-      <h2 id="ppl">{title}</h2>
-      {visible && hi > 0 && <p className="hi-count" data-hi-count>{t.pplHiCount(hi)}</p>}
-      {visible && fresh.size > 0 && <p className="hi-count" data-new-count>{t.pplNewCount(fresh.size)}</p>}
-      <label className="check">
-        <input type="checkbox" data-visible checked={visible} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
-        <span>{t.pplSwitch}</span>
-      </label>
-      <details className="more" data-who-sees>
-        <summary>{t.pplWhoSees}</summary>
-        <p className="hint">{t.pplSwitchHint}</p>
-      </details>
-      {!visible ? <p className="quiet" data-ppl-off>{t.pplOff(count)}</p> : (
-        <>
-          <OwnProfile />
-          <Filters query={query} countries={data?.countries ?? []} onQuery={setQuery} />
-          {data && data.people.length === 0 && <p className="quiet" data-ppl-empty>{searching || query.by !== 'all' ? t.pplNoHit : t.pplEmpty}</p>}
-          {data && data.people.length > 0 && <ul className="people-list">{data.people.map((p) => <li key={p.pair}><PersonCard person={p} fresh={fresh.has(p.pair)} busy={busy} onChat={() => onChat(p.pair)} onHi={() => act(() => api.sayHi(p.pair), p.pair)} /></li>)}</ul>}
-          {data && data.people.length < data.total && <div className="row"><button type="button" className="btn-line" data-more disabled={busy} onClick={more}>{t.pplMore}</button></div>}
-          {/* Few people yet: the way to more of them is more cards. */}
-          {data && data.people.length < 3 && !searching && (query.by ?? 'all') === 'all' && (
-            <div className="ppl-invite" data-ppl-invite>
-              <p className="hi-count">{t.pplInvite}</p>
-              <Invitation headingId="ppl-inv" />
-            </div>
-          )}
-        </>
-      )}
-      <p className="status-live" aria-live="polite">{status}</p>
-    </section>
-  );
-}
-
-function Filters({ query, countries, onQuery }: { query: PeopleQuery; countries: string[]; onQuery(query: PeopleQuery): void }) {
-  const { t, locale } = useApp();
-  const [text, setText] = useState(query.q ?? '');
-  const base = (): PeopleQuery => ({ by: query.by ?? 'all', ...(query.country ? { country: query.country } : {}) });
-  // The text runs on Enter, the country at once.
-  const submit = (e: FormEvent): void => {
-    e.preventDefault();
-    onQuery({ ...base(), ...(text.trim() ? { q: text.trim() } : {}) });
-  };
-  const pickCountry = (country: string): void => onQuery({ by: query.by ?? 'all', ...(query.q ? { q: query.q } : {}), ...(country ? { country } : {}) });
-  return (
-    <>
-      <div className="chip-row" role="group" aria-label={t.pplFilterLabel}>
-        {PEOPLE_FILTERS.map((by: PeopleFilter, i) => (
-          <button key={by} type="button" className="btn-line chip" data-by={by} aria-pressed={(query.by ?? 'all') === by} onClick={() => onQuery({ ...query, by })}>{t.pplFilters[i]}</button>
-        ))}
-      </div>
-      <div className="people-find">
-        <form role="search" noValidate onSubmit={submit} className="people-search">
-          <label className="sr" htmlFor="ppl-q">{t.pplSearch}</label>
-          <input className="input" id="ppl-q" type="search" enterKeyHint="search" maxLength={80} autoComplete="off" placeholder={t.pplSearch} value={text} onChange={(e) => setText(e.target.value)} />
-        </form>
-        <label className="sr" htmlFor="ppl-country">{t.pplAnyCountry}</label>
-        <select className="input" id="ppl-country" value={query.country ?? ''} onChange={(e) => pickCountry(e.target.value)}>
-          <option value="">{t.pplAnyCountry}</option>
-          {countries.map((cc) => <option key={cc} value={cc}>{regionName(cc, locale)}</option>)}
-        </select>
-      </div>
-    </>
-  );
-}
 
 /** `age · place, country · sign · listening time`, leaving out what is missing. */
 export function personLine(p: Pick<Person, 'age' | 'place' | 'country' | 'sign' | 'listen'>, t: Messages, locale: string): string {
@@ -177,68 +43,132 @@ export function reasonRows(p: Person, t: Messages, locale: string): { label: str
   });
 }
 
-interface PersonActionsProps { person: Person; busy: boolean; onChat(): void; onHi(): void; onHide(): void; onReport?(): void }
+/** The heading of a row says why the people in it are there. There is no number: a few people read as chosen, not as few. */
+const rowTitle = (g: PeopleGroup, t: Messages): string => {
+  const kinds: Record<Exclude<GroupKind, 'artist'>, string> = {
+    hi: t.pplHiThem, city: t.pplRowCity, country: t.pplRowCountry, age: t.pplRowAge, sign: t.pplRowSign, listen: t.pplRowListen,
+  };
+  return g.kind === 'artist' ? t.pplRowArtist(g.artist ?? '') : kinds[g.kind];
+};
 
-/** Say hi, the answer to a hi, or the chat after two; and hiding for good, which takes a second click. */
-export function PersonActions({ person: p, busy, onChat, onHi, onHide, onReport }: PersonActionsProps) {
+/** "People like you": rows by reason, swiped sideways. Not listed yet: a first look at a few, and the way in. */
+export function People({ summary, onChat, onMutual }: PeopleProps) {
   const { t } = useApp();
-  const [hideArmed, setHideArmed] = useState(false);
-  const [reportArmed, setReportArmed] = useState(false);
+  const titleRef = useTitleFocus();
+  usePlainScene('match');
+  const [visible, setVisible] = useState(summary.visible);
+  const [q, setQ] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [loaded, setLoaded] = useState<Loaded>({ kind: 'idle' });
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const field = useRef<HTMLInputElement>(null);
+
+  const failed = (err: unknown): void => { setStatus(err instanceof ApiError && err.code === 'rate_limited' ? t.pplLimit : errorText(err, t)); };
+  const arrived = useEffectEvent((data: PeopleResponse): void => { setLoaded({ kind: 'ready', data }); setVisible(data.visible); });
+  const fail = useEffectEvent(failed);
+  useEffect(() => {
+    let live = true; // an answer for an older query must not replace the newer one
+    api.people(q ? { q } : { rows: true }).then((data) => { if (live) arrived(data); }, (err: unknown) => { if (live) fail(err); });
+    return () => { live = false; };
+  }, [q, attempt, visible]);
+  useEffect(() => { if (searching) field.current?.focus(); }, [searching]);
+
+  const show = (): void => {
+    setBusy(true);
+    setStatus('');
+    api.setVisible(true).then((res) => setVisible(res.visible), failed).finally(() => setBusy(false));
+  };
+  const hi = (p: Person): void => {
+    setBusy(true);
+    setStatus('');
+    api.sayHi(p.pair)
+      .then((data) => { setAttempt((n) => n + 1); if (data.people.find((x) => x.pair === p.pair)?.hi.them) onMutual(); })
+      .catch((err: unknown) => { if (err instanceof ApiError && err.status === 404) setAttempt((n) => n + 1); else failed(err); })
+      .finally(() => setBusy(false));
+  };
+  const search = (e: FormEvent<HTMLFormElement>): void => { e.preventDefault(); setQ(String(new FormData(e.currentTarget).get('q') ?? '').trim()); };
+
+  const data = loaded.kind === 'ready' ? loaded.data : null;
+  const rows = data?.groups ?? [];
   return (
-    <>
-      {p.hi.me && p.hi.them ? (
-        <div className="contact" data-mutual>
-          <p className="hi-count">{t.pplMutual}</p>
-          <div className="row"><button type="button" className="btn" data-chat onClick={onChat}>{t.chat.open}</button></div>
+    <section className="home-tab people" aria-labelledby="ppl" data-people>
+      <header className="tab-head">
+        <h1 className="title" id="ppl" tabIndex={-1} ref={titleRef}>{t.tabPeople}</h1>
+        {visible && (
+          <button type="button" className="lens" data-search-toggle aria-label={t.pplSearch} aria-expanded={searching} onClick={() => { setSearching((on) => !on); if (searching) setQ(''); }}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+          </button>
+        )}
+      </header>
+      {searching && (
+        <form role="search" noValidate onSubmit={search} className="people-search">
+          <label className="sr" htmlFor="ppl-q">{t.pplSearch}</label>
+          <input className="input" id="ppl-q" name="q" ref={field} type="search" enterKeyHint="search" maxLength={80} autoComplete="off" placeholder={t.pplSearch} />
+        </form>
+      )}
+      {!visible && (
+        <div data-ppl-off>
+          <p className="quiet">{t.pplOff}</p>
+          {data?.teaser && data.teaser.length > 0 && (
+            <>
+              <h2 className="row-title">{t.revPeople}</h2>
+              <ul className="tiles-row" data-teaser>{data.teaser.map((p) => <li key={p.pair}><Tile person={p} busy={busy} first /></li>)}</ul>
+            </>
+          )}
+          <div className="row"><button type="button" className="btn" data-show-me disabled={busy} onClick={show}>{t.revShowMe}</button></div>
         </div>
-      ) : p.hi.me ? (
-        <p className="quiet" data-hi-sent>{t.pplHiSent}</p>
-      ) : (
+      )}
+      {visible && q && data && (
         <>
-          <div className="row"><button type="button" className="btn" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button></div>
-          <p className="hint">{t.pplHiHint}</p>
+          {data.people.length === 0 && <p className="quiet" data-ppl-empty>{t.pplNoHit}</p>}
+          {data.people.length > 0 && <ul className="tiles-grid">{data.people.map((p) => <li key={p.pair}><Tile person={p} busy={busy} onChat={() => onChat(p.pair)} onHi={() => hi(p)} /></li>)}</ul>}
         </>
       )}
-      <div className="row">
-        <button type="button" className="btn-line btn-danger" data-hide disabled={busy} onClick={() => (hideArmed ? onHide() : setHideArmed(true))}>{hideArmed ? t.pplHideSure : t.pplHide}</button>
-        {onReport && <button type="button" className="btn-line btn-danger" data-report disabled={busy} onClick={() => (reportArmed ? onReport() : setReportArmed(true))}>{reportArmed ? t.pplReportSure : t.pplReport}</button>}
-      </div>
-    </>
+      {visible && !q && data && rows.length === 0 && <p className="quiet" data-ppl-empty>{t.pplEmpty}</p>}
+      {visible && !q && rows.map((g) => (
+        <section key={`${g.kind}-${g.artist ?? ''}`} className="people-row" data-row={g.kind} aria-labelledby={`row-${g.kind}-${g.artist ?? ''}`}>
+          <h2 className="row-title" id={`row-${g.kind}-${g.artist ?? ''}`}>{rowTitle(g, t)}</h2>
+          <ul className="tiles-row">
+            {g.people.map((p) => <li key={p.pair}><Tile person={p} busy={busy} onChat={() => onChat(p.pair)} onHi={() => hi(p)} /></li>)}
+          </ul>
+        </section>
+      ))}
+      <p className="status-live" aria-live="polite">{status}</p>
+    </section>
   );
 }
 
-/** The strongest reason someone is listed, in one line: "3 artists in common: Rosalía, Radiohead, Mitski". */
-export function whyLine(p: Person, t: Messages, locale: string): string {
-  const first = reasonRows(p, t, locale)[0];
-  return first ? (first.value ? `${first.label}: ${first.value}` : first.label) : '';
-}
+interface TileProps { person: Person; busy: boolean; first?: boolean; onChat?(): void; onHi?(): void }
 
-/** One person in the list: face, name and line, and saying hi. Everything else of the card opens the profile. */
-function PersonCard({ person: p, fresh, busy, onChat, onHi }: { person: Person; fresh: boolean; busy: boolean; onChat(): void; onHi(): void }) {
+/** One person as a tall card: photo or mark, first name and age, the shared artists large, place and sign small. */
+function Tile({ person: p, busy, first = false, onChat, onHi }: TileProps) {
   const { t, locale } = useApp();
-  const name = p.alias || t.pplSomeone;
-  const also = p.artists.slice(p.artistsShared);
-  const why = whyLine(p, t, locale);
+  const name = firstName(p.alias, t.pplSomeone);
+  const small = [p.place, p.sign ? signName(t, p.sign) : null].filter(Boolean).join(' · ');
+  const style = { '--tone': toneOf(p.pair) } as CSSProperties;
+  const open = p.hi.me && p.hi.them;
   return (
-    <article className="person" aria-label={name} data-person={p.pair}>
-      <Avatar seed={p.pair} alias={p.alias} artists={p.artists} photo={p.photo} />
-      <div className="person-text">
-        <h3 className="person-name"><a className="person-open" href={`#/p/${p.pair}`} data-open>{name}</a>{fresh && <span className="badge" data-new>{t.pplNew}</span>}</h3>
-        <p className="person-line">{personLine(p, t, locale)}</p>
+    <article className="tile" aria-label={name} data-person={p.pair} style={style}>
+      <div className="tile-face" aria-hidden="true">
+        {/* A data URL made in the uploader's browser: next/image adds nothing here. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {p.photo ? <img src={p.photo} alt="" /> : <span>{initialsOf(p.alias, p.artists)}</span>}
       </div>
-      <div className="person-act">
-        {p.hi.me && p.hi.them ? <button type="button" className="btn small" data-chat onClick={onChat}>{t.chat.open}</button>
-          : p.hi.me ? <span className="hint" data-hi-sent>{t.pplHiSent}</span>
-            : <button type="button" className="btn small" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button>}
-      </div>
-      {(why || (p.hi.them && !p.hi.me)) && (
-        <p className="person-why">
-          {p.hi.them && !p.hi.me && <span className="note" data-hi-them>{t.pplHiThem}</span>}
-          {p.hi.them && !p.hi.me && why && ' · '}
-          {why}
-        </p>
+      <h3 className="tile-name">
+        {first ? <span>{name}</span> : <a className="tile-open" href={`#/p/${p.pair}`} data-open>{name}</a>}
+        {p.age != null && <span className="tile-age">{p.age}</span>}
+      </h3>
+      <p className="tile-shared" data-shared>{p.sharedArtists.slice(0, 3).join(' · ') || reasonRows(p, t, locale)[0]?.label || ''}</p>
+      {small && <p className="tile-line">{small}</p>}
+      {!first && onChat && onHi && (
+        <div className="tile-act">
+          {open ? <button type="button" className="btn small" data-chat onClick={onChat}>{t.chat.open}</button>
+            : p.hi.me ? <span className="hint" data-hi-sent>{t.pplHiSent}</span>
+              : <button type="button" className="btn small" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button>}
+        </div>
       )}
-      {also.length > 0 && <p className="person-also hint" data-also>{t.pplAlso(also.join(', '))}</p>}
     </article>
   );
 }

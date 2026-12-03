@@ -1,7 +1,7 @@
 // The app's views live behind the "#": the server never sees which view is open, and the key in "#/me?k=…" never
 // reaches it either. The page itself (home or a guide) shows when the hash names no view.
 
-export const VIEWS = ['add', 'edit', 'me', 'key', 'saved', 'mail', 'imprint', 'privacy', 'compare', 'compare/card'] as const;
+export const VIEWS = ['add', 'edit', 'me', 'key', 'saved', 'mail', 'imprint', 'privacy', 'compare', 'compare/card', 'pulse'] as const;
 export type View = (typeof VIEWS)[number];
 
 // The site started out with German hashes. Emails that were already sent and links people saved keep working.

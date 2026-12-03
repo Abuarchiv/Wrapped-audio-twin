@@ -22,6 +22,7 @@ import { useHashRoute, useLayoutTick, useSessionKey } from './hooks.ts';
 import { InstallButton } from './InstallButton.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { MailAction } from './MailAction.tsx';
+import { NowPill, Pulse } from './Pulse.tsx';
 import { Mark } from './Mark.tsx';
 import { Me } from './Me.tsx';
 import { Saved } from './Saved.tsx';
@@ -145,7 +146,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
             {shown === 'home' && !sessionKey && <a className="bar-link" href="#/key">{t.haveKey}</a>}
           </nav>
           {pulse.data && pulse.data.entries > 0 && shown === 'home' && (
-            <p className="nowp"><span className="eq" aria-hidden="true"><i /><i /><i /></span><b>{new Intl.NumberFormat(locale).format(pulse.data.entries)}</b> {t.nowWaiting}</p>
+            <NowPill pulse={pulse.data} t={t} locale={locale} />
           )}
           {!home
             ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
@@ -161,6 +162,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
                       : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop'} code={route.params.get('c') ?? ''} />
                         : view === 'compare' ? <Compare code={route.params.get('c')} />
                           : view === 'compare/card' ? <Flow key="compare" mode="compare" />
+                            : view === 'pulse' ? <Pulse />
                             : <LegalPage page={view} />}
         </main>
         <footer className="legal">

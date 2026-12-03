@@ -8,7 +8,7 @@ How Wrapped Audio Twin is built and why. The [README](../README.md) has the shor
 |---|---|---|
 | Screenshots never leave the device | Tesseract.js reads them in the browser. The Content Security Policy allows connections to the site's own origin only. | [`src/client/scan.ts`](../src/client/scan.ts), [`src/server/headers.ts`](../src/server/headers.ts) |
 | No accounts | Saving returns a random 32-byte key that is stored only as a SHA-256 hash. It travels after the `#` of the link, which browsers never send to a server. | [`src/server/api.ts`](../src/server/api.ts), [`src/client/session.ts`](../src/client/session.ts) |
-| Cards cannot be browsed | There is no list or search endpoint. The public `/api/pulse` returns a count and at most 40 centres of a 5° grid. | [`src/server/api.ts`](../src/server/api.ts) |
+| Cards cannot be browsed | There is no list or search endpoint. The public `/api/pulse` returns totals only: counts, at most 40 centres of a 5° grid, and what the cards name most often (a country from 3 cards, an artist or genre from 5; see [`src/domain/stand.ts`](../src/domain/stand.ts)). | [`src/server/api.ts`](../src/server/api.ts) |
 | Your own location stays coarse | It is rounded to 0.1° (about 10 km) before it is stored. | [`src/server/entry.ts`](../src/server/entry.ts) |
 | Contact needs two yeses | Both sides confirm the match and both say they are open to be contacted before the chat opens or either sees a name or contact detail. | [`src/domain/match.ts`](../src/domain/match.ts) |
 | The chat stays between the two | Text only: links, handles and phone numbers are refused in the browser and on the server. 30 messages an hour. Taking back the yes, blocking or deleting a card deletes the chat; "Block & report" keeps one copy for review. Mails say only that the twin wrote. | [`src/domain/chat.ts`](../src/domain/chat.ts), [`src/server/api.ts`](../src/server/api.ts) |
@@ -106,7 +106,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `POST /api/me/block` | End a connection for good; `report: true` keeps a copy of the chat for review |
 | `POST /api/me/candidate` | Answer the check question of a possible match, or dismiss it |
 | `POST /api/mail` | Confirm an email address or unsubscribe |
-| `GET /api/pulse` | Public: number of cards and coarse grid cells |
+| `GET /api/pulse` | Public: number of cards, coarse grid cells and the totals behind the `#/pulse` view |
 
 ## Installable app
 

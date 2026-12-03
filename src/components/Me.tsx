@@ -14,6 +14,7 @@ import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { Notify } from './Notify.tsx';
 import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
+import { PulseGlance } from './Pulse.tsx';
 import { Chat } from './Chat.tsx';
 import { Story } from './Story.tsx';
 import { FoundShare } from './FoundShare.tsx';
@@ -268,6 +269,8 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onChat, onEmail,
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
       {searchStage === 3 && <Notify stored={data.mail != null} onStored={onEmail} forChat />}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
+      {/* While waiting there is something to watch: how the whole search is going. */}
+      {searchStage < 3 && <PulseGlance />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
       {wantsPoster && (

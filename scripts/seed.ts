@@ -1,5 +1,6 @@
-// Fills the local development database with invented cards so the prototype has something to show: dots on the
-// globe, one open search and one pair that mirror each other. For local demos only.
+// Fills the local development database with invented cards so the prototype has something to show: a crowd spread
+// over the last weeks that names a few artists and genres often enough for the public totals, one open search and
+// one pair that mirror each other. For local demos only.
 // Usage: npm run seed   (then start the dev server: npm run dev)
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -10,9 +11,9 @@ import { openStore, sqliteDriver } from '../src/server/store.ts';
 mkdirSync(new URL('../data/', import.meta.url), { recursive: true });
 const store = await openStore(await sqliteDriver(new URL('../data/twin.db', import.meta.url).pathname));
 await store.sync();
-const add = async (entry: object): Promise<string> => {
+const add = async (entry: object, at = Date.now()): Promise<string> => {
   const token = randomBytes(32).toString('base64url');
-  await store.insert(randomUUID(), createHash('sha256').update(token).digest('hex'), normalizeEntry(entry), Date.now());
+  await store.insert(randomUUID(), createHash('sha256').update(token).digest('hex'), normalizeEntry(entry), at);
   return `http://localhost:${process.env.PORT ?? 4173}/#/me?k=${token}`;
 };
 
@@ -24,7 +25,14 @@ const profile = (): object => {
   return { country, place: { label, lat, lon }, age: int(18, 44), sign: pick(SIGNS), listen: pick(LISTEN_TIMES), joined: { y: int(2012, 2025), m: int(1, 12) } };
 };
 const CROWD = 70;
-for (let i = 0; i < CROWD; i++) await add({ contact: `demo${i}@example.org`, consent: { adult: true, store: true }, self: profile(), claim: profile() });
+const ARTISTS = ['Trueno', 'Karol G', 'Rosalía', 'Bad Bunny', 'Kacey Musgraves', 'Tame Impala', 'Fred again..', 'Charli xcx'];
+const GENRES = ['latin r&b', 'reggaeton', 'indie pop', 'house', 'country pop'];
+const DAY = 86_400_000;
+// A third of the crowd came in the last day, the rest over three weeks.
+for (let i = 0; i < CROWD; i++) {
+  const self = { ...profile(), artists: [pick(ARTISTS), pick(ARTISTS)], genres: [pick(GENRES)] };
+  await add({ contact: `demo${i}@example.org`, consent: { adult: true, store: true }, self, claim: profile() }, Date.now() - Math.random() * (i % 3 ? 21 : 1) * DAY);
+}
 
 const ana = await add({
   alias: 'Ana', contact: 'ana@example.org', lang: 'de', consent: { adult: true, store: true },

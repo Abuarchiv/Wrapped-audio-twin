@@ -331,14 +331,27 @@ main[data-view='story'] { min-height: 100svh; }
 .legal-guides a { padding-block: 0.3rem; }
 /* On the home page the footer is a small pill in the picture: the guides open above it as its menu, on hover or focus. */
 main[data-view='home'] ~ .legal .legal-guides { position: absolute; left: 50%; bottom: calc(100% + 0.4rem); translate: -50% 0; width: max-content; max-width: calc(100vw - 1rem); justify-content: center; padding: 0.2rem 1.1rem; border-radius: 18px; background: rgb(31 31 31 / 0.94); opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease); }
-main[data-view='home'] ~ .legal:is(:hover, :focus-within) .legal-guides { opacity: 1; pointer-events: auto; }
+/* Not on touch: there a tap on the footer would leave the menu open over the buttons. */
+main[data-view='home'] ~ .legal:has(:focus-visible) .legal-guides { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { main[data-view='home'] ~ .legal:hover .legal-guides { opacity: 1; pointer-events: auto; } }
 main:not([data-view='home'], [data-view='guide']) ~ .legal .legal-guides { display: none; }
 .flow.solo > .row { margin-top: 1.5rem; }
 .legal a { padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; }
-.legal a:hover, .legal select:hover { color: var(--story); }
+.legal a:hover, .legal select:hover, .legal button:hover { color: var(--story); }
 .legal .source { display: inline-flex; align-items: center; gap: 0.35em; }
 .legal .source svg { flex: none; }
 @media (max-width: 30rem) { .legal .source-text { display: none; } } /* on phones the mark alone keeps the footer on one line */
+/* "Install app" and its hint (the one-line hint is shown on iPhone and iPad): a line of their own just above the footer, which has no room left for them. */
+.legal button, .legal #install-hint { position: absolute; inset-inline: 0; bottom: 100%; width: max-content; max-width: calc(100% - 2 * var(--gut)); margin: 0 auto; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-align: center; white-space: normal; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); }
+.legal button { text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+/* On the home page the footer is a pill in the picture. With room, "Install app" and its hint are items of the pill. */
+main[data-view='home'] ~ .legal button, main[data-view='home'] ~ .legal #install-hint { position: static; width: auto; max-width: none; margin: 0; padding: 0; text-shadow: none; }
+/* On phones the pill is full: the button is a round one above its right end, as "Next" is on the left, and the hint appears under the top row. */
+@media (max-width: 40rem) {
+  main[data-view='home'] ~ .legal button { position: absolute; inset: auto 0.2rem calc(100% + 1.1rem) auto; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: var(--ink); font-size: 0; text-decoration: none; }
+  main[data-view='home'] ~ .legal button::before { content: '+'; font-size: 1.1rem; }
+  main[data-view='home'] ~ .legal #install-hint { position: fixed; inset: 4rem 0 auto; width: max-content; max-width: calc(100% - 2rem); margin: 0 auto; padding: 0.55rem 0.9rem; border-radius: 18px; background: rgb(31 31 31 / 0.94); color: var(--ink); white-space: normal; text-align: center; }
+}
 /* The language select looks like the links next to it; the list itself is drawn by the device. */
 .legal select { appearance: none; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .legal select option { background: var(--raise); color: var(--ink); }
@@ -465,7 +478,7 @@ main > :not(.static) { animation: scene-in 0.9s var(--ease) 0.28s both; }
 
 /* The footer on the home page: one stage pill at the bottom of the frame. */
 main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1rem); height: 2.3rem; margin: -2.9rem auto 0.6rem; padding: 0 1.1rem; border-radius: 999px; background: rgb(31 31 31 / 0.86); align-items: center; }
-.legal a, .legal select { font: 500 0.6875rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+.legal a, .legal select, .legal button { font: 500 0.6875rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
 .legal { align-items: center; }
 
 @media (prefers-reduced-motion: reduce) {

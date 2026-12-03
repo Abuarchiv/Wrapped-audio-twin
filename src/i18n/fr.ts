@@ -275,6 +275,8 @@ export const fr: Messages = {
   imprint: 'Mentions légales',
   privacy: 'Confidentialité',
   privacyLink: 'Ce que deviennent tes données',
+  install: 'Installer l’app',
+  installHint: 'Touche Partager, puis Sur l’écran d’accueil',
   f: { country: 'Pays', place: 'Lieu', age: 'Âge', sign: 'Signe astrologique', listen: 'Moment d’écoute', joined: 'Inscription', linkArtist0: 'Artiste de connexion', linkArtist1: 'Artiste de connexion', linkGenre: 'Genre en commun', linkSong: 'Titre en commun', giftSong: 'Titre offert', giftArtist: 'Artiste du titre offert', cardPair: 'Artistes de connexion', cardArtist: 'Artiste de connexion', cardShared: 'Top artistes en commun', cardGenre: 'Genre en commun', cardSong: 'Titre en commun', sameCountry: 'Pays du jumeau' },
   signs: ['Bélier', 'Taureau', 'Gémeaux', 'Cancer', 'Lion', 'Vierge', 'Balance', 'Scorpion', 'Sagittaire', 'Capricorne', 'Verseau', 'Poissons'],
   listens: ['Le matin', 'En journée', 'Le soir', 'Tard la nuit'],

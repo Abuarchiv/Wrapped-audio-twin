@@ -8,7 +8,8 @@ const CSP = [
   "img-src 'self' data: blob:", // blob: the generated search poster; data: the select and checkbox icons in the stylesheet
   "style-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'", // WebAssembly: text recognition for screenshots, which runs in the browser
-  "worker-src 'self'",
+  "worker-src 'self'", // the service worker of the installable app, and the text recognition workers
+  "manifest-src 'self'", // the web app manifest
   "connect-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'none'",
@@ -30,5 +31,7 @@ export const securityHeaders = (dev = false): Header[] => [
 
 /** Files whose content never changes under the same name. */
 export const IMMUTABLE: Header = { key: 'cache-control', value: 'public, max-age=31536000, immutable' };
+/** The service worker file: revalidated on every check, so a new version reaches installed apps within a day. */
+export const NO_CACHE: Header = { key: 'cache-control', value: 'no-cache' };
 /** The land mask and the city lists change rarely and have fixed names: one week. */
 export const ONE_WEEK: Header = { key: 'cache-control', value: 'public, max-age=604800' };

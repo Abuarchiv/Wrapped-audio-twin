@@ -159,11 +159,13 @@ for (const language of ['de-DE', 'en-US']) {
     run("localStorage.setItem(KEY, 'A'.repeat(43)); renderSaved()"); clean('gespeichert');
     run('renderKey()'); clean('Schlüssel');
     run("renderMail()"); clean('Mail');
-    for (const w of ['imprint', 'privacy']) { run(`renderLegal('${w}')`); clean(w); assert.ok(main.innerHTML.length > 600, w); assert.match(main.innerHTML, /class="missing"/, `${w}: fehlende Betreiberangaben stehen sichtbar da`); assert.doesNotMatch(main.innerHTML, /manawg/i, `${w}: kein ManaWG`); }
+    for (const w of ['imprint', 'privacy']) { run(`renderLegal('${w}')`); clean(w); assert.ok(main.innerHTML.length > 600, w); assert.doesNotMatch(main.innerHTML, /class="missing"/, `${w}: Betreiber ist eingetragen`); assert.match(main.innerHTML, /mailto:hallo@wrappedaudiotwin\.com/, w); assert.doesNotMatch(main.innerHTML, /manawg|gmail/i, `${w}: kein ManaWG, kein privates Postfach`); }
+    run("var OP = { ...OPERATOR }; OPERATOR.name = ''; OPERATOR.email = ''");
+    for (const w of ['imprint', 'privacy']) { run(`renderLegal('${w}')`); assert.match(main.innerHTML, /class="missing"/, `${w}: fehlende Betreiberangaben stehen sichtbar da`); }
     run("OPERATOR.name = 'Test Person'; OPERATOR.email = 'post@example.test'; renderLegal('imprint')");
     assert.match(main.innerHTML, /Test Person[\s\S]*mailto:post@example\.test/, 'eingetragene Betreiberangaben erscheinen');
     assert.doesNotMatch(main.innerHTML, /class="missing"/);
-    run("OPERATOR.name = ''; OPERATOR.email = ''");
+    run('Object.assign(OPERATOR, OP)');
 
     const entry = normalizeEntry({ contact: '@ana', alias: 'Ana', consent: { adult: true, store: true }, self: { country: 'DE', age: 29 }, claim: { country: 'ES', place: { label: 'Barcelona, Spanien', lat: 41.39, lon: 2.17 }, age: 33, sign: 'virgo', joined: { y: 2020, m: 6 }, link: { artists: ['Trueno'] }, gift: { title: 'Bby Wow', artist: 'Karol G' } } });
     const card = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: 'latin r&b', song: null }, gift: { title: 'Dry Spell', artist: 'Kacey Musgraves', plays: 4 } };

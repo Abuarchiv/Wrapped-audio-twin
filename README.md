@@ -100,7 +100,7 @@ Die Seite sieht aus wie eine Story aus Spotify Wrapped: Schwarz, in dem flüssig
 ## Grenzen und offene Punkte
 
 - **Öffentlich seit 2026-12-03** unter wrappedaudiotwin.com (Netlify + Neon, beides im Gratis-Tarif). Mailversand ist nicht eingerichtet; die Seite bietet dann kein E-Mail-Feld an.
-- **Rechtstexte sind ein Entwurf.** Impressum ohne Postanschrift, Datenschutzerklärung nicht juristisch geprüft; als Anbieter sind Vercel, Neon und Resend eingetragen (`OPERATOR` in `public/legal.js`).
+- **Rechtstexte sind ein Entwurf.** Im Impressum stehen Name und Kontaktadresse (`hallo@wrappedaudiotwin.com`, eine Weiterleitung), aber keine Postanschrift; Datenschutzerklärung nicht juristisch geprüft; als Anbieter sind Netlify, Neon und Resend eingetragen (`OPERATOR` in `public/legal.js`).
 - Der Name enthält „Wrapped“ und „Audio Twin“. Vor einem öffentlichen Start die Markenrichtlinien von Spotify prüfen.
 - Im Browser geprüft: Chrome auf dem Desktop und WebKit (Safari-Engine) bei 390 px und 1280 px. Nicht geprüft: Firefox, echte Handys.
 - Gewichte `m` sind Annahmen. Sobald es bestätigte Paare gibt, sollten sie daraus geschätzt werden (EM wie bei Splink).

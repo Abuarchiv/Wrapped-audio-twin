@@ -146,7 +146,7 @@ function fromEntry(e) {
 /* ---------- Szene: wo Farbbänder, Erde und Zellen stehen ---------- */
 const EX_A = [2.17, 41.39], EX_B = [13.4, 52.52]; // Barcelona, Berlin: das Beispiel auf der Startseite
 const CDIR = [0.62, 0.78];
-let pulseData = { entries: 0, cells: [] }, pulseNew = 0;
+let pulseData = { entries: 0, cells: [], mail: false }, pulseNew = 0;
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
@@ -312,20 +312,26 @@ const scanBox = () => `<div class="scan wide"><div><h2>${esc(t.scanTitle)}</h2><
   <label class="btn-line scan-pick"><input class="sr" type="file" accept="image/*" multiple data-scan>${esc(t.scanBtn)}</label>
   <p class="status-live" id="scan-status" aria-live="polite"></p></div>`;
 async function runScan(input) {
-  const files = [...input.files].slice(0, 6);
+  const files = [...input.files].slice(0, 6), original = draft;
   if (!files.length) return;
+  const active = () => draft === original && flowStep === 0 && $('[data-scan]') === input;
   const say = (msg) => { const el = $('#scan-status'); if (el) el.textContent = msg; };
   say(t.scanLoading);
   try {
     await loadCities();
-    const got = await scanImages(files, (i, n) => say(t.scanStep(i, n)));
+    const got = await scanImages(files, (i, n) => { if (active()) say(t.scanStep(i, n)); });
+    if (!active()) return;
     if (!Object.keys(got).length) return say(t.scanNone);
-    Object.assign(draft.claim, got);
+    const keepLocation = Boolean(draft.claim.place.trim() || draft.claim.country);
+    for (const [field, value] of Object.entries(got)) {
+      if (keepLocation && (field === 'place' || field === 'country')) continue;
+      if (!String(draft.claim[field] ?? '').trim()) draft.claim[field] = value;
+    }
     saveDraft();
     renderFlow();
     const names = [got.place && t.f.place, got.age && t.f.age, got.sign && t.f.sign, got.listen && t.f.listen, got.jy && t.f.joined, (got.a1 || got.shared || got.genre) && t.scanLink, got.giftT && t.f.giftSong].filter(Boolean);
     say(t.scanDone(names.join(', ')));
-  } catch (e) { console.error(e); say(t.scanFail); }
+  } catch (e) { console.error(e); if (active()) say(t.scanFail); }
 }
 
 // Freiwillige Schritte: Solange nichts drinsteht, heißt der Knopf "Überspringen".
@@ -394,7 +400,7 @@ function invitationActions(withPoster = false) {
     <p class="status-live" aria-live="polite"></p>`;
 }
 
-const keyLink = () => `${location.origin}/#/ich?k=${getKey()}`;
+const keyLink = () => `${location.origin}${homePath(lang)}#/ich?k=${getKey()}`;
 function renderSaved() {
   main.innerHTML = `
     <section class="flow solo">
@@ -427,17 +433,40 @@ function renderKey(error = '') {
   focusTitle();
 }
 
-let meData = null, meStage = 0, lastMail = null;
-async function renderMe() {
-  if (!getKey()) return renderKey();
-  try {
-    meData = await api('GET', '/api/me');
-  } catch (e) {
-    if (e.status === 401) { localStorage.removeItem(KEY); updateChrome(); return renderKey(e.message); }
-    main.innerHTML = `<section class="flow solo"><h1 class="title">${esc(e.message)}</h1></section>`;
-    return;
+let meData = null, meStage = 0, lastMail = null, meRequest = 0;
+async function renderMe(refreshButton = null) {
+  const key = getKey(), request = ++meRequest;
+  if (!key) return renderKey();
+  const current = () => request === meRequest && route.current === 'me' && getKey() === key;
+  if (refreshButton) {
+    refreshButton.disabled = true;
+    const note = $('#refresh-status');
+    if (note) note.textContent = t.checkingSearch;
+  } else {
+    meData = null;
+    main.innerHTML = `<section class="flow solo"><p class="quiet" role="status">${esc(t.checkingSearch)}</p></section>`;
+    scenePlain();
   }
-  drawMe();
+  try {
+    const data = await api('GET', '/api/me');
+    if (!current()) return;
+    meData = data;
+    drawMe();
+  } catch (e) {
+    if (!current()) return;
+    if (e.status === 401) { localStorage.removeItem(KEY); updateChrome(); return renderKey(t.keyBad); }
+    if (refreshButton && meData) {
+      const note = $('#refresh-status');
+      if (note) note.textContent = e.message;
+      refreshButton.disabled = false;
+      return;
+    }
+    main.innerHTML = `<section class="flow solo">
+      <h1 class="title">${esc(t.mine)}</h1><p class="quiet" role="alert">${esc(e.message)}</p>
+      <button type="button" class="btn" data-refresh>${esc(t.refreshSearch)}</button>
+    </section>`;
+    focusTitle();
+  }
 }
 
 const songText = (s) => (s.artist ? `${s.title} – ${s.artist}` : s.title);
@@ -513,7 +542,7 @@ function drawMe() {
   const links = [...status.links].sort((a, b) => stageOf(b) - stageOf(a));
   const stage = (meStage = links.length ? stageOf(links[0]) : 0);
   if (links.length && storyDue(links[0])) return playStory(links[0], entry, drawMe); // erst die Geschichte, dann die Übersicht
-  const mailLine = meData.mail === 'ok' ? t.mailOn(entry.email) : meData.mail === 'asked' ? t.mailWait(entry.email) : pulseData.mail === false ? '' : t.mailOff;
+  const mailLine = meData.mail === 'ok' ? t.mailOn(entry.email) : meData.mail === 'asked' ? t.mailWait(entry.email) : pulseData.mail === false ? t.mailUnavailable : t.mailOff;
   const head = stage === 0 ? t.openTitle : titleOf(links[0]);
   const seen = Number(localStorage.getItem('wat.seen')) || 0, fresh = status.search.entries - seen;
   localStorage.setItem('wat.seen', status.search.entries);
@@ -521,7 +550,9 @@ function drawMe() {
   main.innerHTML = `
     <section class="me">
       <div class="duo" aria-hidden="true">${stage === 3 ? '' : `<span class="a">${esc(t.you)}</span><span class="b${stage === 0 ? ' ghost' : ''}">${stage === 0 ? '?' : esc(t.twin)}</span>`}</div>
-      <header class="me-head"><h1 class="say">${esc(head)}</h1>${sub ? `<p class="lede">${esc(sub)}</p>` : ''}</header>
+      <header class="me-head"><h1 class="say">${esc(head)}</h1>${sub ? `<p class="lede">${esc(sub)}</p>` : ''}
+        <button type="button" class="btn-line" data-refresh>${esc(t.refreshSearch)}</button>
+        <p class="status-live" id="refresh-status" role="status"></p></header>
       ${stage === 0 && !status.search.hasRareDetail ? `<div class="callout"><p>${esc(t.thin)}</p><a class="textlink" href="#/bearbeiten">${esc(t.addDetail)}</a></div>` : ''}
       ${links.map((l, i) => linkCard(l, i, entry.claim)).join('')}
       ${stage < 3 ? `<section class="panel share" aria-labelledby="inv"><div><h2 id="inv">${esc(t.invite)}</h2><p class="quiet">${esc(t.inviteText)}</p>
@@ -702,12 +733,24 @@ async function finishFlow(form) {
 }
 
 async function verdict(pair, confirm, share, card) {
+  const key = getKey(), request = ++meRequest;
+  const refresh = $('[data-refresh]');
+  const actions = [...main.querySelectorAll('button[data-yes], button[data-no], button[data-sharenow], input[data-share]')];
+  for (const action of actions) action.disabled = true;
+  if (refresh) refresh.disabled = true;
+  const current = () => request === meRequest && route.current === 'me' && getKey() === key;
   try {
     const { status } = await api('POST', '/api/me/verdict', { pair, confirm, share });
+    if (!current()) return;
     meData.status = status;
     drawMe();
   } catch (e) {
+    if (!current()) return;
+    if (e.status === 404 || e.status === 401) return renderMe(refresh);
     card.querySelector('.status-live').textContent = e.message;
+  } finally {
+    for (const action of actions) action.disabled = false;
+    if (refresh) refresh.disabled = false;
   }
 }
 
@@ -780,6 +823,7 @@ main.addEventListener('click', (e) => {
     return void setTimeout(() => { location.hash = b.getAttribute('href'); }, 480);
   }
   if ('back' in d) { if (flowStep === 0) location.hash = mode === 'edit' ? '#/ich' : '#/'; else { flowStep--; scrollTo(0, 0); renderFlow(); } }
+  else if ('refresh' in d) renderMe(b);
   else if ('copy' in d) copy(d.copy, b);
   else if ('invite' in d) shareSearch(b);
   else if ('poster' in d) savePoster();
@@ -894,6 +938,7 @@ function route() {
   const h = location.hash.replace(/\?.*$/, '') || '#/';
   if (h === '#main') return;
   const prev = route.current;
+  ++meRequest; // Ergebnisse einer vorherigen Ansicht dürfen die aktuelle Seite nicht überschreiben.
   endStory(false);
   route.current = { '#/eintragen': 'flow', '#/bearbeiten': 'edit', '#/ich': 'me', '#/schluessel': 'key', '#/gespeichert': 'saved', '#/mail': 'mail', '#/impressum': 'imprint', '#/datenschutz': 'privacy' }[h] || (GUIDE_PAGE ? 'guide' : 'home');
   updateChrome();

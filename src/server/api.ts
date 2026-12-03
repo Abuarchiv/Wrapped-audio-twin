@@ -176,7 +176,7 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       if (!status(u).candidates.some((c) => c.pair === pair)) return error(404, 'link_gone', 'This card is not offered (any more).');
       if (notMe === true) return reply(200, { correct: false, status: await decide(u, pair, false, false) } satisfies CandidateResponse);
       // The limit comes before the comparison, so the artist cannot be found by trying names.
-      if (!(await store.allow(`g:${u.id}`, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again in an hour.');
+      if (!(await store.allowCandidateAnswer(u.id, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again in an hour.');
       const x = db.entries.get(other(pair, u.id) ?? '');
       if (!x || !answersCandidate(x, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
       return reply(200, { correct: true, status: await decide(u, pair, true, false) } satisfies CandidateResponse);

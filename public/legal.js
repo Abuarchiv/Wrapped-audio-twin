@@ -1,8 +1,9 @@
 // Impressum und Datenschutz in allen Sprachen der Seite.
-// name und email trägt der Betreiber selbst ein. Solange sie leer sind, steht auf den Seiten sichtbar, dass sie fehlen.
+// name und email hat der Betreiber am 2026-12-03 genannt. Wären sie leer, stünde auf den Seiten sichtbar, dass sie fehlen.
+// Die Adresse ist eine Weiterleitung (IONOS) an sein eigenes Postfach.
 const OPERATOR = {
-  name: '',
-  email: '',
+  name: 'Abubakar Abdi Tube',
+  email: 'hallo@wrappedaudiotwin.com',
   host: 'Netlify, Inc. (USA)',
   db: 'Neon Inc. (USA)',
   mail: 'Resend Inc. (USA)',

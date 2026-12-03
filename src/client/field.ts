@@ -7,6 +7,8 @@
 // The page only says where everything should be; everything glides or springs there.
 // Without WebGL2 the surface stays dark and the page works all the same.
 import { CELL_COUNT, FIELD_FRAGMENT_SHADER } from './field-shader.ts';
+import { WRAPS } from './wrap.ts';
+import type { WrapName } from './wrap.ts';
 
 /** A colour, each channel from 0 to 1. */
 export type Rgb = readonly [r: number, g: number, b: number];
@@ -19,6 +21,9 @@ export const FIELD_DEFAULTS = {
   rings: 1, calm: 0.17, low: 1,
   // The other two looks: echo bands in two corners, and streaks of light from the middle.
   echo: 0, warp: 0,
+  // Heat through a false-colour camera, in the look named by `wrap` (see wrap.ts).
+  // `hush` (0 to 1) keeps the heat out of the middle, where the page's content stands.
+  heat: 0, hush: 0,
   // Aura: how far it has closed over the picture, its look (0 Beat, 1 Echo), and how much of the top it fills.
   // `lift` (0 to 1) keeps the aura out of its dark tones, so that stage ink stays readable on it.
   flood: 0, look: 0, top: 0, lift: 0,
@@ -39,6 +44,8 @@ const FIELD_KEYS = Object.keys(FIELD_DEFAULTS) as FieldKey[];
 export interface FieldTarget extends Partial<FieldValues> {
   cells?: readonly Cell[];
   ink?: Rgb;
+  /** The look of the heat. It only shows while `heat` is above 0. */
+  wrap?: WrapName;
   /** Jump there without a transition. */
   snap?: boolean;
 }
@@ -86,11 +93,13 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
   const cur: FieldValues = { ...FIELD_DEFAULTS }, tgt: FieldValues = { ...FIELD_DEFAULTS };
   let cells: readonly Cell[] = NO_CELLS;
   let first = true, snapCells = true;
+  let wrapNow: WrapName = 'arcs', wrapNext: WrapName = 'arcs', heatOn = 0;
   const setTargets = (o: FieldTarget = {}): void => {
     for (const key of FIELD_KEYS) { const v = o[key]; if (typeof v === 'number' && Number.isFinite(v)) tgt[key] = v; }
     if (o.ink) [tgt.ir, tgt.ig, tgt.ib] = o.ink;
     if (o.cells) cells = o.cells;
-    if (o.snap || first) { Object.assign(cur, tgt); first = false; snapCells = true; }
+    if (o.wrap) wrapNext = o.wrap;
+    if (o.snap || first) { Object.assign(cur, tgt); first = false; snapCells = true; wrapNow = wrapNext; heatOn = tgt.heat; }
   };
   const inert: Field = { ok: false, cur, offsetY: 0, set: setTargets, frame() {}, destroy() {}, pointer() {}, flood() {}, beat() {}, shift() {} };
 
@@ -156,6 +165,9 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
     const k = calm ? 1 : 1 - Math.exp(-dt * 4.2);
     for (const key of FIELD_KEYS) cur[key] += (tgt[key] - cur[key]) * k;
     pulse *= Math.exp(-dt * 3.4);
+    // One look never morphs into another: the heat cools down, the look changes in the dark, and it warms up again.
+    heatOn += ((wrapNow === wrapNext ? cur.heat : 0) - heatOn) * (calm ? 1 : 1 - Math.exp(-dt * 6));
+    if (wrapNow !== wrapNext && heatOn < 0.03) wrapNow = wrapNext;
     if (!calm) travel = (travel + (dt / 2.8) * (1 + pulse * 2.2)) % 1;
     // The rings lean a little towards the pointer, as if it were where the sound comes from.
     lean += ((pointer.on && !calm ? (pointer.x / Math.max(1, canvas.clientWidth) - 0.5) * 0.16 : 0) - lean) * (calm ? 1 : 1 - Math.exp(-dt * 2.4));
@@ -217,6 +229,16 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
     send('u_hole', cx, cy, cur.hole * scale * (calm ? 1 : 1 + 0.1 * Math.sin(travel * Math.PI * 2) + 0.5 * pulse), Math.max(1, cur.blend * scale));
     send('u_ink', cur.ir, cur.ig, cur.ib, cur.cshow);
     send('u_chrome', cur.chrome, cur.glow);
+    const wrap = WRAPS[wrapNow];
+    send('u_hA', heatOn, wrap.a[1], wrap.a[2], wrap.a[3]);
+    send('u_hB', ...wrap.b);
+    send('u_hC', ...wrap.c);
+    send('u_hGlow', ...wrap.glow);
+    send('u_hDir', ...wrap.dir);
+    send('u_hMirror', ...wrap.mirror);
+    send('u_hStreak', ...wrap.streak);
+    send('u_hush', cur.hush);
+    gl.uniform3fv(U('u_hPal[0]'), wrap.stops);
     if (fresh) gl.drawArrays(gl.TRIANGLES, 0, 3);
     fresh = false;
   };

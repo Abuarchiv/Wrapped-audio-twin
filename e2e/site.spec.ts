@@ -662,7 +662,7 @@ test('views behind the "#": legal texts, mail links, the old German addresses', 
   // The state of the whole search: totals only, with the way into the form.
   await page.goto('/#/pulse');
   await page.reload();
-  await expect(page.locator('.pulse h1')).toBeVisible();
+  await expect(page.locator('.pulse .moment').first(), 'the state of the search has a view of its own').toBeVisible();
   await expect(page.locator('.pulse a.btn')).toHaveAttribute('href', '#/add');
 
   await page.goto('/#/me');
@@ -721,17 +721,25 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await page.goto('/');
   const home = page.locator('.drop');
   await expect(home.locator('h1')).toHaveText(MESSAGES.en.dropTitle);
-  await expect(home.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();
+  // The first screen is the task. The page goes on below it, and its last screen offers the task again.
+  const first = home.locator('.moment').first();
+  await expect(first.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await first.locator('[data-next]').click();
+  await expect(home.locator('.moment').nth(1), 'the way down leads to the next moment, which arrives').toHaveClass(/\bin\b/);
+  await expect(home.locator('.moment').nth(1)).toBeInViewport();
+  await expect(home.locator('.finale').getByRole('button', { name: MESSAGES.en.dropPick })).toBeAttached();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no moment is wider than the screen').toBe(true);
+  await page.evaluate(() => scrollTo(0, 0));
 
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    home.getByRole('button', { name: MESSAGES.en.dropPick }).click(),
+    first.getByRole('button', { name: MESSAGES.en.dropPick }).click(),
   ]);
   await chooser.setFiles({ name: 'not-an-image.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') });
   await expect(home.getByRole('status')).toHaveText(MESSAGES.en.dropNoImage);
   await expect(home).toBeVisible();
-  await home.getByRole('link', { name: MESSAGES.en.dropType }).click();
+  await first.getByRole('link', { name: MESSAGES.en.dropType }).click();
   await expect(page.locator('#flow-title')).toBeFocused();
   await page.click('[data-back]');
   await expect(home).toBeVisible();

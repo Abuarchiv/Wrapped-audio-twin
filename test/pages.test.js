@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import vm from 'node:vm';
-import { buildPages, publicOrigin, PATHS } from '../tools/build-pages.js';
+import { buildPages, publicOrigin, PATHS, PAGES } from '../tools/build-pages.js';
+import { GUIDE, GUIDE_SLUG } from '../tools/guide.js';
 import { mailText, MAIL_LANGS } from '../lib/mail.js';
 import { normalizeEntry } from '../lib/entry.js';
 import { createApp } from '../server.js';
@@ -13,7 +14,9 @@ const file = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'ut
 
 test('Die Seiten im Projekt sind der aktuelle Bau ohne öffentliche Adresse', () => {
   const built = buildPages('');
-  assert.deepEqual(Object.keys(built).sort(), ['de/index.html', 'es/index.html', 'fr/index.html', 'index.html', 'pt/index.html', 'robots.txt']);
+  const pages = Object.values(PATHS).flatMap((p) => Object.values(PAGES).map((slug) => `${(p + slug).slice(1)}index.html`));
+  assert.deepEqual(Object.keys(built).sort(), [...pages, 'robots.txt'].sort());
+  assert.equal(pages.length, 10, 'fünf Sprachen, je Startseite und Ratgeber');
   for (const [f, text] of Object.entries(built)) assert.equal(file(f), text, `${f} ist veraltet: npm run build (ohne PUBLIC_URL)`);
 });
 
@@ -52,7 +55,8 @@ test('Mit öffentlicher Adresse: Canonical, gegenseitige hreflang-Verweise, Site
   assert.match(built['robots.txt'], /Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
   for (const l of langs) {
     assert.ok(built['sitemap.xml'].includes(`<loc>${o}${PATHS[l]}</loc>`));
-    assert.equal(built['sitemap.xml'].match(new RegExp(`hreflang="${l}"`, 'g')).length, langs.length, `${l}: steht bei jeder Adresse`);
+    assert.ok(built['sitemap.xml'].includes(`<loc>${o}${PATHS[l]}${GUIDE_SLUG}</loc>`));
+    assert.equal(built['sitemap.xml'].match(new RegExp(`hreflang="${l}"`, 'g')).length, langs.length * Object.keys(PAGES).length, `${l}: steht bei jeder Adresse`);
   }
 });
 
@@ -71,6 +75,7 @@ test('Der lokale Server liefert /, /de/ und /de, robots.txt und das Vorschaubild
   const get = (p) => new Promise((ok, fail) => http.get({ port: server.address().port, host: '127.0.0.1', path: p }, (res) => { let b = ''; res.on('data', (c) => (b += c)); res.on('end', () => ok([res.statusCode, res.headers['content-type'], b])); }).on('error', fail));
   try {
     assert.match((await get('/'))[2], /<html lang="en">/);
+    for (const [l, home] of Object.entries(PATHS)) for (const p of [`${home}audio-twin/`, `${home}audio-twin`]) { const [status, , body] = await get(p); assert.equal(status, 200, p); assert.ok(body.includes(`<html lang="${l}">`) && body.includes('class="legal-page guide"'), p); }
     for (const l of Object.keys(PATHS).slice(1)) for (const p of [`/${l}/`, `/${l}`]) { const [status, type, body] = await get(p); assert.equal(status, 200); assert.match(type, /text\/html/); assert.ok(body.includes(`<html lang="${l}">`), p); }
     assert.match((await get('/robots.txt'))[2], /Disallow: \/api\//);
     const [status, type] = await get('/og.jpg'); assert.equal(status, 200); assert.equal(type, 'image/jpeg');
@@ -111,9 +116,37 @@ test('Kein Sprach-Knopf in der Kopfzeile; die Sprachauswahl steht in der Fußzei
     assert.ok(!/id="lang"|<button|<select/.test(head), `${file}: Kopfzeile ohne Sprach-Knopf`);
     const foot = html.slice(html.indexOf('<footer'));
     assert.match(foot, /<select id="lang" aria-label="[^"]+">/, `${file}: Auswahl mit Beschriftung`);
+    assert.ok(foot.includes(`<a href="${p}${GUIDE_SLUG}" id="guide"`), `${file}: Link zum Ratgeber in der eigenen Sprache`);
     assert.equal(foot.match(/<option /g).length, Object.keys(PATHS).length, `${file}: jede Sprache wählbar`);
     assert.deepEqual(foot.match(/<option value="(\w+)"[^>]* selected>/).slice(1), [lang], `${file}: eigene Sprache vorgewählt`);
   }
+});
+
+test('Ratgeber: je Sprache eine eigene Adresse mit lesbarem Text, Verweisen und Fragen als strukturierte Daten', () => {
+  const o = 'https://twin.example', built = buildPages(o), langs = Object.keys(PATHS), titles = new Set();
+  assert.deepEqual(Object.keys(GUIDE).sort(), [...langs].sort(), 'Ratgeber und Adressen kennen dieselben Sprachen');
+  for (const l of langs) {
+    const page = built[`${(PATHS[l] + GUIDE_SLUG).slice(1)}index.html`], g = GUIDE[l];
+    assert.ok(page.includes(`<html lang="${l}">`), `${l}: Sprache am Dokument`);
+    assert.equal(page.match(/<h1[ >]/g).length, 1, `${l}: genau eine Hauptüberschrift`);
+    assert.equal(g.sections.length, GUIDE.en.sections.length, `${l}: gleiche Abschnitte wie Englisch`);
+    assert.equal(page.match(/<h2>/g).length, g.sections.length, `${l}: jede Frage ist eine Zwischenüberschrift`);
+    assert.ok(!/\{\{|\{home\}|undefined/.test(page), `${l}: kein offener Platzhalter`);
+    assert.ok(!/(src|href)="(?!\/|#|https:)/.test(page), `${l}: alle Pfade beginnen an der Wurzel`);
+    assert.ok(page.includes(`<link rel="canonical" href="${o}${PATHS[l]}${GUIDE_SLUG}">`), `${l}: verweist auf sich selbst`);
+    for (const x of langs) assert.ok(page.includes(`<link rel="alternate" hreflang="${x}" href="${o}${PATHS[x]}${GUIDE_SLUG}">`), `${l}: nennt den Ratgeber auf ${x}`);
+    assert.ok(page.includes(`<link rel="alternate" hreflang="x-default" href="${o}/${GUIDE_SLUG}">`));
+    assert.equal(page.match(new RegExp(`href="${PATHS[l]}#/eintragen"`, 'g')).length, 2, `${l}: zweimal der Weg zum Eintragen`);
+    assert.ok(page.includes(`<a class="mark" href="${PATHS[l]}"`), `${l}: das Zeichen führt zur Startseite`);
+    const desc = /name="description" content="([^"]+)"/.exec(page)[1], title = /<title>([^<]+)/.exec(page)[1];
+    assert.ok(desc.length >= 120 && desc.length <= 165, `${l}: Beschreibung hat ${desc.length} Zeichen`);
+    assert.ok(title.length <= 60, `${l}: Titel hat ${title.length} Zeichen`);
+    titles.add(title);
+    const ld = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(page)[1]);
+    assert.equal(ld['@type'], 'FAQPage'); assert.equal(ld.mainEntity.length, g.sections.length);
+    for (const q of ld.mainEntity) assert.ok(q.name.length > 10 && q.acceptedAnswer.text.length > 60 && !/[<>]/.test(q.acceptedAnswer.text), `${l}: ${q.name}`);
+  }
+  assert.equal(titles.size, langs.length, 'jede Sprache hat ihren eigenen Titel');
 });
 
 test('Jede Sprache ist vollständig: Texte, Rechtstexte, Mails, und der Server nimmt sie an', () => {

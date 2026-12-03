@@ -5,6 +5,7 @@ const T = {
   de: {
     skip: 'Zum Inhalt springen',
     language: 'Sprache',
+    guide: 'So geht’s',
     metaTitle: 'Finde deinen Spotify Wrapped Audio Twin | Wrapped Audio Twin',
     metaDesc: 'Wrapped hat dir deinen Audio Twin gezeigt, aber nicht, wer das ist. Tipp deine Karte ab. Macht dein Twin dasselbe, finden wir euch. Kontakt erst nach zwei Ja.',
     noscript: 'Wrapped Audio Twin braucht JavaScript, um deine Karte zu speichern und deinen Twin zu finden.',
@@ -207,6 +208,7 @@ const T = {
   en: {
     skip: 'Skip to content',
     language: 'Language',
+    guide: 'How it works',
     metaTitle: 'Find your Spotify Wrapped Audio Twin | Wrapped Audio Twin',
     metaDesc: 'Wrapped showed you your audio twin, but not who it is. Type in your card. If your twin does the same, we match you. Contact opens only after two yeses.',
     noscript: 'Wrapped Audio Twin needs JavaScript to save your card and find your twin.',
@@ -405,6 +407,7 @@ const T = {
   es: {
     skip: 'Ir al contenido',
     language: 'Idioma',
+    guide: 'Cómo funciona',
     metaTitle: 'Encuentra a tu Audio Twin de Spotify Wrapped | Wrapped Audio Twin',
     metaDesc: 'Wrapped te mostró a tu Audio Twin, pero no quién es. Escribe tu tarjeta. Si tu twin hace lo mismo, los conectamos. El contacto solo se abre con dos síes.',
     noscript: 'Wrapped Audio Twin necesita JavaScript para guardar tu tarjeta y encontrar a tu twin.',
@@ -603,6 +606,7 @@ const T = {
   pt: {
     skip: 'Ir para o conteúdo',
     language: 'Idioma',
+    guide: 'Como funciona',
     metaTitle: 'Encontre seu Audio Twin do Spotify Wrapped | Wrapped Audio Twin',
     metaDesc: 'O Wrapped mostrou seu Audio Twin, mas não quem é. Digite seu cartão. Se seu twin fizer o mesmo, a gente conecta vocês. O contato só abre depois de dois sins.',
     noscript: 'O Wrapped Audio Twin precisa de JavaScript para salvar seu cartão e encontrar seu twin.',
@@ -801,6 +805,7 @@ const T = {
   fr: {
     skip: 'Aller au contenu',
     language: 'Langue',
+    guide: 'Guide',
     metaTitle: 'Trouve ton Audio Twin Spotify Wrapped | Wrapped Audio Twin',
     metaDesc: 'Wrapped t’a montré ton Audio Twin, mais pas qui c’est. Recopie ta carte. Si ton twin fait pareil, on vous réunit. Le contact ne s’ouvre qu’après deux oui.',
     noscript: 'Wrapped Audio Twin a besoin de JavaScript pour enregistrer ta carte et trouver ton twin.',

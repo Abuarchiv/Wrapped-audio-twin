@@ -11,7 +11,7 @@ npm install      # einmalig: pg (nur für Postgres nötig, lokal läuft SQLite)
 npm run seed     # optional: 73 erfundene Karten, gibt drei Beispiel-Links aus
 npm start        # http://localhost:4173, Node >= 22.5
 npm test         # 31 Tests: Abgleich, API, Ablage, Texterkennung, Oberfläche, Einstiegsseiten, Belastungsprobe (~20 s)
-npm run build    # baut public/index.html, die Sprachseiten (public/de/, es/, pt/, fr/) und robots.txt neu (nach Änderungen an tools/page.html oder den Texten)
+npm run build    # baut public/index.html, die Sprachseiten (public/de/, es/, pt/, fr/), je Sprache den Ratgeber (…/audio-twin/) und robots.txt neu (nach Änderungen an tools/page.html, tools/guide.js oder den Texten)
 ```
 
 Daten liegen in `data/twin.db` (SQLite, wird beim ersten Start angelegt). E-Mails gehen lokal nicht raus, sondern landen in `data/outbox.log`.
@@ -33,6 +33,7 @@ Daten liegen in `data/twin.db` (SQLite, wird beim ersten Start angelegt). E-Mail
 | `public/scan.js` | Screenshots lesen: Texterkennung im Browser, füllt das Formular |
 | `public/legal.js` | Impressum und Datenschutz (DE/EN), Betreiberangaben in `OPERATOR` |
 | `tools/page.html`, `tools/build-pages.js` | Vorlage und Bau der Einstiegsseiten: `public/index.html` (Englisch), je Sprache `public/<sprache>/index.html` (Deutsch, Spanisch, Portugiesisch, Französisch), `robots.txt`, mit öffentlicher Adresse auch `sitemap.xml` |
+| `tools/guide.js` | Der Ratgeber „So findest du deinen Audio Twin“ in allen fünf Sprachen: eigene Adresse je Sprache (`/audio-twin/`, `/de/audio-twin/` …), Text fertig im HTML, Fragen als strukturierte Daten (`FAQPage`). Aussagen über Spotify nur, soweit belegt. |
 | `public/` sonst | `i18n.js` (EN/DE), `og.jpg` (Vorschaubild 1200×630), `places.js` + `cities.txt` (Städte), `land.png` (Landmaske), `fonts/`, `vendor/tesseract/` |
 | `tools/build-cities.py` | Baut `public/cities.txt` aus GeoNames `cities15000.txt` |
 | `seed.js` | Vorführdaten für den lokalen Prototyp |

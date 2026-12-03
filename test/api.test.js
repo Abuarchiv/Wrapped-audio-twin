@@ -60,12 +60,91 @@ test('API: eintragen, finden, bestätigen, Kontakt erst nach zweifachem Ja, lös
     const traversal = await fetch(base + '/..%2fserver.js');
     assert.notEqual(traversal.status, 200);
     assert.equal((await fetch(base + '/%E0')).status, 403, 'kaputte Kodierung bringt den Server nicht zum Absturz');
-    for (const f of ['i18n.js', 'places.js', 'field.js', 'tone.js', 'app.js', 'styles.css', 'favicon.svg']) {
+    for (const f of ['i18n.js', 'places.js', 'field.js', 'app.js', 'styles.css', 'favicon.svg']) {
       assert.equal((await fetch(`${base}/${f}`)).status, 200, f);
     }
     const page = await fetch(base + '/');
     assert.match(page.headers.get('content-security-policy'), /default-src 'self'/);
   } finally {
     server.close();
+  }
+});
+
+test('Puls: öffentlich nur Anzahl und grobe 5°-Zellen, nie ein eingetragener Ort', async () => {
+  const server = await createApp({ dbFile: ':memory:' });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    await fetch(`${base}/api/entries`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(A) });
+    const pulse = await (await fetch(`${base}/api/pulse`)).json();
+    assert.equal(pulse.entries, 1);
+    assert.deepEqual(pulse.cells, [[12.5, 52.5, 0.7]]); // Berlin (13.4, 52.52) wird zur Zellenmitte
+    assert.doesNotMatch(JSON.stringify(pulse), /Berlin|ana@|13\.4/);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
+
+test('E-Mail-Bescheid: erst nach Bestätigung, jedes Ereignis einmal, nie Kartendaten in der Mail, Abmelden löscht die Adresse', async () => {
+  const sent = [];
+  const server = await createApp({ dbFile: ':memory:', publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const call = async (method, path, body, token) => {
+    const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', host: 'boese.example', ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) });
+    return { code: res.status, json: await res.json() };
+  };
+  const codeOf = (m) => /[?&]c=([A-Za-z0-9_-]+)/.exec(m.text)[1];
+  try {
+    assert.equal((await call('POST', '/api/entries', { ...A, email: 'keine-adresse' })).code, 400);
+    const a = await call('POST', '/api/entries', { ...A, email: 'Ana@Example.org' });
+    assert.equal(a.json.mail, 'asked');
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, 'ana@example.org');
+    assert.match(sent[0].text, /https:\/\/twin\.example\/#\/mail\?do=ok&c=/, 'Link kommt aus PUBLIC_URL, nicht aus dem Host-Header');
+
+    // Unbestätigt: Der Treffer löst keine Mail aus.
+    const tb = (await call('POST', '/api/entries', B)).json.token;
+    assert.equal(sent.length, 1);
+    assert.equal((await call('GET', '/api/me', null, a.json.token)).json.mail, 'asked');
+
+    assert.equal((await call('POST', '/api/mail', { code: 'falsch', action: 'ok' })).code, 404);
+    assert.equal((await call('POST', '/api/mail', { code: codeOf(sent[0]), action: 'ok' })).json.state, 'ok');
+    assert.equal((await call('GET', '/api/me', null, a.json.token)).json.mail, 'ok');
+
+    // Bea speichert ihre Karte noch einmal: jetzt geht genau eine Treffer-Mail an Ana, beim zweiten Speichern keine weitere.
+    await call('PUT', '/api/me', B, tb);
+    await call('PUT', '/api/me', B, tb);
+    assert.equal(sent.length, 2);
+    assert.match(sent[1].subject, /passt zu deiner Karte/);
+    assert.doesNotMatch(JSON.stringify(sent[1]), /Bea|bea\.listens|Barcelona|Trueno|virgo/i, 'keine Kartendaten in der Mail');
+    assert.match(sent[1].text, /do=stop&c=/);
+
+    const pair = (await call('GET', '/api/me', null, tb)).json.status.links[0].pair;
+    await call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tb);
+    assert.match(sent[2].subject, /Ja gesagt/);
+    await call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tb);
+    assert.equal(sent.length, 3, 'dasselbe Ereignis nicht zweimal');
+
+    assert.equal((await call('POST', '/api/mail', { code: codeOf(sent[1]), action: 'stop' })).json.state, 'stopped');
+    const me = (await call('GET', '/api/me', null, a.json.token)).json;
+    assert.equal(me.mail, null);
+    assert.equal(me.entry.email, null);
+    assert.equal(JSON.stringify((await call('GET', '/api/me', null, tb)).json).includes('ana@example.org'), false, 'die Adresse sieht sonst niemand');
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
+
+test('Bremse: höchstens 8 neue Karten pro Stunde und Verbindung', async () => {
+  const server = await createApp({ dbFile: ':memory:' });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const codes = [];
+    for (let i = 0; i < 9; i++) codes.push((await fetch(`${base}/api/entries`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(A) })).status);
+    assert.deepEqual(codes, [201, 201, 201, 201, 201, 201, 201, 201, 429]);
+  } finally {
+    await new Promise((r) => server.close(r));
   }
 });

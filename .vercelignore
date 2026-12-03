@@ -1,0 +1,7 @@
+test/
+docs/
+data/
+seed.js
+server.js
+netlify/
+netlify.toml

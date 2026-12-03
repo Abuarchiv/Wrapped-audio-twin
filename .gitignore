@@ -10,3 +10,5 @@ research/
 .handoff/
 .impeccable/
 .DS_Store
+.netlify/
+public/sitemap.xml

@@ -7,16 +7,16 @@ import { readFileSync } from 'node:fs';
 import { normalizeEntry } from '../lib/entry.js';
 
 const src = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
-const FILES = ['i18n.js', 'places.js', 'field.js', 'tone.js', 'app.js'];
+const FILES = ['i18n.js', 'places.js', 'field.js', 'scan.js', 'story.js', 'legal.js', 'app.js'];
 
 function fakeEl() {
   const attrs = {};
   return {
     innerHTML: '', textContent: '', hidden: false, value: '', dataset: {}, lang: '',
-    style: { setProperty() {} }, classList: { add() {}, remove() {} },
+    style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} },
     setAttribute: (k, v) => { attrs[k] = String(v); }, getAttribute: (k) => attrs[k] ?? null, removeAttribute: (k) => { delete attrs[k]; },
     addEventListener() {}, querySelector: () => fakeEl(), querySelectorAll: () => [], closest: () => null,
-    focus() {}, append() {}, getContext: () => null, matches: () => false,
+    focus() {}, append() {}, getContext: () => null, matches: () => false, getBoundingClientRect: () => ({ top: 0, bottom: 0, height: 0, width: 0 }),
   };
 }
 function boot(language = 'de-DE') {
@@ -31,8 +31,9 @@ function boot(language = 'de-DE') {
     document, localStorage: store(), sessionStorage: store(), navigator: { language },
     location: { hash: '', origin: 'http://localhost:4173' }, history: { replaceState() {} },
     matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {},
+    setTimeout: () => 0, clearTimeout() {}, URLSearchParams,
     innerWidth: 1440, innerHeight: 900, scrollY: 0, scrollTo() {}, performance, requestAnimationFrame: () => 0,
-    Intl, console, fetch: async () => { throw new Error('offline'); },
+    Intl, console, fetch: async (u) => { if (u === '/cities.txt') return { ok: true, text: async () => src('cities.txt') }; throw new Error('offline'); },
   });
   for (const f of FILES) vm.runInContext(src(f), ctx, { filename: f });
   return { run: (code) => vm.runInContext(code, ctx), main: els.get('#main') };
@@ -58,7 +59,7 @@ test('Übersetzungen: gleiche Schlüssel in DE und EN, alles Benutzte existiert'
   assert.deepEqual(Object.keys(T.de).sort(), Object.keys(T.en).sort());
   assert.deepEqual(Object.keys(T.de.f).sort(), Object.keys(T.en.f).sort());
   assert.equal(T.de.signs.length, 12); assert.equal(T.en.listens.length, 4);
-  const used = new Set([...src('app.js').matchAll(/\bt\.([a-zA-Z0-9]+)/g)].map((m) => m[1]));
+  const used = new Set([...(src('app.js') + src('story.js')).matchAll(/\bt\.([a-zA-Z0-9]+)/g)].map((m) => m[1]));
   for (const k of used) { assert.ok(k in T.de, `fehlt in de: ${k}`); assert.ok(k in T.en, `fehlt in en: ${k}`); }
 });
 
@@ -71,6 +72,33 @@ test('Orte auflösen: eindeutig oder gar nicht', () => {
   assert.equal(run("resolvePlace('Valencia', 'VE')").cc, 'VE');
   assert.equal(run("resolvePlace('Atlantis')"), null);
   assert.equal(run('nearestPlace(41.5, 2.1)').names[0], 'Barcelona');
+});
+
+test('Alle Städte: Liste lädt nach, kleine Städte werden gefunden, Land im Text entscheidet', async () => {
+  const { run } = boot();
+  assert.equal(run("resolvePlace('Lahr, Deutschland')"), null, 'vor dem Nachladen unbekannt');
+  await run('loadCities()');
+  assert.ok(run('PLACES.length') > 30000);
+  assert.equal(run("resolvePlace('Lahr, Deutschland')").cc, 'DE');
+  assert.equal(run("resolvePlace('Tuebingen')").names[0], 'Tübingen');
+  assert.equal(run("resolvePlace('Valencia')"), null, 'weiter mehrdeutig ohne Land');
+  assert.equal(run("resolvePlace('Valencia, Spain')").cc, 'ES', 'englischer Ländername im Text reicht');
+  assert.equal(run("resolvePlace('Valencia, Spanien', 'DE')").cc, 'ES', 'das Land im Text schlägt das gewählte Land');
+  const seen = new Set(), countries = new Set(run('COUNTRIES'));
+  for (const p of run('PLACES')) {
+    assert.ok(countries.has(p.cc) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180, p.names[0]);
+    const key = `${p.names[0]}|${p.cc}`;
+    assert.ok(!seen.has(key), `doppelt: ${key}`);
+    seen.add(key);
+  }
+  assert.equal(run("resolvePlace('Löhne, Deutschland')").names[0], 'Löhne', 'genaue Schreibweise trennt Löhne von Lohne');
+  assert.equal(run("resolvePlace('Lohne, Deutschland')").names[0], 'Lohne');
+  run("suggest('reutl')");
+  assert.match(run("document.querySelector('#cities').innerHTML"), /Reutlingen, Deutschland/);
+  run("suggest('Lahr')");
+  assert.match(run("document.querySelector('#cities').innerHTML"), /^<option value="Lahr, Deutschland">/, 'der genaue Name steht vor längeren Namen');
+  run("suggest('mun')");
+  assert.match(run("document.querySelector('#cities').innerHTML"), /^<option value="München, Deutschland">/, 'große Stadt zuerst, in der Sprache der Seite');
 });
 
 test('Formular -> Server-Validierung: Entwurf wird zu einem gültigen Eintrag', () => {
@@ -98,11 +126,17 @@ for (const language of ['de-DE', 'en-US']) {
     for (let i = 0; i < 6; i++) { run(`flowStep = ${i}; renderFlow()`); clean(`Schritt ${i + 1}`); }
     run("localStorage.setItem(KEY, 'A'.repeat(43)); renderSaved()"); clean('gespeichert');
     run('renderKey()'); clean('Schlüssel');
+    run("renderMail()"); clean('Mail');
+    for (const w of ['imprint', 'privacy']) { run(`renderLegal('${w}')`); clean(w); assert.ok(main.innerHTML.length > 600, w); assert.match(main.innerHTML, /class="missing"/, `${w}: fehlende Betreiberangaben stehen sichtbar da`); assert.doesNotMatch(main.innerHTML, /manawg/i, `${w}: kein ManaWG`); }
+    run("OPERATOR.name = 'Test Person'; OPERATOR.email = 'post@example.test'; renderLegal('imprint')");
+    assert.match(main.innerHTML, /Test Person[\s\S]*mailto:post@example\.test/, 'eingetragene Betreiberangaben erscheinen');
+    assert.doesNotMatch(main.innerHTML, /class="missing"/);
+    run("OPERATOR.name = ''; OPERATOR.email = ''");
 
     const entry = normalizeEntry({ contact: '@ana', alias: 'Ana', consent: { adult: true, store: true }, self: { country: 'DE', age: 29 }, claim: { country: 'ES', place: { label: 'Barcelona, Spanien', lat: 41.39, lon: 2.17 }, age: 33, sign: 'virgo', joined: { y: 2020, m: 6 }, link: { artists: ['Trueno'] }, gift: { title: 'Bby Wow', artist: 'Karol G' } } });
     const card = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: 'latin r&b', song: null }, gift: { title: 'Dry Spell', artist: 'Kacey Musgraves', plays: 4 } };
     const checks = { country: 'agree', place: 'agree', age: 'agree', sign: 'near', joined: 'disagree', linkArtist0: 'agree', giftSong: 'unknown' };
-    const link = (kind, me, them, contact = null) => ({ pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: checks, contradictions: 1, me, them, contact });
+    const link = (kind, me, them, contact = null) => ({ pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: kind === 'inbound' ? null : checks, contradictions: 1, me, them, contact });
     const scenarios = {
       offen: [],
       gespiegelt: [link('mutual', { confirm: null, share: false }, { confirm: null })],
@@ -112,8 +146,14 @@ for (const language of ['de-DE', 'en-US']) {
       gefunden: [link('mutual', { confirm: 1, share: true }, { confirm: 1 }, { alias: 'Bea', contact: '@bea<script>' })],
     };
     for (const [name, links] of Object.entries(scenarios)) {
-      run(`meData = ${JSON.stringify({ entry, status: { links, search: { hasRareDetail: name !== 'offen', entries: 12 } } })}; drawMe()`);
+      run(`localStorage.removeItem('wat.story'); meData = ${JSON.stringify({ entry, mail: name === 'offen' ? null : 'ok', status: { links, search: { hasRareDetail: name !== 'offen', entries: 12 } } })}; drawMe()`);
+      // Neuer Treffer und offener Kontakt beginnen mit der Geschichte; jedes Bild muss vollständig sein.
+      let slides = 0;
+      while (run('!!story')) { slides++; assert.doesNotMatch(main.innerHTML + run("document.querySelector('.story-text').innerHTML"), /undefined|NaN|\[object /, `${name}, Bild ${slides}`); run('stepStory(1)'); }
+      assert.equal(slides, { gespiegelt: 5, eingehend: 4, ausgehend: 5, gefunden: 2 }[name] || 0, `Bilder der Geschichte: ${name}`);
       clean(name);
+      run('drawMe()');
+      assert.equal(run('!!story'), false, `${name}: die Geschichte läuft nur einmal`);
     }
     assert.match(main.innerHTML, /@bea&lt;script&gt;/, 'Kontakt wird escaped');
     assert.doesNotMatch(main.innerHTML, /<script>/);

@@ -34,7 +34,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Type in what they say about your twin. Or choose the screenshots: your browser reads them itself, and the images never leave your device.</li>
         <li>Describe yourself the way Spotify knows you: country, rough location, age and star sign.</li>
         <li>Keep the link you get. There is no account and no password.</li>
-        <li>When someone types in a card that fits yours, you both see it and each say yes or no. Contact details open only after two yeses.</li>
+        <li>When someone types in a card that fits yours, you both see it and each say yes or no. A private chat opens only after two yeses.</li>
       </ol>`],
       ['How do you know it is really your twin?', `<p>Similar taste is not enough: a lot of people are 27 and love the same artists. So we compare facts in both directions. What your card says about your twin has to fit the other person, and what their card says about their twin has to fit you.</p>
       <p>Rare details count most: the month they joined, the two artists on the connection card, the gifted song. You see field by field what fits, what nearly fits and what differs. Then you decide. If the result is not clear, we show nobody.</p>
@@ -66,7 +66,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Tipp ab, was sie über deinen Twin sagen. Oder wähle die Screenshots aus: Dein Browser liest sie selbst, die Bilder verlassen dein Gerät nicht.</li>
         <li>Beschreib dich so, wie Spotify dich kennt: Land, ungefährer Ort, Alter und Sternzeichen.</li>
         <li>Heb den Link auf, den du bekommst. Es gibt kein Konto und kein Passwort.</li>
-        <li>Tippt jemand eine Karte ab, die zu deiner passt, seht ihr sie beide und sagt jeweils Ja oder Nein. Der Kontakt öffnet sich erst nach zwei Ja.</li>
+        <li>Tippt jemand eine Karte ab, die zu deiner passt, seht ihr sie beide und sagt jeweils Ja oder Nein. Ein privater Chat öffnet sich erst nach zwei Ja.</li>
       </ol>`],
       ['Woher weißt du, dass es wirklich dein Twin ist?', `<p>Ein ähnlicher Geschmack reicht nicht: Viele Menschen sind 27 und lieben dieselben Artists. Deshalb vergleichen wir Fakten in beide Richtungen. Was deine Karte über deinen Twin sagt, muss zu der anderen Person passen, und was deren Karte über ihren Twin sagt, muss zu dir passen.</p>
       <p>Seltene Details zählen am meisten: der Beitrittsmonat, die zwei Artists der Verbindungskarte, der geschenkte Song. Du siehst Feld für Feld, was passt, was fast passt und was abweicht. Dann entscheidest du. Ist das Ergebnis nicht eindeutig, zeigen wir niemanden.</p>
@@ -97,7 +97,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Escribe lo que dicen sobre tu twin. O elige las capturas: tu navegador las lee por sí mismo y las imágenes no salen de tu dispositivo.</li>
         <li>Descríbete como te conoce Spotify: país, lugar aproximado, edad y signo zodiacal.</li>
         <li>Guarda el enlace que recibes. No hay cuenta ni contraseña.</li>
-        <li>Cuando alguien escriba una tarjeta que encaje con la tuya, ambos la ven y cada uno dice sí o no. El contacto solo se abre después de dos síes.</li>
+        <li>Cuando alguien escriba una tarjeta que encaje con la tuya, ambos la ven y cada uno dice sí o no. El chat privado solo se abre después de dos síes.</li>
       </ol>`],
       ['¿Cómo sabes que de verdad es tu twin?', `<p>Un gusto parecido no basta: mucha gente tiene 27 años y ama a los mismos artistas. Por eso comparamos datos en ambas direcciones. Lo que tu tarjeta dice de tu twin tiene que encajar con la otra persona, y lo que su tarjeta dice de su twin tiene que encajar contigo.</p>
       <p>Los detalles poco comunes pesan más: el mes en que se unió, los dos artistas de la tarjeta de conexión, la canción regalada. Ves campo por campo qué coincide, qué casi coincide y qué no. Luego decides tú. Si el resultado no es claro, no mostramos a nadie.</p>
@@ -128,7 +128,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Digite o que eles dizem sobre seu twin. Ou escolha as capturas: seu navegador lê tudo sozinho e as imagens não saem do seu aparelho.</li>
         <li>Descreva-se como o Spotify conhece você: país, lugar aproximado, idade e signo.</li>
         <li>Guarde o link que você recebe. Não há conta nem senha.</li>
-        <li>Quando alguém digitar um cartão que combine com o seu, vocês dois veem e cada um diz sim ou não. O contato só abre depois de dois sins.</li>
+        <li>Quando alguém digitar um cartão que combine com o seu, vocês dois veem e cada um diz sim ou não. O chat privado só abre depois de dois sins.</li>
       </ol>`],
       ['Como saber se é mesmo o seu twin?', `<p>Gosto parecido não basta: muita gente tem 27 anos e ama os mesmos artistas. Por isso comparamos dados nas duas direções. O que seu cartão diz sobre seu twin precisa combinar com a outra pessoa, e o que o cartão dela diz sobre o twin dela precisa combinar com você.</p>
       <p>Detalhes raros pesam mais: o mês em que entrou, os dois artistas do cartão de conexão, a música de presente. Você vê campo por campo o que combina, o que quase combina e o que difere. Depois, você decide. Se o resultado não for claro, não mostramos ninguém.</p>
@@ -159,7 +159,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Recopie ce qu’elles disent de ton twin. Ou choisis les captures : ton navigateur les lit lui-même et les images ne quittent pas ton appareil.</li>
         <li>Décris-toi comme Spotify te connaît : pays, lieu approximatif, âge et signe astrologique.</li>
         <li>Garde le lien que tu reçois. Il n’y a ni compte ni mot de passe.</li>
-        <li>Quand quelqu’un recopie une carte qui correspond à la tienne, vous la voyez tous les deux et chacun dit oui ou non. Le contact ne s’ouvre qu’après deux oui.</li>
+        <li>Quand quelqu’un recopie une carte qui correspond à la tienne, vous la voyez tous les deux et chacun dit oui ou non. Le chat privé ne s’ouvre qu’après deux oui.</li>
       </ol>`],
       ['Comment savoir si c’est vraiment ton twin ?', `<p>Des goûts proches ne suffisent pas : beaucoup de gens ont 27 ans et adorent les mêmes artistes. Nous comparons donc des faits dans les deux sens. Ce que ta carte dit de ton twin doit correspondre à l’autre personne, et ce que sa carte dit de son twin doit te correspondre.</p>
       <p>Les détails rares comptent le plus : le mois d’inscription, les deux artistes de la carte de connexion, le titre offert. Tu vois champ par champ ce qui correspond, ce qui correspond presque et ce qui diffère. Ensuite, c’est toi qui décides. Si le résultat n’est pas clair, nous ne montrons personne.</p>

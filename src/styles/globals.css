@@ -542,7 +542,8 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .story.kind-shared .story-text { margin-top: 1.9rem; }
 .story-nav.connect { display: grid; justify-items: center; gap: 0.7rem; width: min(100%, 25rem); }
 .btn-wide { width: 100%; }
-.story-nav.connect .hint { text-align: center; max-width: 22rem; }
+/* The note on what the twin will see lies over the rings: it gets the same dark ground as the second button. */
+.story-nav.connect .hint { text-align: center; max-width: 22rem; padding: 0.55rem 0.9rem; border-radius: 18px; background: rgb(31 31 31 / 0.86); color: rgb(255 255 255 / 0.78); }
 
 /* Shared music: cover-like tiles drawn here (nothing is fetched), then the list. */
 .shared { display: grid; gap: 1.2rem; justify-items: center; width: min(100%, 30rem); }

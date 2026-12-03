@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.jpg" width="250" alt="Home page: “Find your Spotify Audio Twin”, with a button to start the search">
+  <img src="docs/screenshots/home.jpg" width="250" alt="Home page: “Somewhere, someone listens like you.”, with a button to choose screenshots">
   <img src="docs/screenshots/form.jpg" width="250" alt="Step 1 of the form: what the twin card said, typed in or read from screenshots">
   <img src="docs/screenshots/match.jpg" width="250" alt="A match: place, age, star sign and listening time of the card, each marked as fitting">
 </p>

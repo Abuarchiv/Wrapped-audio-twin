@@ -61,7 +61,7 @@ export function Compare({ code }: { code: string | null }) {
     return () => { live = false; };
   }, [index, locale, sessionKey]);
 
-  const link = mine ? compareLink(location.origin, locale, mine.card) : '';
+  const link = mine ? compareLink(location.origin, mine.card) : '';
   const share = async (): Promise<void> => {
     try {
       if (typeof navigator.share === 'function') { await navigator.share({ text: t.cmpMsg, url: link }); return; }

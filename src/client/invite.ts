@@ -1,12 +1,13 @@
 // The public invitation: what a person shares so that their twin finds the site. It is built without a key, a query
 // string or anything from a card, so sharing it can never give a search away.
-import { homePath } from '../domain/locales.ts';
-import type { Locale } from '../domain/locales.ts';
-
 /** Invitations always point at the public site, also when they are created on a preview or a local build. */
 export const PUBLIC_HOST = 'wrappedaudiotwin.com';
 
-export const publicInviteUrl = (locale: Locale): string => `https://${PUBLIC_HOST}${homePath(locale)}#/add`;
+/**
+ * The invitation names no language: a twin lives in another country, so the site opens in the language of
+ * whoever receives the link, not of whoever sent it.
+ */
+export const PUBLIC_INVITE_URL = `https://${PUBLIC_HOST}/#/add`;
 
 export interface Invitation { text: string; url: string; poster: File | null }
 

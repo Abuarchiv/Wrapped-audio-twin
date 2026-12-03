@@ -23,7 +23,7 @@ A pull request has to pass all of these. CI runs the same commands.
 ```sh
 npm run typecheck
 npm run lint
-npm test                               # unit and API tests, about 20 seconds
+npm test                               # unit and API tests, about a minute
 npx playwright install chromium        # once
 npm run test:e2e                       # builds the site and drives it in a browser, about 3 minutes
 ```

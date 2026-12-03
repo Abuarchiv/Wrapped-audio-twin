@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { publicInviteUrl, shareInvitation } from '../client/invite.ts';
+import { PUBLIC_INVITE_URL, shareInvitation } from '../client/invite.ts';
 import { POSTER_FILE } from '../client/poster.ts';
 import { useApp } from './app-context.ts';
 import { useCopy } from './hooks.ts';
@@ -12,10 +12,10 @@ interface InvitationProps {
 
 /** Inviting the twin: a public link (and picture). Neither carries the private key or anything about the owner; the picture may describe the twin. */
 export function Invitation({ poster }: InvitationProps) {
-  const { t, locale } = useApp();
+  const { t } = useApp();
   const [status, setStatus] = useState('');
   const copy = useCopy(setStatus, t.copied);
-  const url = publicInviteUrl(locale);
+  const url = PUBLIC_INVITE_URL;
 
   const share = async (): Promise<void> => {
     const file = poster ? new File([poster.blob], POSTER_FILE, { type: 'image/jpeg' }) : null;

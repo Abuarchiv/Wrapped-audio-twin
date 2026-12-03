@@ -205,7 +205,7 @@ test('Jeder Ortsvorschlag lässt sich auflösen: was die Liste anbietet, hat auc
 });
 
 test('Indexierbare URLs behalten ihre Sprache, ihren Titel und ihre Beschreibung nach dem Laden', () => {
-  for (const [pageLang, pathname, slug] of [['en', '/', undefined], ['fr', '/fr/audio-twin-not-showing/', 'audio-twin-not-showing']]) {
+  for (const [pageLang, pathname, slug] of [['en', '/', undefined], ['fr', '/fr/audio-twin-not-showing/', 'audio-twin-not-showing'], ['en', '/contact-audio-twin/', 'contact-audio-twin'], ['en', '/audio-twin-card-checklist/', 'audio-twin-card-checklist']]) {
     const { run } = boot('de-DE', pageLang, pathname);
     run("document.title = 'Local title'; document.querySelector('meta[name=description]').setAttribute('content', 'Local description'); updateChrome()");
     assert.equal(run('document.documentElement.lang'), pageLang);

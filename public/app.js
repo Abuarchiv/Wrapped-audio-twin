@@ -349,7 +349,7 @@ function renderHome() {
         <div class="scene low"><h2 class="say">${esc(t.r6)}</h2>${card([1, 2, 3, 4].map((i) => [t[`v${i}k`], t[`v${i}`]]))}</div>
         <div class="scene"><p class="num" id="pulse-n">${n}</p><h2 class="say" id="pulse">${esc(t.pulse(n))}</h2>
           <p class="sub fresh" id="pulse-new">${pulseNew > 0 ? esc(t.newSince(pulseNew)) : ''}</p>
-          <div class="go">${go}</div><p class="foot">${esc(t.footer)}</p></div>
+          <div class="go">${go}</div><p class="foot">${esc(t.footer)} <span class="byline">${esc(t.builtBy)} <a class="textlink" href="https://github.com/Abuarchiv" aria-label="Abuarchiv on GitHub">Abuarchiv</a>.</span></p></div>
         <p class="next" aria-hidden="true">${esc(t.next)} <span>↓</span></p>
       </div>
       ${REEL.map(() => '<i class="snap"></i>').join('')}

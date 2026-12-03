@@ -7,6 +7,8 @@ import vm from 'node:vm';
 import { buildPages, publicOrigin, PATHS, PAGES, CITY_KEYS, cityShards } from '../tools/build-pages.js';
 import { GUIDE, GUIDE_SLUG } from '../tools/guide.js';
 import { MISSING, MISSING_SLUG, NEWSROOM } from '../tools/missing-guide.js';
+import { MATCH_SLUG } from '../tools/match-guide.js';
+import { runMatchDemo } from '../tools/match-demo.js';
 import { mailText, MAIL_LANGS } from '../lib/mail.js';
 import { normalizeEntry } from '../lib/entry.js';
 import { createApp } from '../server.js';
@@ -17,7 +19,7 @@ test('Die Seiten im Projekt sind der aktuelle Bau ohne öffentliche Adresse', ()
   const built = buildPages('');
   const pages = Object.values(PATHS).flatMap((p) => Object.values(PAGES).map((slug) => `${(p + slug).slice(1)}index.html`));
   assert.deepEqual(Object.keys(built).sort(), [...pages, ...CITY_KEYS.map((k) => `cities/${k}.txt`), 'robots.txt'].sort());
-  assert.equal(pages.length, 15, 'fünf Sprachen, je Startseite und zwei Ratgeber');
+  assert.equal(pages.length, 20, 'fünf Sprachen, je Startseite und drei Ratgeber');
   for (const [f, text] of Object.entries(built)) assert.equal(file(f), text, `${f} ist veraltet: npm run build (ohne PUBLIC_URL)`);
 });
 
@@ -76,7 +78,7 @@ test('Der lokale Server liefert /, /de/ und /de, robots.txt und das Vorschaubild
   const get = (p) => new Promise((ok, fail) => http.get({ port: server.address().port, host: '127.0.0.1', path: p }, (res) => { let b = ''; res.on('data', (c) => (b += c)); res.on('end', () => ok([res.statusCode, res.headers['content-type'], b])); }).on('error', fail));
   try {
     assert.match((await get('/'))[2], /<html lang="en">/);
-    for (const [l, home] of Object.entries(PATHS)) for (const p of [GUIDE_SLUG, MISSING_SLUG].flatMap((slug) => [home + slug, home + slug.slice(0, -1)])) { const [status, , body] = await get(p); assert.equal(status, 200, p); assert.ok(body.includes(`<html lang="${l}">`) && body.includes('class="legal-page guide"'), p); }
+    for (const [l, home] of Object.entries(PATHS)) for (const p of [GUIDE_SLUG, MISSING_SLUG, MATCH_SLUG].flatMap((slug) => [home + slug, home + slug.slice(0, -1)])) { const [status, , body] = await get(p); assert.equal(status, 200, p); assert.ok(body.includes(`<html lang="${l}">`) && /class="legal-page guide(?: match-demo)?"/.test(body), p); }
     for (const l of Object.keys(PATHS).slice(1)) for (const p of [`/${l}/`, `/${l}`]) { const [status, type, body] = await get(p); assert.equal(status, 200); assert.match(type, /text\/html/); assert.ok(body.includes(`<html lang="${l}">`), p); }
     assert.match((await get('/robots.txt'))[2], /Disallow: \/api\//);
     const [status, type] = await get('/og.jpg'); assert.equal(status, 200); assert.equal(type, 'image/jpeg');
@@ -238,5 +240,21 @@ test('Audio Twin fehlt: erreichbarer, eigener Ratgeber in jeder Sprache', () => 
     assert.ok(!slugs.has(data.headline)); slugs.add(data.headline);
     assert.ok(pages['sitemap.xml'].includes(`<loc>${url}</loc>`));
   }
-  assert.equal(pages['sitemap.xml'].match(/<loc>/g).length, 15);
+  assert.equal(pages['sitemap.xml'].match(/<loc>/g).length, 20);
+});
+
+test('Demo uses actual matching and contact rules with fictional cards only', () => {
+  assert.deepEqual(runMatchDemo(), { matching: true, lookalike: false, ambiguous: false, oneYes: false, twoYeses: true });
+  const origin = 'https://twin.example', pages = buildPages(origin);
+  for (const [lang, home] of Object.entries(PATHS)) {
+    const file = (slug) => pages[home.slice(1) + slug + 'index.html'];
+    const page = file(MATCH_SLUG);
+    for (const from of ['', GUIDE_SLUG, MISSING_SLUG]) assert.ok(file(from).includes(`href="${home + MATCH_SLUG}"`));
+    assert.ok(page.includes(`<html lang="${lang}">`));
+    assert.ok(page.includes(`<link rel="canonical" href="${origin + home + MATCH_SLUG}">`));
+    assert.ok(page.includes(`href="${home}#/eintragen"`));
+    assert.equal(page.match(/<details class="case">/g).length, 4);
+    assert.doesNotMatch(page, /@example-|<form|<input/);
+    assert.ok(pages['sitemap.xml'].includes(`<loc>${origin + home + MATCH_SLUG}</loc>`));
+  }
 });

@@ -5,7 +5,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const main = $('#main');
 // Der Ratgeber hat eine eigene Adresse (/audio-twin/, /de/audio-twin/ …). Sein Text steht fertig im HTML,
 // seine Sprache ist die der Adresse. Die App legt nur Kulisse, Kopf- und Fußzeile dazu.
-const GUIDE_SLUG = /(?:^|\/)(audio-twin(?:-not-showing)?)\/?$/.exec(location.pathname)?.[1];
+const GUIDE_SLUG = /(?:^|\/)(audio-twin(?:-not-showing|-match)?)\/?$/.exec(location.pathname)?.[1];
 const GUIDE_PAGE = Boolean(GUIDE_SLUG);
 const guideHtml = GUIDE_PAGE ? main.innerHTML : '';
 const field = createField($('#field'));

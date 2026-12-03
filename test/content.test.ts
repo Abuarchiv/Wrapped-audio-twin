@@ -246,3 +246,8 @@ test('security headers: a strict policy in production, relaxed only for the dev 
   assert.match(header(false, 'permissions-policy'), /geolocation=\(self\)/);
   assert.match(IMMUTABLE.value, /immutable/);
 });
+
+test('The cover tiles keep their look: no second rule takes the class `.tile`', () => {
+  // A people card once claimed the same class, and the three covers of a match stood in a column.
+  assert.equal(readFileSync('src/styles/globals.css', 'utf8').match(/^\.tile \{/gm)?.length, 1);
+});

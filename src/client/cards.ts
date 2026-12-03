@@ -1,9 +1,10 @@
 // Turning cards and connections into the words shown on screen.
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
-import type { Checks, ClaimCard, Link, Outcome, PublicCard, Song } from '../domain/types.ts';
+import type { Checks, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { regionName } from './places.ts';
 import type { Stage } from './scenes.ts';
+import { same } from '../domain/match.ts';
 
 export const monthName = (month: number, locale: string): string => new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2020, month - 1, 1));
 const songText = (song: Song | { title: string; artist: string | null }): string => (song.artist ? `${song.title} – ${song.artist}` : song.title);
@@ -45,7 +46,25 @@ export function linkRows(link: Link, ownClaim: ClaimCard, t: Messages, locale: s
 
 export const outcomeText = (t: Messages, outcome: Outcome): string => ({ agree: t.agree, near: t.near, disagree: t.disagree, unknown: t.unknownCheck })[outcome];
 
-/** 1: found, not yet decided by both. 2: both confirmed. 3: contact is open. */
-export const stageOf = (link: Link): Exclude<Stage, 0> => (link.contact ? 3 : link.me.confirm === 1 && link.them.confirm === 1 ? 2 : 1);
-export const titleOf = (link: Link, t: Messages): string => (link.contact ? t.foundTitle : { mutual: t.mutualTitle, inbound: t.inboundTitle, outbound: t.outboundTitle }[link.kind]);
-export const introOf = (link: Link, t: Messages): string => (link.contact ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);
+/** 1: found, not yet decided by both. 2: both confirmed. 3: connected, the chat is open. */
+export const stageOf = (link: Link): Exclude<Stage, 0> => (link.connected ? 3 : link.me.confirm === 1 && link.them.confirm === 1 ? 2 : 1);
+/** What waits on "My search": twins not answered yet, messages from connected twins not read yet, and hellos to answer. */
+export const attention = (me: Pick<MeResponse, 'status' | 'unread' | 'people'>): number =>
+  me.status.links.reduce((n, l) => n + (l.connected ? me.unread[l.pair] ?? 0 : l.me.confirm === null ? 1 : 0), me.people.hi);
+export const titleOf = (link: Link, t: Messages): string => (link.connected ? t.foundTitle : { mutual: t.mutualTitle, inbound: t.inboundTitle, outbound: t.outboundTitle }[link.kind]);
+export const introOf = (link: Link, t: Messages): string => (link.connected ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);
+
+/** The music two connected twins share: what their connection cards named, and what both put on their own card. */
+export interface Music { artists: string[]; song: Song | null; genre: string | null }
+export function sharedMusic(entry: { claim: ClaimCard }, link: Link): Music {
+  const theirs = link.aboutMe?.card.link;
+  const artists: string[] = [];
+  for (const a of [...entry.claim.link.artists, ...(theirs?.artists ?? []), ...link.together]) if (!artists.some((b) => same(a, b))) artists.push(a);
+  return { artists: artists.slice(0, 6), song: entry.claim.link.song ?? theirs?.song ?? null, genre: entry.claim.link.genre ?? theirs?.genre ?? null };
+}
+
+/** How unlikely it is that this pair is a coincidence among `n` cards: the evidence as odds, "1 in …". */
+export const coincidence = (bits: number, n: number): number => 2 ** bits / Math.max(n, 2);
+/** The odds as a short number in the reader's language, e.g. "4.2 million". Beyond a trillion: "1 trillion+". */
+export const oddsText = (odds: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 2 }).format(Math.max(2, Math.min(odds, 1e12))) + (odds > 1e12 ? '+' : '');

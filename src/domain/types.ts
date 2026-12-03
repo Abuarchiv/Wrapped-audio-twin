@@ -64,8 +64,17 @@ export interface Link {
   myCard: Checks | null;
   contradictions: number;
   me: { confirm: 0 | 1 | null; share: boolean };
-  them: { confirm: 0 | 1 | null };
-  /** Only once both confirmed and both agreed to share. */
+  /** `open`: the other person said yes and is open to be contacted. */
+  them: { confirm: 0 | 1 | null; open: boolean };
+  /** Both said yes and both are open to be contacted: the chat is open. */
+  connected: boolean;
+  /** The evidence for this pair in bits (the stronger direction), rounded to 0.1. */
+  bits: number;
+  /** Once connected: the other person's name, if they gave one. */
+  alias: string | null;
+  /** Once connected: artists both put on their own card. Empty before. */
+  together: string[];
+  /** Only once both are connected and the other person gave a contact detail. */
   contact: { alias: string | null; contact: string } | null;
 }
 /**
@@ -94,8 +103,12 @@ export type MailState = 'ok' | 'asked' | 'limit' | 'failed' | null;
 export type PulseCell = [number, number, number];
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean }
 export interface CreateEntryResponse { token: string; mail: MailState }
-/** `people.hi`: people who said hi to this person and wait for an answer. */
-export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number } }
+/** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */
+export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number> }
+/** One message of the chat between two connected twins, as one of them sees it. */
+export interface ChatMessage { id: string; mine: boolean; body: string; at: number; seen: boolean }
+/** `open: false` means the pair is not (or no longer) connected; then there are no messages. */
+export interface MessagesResponse { messages: ChatMessage[]; open: boolean }
 export interface UpdateEntryResponse { ok: true; mail: MailState }
 export interface EmailResponse { mail: MailState }
 export interface VerdictResponse { status: Status }

@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MessagesResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -69,5 +69,9 @@ export const api = {
   deletePhoto: () => request<{ ok: true }>('DELETE', '/api/me/photo'),
   /** Hides two people from each other's lists for good. */
   hidePerson: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair, hide: true }),
+  /** Reads the chat with a connected twin, and sends `body` first if given. */
+  chat: (pair: string, body?: string) => request<MessagesResponse>('POST', '/api/me/chat', body === undefined ? { pair } : { pair, body }),
+  /** Ends the connection for good; `report` keeps a copy of the chat for review. */
+  block: (pair: string, report: boolean) => request<VerdictResponse>('POST', '/api/me/block', { pair, report }),
   mail: (code: string, action: 'ok' | 'stop') => request<MailActionResponse>('POST', '/api/mail', { code, action }),
 };

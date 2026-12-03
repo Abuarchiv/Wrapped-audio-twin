@@ -34,7 +34,14 @@ const DDL = [
   'CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, thumb TEXT NOT NULL, "full" TEXT NOT NULL, at BIGINT NOT NULL)',
   // Reported profiles and photos, kept for review. Not called "reports": that name is taken on another branch.
   'CREATE TABLE IF NOT EXISTS flags (pair TEXT NOT NULL, reporter TEXT NOT NULL, reason TEXT NOT NULL, at BIGINT NOT NULL)',
+  // The chat between two connected twins. seen = when the other person read it.
+  'CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, pair TEXT NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, at BIGINT NOT NULL, seen BIGINT)',
+  'CREATE INDEX IF NOT EXISTS messages_pair ON messages (pair, at)',
+  // A copy of a chat, kept only when someone reported it, for review. Deleted with the retention period.
+  'CREATE TABLE IF NOT EXISTS reports (pair TEXT NOT NULL, reporter TEXT NOT NULL, at BIGINT NOT NULL, copy TEXT NOT NULL)',
 ];
+/** How many messages of one chat are kept and returned: the newest ones. */
+const CHAT_KEEP = 200;
 // Timestamps come from the instances' clocks. This is how far they may drift apart without a reload missing a change.
 const OVERLAP_MS = 120_000;
 const DAY_MS = 86_400_000;
@@ -65,6 +72,9 @@ export async function pgDriver(url: string, env: Record<string, string | undefin
     close: () => pool.end(),
   };
 }
+
+/** One chat message. `seen` is when the other person read it. */
+export interface MessageRow { id: string; pair: string; sender: string; body: string; at: number; seen: number | null }
 
 /** A notification subscription. `ok` is 1 once the address is confirmed; `told` lists the events already sent. */
 export interface MailRow { id: string; email: string; code: string; ok: number; asked: number; told: string }
@@ -104,6 +114,16 @@ export interface Store {
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
   allowCandidateAnswer(person: string, max: number, windowMs: number, now: number): Promise<boolean>;
   mail(id: string): Promise<MailRow | null>;
+  /** The newest messages of a pair, oldest first. */
+  messages(pair: string): Promise<MessageRow[]>;
+  addMessage(row: MessageRow): Promise<void>;
+  /** Marks the other person's messages as read by `reader`. */
+  markSeen(pair: string, reader: string, now: number): Promise<void>;
+  /** Unread messages per pair for one person. Pairs without any are left out. */
+  unread(person: string): Promise<Record<string, number>>;
+  dropMessages(pair: string): Promise<void>;
+  /** Keeps a copy of a chat for review. */
+  report(pair: string, reporter: string, copy: string, now: number): Promise<void>;
   mailByCode(code: string): Promise<MailRow | null>;
   setMail(row: MailRow): Promise<void>;
   delMail(id: string): Promise<void>;
@@ -160,6 +180,7 @@ export async function openStore(db: Driver): Promise<Store> {
     await db.all('DELETE FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
     await db.all('DELETE FROM photos WHERE id = ?', [id]);
     await db.all('DELETE FROM mail WHERE id = ?', [id]);
+    await db.all('DELETE FROM messages WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
     drop(id);
     await bump();
   }
@@ -182,6 +203,8 @@ export async function openStore(db: Driver): Promise<Store> {
     async purge(cutoff) {
       const old = await db.all<{ id: string }>('SELECT id FROM entries WHERE updated < ?', [cutoff]);
       for (const { id } of old) await remove(id);
+      await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
+      await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
       return old.length;
     },
     async setVerdict(pair, person, confirm, share, now) {
@@ -232,6 +255,21 @@ export async function openStore(db: Driver): Promise<Store> {
       return false;
     },
     mail: (id) => mailRow('id', id),
+    messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),
+    async addMessage(m) {
+      await db.all('INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)', [m.id, m.pair, m.sender, m.body, m.at, m.seen]);
+      // Only the newest messages of a chat are kept, in storage as well as on screen.
+      await db.all('DELETE FROM messages WHERE pair = ? AND id NOT IN (SELECT id FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?)', [m.pair, m.pair, CHAT_KEEP]);
+    },
+    async markSeen(pair, reader, now) {
+      await db.all('UPDATE messages SET seen = ? WHERE pair = ? AND sender <> ? AND seen IS NULL', [now, pair, reader]);
+    },
+    async unread(person) {
+      const rows = await db.all<{ pair: string; n: number }>('SELECT pair, COUNT(*) AS n FROM messages WHERE (pair LIKE ? OR pair LIKE ?) AND sender <> ? AND seen IS NULL GROUP BY pair', [`${person}:%`, `%:${person}`, person]);
+      return Object.fromEntries(rows.map((r) => [r.pair, Number(r.n)]));
+    },
+    async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
+    async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },
     mailByCode: (code) => mailRow('code', code),
     async setMail(m) {
       await db.all('INSERT INTO mail VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET email = excluded.email, code = excluded.code, ok = excluded.ok, asked = excluded.asked, told = excluded.told', [m.id, m.email, m.code, m.ok, m.asked, m.told]);

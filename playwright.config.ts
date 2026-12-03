@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Several checkouts of the repository can test side by side, each on its own port.
+// E2E_PORT lets parallel checkouts (worktrees) test side by side without reusing each other's server.
 const PORT = Number(process.env.E2E_PORT) || 4391;
 
 // End-to-end tests run against a production build with an in-memory database, so they never touch real cards.

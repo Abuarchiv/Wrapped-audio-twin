@@ -2,7 +2,9 @@
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PEOPLE_FILTERS } from '../domain/types.ts';
-import type { CandidateResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, PeopleQuery, PeopleResponse, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
+import type { CandidateResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeopleQuery, PeopleResponse, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
+import { checkMessage } from '../domain/chat.ts';
+import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
@@ -19,6 +21,10 @@ const MAX_BODY_CHARS = 32_000;
 const ANSWER_TRIES = 5;
 /** People-list requests and hellos per person and hour. */
 const PEOPLE_PER_HOUR = 300, HELLOS_PER_HOUR = 30, PHOTOS_PER_HOUR = 20;
+/** Chat messages per person and hour. */
+const CHAT_PER_HOUR = 30;
+/** At most one "your twin wrote" mail per chat in this window. */
+const CHAT_MAIL_MS = 6 * HOUR_MS;
 
 export interface ApiRequest {
   method: string;
@@ -79,6 +85,13 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
     const all = (): StoredEntry[] => [...db.entries.values()];
     const memo = (): typeof derived => (derived.gen === db.gen ? derived : (derived = { gen: db.gen }));
     const status = (u: StoredEntry) => statusFor(u, all(), db.verdicts, (memo().stats ??= buildStats(all())));
+    // Connected = both cards exist and both said yes and are open to contact. A pair both confirmed always stays a
+    // connection (statusFor pins it), so this needs no matching: a lookup, cheap enough for a chat that polls.
+    const connected = (u: StoredEntry, pair: string): boolean => {
+      const x = other(pair, u.id);
+      if (!x || !db.entries.has(x) || pairKey(u.id, x) !== pair) return false;
+      return [u.id, x].every((id) => { const v = db.verdicts.get(`${pair}|${id}`); return v?.confirm === 1 && v.share === 1; });
+    };
     const ip = hash(`${salt}|${req.ip}`).slice(0, 24);
     const trySend = async (mail: Parameters<Mailer>[0]): Promise<boolean> => {
       try { await send(mail); return true; } catch (e) { console.error(e instanceof Error ? e.message : e); return false; }
@@ -95,19 +108,24 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       return (await trySend(mailText(u.lang, 'confirm', publicUrl, m.code, m.email))) ? 'asked' : 'failed';
     }
     // Every event at most once, and only if the person can also see the connection on their own page.
+    // A message is reported once per window: its mark carries the window and replaces the chat's older mark.
     async function tell(id: string | undefined, pair: string, kind: Exclude<MailKind, 'confirm'>): Promise<void> {
       const u = id ? db.entries.get(id) : undefined, row = u && (await store.mail(u.id));
-      if (!u || !row?.ok || row.told.split(' ').includes(`${pair}:${kind}`)) return;
+      const mark = kind === 'message' ? `${pair}:message:${Math.floor(now / CHAT_MAIL_MS)}` : `${pair}:${kind}`;
+      if (!u || !row?.ok || row.told.split(' ').includes(mark)) return;
       const link = status(u).links.find((x) => x.pair === pair);
       // A hello is seen in the people list, which only people who are listed themselves see.
-      if (kind === 'hello' || kind === 'mutual' ? u.visible !== true : !link || (kind === 'open' && !link.contact)) return;
-      if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${row.told} ${pair}:${kind}`.trim() });
+      if (kind === 'hello' || kind === 'mutual' ? u.visible !== true : !link || ((kind === 'open' || kind === 'message') && !link.connected)) return;
+      const kept = kind === 'message' ? row.told.split(' ').filter((x) => !x.startsWith(`${pair}:message:`)).join(' ') : row.told;
+      if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${kept} ${mark}`.trim() });
     }
     // One person's yes or no about a pair. After a yes the other person hears about it, once.
     async function decide(u: StoredEntry, pair: string, confirm: boolean, share: boolean): Promise<Status> {
       await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, now);
+      // Without both yeses there is no chat, and what was written goes with it.
+      if (!(confirm && share)) await store.dropMessages(pair);
       const st = status(u);
-      if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.contact ? 'open' : 'yes');
+      if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.connected ? 'open' : 'yes');
       return st;
     }
     // Pairs the twin search shows to u, offers to u, or that one of the two ruled out: never in the people list.
@@ -152,7 +170,8 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       await store.setMail({ ...row, ok: 1 });
       // Two people rarely search at the same time: a match found before the address was confirmed is reported now.
       const u = db.entries.get(row.id);
-      if (u) for (const l of status(u).links) await tell(u.id, l.pair, 'match');
+      // Already connected pairs are past "someone fits your card": that mail would only confuse.
+      if (u) for (const l of status(u).links) if (!l.connected) await tell(u.id, l.pair, 'match');
       return reply(200, { state: 'ok' });
     }
     if (!req.path.startsWith('/api/me')) return error(404, 'not_found', 'Unknown path');
@@ -165,14 +184,12 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
     if (route === 'GET /api/me') {
       const { id, ...own } = u, row = await store.mail(id);
       const p = await people(u, {});
-      return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null, people: { visible: p.visible, total: p.total, hi: p.hi } });
+      return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null, people: { visible: p.visible, total: p.total, hi: p.hi }, unread: await store.unread(id) });
     }
     if (route === 'PUT /api/me') {
       const entry = normalizeEntry(req.body);
-      // Taking the contact away takes back every agreement to share it: an empty contact must never become visible.
-      const sharing = entry.contact ? [] : status(u).links.filter((l) => l.me.share);
+      // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
       await store.update(u.id, entry, now);
-      for (const l of sharing) await store.setVerdict(l.pair, u.id, l.me.confirm ?? 0, 0, now);
       const fresh: StoredEntry = { ...entry, id: u.id }, mail = await syncMail(fresh);
       await tellLinks(fresh);
       return reply(200, { ok: true, mail });
@@ -195,9 +212,40 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       if (typeof pair !== 'string' || typeof confirm !== 'boolean' || typeof share !== 'boolean') return error(400, 'invalid', 'pair, confirm and share expected');
       // Only decide about pairs that are currently shown to this person.
       if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
-      // A card can be saved without a contact, but contact can only open once there is one to show.
-      if (confirm && share && !u.contact) return error(400, 'contact_missing', 'Add a way to reach you first (edit your card, last step). Then agree to share it.');
       return reply(200, { status: await decide(u, pair, confirm, share) });
+    }
+    // The chat of a connected pair: reads it (and marks the twin's messages as read), and sends `body` if given.
+    if (route === 'POST /api/me/chat') {
+      const b = isRecord(req.body) ? req.body : {};
+      const { pair, body } = b;
+      if (typeof pair !== 'string' || (body !== undefined && typeof body !== 'string')) return error(400, 'invalid', 'pair (and body) expected');
+      // Not (or no longer) connected, for whatever reason: the same answer, which reveals nothing about the pair.
+      if (!connected(u, pair)) return reply(200, { messages: [], open: false } satisfies MessagesResponse);
+      if (typeof body === 'string') {
+        const text = checkMessage(body);
+        if (text === null) return error(400, 'invalid', 'Messages are plain text up to 500 characters, without links, handles or numbers.');
+        if (!(await store.allow(`chat:${u.id}`, CHAT_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many messages. Try again in an hour.');
+        await store.addMessage({ id: randomUUID(), pair, sender: u.id, body: text, at: now, seen: null });
+        await tell(other(pair, u.id), pair, 'message');
+      }
+      await store.markSeen(pair, u.id, now);
+      const messages = (await store.messages(pair)).map((m) => ({ id: m.id, mine: m.sender === u.id, body: m.body, at: m.at, seen: m.seen != null }));
+      return reply(200, { messages, open: true } satisfies MessagesResponse);
+    }
+    // Ends a connection for good: no chat, no contact, never shown again. With `report` a copy of the chat is kept for review.
+    if (route === 'POST /api/me/block') {
+      const b = isRecord(req.body) ? req.body : {};
+      const { pair, report } = b;
+      if (typeof pair !== 'string' || typeof report !== 'boolean') return error(400, 'invalid', 'pair and report expected');
+      if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
+      // A report needs something to review: a chat with messages. Otherwise it is a block like any other.
+      const written = report && connected(u, pair) ? await store.messages(pair) : [];
+      if (written.length && (await store.allow(`report:${u.id}`, 5, DAY_MS, now))) {
+        await store.report(pair, u.id, JSON.stringify(written), now);
+        // The operator hears that there is something to review; what was written stays in the database, never in a mail.
+        await trySend({ to: OPERATOR.email, subject: 'Wrapped Audio Twin: a chat was reported', text: `A chat was reported on ${new Date(now).toISOString()}.\nPair: ${pair}\nThe copy is in the reports table and is deleted after ${RETENTION_DAYS} days.` });
+      }
+      return reply(200, { status: await decide(u, pair, false, false) });
     }
     // A possible match that is not shown yet: "that's me" needs the hidden second artist of the connection card, "not me"
     // hides it for good. Nothing about the other person is revealed by either answer.

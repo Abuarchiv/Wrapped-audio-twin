@@ -214,3 +214,30 @@ test('Indexierbare URLs behalten ihre Sprache, ihren Titel und ihre Beschreibung
     assert.equal(run('GUIDE_SLUG'), slug);
   }
 });
+
+test('Öffentliche Einladungen enthalten nie den privaten Suchschlüssel', async () => {
+  for (const [lang, prefix] of [['de', '/de/'], ['en', '/'], ['es', '/es/'], ['pt', '/pt/'], ['fr', '/fr/']]) {
+    const { run, main } = boot('en-US', lang, prefix);
+    const key = 'privateTestKey'.repeat(3) + 'x';
+    run(`localStorage.setItem(KEY, '${key}'); renderSaved()`);
+    const publicLink = `https://wrappedaudiotwin.com${prefix}#/eintragen`;
+    assert.equal(run('publicInviteUrl()'), publicLink);
+    assert.ok(main.innerHTML.includes('#/ich?k=' + key), 'only the separate private key box contains the secret');
+    const share = main.innerHTML.split('<section class="panel share"')[1];
+    assert.ok(share.includes(publicLink));
+    assert.ok(!share.includes(key));
+    await run("var shared; navigator.share = async (x) => { shared=x; }; shareSearch({closest:()=>({querySelector:()=>null})})");
+    assert.equal(run('shared.url'), publicLink);
+    assert.match(run('shared.text'), /Spotify Wrapped/);
+    assert.ok(!run('shared.text').includes(key));
+    const copied = await run("var copied; navigator.share = undefined; navigator.clipboard = {writeText: async (x)=>{copied=x}}; shareSearch({closest:()=>({querySelector:()=>null})}).then(()=>copied)");
+    assert.ok(copied.endsWith(publicLink));
+    assert.ok(!copied.includes(key));
+  }
+});
+
+test('Beim Bestätigen ist eine Kontaktfreigabe nicht vorausgewählt', () => {
+  const app = src('app.js');
+  assert.match(app, /<input type="checkbox" data-share>/);
+  assert.doesNotMatch(app, /<input[^>]*data-share[^>]*checked/);
+});

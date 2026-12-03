@@ -14,12 +14,16 @@ import { MATCH, MATCH_SLUG, MATCH_SOURCE } from './match-guide.js';
 import { runMatchDemo } from './match-demo.js';
 import { ENGLISH_SEARCH } from './english-search.js';
 import { GERMAN_SEARCH } from './german-search.js';
+import { WRAPPED_2026, WRAPPED_SLUG } from './wrapped-2026.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PATHS = { en: '/', de: '/de/', es: '/es/', pt: '/pt/', fr: '/fr/' }; // erste Sprache = Standard (x-default)
 export const PAGES = { home: '', guide: GUIDE_SLUG, missing: MISSING_SLUG, match: MATCH_SLUG };                              // Seite -> Adresse unterhalb der Sprache
-const SEARCH = { en: ENGLISH_SEARCH, de: GERMAN_SEARCH };
-const searchSlugs = Object.keys(ENGLISH_SEARCH);
+const SEARCH = {
+  en: { ...ENGLISH_SEARCH, [WRAPPED_SLUG]: WRAPPED_2026.en },
+  de: { ...GERMAN_SEARCH, [WRAPPED_SLUG]: WRAPPED_2026.de },
+};
+const searchSlugs = Object.keys(SEARCH.en);
 const pageEntries = [
   ...Object.entries(PAGES).map(([page, slug]) => [page, slug, Object.keys(PATHS)]),
   ...searchSlugs.map(slug => ['search', slug, Object.keys(SEARCH).filter(lang => SEARCH[lang][slug])]),
@@ -159,6 +163,7 @@ export function buildPages(origin = '') {
         searchResources: searchResources(lang),
       }, t, lang),
       markHref: guide ? PATHS[lang] : '#/', guideHref: PATHS[lang] + GUIDE_SLUG,
+      wrappedLink: !guide && WRAPPED_2026[lang] ? `<a href="${PATHS[lang] + WRAPPED_SLUG}">Spotify Wrapped 2026</a>` : '',
     };
     out[`${(PATHS[lang] + slug).slice(1)}index.html`] = stamped(fill(tpl, vars, t, lang));
     urls.push([PATHS[lang] + slug, slug, pageLangs, g.images ?? []]);

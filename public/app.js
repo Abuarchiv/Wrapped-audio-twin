@@ -5,7 +5,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const main = $('#main');
 // Der Ratgeber hat eine eigene Adresse (/audio-twin/, /de/audio-twin/ …). Sein Text steht fertig im HTML,
 // seine Sprache ist die der Adresse. Die App legt nur Kulisse, Kopf- und Fußzeile dazu.
-const GUIDE_SLUG = /(?:^|\/)(audio-twin(?:-not-showing|-match)?|contact-audio-twin|audio-twin-card-checklist)\/?$/.exec(location.pathname)?.[1];
+const GUIDE_SLUG = /(?:^|\/)(audio-twin(?:-not-showing|-match)?|contact-audio-twin|audio-twin-card-checklist|spotify-wrapped-2026)\/?$/.exec(location.pathname)?.[1];
 const GUIDE_PAGE = Boolean(GUIDE_SLUG);
 const guideHtml = GUIDE_PAGE ? main.innerHTML : '';
 const field = createField($('#field'));
@@ -942,7 +942,7 @@ function updateChrome() {
 $('#lang').addEventListener('change', (e) => {
   const to = known(e.target.value) || 'en';
   // Beim Sprachwechsel bleiben Ratgeber und Hash-Ansicht erhalten.
-  const searchGuide = GUIDE_SLUG === 'contact-audio-twin' || GUIDE_SLUG === 'audio-twin-card-checklist';
+  const searchGuide = GUIDE_SLUG === 'contact-audio-twin' || GUIDE_SLUG === 'audio-twin-card-checklist' || GUIDE_SLUG === 'spotify-wrapped-2026';
   const toPath = homePath(to) + (searchGuide && to !== 'en' && to !== 'de' ? 'audio-twin/' : GUIDE_PAGE ? GUIDE_SLUG + '/' : '');
   if (toPath !== location.pathname) return void (location.href = toPath + location.hash);
   lang = to;

@@ -19,7 +19,7 @@ test('Die Seiten im Projekt sind der aktuelle Bau ohne öffentliche Adresse', ()
   const built = buildPages('');
   const pages = searchPaths().map(path => `${path.slice(1)}index.html`);
   assert.deepEqual(Object.keys(built).sort(), [...pages, ...CITY_KEYS.map((k) => `cities/${k}.txt`), 'robots.txt'].sort());
-  assert.equal(pages.length, 24, '20 Sprachseiten und vier spezialisierte Ratgeber');
+  assert.equal(pages.length, 26, '20 Sprachseiten und sechs spezialisierte Ratgeber');
   for (const [f, text] of Object.entries(built)) assert.equal(file(f), text, `${f} ist veraltet: npm run build (ohne PUBLIC_URL)`);
 });
 
@@ -59,7 +59,7 @@ test('Mit öffentlicher Adresse: Canonical, gegenseitige hreflang-Verweise, Site
   for (const l of langs) {
     assert.ok(built['sitemap.xml'].includes(`<loc>${o}${PATHS[l]}</loc>`));
     assert.ok(built['sitemap.xml'].includes(`<loc>${o}${PATHS[l]}${GUIDE_SLUG}</loc>`));
-    assert.equal(built['sitemap.xml'].match(new RegExp(`hreflang="${l}"`, 'g')).length, langs.length * Object.keys(PAGES).length + (['en', 'de'].includes(l) ? 4 : 0), `${l}: steht bei jeder Adresse`);
+    assert.equal(built['sitemap.xml'].match(new RegExp(`hreflang="${l}"`, 'g')).length, langs.length * Object.keys(PAGES).length + (['en', 'de'].includes(l) ? 6 : 0), `${l}: steht bei jeder Adresse`);
   }
 });
 
@@ -274,10 +274,10 @@ test('Licence credits are available separately from the visible landing and lega
   assert.match(legal, /https:\/\/supabase.com\/legal\/dpa/);
 });
 
-test('Kontakt- und Kartenratgeber haben passende Sprachalternativen und interne Links', () => {
+test('Spezialisierte Ratgeber haben passende Sprachalternativen und interne Links', () => {
   const origin = 'https://twin.example';
   const built = buildPages(origin);
-  for (const slug of ['contact-audio-twin/', 'audio-twin-card-checklist/']) {
+  for (const slug of ['contact-audio-twin/', 'audio-twin-card-checklist/', 'spotify-wrapped-2026/']) {
     for (const lang of ['en', 'de']) {
       const home = PATHS[lang], route = home + slug;
       const page = built[route.slice(1) + 'index.html'];
@@ -303,6 +303,9 @@ test('Kontakt- und Kartenratgeber haben passende Sprachalternativen und interne 
   assert.match(built['contact-audio-twin/index.html'], /Not inside Spotify Wrapped/);
   assert.match(built['de/contact-audio-twin/index.html'], /Kann ich meinen Spotify Audio Twin kontaktieren/);
   assert.match(built['de/audio-twin-card-checklist/index.html'], /ohne Stadt oder Land finden/);
+  assert.match(built['de/spotify-wrapped-2026/index.html'], /Spotify Rap 2026/);
+  assert.match(built['de/index.html'].split('<footer')[1], /href="\/de\/spotify-wrapped-2026\/"/);
+  assert.match(built['spotify-wrapped-2026/index.html'], /Your Top Songs 2026/);
 });
 
 test('Der englische Kartenratgeber zeigt drei öffentlich verfügbare, klar markierte Beispielbilder', () => {

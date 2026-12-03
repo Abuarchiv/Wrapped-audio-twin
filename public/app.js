@@ -27,7 +27,8 @@ const byName = new Map(); // gefalteter Stadtname -> Orte
 const byRegion = new Map(); // Ländername (deutsch, englisch) oder Code -> Code
 for (const cc of COUNTRIES) for (const k of [cc, region(cc, 'de'), region(cc, 'en')]) byRegion.set(fold(k), cc);
 function indexPlaces(list) {
-  for (const p of list) for (const n of p.names) { const k = fold(n); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(p); }
+  // Je Stadt jeder gefaltete Name nur einmal: "Zürich" und "Zurich" sind derselbe Schlüssel, nicht zwei Treffer.
+  for (const p of list) for (const k of new Set(p.names.map(fold))) { if (!byName.has(k)) byName.set(k, []); byName.get(k).push(p); }
 }
 indexPlaces(PLACES);
 // places.js bringt die großen Städte mit deutschen und englischen Namen sofort mit. Der Rest der Welt

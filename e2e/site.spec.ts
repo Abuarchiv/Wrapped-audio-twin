@@ -217,8 +217,8 @@ test('two people type in their cards, find each other, and see contact only afte
   await expect(b.locator('[data-notify] h2')).toHaveText(MESSAGES.de.notifyTitle);
   // A new match is told as a story first; Escape skips it.
   const openMatch = async (page: Page): Promise<void> => {
+    // Only the hash changes, so the page stays: the story plays once, and loading again would find it already seen.
     await page.goto(new URL(page.url()).pathname + '#/me');
-    await page.reload();
     await expect(page.locator('.story')).toBeVisible();
     await expect(page.locator('main')).toHaveAttribute('data-view', 'story');
     await page.keyboard.press('ArrowRight');

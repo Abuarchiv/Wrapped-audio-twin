@@ -1,11 +1,13 @@
 // The API, independent of the web framework: a request in, a response out. The Next.js route in
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { CandidateResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, PulseCell, Status, StoredEntry } from '../domain/types.ts';
+import { PEOPLE_FILTERS } from '../domain/types.ts';
+import type { CandidateResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, PeopleQuery, PeopleResponse, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { email as normalizeEmail, normalizeEntry, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
-import { answersCandidate, buildStats, statusFor } from '../domain/match.ts';
+import { answersCandidate, buildStats, pairKey, statusFor } from '../domain/match.ts';
+import { MAX_OFFSET, MAX_QUERY, peopleFor } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
 import type { Snapshot, Store } from './store.ts';
 
@@ -14,6 +16,8 @@ const DAY_MS = 86_400_000, HOUR_MS = 3_600_000;
 const MAX_BODY_CHARS = 32_000;
 /** Tries at naming a candidate's hidden artist, per person and hour. Right or wrong, every try counts. */
 const ANSWER_TRIES = 5;
+/** People-list requests and hellos per person and hour. */
+const PEOPLE_PER_HOUR = 120, HELLOS_PER_HOUR = 30;
 
 export interface ApiRequest {
   method: string;
@@ -42,6 +46,16 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 const reply = (status: number, body: object, headers: Record<string, string> = {}): ApiResponse => ({ status, body, headers: { 'cache-control': 'no-store', ...headers } });
 const error = (status: number, code: ErrorCode, message: string): ApiResponse => reply(status, { error: message, code } satisfies ErrorResponse);
+
+/** A people query from untrusted input, or null when anything in it is off. */
+function peopleQuery(body: unknown): PeopleQuery | null {
+  const { by, q, country, offset } = isRecord(body) ? body : {};
+  if (by !== undefined && !PEOPLE_FILTERS.some((f) => f === by)) return null;
+  if (q !== undefined && (typeof q !== 'string' || q.length > MAX_QUERY)) return null;
+  if (country !== undefined && (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country))) return null;
+  if (offset !== undefined && (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0 || offset > MAX_OFFSET)) return null;
+  return { by: by as PeopleQuery['by'], q: q as string | undefined, country: country as string | undefined, offset: offset as number | undefined };
+}
 
 export interface ApiOptions {
   store: Store;
@@ -84,7 +98,8 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       const u = id ? db.entries.get(id) : undefined, row = u && (await store.mail(u.id));
       if (!u || !row?.ok || row.told.split(' ').includes(`${pair}:${kind}`)) return;
       const link = status(u).links.find((x) => x.pair === pair);
-      if (!link || (kind === 'open' && !link.contact)) return;
+      // A hello is seen in the people list, which only people who are listed themselves see.
+      if (kind === 'hello' ? u.visible !== true : !link || (kind === 'open' && !link.contact)) return;
       if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${row.told} ${pair}:${kind}`.trim() });
     }
     // One person's yes or no about a pair. After a yes the other person hears about it, once.
@@ -94,6 +109,16 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.contact ? 'open' : 'yes');
       return st;
     }
+    // Pairs the twin search shows to u, offers to u, or that one of the two ruled out: never in the people list.
+    function twinPairs(u: StoredEntry): Set<string> {
+      const st = status(u), pairs = new Set([...st.links.map((l) => l.pair), ...st.candidates.map((c) => c.pair)]);
+      for (const [key, v] of db.verdicts) {
+        const pair = key.split('|')[0] ?? '';
+        if (v.confirm === 0 && pair.split(':').includes(u.id)) pairs.add(pair);
+      }
+      return pairs;
+    }
+    const people = async (u: StoredEntry, query: PeopleQuery): Promise<PeopleResponse> => peopleFor(u, all(), await store.hellos(u.id), twinPairs(u), query);
     const tellLinks =async (u: StoredEntry): Promise<void> => { for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match'); };
 
     const route = `${req.method} ${req.path}`;
@@ -133,7 +158,8 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
 
     if (route === 'GET /api/me') {
       const { id, ...own } = u, row = await store.mail(id);
-      return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null });
+      const p = await people(u, {});
+      return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null, people: { visible: p.visible, total: p.total, hi: p.hi } });
     }
     if (route === 'PUT /api/me') {
       const entry = normalizeEntry(req.body);
@@ -180,6 +206,39 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       const x = db.entries.get(other(pair, u.id) ?? '');
       if (!x || !answersCandidate(x, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
       return reply(200, { correct: true, status: await decide(u, pair, true, false) } satisfies CandidateResponse);
+    }
+    // People like you: the list, filtered or searched. Someone who is not listed gets only a count.
+    if (route === 'POST /api/me/people') {
+      const query = peopleQuery(req.body);
+      if (!query) return error(400, 'invalid', 'by, q (at most 80 characters), country and offset expected');
+      if (!(await store.allow(`ppl:${u.id}`, PEOPLE_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests. Try again in an hour.');
+      return reply(200, await people(u, query));
+    }
+    // "Show me to people like me": on lists the card and shows the list, off takes it out of every list at once.
+    if (route === 'PUT /api/me/visible') {
+      const on = isRecord(req.body) ? req.body.on : undefined;
+      if (typeof on !== 'boolean') return error(400, 'invalid', 'on expected');
+      const { id, ...own } = u;
+      await store.update(id, { ...own, visible: on }, now);
+      return reply(200, { visible: on } satisfies VisibleResponse);
+    }
+    // Say hi to someone in the list, or hide them for good (both ways). Two hellos show each other's contact.
+    if (route === 'POST /api/me/hello') {
+      const b = isRecord(req.body) ? req.body : {};
+      const { pair, hide } = b;
+      if (typeof pair !== 'string' || pair.length > 200 || (hide !== undefined && hide !== true)) return error(400, 'invalid', 'pair (and hide) expected');
+      if (hide !== true && !(await store.allow(`hi:${u.id}`, HELLOS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many hellos. Try again in an hour.');
+      const x = db.entries.get(other(pair, u.id) ?? ''), hellos = await store.hellos(u.id);
+      const listed = u.visible === true && x?.visible === true && pairKey(u.id, x.id) === pair && !twinPairs(u).has(pair)
+        && hellos.get(`${pair}|${u.id}`) !== 0 && hellos.get(`${pair}|${x.id}`) !== 0;
+      if (!x || !listed) return error(404, 'link_gone', 'This person is not listed (any more).');
+      if (hide === true) await store.setHello(pair, u.id, 0, now);
+      else {
+        if (!u.contact) return error(400, 'contact_missing', 'Add a way to reach you first (edit your card, last step).');
+        await store.setHello(pair, u.id, 1, now);
+        await tell(x.id, pair, 'hello');
+      }
+      return reply(200, await people(u, {}));
     }
     return error(404, 'not_found', 'Unknown path');
   }

@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PulseResponse, UpdateEntryResponse, VerdictResponse } from '../domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PeopleQuery, PeopleResponse, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -56,5 +56,12 @@ export const api = {
   answerCandidate: (pair: string, answer: string) => request<CandidateResponse>('POST', '/api/me/candidate', { pair, answer }),
   /** "Not me": hides the card for good. */
   rejectCandidate: (pair: string) => request<CandidateResponse>('POST', '/api/me/candidate', { pair, notMe: true }),
+  /** People like you: filtered, searched, one page at a time. */
+  people: (query: PeopleQuery) => request<PeopleResponse>('POST', '/api/me/people', query),
+  /** "Show me to people like me". */
+  setVisible: (on: boolean) => request<VisibleResponse>('PUT', '/api/me/visible', { on }),
+  sayHi: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair }),
+  /** Hides two people from each other's lists for good. */
+  hidePerson: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair, hide: true }),
   mail: (code: string, action: 'ok' | 'stop') => request<MailActionResponse>('POST', '/api/mail', { code, action }),
 };

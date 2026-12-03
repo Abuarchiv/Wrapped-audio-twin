@@ -151,6 +151,9 @@ export interface Person {
   contact: string | null;
 }
 export interface PeopleQuery { by?: PeopleFilter; q?: string; country?: string; offset?: number }
-/** `visible: false`: the viewer is not listed, so they get only the count of people they would see. */
-export interface PeopleResponse { visible: boolean; total: number; people: Person[]; countries: string[] }
+/**
+ * `visible: false`: the viewer is not listed, so they get only the count of people they would see.
+ * `hi`: people who said hi to the viewer and wait for an answer.
+ */
+export interface PeopleResponse { visible: boolean; total: number; hi: number; people: Person[]; countries: string[] }
 export interface VisibleResponse { visible: boolean }

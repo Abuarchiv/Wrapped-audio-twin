@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DEFAULT_LOCALE, homePath, isLocale } from '../domain/locales.ts';
 import type { Locale } from '../domain/locales.ts';
 
-export type MailKind = 'confirm' | 'match' | 'yes' | 'open';
+export type MailKind = 'confirm' | 'match' | 'yes' | 'open' | 'hello';
 export interface Mail { to: string; subject: string; text: string }
 type Body = (url: string, code: string) => string;
 type Texts = Record<MailKind, [subject: string, body: Body]> & { stop: Body };
@@ -16,6 +16,7 @@ const TEXT: Record<Locale, Texts> = {
     match: ['Jemand passt zu deiner Karte', (u) => `Auf Wrapped Audio Twin hat jemand eine Karte abgetippt, die zu deiner passt.\n\nSchau sie dir an und entscheide, ob das dein Twin ist:\n${u}/#/me\n\nÖffne die Seite auf dem Gerät, mit dem du dich eingetragen hast, oder nimm deinen gespeicherten Link.`],
     yes: ['Die andere Hälfte hat Ja gesagt', (u) => `Die Person zu deinem Treffer auf Wrapped Audio Twin hat bestätigt.\n\nSchau nach, was jetzt noch fehlt:\n${u}/#/me`],
     open: ['Ihr habt euch gefunden', (u) => `Ihr habt beide bestätigt und beide zugestimmt. Der Kontaktweg deines Twins ist jetzt sichtbar:\n${u}/#/me`],
+    hello: ['Jemand hat Hallo gesagt', (u) => `Auf Wrapped Audio Twin hat jemand Hallo gesagt, der etwas mit deiner Karte gemeinsam hat.\n\nSchau nach, wer es ist, und sag Hallo zurück:\n${u}/#/me`],
     stop: (u, c) => `Keine Mails mehr: ${u}/#/mail?do=stop&c=${c}`,
   },
   en: {
@@ -23,6 +24,7 @@ const TEXT: Record<Locale, Texts> = {
     match: ['Someone fits your card', (u) => `Someone on Wrapped Audio Twin typed in a card that fits yours.\n\nHave a look and decide whether this is your twin:\n${u}/#/me\n\nOpen the page on the device you signed up with, or use your saved link.`],
     yes: ['The other half said yes', (u) => `The person behind your match on Wrapped Audio Twin has confirmed.\n\nSee what is still missing:\n${u}/#/me`],
     open: ['You found each other', (u) => `You both confirmed and both agreed. Your twin's contact is now visible:\n${u}/#/me`],
+    hello: ['Someone said hi', (u) => `Someone on Wrapped Audio Twin who shares something with your card said hi.\n\nSee who it is and say hi back:\n${u}/#/me`],
     stop: (u, c) => `No more emails: ${u}/#/mail?do=stop&c=${c}`,
   },
   es: {
@@ -30,6 +32,7 @@ const TEXT: Record<Locale, Texts> = {
     match: ['Alguien encaja con tu tarjeta', (u) => `En Wrapped Audio Twin alguien escribió una tarjeta que encaja con la tuya.\n\nMírala y decide si es tu twin:\n${u}/#/me\n\nAbre la página en el dispositivo con el que te registraste o usa tu enlace guardado.`],
     yes: ['La otra mitad dijo que sí', (u) => `La persona de tu coincidencia en Wrapped Audio Twin ha confirmado.\n\nMira qué falta todavía:\n${u}/#/me`],
     open: ['Se encontraron', (u) => `Ambos confirmaron y ambos aceptaron. El contacto de tu twin ya está visible:\n${u}/#/me`],
+    hello: ['Alguien te saludó', (u) => `En Wrapped Audio Twin te saludó alguien que tiene algo en común con tu tarjeta.\n\nMira quién es y devuelve el saludo:\n${u}/#/me`],
     stop: (u, c) => `No más correos: ${u}/#/mail?do=stop&c=${c}`,
   },
   pt: {
@@ -37,6 +40,7 @@ const TEXT: Record<Locale, Texts> = {
     match: ['Alguém combina com seu cartão', (u) => `No Wrapped Audio Twin, alguém digitou um cartão que combina com o seu.\n\nDê uma olhada e decida se é o seu twin:\n${u}/#/me\n\nAbra a página no aparelho em que você se cadastrou ou use seu link salvo.`],
     yes: ['A outra metade disse sim', (u) => `A pessoa do seu match no Wrapped Audio Twin confirmou.\n\nVeja o que ainda falta:\n${u}/#/me`],
     open: ['Vocês se encontraram', (u) => `Vocês dois confirmaram e concordaram. O contato do seu twin agora está visível:\n${u}/#/me`],
+    hello: ['Alguém disse oi', (u) => `No Wrapped Audio Twin, alguém que tem algo em comum com o seu cartão disse oi.\n\nVeja quem é e diga oi de volta:\n${u}/#/me`],
     stop: (u, c) => `Chega de e-mails: ${u}/#/mail?do=stop&c=${c}`,
   },
   fr: {
@@ -44,6 +48,7 @@ const TEXT: Record<Locale, Texts> = {
     match: ['Quelqu’un correspond à ta carte', (u) => `Sur Wrapped Audio Twin, quelqu’un a recopié une carte qui correspond à la tienne.\n\nRegarde-la et décide si c’est ton twin\u00a0:\n${u}/#/me\n\nOuvre la page sur l’appareil utilisé pour ton inscription, ou prends ton lien enregistré.`],
     yes: ['L’autre moitié a dit oui', (u) => `La personne de ton match sur Wrapped Audio Twin a confirmé.\n\nRegarde ce qui manque encore\u00a0:\n${u}/#/me`],
     open: ['Vous vous êtes trouvés', (u) => `Vous avez tous les deux confirmé et accepté. Le contact de ton twin est maintenant visible\u00a0:\n${u}/#/me`],
+    hello: ['Quelqu’un t’a dit bonjour', (u) => `Sur Wrapped Audio Twin, quelqu’un qui a un point commun avec ta carte t’a dit bonjour.\n\nRegarde qui c’est et réponds\u00a0:\n${u}/#/me`],
     stop: (u, c) => `Plus d’e-mails\u00a0: ${u}/#/mail?do=stop&c=${c}`,
   },
 };

@@ -60,7 +60,7 @@ test('both directions: an invisible card is not listed, and an invisible viewer 
   assert.deepEqual(peopleFor(me, [me, shown, hidden, old], none, new Set(), {}).people.map((p) => p.pair), ['a:m']);
   for (const query of [{}, { by: 'music' as const }, { q: 'radio' }, { country: 'DE' }]) {
     const off = peopleFor({ ...me, visible: false }, [me, shown], none, new Set(), query);
-    assert.deepEqual(off, { visible: false, total: 1, people: [], countries: [] });
+    assert.deepEqual(off, { visible: false, total: 1, hi: 0, people: [], countries: [] });
   }
 });
 
@@ -97,6 +97,10 @@ test('said hi first, contact only when both said hi', () => {
   const one = peopleFor(me, [me, x, y], new Map<string, HelloState>([['m:y|y', 1]]), new Set(), {}).people;
   assert.deepEqual(one.map((p) => p.pair), ['m:y', 'm:x'], 'whoever said hi comes first among equals');
   assert.deepEqual([one[0]?.hi, one[0]?.contact], [{ me: false, them: true }, null]);
+  // Someone who found the viewer through a search and said hi stays listed, even sharing nothing.
+  const stranger = card('s', { artists: ['Fishmans'] });
+  const r = peopleFor(me, [me, stranger], new Map<string, HelloState>([['m:s|s', 1]]), new Set(), {});
+  assert.deepEqual([r.total, r.hi, r.people[0]?.pair], [1, 1, 'm:s']);
   const both = peopleFor(me, [me, x], new Map<string, HelloState>([['m:x|x', 1], ['m:x|m', 1]]), new Set(), {}).people[0];
   assert.equal(both?.contact, '@x');
 });

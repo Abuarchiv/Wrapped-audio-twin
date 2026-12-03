@@ -76,16 +76,18 @@ export function peopleFor(u: StoredEntry, entries: readonly StoredEntry[], hello
     if (x.self.country) countries.add(x.self.country);
     rows.push(compare(u, x, pair, hellos));
   }
-  if (u.visible !== true) return { visible: false, total: rows.filter((r) => r.person.score > 0).length, people: [], countries: [] };
+  if (u.visible !== true) return { visible: false, total: rows.filter((r) => r.person.score > 0).length, hi: 0, people: [], countries: [] };
 
-  // A search (text or country) also finds people who share nothing. The text is compared as text, never as a pattern.
+  // A search (text or country) also finds people who share nothing, and whoever said hi stays listed for the person
+  // they said it to. The text is compared as text, never as a pattern.
   const q = norm(query.q), country = query.country ?? null;
   const hit = (x: StoredEntry): boolean => !q || [...x.self.artists, ...x.self.genres, x.self.place?.label ?? ''].some((s) => norm(s).includes(q));
   const keep = FILTER[query.by ?? 'all'];
   const found = rows
-    .filter(({ x, person }) => (q || country || person.score > 0) && keep(person) && hit(x) && (!country || x.self.country === country))
+    .filter(({ x, person }) => (q || country || person.score > 0 || person.hi.them) && keep(person) && hit(x) && (!country || x.self.country === country))
     .map((r) => r.person)
     .sort((a, b) => b.score - a.score || Number(b.hi.them) - Number(a.hi.them) || (a.pair < b.pair ? -1 : 1));
   const offset = query.offset ?? 0;
-  return { visible: true, total: found.length, people: found.slice(offset, offset + PAGE), countries: [...countries].sort() };
+  const hi = rows.filter((r) => r.person.hi.them && !r.person.hi.me).length;
+  return { visible: true, total: found.length, hi, people: found.slice(offset, offset + PAGE), countries: [...countries].sort() };
 }

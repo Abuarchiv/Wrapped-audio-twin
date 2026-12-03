@@ -1,0 +1,26 @@
+/** A guide made of questions and answers. Answers are ready-made HTML written by us. */
+export interface FaqGuide {
+  /** Page title and meta description, written for search results. */
+  title: string;
+  desc: string;
+  h1: string;
+  lede: string;
+  sections: [question: string, html: string][];
+}
+
+/** The match demo: four invented cases, each with the result the matcher computes for it. */
+export interface MatchGuide {
+  title: string;
+  desc: string;
+  h1: string;
+  /** Text of links pointing to this guide. */
+  link: string;
+  lede: string;
+  demoTitle: string;
+  demoIntro: string;
+  choices: [label: string, text: string][];
+  results: string[];
+  caveat: string;
+  source: string;
+  next: string;
+}

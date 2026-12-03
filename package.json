@@ -1,18 +1,49 @@
 {
   "name": "wrapped-audio-twin",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Wrapped Audio Twin: finde genau den Audio Twin, den dir Wrapped gezeigt hat. Läuft lokal mit SQLite, gehostet mit Postgres.",
+  "license": "Apache-2.0",
+  "description": "Find the exact Audio Twin that Spotify Wrapped showed you. Two people type in their cards; only unambiguous, mutual matches are shown.",
+  "homepage": "https://wrappedaudiotwin.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Abuarchiv/Wrapped-audio-twin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Abuarchiv/Wrapped-audio-twin/issues"
+  },
   "engines": {
-    "node": ">=22.5"
+    "node": "24.x"
   },
   "scripts": {
-    "start": "node server.js",
-    "build": "node tools/build-pages.js",
-    "seed": "node seed.js",
-    "test": "node --test \"test/*.test.js\""
+    "predev": "node scripts/prebuild.ts",
+    "dev": "next dev --webpack -p 4173",
+    "prebuild": "node scripts/prebuild.ts",
+    "build": "next build --webpack",
+    "start": "next start -p 4173",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "seed": "node scripts/seed.ts",
+    "indexnow": "node scripts/indexnow.ts"
   },
   "dependencies": {
-    "pg": "^8.23.1"
+    "next": "16.5.0",
+    "pg": "^8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "^16.5.0",
+    "typescript": "^6.0.3"
   }
 }

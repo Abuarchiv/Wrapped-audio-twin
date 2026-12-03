@@ -1,0 +1,171 @@
+// Browser-side logic that needs no browser: the form's draft, the views behind the "#", the match story.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { stageOf } from '../src/client/cards.ts';
+import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
+import { STEP_COUNT, blankDraft, draftCoords, fromEntry, mergeScan, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
+import type { Draft } from '../src/client/draft.ts';
+import { parseHash } from '../src/client/hash-route.ts';
+import { publicInviteUrl, shareInvitation } from '../src/client/invite.ts';
+import { shots } from '../src/client/scenes.ts';
+import { keyFromHash, keyFromLink, keyLink } from '../src/client/session.ts';
+import { storySlides } from '../src/client/story.ts';
+import { LOCALES, homePath } from '../src/domain/locales.ts';
+import type { Checks, Link, PublicCard } from '../src/domain/types.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
+import { normalizeEntry } from '../src/server/entry.ts';
+import { fileIndex } from './helpers/places.ts';
+
+function filledDraft(): Draft {
+  const draft = blankDraft();
+  Object.assign(draft.claim, { place: 'Barcelona, Spanien', country: 'ES', age: '33', sign: 'virgo', listen: 'latenight', jm: '6', jy: '2020', a1: 'Trueno', a2: 'Kacey Musgraves', shared: '5', genre: 'Latin R&B', giftT: 'Bby Wow', giftA: 'Karol G', plays: '27' });
+  Object.assign(draft.self, { place: 'Berlin, Deutschland', country: 'DE', age: '29', sign: 'pisces', artists: 'Trueno\nKacey Musgraves', songs: 'Dry Spell – Kacey Musgraves' });
+  return { ...draft, contact: '@ana', adult: true, store: true };
+}
+
+test('form -> server validation: a draft becomes a valid card, and back again for editing', () => {
+  const { index } = fileIndex();
+  const entry = normalizeEntry(JSON.parse(JSON.stringify(toPayload(filledDraft(), 'de', index))));
+  assert.equal(entry.claim.place?.lat, 41.39);
+  assert.equal(entry.claim.joined?.m, 6);
+  assert.deepEqual(entry.claim.link.artists, ['Trueno', 'Kacey Musgraves']);
+  assert.deepEqual(entry.self.songs[0], { title: 'Dry Spell', artist: 'Kacey Musgraves' });
+  assert.equal(entry.lang, 'de');
+  const back = fromEntry(entry);
+  assert.equal(back.claim.a2, 'Kacey Musgraves');
+  assert.equal(back.self.songs, 'Dry Spell – Kacey Musgraves');
+  assert.equal(back.adult && back.store, true, 'consent was given when the card was created');
+  assert.deepEqual(draftCoords(index, back, 'claim'), [2.17, 41.39]);
+});
+
+test('"use my location" sends rounded coordinates, and typing a place drops them', () => {
+  const { index } = fileIndex();
+  const located = filledDraft();
+  located.self = { ...located.self, place: 'Somewhere', geo: { lat: 48.3, lon: 7.9 } };
+  assert.deepEqual(toPayload(located, 'en', index).self?.place, { label: 'Somewhere', lat: 48.3, lon: 7.9 });
+  const typed = setText(located, 'self.place', 'Lahr');
+  assert.equal(typed.self.geo, null);
+  assert.equal(getText(typed, 'self.place'), 'Lahr');
+  assert.equal(setText(located, 'claim.age', '34').self.geo, located.self.geo, 'other fields leave the location alone');
+  assert.equal(setText(located, 'contact', '@b').contact, '@b');
+  assert.equal(fieldId('claim.place'), 'f-claim-place');
+});
+
+test('each step of the form names what is missing before it lets you on', () => {
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale], blank = blankDraft(), full = filledDraft();
+    assert.equal(STEP_COUNT, 6);
+    assert.equal(stepError(0, blank, t), null, `${locale}: a card without a place can go on`);
+    assert.equal(stepIsEmpty(0, blank), true, `${locale}: the first card can be skipped`);
+    assert.equal(stepError(2, blank, t), t.errWhere, `${locale}: but not without any clue`);
+    const clue = (claim: Partial<typeof blank.claim>): string | null => stepError(2, { ...blank, claim: { ...blank.claim, ...claim } }, t);
+    assert.equal(clue({ a1: 'Neon Heron', a2: 'neon heron' }), t.errWhere, `${locale}: the same artist twice is one clue`);
+    assert.equal(clue({ a1: 'Neon Heron', a2: 'Paper Orbit' }), null);
+    assert.equal(clue({ giftT: 'Afterlight' }), t.errWhere, `${locale}: a song needs its artist`);
+    assert.equal(clue({ giftT: 'Afterlight', giftA: 'Neon Heron' }), null);
+    assert.equal(clue({ songT: 'Afterlight', songA: 'Neon Heron' }), null);
+    assert.equal(clue({ country: 'PT' }), null);
+    assert.ok(stepError(3, blank, t), `${locale}: own country and age are required`);
+    assert.ok(stepError(5, blank, t), `${locale}: contact and consent are required`);
+    for (let step = 0; step < STEP_COUNT; step++) assert.equal(stepError(step, full, t), null, `${locale}: step ${step + 1} of a complete draft`);
+    assert.ok(stepError(5, { ...full, adult: false }, t), `${locale}: no card without being of age`);
+    assert.ok(stepError(5, { ...full, email: 'not an address' }, t), `${locale}: a malformed email is refused`);
+    assert.equal(stepIsEmpty(1, blank), true);
+    assert.equal(stepIsEmpty(1, full), false);
+  }
+});
+
+test('a screenshot scan fills what is empty and never overwrites what was typed', () => {
+  const empty = blankDraft().claim;
+  assert.deepEqual(mergeScan(empty, { place: 'Lisbon, Portugal', country: 'PT', age: '26' }), { ...empty, place: 'Lisbon, Portugal', country: 'PT', age: '26' });
+  const typed = { ...empty, country: 'ES', age: '33', a1: ' ' };
+  const merged = mergeScan(typed, { place: 'Lisbon, Portugal', country: 'PT', age: '26', a1: 'Neon Heron', giftT: 'Afterlight' });
+  assert.equal(merged.country, 'ES', 'a country that was chosen stays');
+  assert.equal(merged.place, '', 'and no place from elsewhere is put next to it');
+  assert.equal(merged.age, '33');
+  assert.equal(merged.a1, 'Neon Heron', 'blank counts as empty');
+  assert.equal(merged.giftT, 'Afterlight');
+  assert.equal(typed.age, '33', 'the draft itself is not changed');
+});
+
+test('views behind the "#": English names, and the German ones from links already sent', () => {
+  assert.equal(parseHash('').view, null);
+  assert.equal(parseHash('#/').view, null);
+  assert.equal(parseHash('#/add').view, 'add');
+  assert.equal(parseHash('#/nonsense').view, null);
+  for (const [old, view] of [['eintragen', 'add'], ['bearbeiten', 'edit'], ['ich', 'me'], ['schluessel', 'key'], ['gespeichert', 'saved'], ['impressum', 'imprint'], ['datenschutz', 'privacy']] as const) {
+    assert.equal(parseHash(`#/${old}`).view, view, old);
+  }
+  const mail = parseHash('#/mail?c=abc&do=stop');
+  assert.equal(mail.view, 'mail');
+  assert.equal(mail.params.get('c'), 'abc');
+  assert.equal(mail.params.get('do'), 'stop');
+});
+
+test('the key travels in the link: pasted in any form, never mistaken', () => {
+  const key = 'A'.repeat(43);
+  assert.equal(keyLink('https://twin.example', 'en', key), `https://twin.example/#/me?k=${key}`);
+  assert.equal(keyLink('https://twin.example', 'de', key), `https://twin.example/de/#/me?k=${key}`, 'the link back keeps the language');
+  assert.equal(keyFromLink(keyLink('https://twin.example', 'fr', key)), key);
+  assert.equal(keyFromHash(`#/me?k=${key}`), key);
+  assert.equal(keyFromHash(`#/ich?k=${key}`), key, 'links from the German version');
+  assert.equal(keyFromHash('#/me'), null);
+  assert.equal(keyFromLink(`  https://twin.example/#/me?k=${key} `), key);
+  assert.equal(keyFromLink(key), key);
+  assert.equal(keyFromLink('https://twin.example/'), null);
+  assert.equal(keyFromLink('too-short'), null);
+});
+
+test('the public invitation never carries the private key or anything from a card', async () => {
+  for (const locale of LOCALES) {
+    const url = publicInviteUrl(locale);
+    assert.equal(url, `https://wrappedaudiotwin.com${homePath(locale)}#/add`);
+    assert.doesNotMatch(url, /[?&]k=|\?/, 'no key, no query string');
+    assert.match(MESSAGES[locale].inviteMsg, /Spotify Wrapped/, `${locale}: says what it is about`);
+  }
+  // The share sheet gets exactly the public text and link; where it is unavailable, the same two are copied.
+  const invitation = { text: MESSAGES.en.inviteMsg, url: publicInviteUrl('en'), poster: null };
+  const shared: unknown[] = [];
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { share: async (data: unknown) => { shared.push(data); } } });
+  assert.equal(await shareInvitation(invitation), null);
+  assert.deepEqual(shared, [{ text: MESSAGES.en.inviteMsg, url: 'https://wrappedaudiotwin.com/#/add' }]);
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { share: async () => { throw new DOMException('cancelled', 'AbortError'); } } });
+  assert.equal(await shareInvitation(invitation), null, 'cancelling is not a reason to copy');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} });
+  assert.equal(await shareInvitation(invitation), `${MESSAGES.en.inviteMsg} https://wrappedaudiotwin.com/#/add`);
+});
+
+test('the match story: every picture is complete, in every language', () => {
+  const entry = normalizeEntry({
+    contact: '@ana', alias: 'Ana', consent: { adult: true, store: true }, self: { country: 'DE', age: 29, place: { label: 'Berlin', lat: 52.52, lon: 13.4 } },
+    claim: { country: 'ES', place: { label: 'Barcelona, Spanien', lat: 41.39, lon: 2.17 }, age: 33, sign: 'virgo', joined: { y: 2020, m: 6 }, link: { artists: ['Trueno'] }, gift: { title: 'Bby Wow', artist: 'Karol G', plays: 27 } },
+  });
+  const card: PublicCard = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: 'latin r&b', song: null }, gift: { title: 'Dry Spell', artist: 'Kacey Musgraves', plays: 4 } };
+  const checks: Checks = { country: 'agree', place: 'agree', age: 'agree', sign: 'near', joined: 'disagree', linkArtist0: 'agree', giftSong: 'unknown' };
+  const link = (kind: Link['kind'], me: Link['me'], them: Link['them'], contact: Link['contact'] = null): Link =>
+    ({ pair: 'a:b', kind, aboutMe: kind === 'outbound' ? null : { card, checks }, myCard: kind === 'inbound' ? null : checks, contradictions: 1, me, them, contact });
+  const open = { confirm: null, share: false } as const;
+  const cases: [name: string, link: Link, slides: number, stage: number][] = [
+    ['mutual', link('mutual', open, { confirm: null }), 5, 1],
+    ['inbound', link('inbound', open, { confirm: null }), 4, 1],
+    ['outbound', link('outbound', open, { confirm: 1 }), 5, 1],
+    ['both confirmed', link('mutual', { confirm: 1, share: false }, { confirm: 1 }), 5, 2],
+    ['found', link('mutual', { confirm: 1, share: true }, { confirm: 1 }, { alias: 'Bea', contact: '@bea' }), 2, 3],
+  ];
+  for (const locale of LOCALES) {
+    for (const viewport of [{ W: 1440, H: 900 }, { W: 390, H: 844 }]) {
+      for (const [name, l, count, stage] of cases) {
+        const slides = storySlides(l, entry, shots(viewport), [[10, 50, 1]], MESSAGES[locale], locale);
+        assert.equal(slides.length, count, `${locale} ${name}: number of pictures`);
+        assert.equal(stageOf(l), stage, name);
+        assert.ok(slides.at(-1)?.last, `${locale} ${name}: the last picture names its button`);
+        for (const [i, slide] of slides.entries()) {
+          const text = JSON.stringify(slide);
+          assert.ok(slide.title.length > 3, `${locale} ${name} ${i}: title`);
+          assert.doesNotMatch(text, /undefined|NaN|\[object /, `${locale} ${name} ${i}`);
+          if (slide.facts) assert.ok(slide.facts.length >= 3 && slide.facts.every((row) => row.label && row.value), `${locale} ${name} ${i}: facts`);
+        }
+      }
+    }
+  }
+});

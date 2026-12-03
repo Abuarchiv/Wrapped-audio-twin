@@ -1,14 +1,30 @@
 node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# local data and secrets
 data/
 .env
 .env.*
 !.env.example
 *.sqlite*
 *.db*
+outbox.log
+
+# generated before every build (scripts/prebuild.ts)
+public/cities/
+public/robots.txt
+public/sitemap.xml
+
+# test output
+test-results/
+playwright-report/
+
+# tooling
 research/
 .playwright-mcp/
 .handoff/
 .impeccable/
+.vercel/
 .DS_Store
-.netlify/
-public/sitemap.xml

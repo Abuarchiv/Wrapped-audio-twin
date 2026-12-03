@@ -1,0 +1,55 @@
+// The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
+// reader's language instead of the server's English message.
+import type { CreateEntryResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PulseResponse, UpdateEntryResponse, VerdictResponse } from '../domain/types.ts';
+import type { Messages } from '../i18n/index.ts';
+import { session } from './session.ts';
+
+export class ApiError extends Error {
+  /** HTTP status, or 0 when the server could not be reached. */
+  readonly status: number;
+  readonly code: ErrorCode | 'network';
+  constructor(status: number, code: ErrorCode | 'network', message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** The sentence to show a person for a failed request. */
+export function errorText(error: unknown, t: Messages): string {
+  if (!(error instanceof ApiError)) return t.errors.generic;
+  switch (error.code) {
+    case 'network': return t.netError;
+    case 'rate_limited': case 'unauthorized': case 'mail_link_invalid': case 'link_gone': case 'unavailable': case 'invalid': return t.errors[error.code];
+    default: return t.errors.generic;
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const key = session.key();
+  let res: Response;
+  try {
+    // The site's addresses end in a slash (next.config.ts); asking for that form directly saves a redirect.
+    res = await fetch(`${path}/`, {
+      method,
+      headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new ApiError(0, 'network', 'network');
+  }
+  const json = (await res.json().catch(() => ({}))) as { error?: string; code?: ErrorCode };
+  if (!res.ok) throw new ApiError(res.status, json.code ?? 'internal', json.error ?? res.statusText);
+  return json as T;
+}
+
+export const api = {
+  pulse: () => request<PulseResponse>('GET', '/api/pulse'),
+  createEntry: (entry: EntryInput) => request<CreateEntryResponse>('POST', '/api/entries', entry),
+  me: () => request<MeResponse>('GET', '/api/me'),
+  updateEntry: (entry: EntryInput) => request<UpdateEntryResponse>('PUT', '/api/me', entry),
+  deleteEntry: () => request<{ ok: true }>('DELETE', '/api/me'),
+  verdict: (pair: string, confirm: boolean, share: boolean) => request<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm, share }),
+  mail: (code: string, action: 'ok' | 'stop') => request<MailActionResponse>('POST', '/api/mail', { code, action }),
+};

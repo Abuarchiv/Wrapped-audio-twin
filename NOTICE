@@ -1,0 +1,22 @@
+Wrapped Audio Twin
+Copyright 2026 Abubakar Abdi Tube
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository includes third-party material under its own terms:
+
+- Tesseract.js, its WebAssembly core and its trained language data
+  (public/vendor/tesseract/), Apache License 2.0.
+  See public/vendor/tesseract/LICENSE-tesseract.js.md.
+- The fonts Anybody and Figtree (public/fonts/), SIL Open Font License 1.1.
+  See public/fonts/OFL.txt and public/fonts/OFL-Figtree.txt.
+- Place names and coordinates (public/cities.txt, src/client/places-data.ts),
+  derived from GeoNames (https://www.geonames.org/), CC BY 4.0. The source
+  files were reduced to a compact list.
+- Continental outlines (public/land.webp), derived from Natural Earth
+  (https://www.naturalearthdata.com/), public domain.
+
+As section 6 of the license states, it grants no permission to use names,
+logos or trademarks. That includes the brand mark shown in the site's header
+and the name "Wrapped Audio Twin". "Spotify" and "Wrapped" are trademarks of
+Spotify AB; this project is independent and not affiliated with Spotify.

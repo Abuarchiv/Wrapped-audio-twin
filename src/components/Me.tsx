@@ -9,6 +9,7 @@ import { entryCoords, markStorySeen, storyDue } from '../client/story.ts';
 import type { ClaimCard, Link, MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy, useTitleFocus } from './hooks.ts';
+import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { Notify } from './Notify.tsx';
@@ -199,6 +200,7 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
       </header>
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
       {links.map((l, i) => <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
+      {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
       {wantsPoster && (

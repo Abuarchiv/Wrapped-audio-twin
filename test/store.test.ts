@@ -56,6 +56,24 @@ test(`Store (${backend}): two instances see each other's changes`, async () => {
   }
 });
 
+test(`Store (${backend}): parallel candidate answers share a rolling limit across instances`, async () => {
+  const first = await openStore(await driver()), second = await openStore(await driver());
+  try {
+    const now = Date.now(), person = `guess-${now}`, hour = 3_600_000;
+    const revision = (await first.sync()).rev;
+    assert.equal(await first.allowCandidateAnswer(person, 5, hour, now), true);
+    const next = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+      (i % 2 ? first : second).allowCandidateAnswer(person, 5, hour, now + 100)));
+    assert.equal(next.filter(Boolean).length, 4);
+    assert.equal(await second.allowCandidateAnswer(person, 5, hour, now + hour - 1), false);
+    assert.equal(await second.allowCandidateAnswer(person, 5, hour, now + hour), true);
+    assert.equal(await first.allowCandidateAnswer(person, 5, hour, now + hour), false, 'only the oldest slot expired');
+    assert.equal((await second.sync()).rev, revision, 'answer counters do not invalidate the card cache');
+  } finally {
+    await first.close(); await second.close();
+  }
+});
+
 test(`Store (${backend}): after someone else's change an instance reloads only what changed`, async () => {
   // Counts how many cards the database hands to this instance (the metered traffic of a hosted database).
   const counting = async (): Promise<{ db: Driver; seen: { rows: number } }> => {

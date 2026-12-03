@@ -9,8 +9,12 @@
 //   u = P(outcome | random pair)   -> estimated from the stored cards (smoothed with a prior)
 // Missing fields give 0 bits, never a contradiction. Music fields only count when they are present, because a top-five
 // list does not have to contain the connecting artist.
+//
+// Third piece of evidence, the connection card: Wrapped's "How you're connected" card is the same for both twins (as
+// competitor sites report, e.g. audiotwin.co), so A.claim.link and B.claim.link should agree with each other. Unlike
+// claim -> self this needs no self details at all. The artist pair is the primary key and has no order.
 // The sum is evidence, not a calibrated probability.
-import type { Checks, ClaimCard, GeoPoint, Link, Outcome, PublicCard, SelfCard, Status, StoredEntry } from './types.ts';
+import type { Candidate, Checks, ClaimCard, GeoPoint, Link, Outcome, PublicCard, SelfCard, Status, StoredEntry } from './types.ts';
 
 export const M = {
   country: { agree: 0.97, disagree: 0.03 },
@@ -24,9 +28,25 @@ export const M = {
   linkSong: 0.5,
   giftSong: 0.4,
   giftArtist: 0.5,
+  // Connection card against connection card. Both twins see the same card, so agreement is expected; the leftover
+  // probability covers typos beyond the tolerance of `same()`, a person who typed only one artist, and cards read wrongly
+  // from a screenshot. Not validated against real pairs.
+  cardPair: { agree: 0.9, near: 0.07, disagree: 0.03 }, // both artists, either order / only one of two / none
+  cardArtist: { agree: 0.9, disagree: 0.1 }, // one side shows or typed only one artist
+  cardShared: { agree: 0.95, disagree: 0.05 }, // "N of your top artists are the same"
+  // Genre names are translated by Spotify per app language, so two twins can see different words for one genre.
+  cardGenre: { agree: 0.9, disagree: 0.3 },
+  cardSong: { agree: 0.9, disagree: 0.1 },
+  // A twin in the same country as oneself. In a public census of 1,541 confirmed pairs (competitor site, not verified by
+  // Spotify) 1 pair lived in the same country (0.06 %). Rounded up to 0.2 % for the small sample and the unknown bias.
+  sameCountry: 0.002,
 } as const;
 
-const PRIOR_U = { country: 1 / 40, place: [0.004, 0.015, 0.05], age: 1 / 45, sign: 1 / 12, listen: 1 / 4, joinedYM: 1 / 160, joinedY: 1 / 14, artist: 0.02, genre: 0.05, song: 0.005 } as const;
+const PRIOR_U = { country: 1 / 40, place: [0.004, 0.015, 0.05], age: 1 / 45, sign: 1 / 12, listen: 1 / 4, joinedYM: 1 / 160, joinedY: 1 / 14, artist: 0.02, genre: 0.05, song: 0.005,
+  // Connection cards: chance that a random card names a given artist, repeats a shared-artist count, a genre or a song.
+  cardArtist: 0.01, cardShared: 0.1, cardGenre: 0.1, cardSong: 0.003 } as const;
+/** Floor for the chance that two random cards show the same artist pair, so one lucky coincidence never counts for more than ~16 bits. */
+const MIN_U_PAIR = 1e-5;
 const BANDS = [40, 120, 300] as const;
 const BAND_OUTCOME: readonly Outcome[] = ['agree', 'near', 'near', 'disagree'];
 const ALPHA = 50; // weight of the prior against the data until enough cards exist
@@ -37,6 +57,9 @@ export const threshold = (n: number): number => Math.max(20, Math.log2(Math.max(
 // One-way (only one card fits) needs clearly more: dense cities have accidental lookalikes with the same basics.
 // Mirrored pairs (both cards fit) are practically never chance. Measured in test/stress.test.ts.
 export const ONE_WAY_EXTRA = 10;
+/** A candidate (see `statusFor`) needs this many bits less than a shown connection, or the same artist pair. */
+export const CANDIDATE_SLACK = 8;
+export const MAX_CANDIDATES = 5;
 
 const blend = (count: number, n: number, prior: number): number => (count + ALPHA * prior) / (n + ALPHA);
 
@@ -94,12 +117,15 @@ export function km(a: GeoPoint, b: GeoPoint): number {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+/** The artists of a card without repeats (the same artist twice is one clue). */
+const uniq = (names: readonly string[]): string[] => names.filter((a, i) => names.findIndex((b) => same(a, b)) === i);
+
 const geo = (p: { lat: number | null; lon: number | null } | null): GeoPoint | null => (p && p.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } : null);
 const bandOf = (d: number): number => { const i = BANDS.findIndex((b) => d <= b); return i < 0 ? 3 : i; };
 const cellKey = (lat: number, lon: number): string => `${Math.floor(lat * 2)}:${Math.floor(lon * 2)}`; // 0.5° grid
 
 type Counts<K> = Map<K, number>;
-function bump<K>(map: Counts<K>, key: K | null | undefined | ''): void { if (key) map.set(key, (map.get(key) ?? 0) + 1); }
+function bump<K>(map: Counts<K>, key: K | null | undefined | ''): void { if (key != null && key !== '') map.set(key, (map.get(key) ?? 0) + 1); }
 
 /** How common each value is among the stored cards. Built once per data generation. */
 export interface Stats {
@@ -107,12 +133,14 @@ export interface Stats {
   country: Counts<string>; age: Counts<number>; sign: Counts<string>; listen: Counts<string>;
   joinedYM: Counts<string>; joinedY: Counts<number>;
   artists: Counts<string>; genres: Counts<string>; songs: Counts<string>; grid: Counts<string>;
+  /** The same for the connection cards (what the claims say, not what people say about themselves). */
+  cardArtists: Counts<string>; cardShared: Counts<number>; cardGenres: Counts<string>; cardSongs: Counts<string>;
   prepared: WeakMap<ClaimCard, Query>;
 }
 
 export function buildStats(entries: readonly StoredEntry[]): Stats {
-  const st: Stats = { n: entries.length, country: new Map(), age: new Map(), sign: new Map(), listen: new Map(), joinedYM: new Map(), joinedY: new Map(), artists: new Map(), genres: new Map(), songs: new Map(), grid: new Map(), prepared: new WeakMap() };
-  for (const { self: s } of entries) {
+  const st: Stats = { n: entries.length, country: new Map(), age: new Map(), sign: new Map(), listen: new Map(), joinedYM: new Map(), joinedY: new Map(), artists: new Map(), genres: new Map(), songs: new Map(), grid: new Map(), cardArtists: new Map(), cardShared: new Map(), cardGenres: new Map(), cardSongs: new Map(), prepared: new WeakMap() };
+  for (const { self: s, claim } of entries) {
     bump(st.country, s.country);
     bump(st.age, s.age);
     bump(st.sign, s.sign);
@@ -123,6 +151,11 @@ export function buildStats(entries: readonly StoredEntry[]): Stats {
     new Set(s.songs.map((x) => norm(x.title))).forEach((k) => bump(st.songs, k));
     const p = geo(s.place);
     if (p) bump(st.grid, cellKey(p.lat, p.lon));
+    const { link } = claim;
+    uniq(link.artists).forEach((a) => bump(st.cardArtists, norm(a)));
+    bump(st.cardShared, link.shared);
+    bump(st.cardGenres, norm(link.genre));
+    bump(st.cardSongs, norm(link.song?.title));
   }
   return st;
 }
@@ -147,24 +180,46 @@ function placeU(p: GeoPoint, st: Stats): Bands {
 /** A claim with its u-probabilities worked out, so comparing it with N people stays cheap. */
 export interface Query {
   claim: ClaimCard;
+  /** The claimant's own data: needed for the country rule. */
+  own: SelfCard;
+  uOwnCountry: number;
   place: GeoPoint | null;
   uCountry: number; uPlace: Bands | null; uAge: number; uAgeNear: number; uSign: number; uListen: number; uY: number; uYM: number;
   linkArtists: { a: string; u: number }[];
   uGenre: number; uLinkSong: number; uGiftSong: number; uGiftArtist: number;
+  card: { artists: string[]; uArtists: number[]; uPair: number; uNear: number; uShared: number; uGenre: number; uSong: number };
 }
 
-export function prepare(claim: ClaimCard, st: Stats): Query {
-  let q = st.prepared.get(claim);
-  if (!q) st.prepared.set(claim, (q = prepareUncached(claim, st)));
+/** One person's two cards. */
+export interface Party { self: SelfCard; claim: ClaimCard }
+
+export function prepare(origin: Party, st: Stats): Query {
+  let q = st.prepared.get(origin.claim);
+  if (!q) st.prepared.set(origin.claim, (q = prepareUncached(origin, st)));
   return q;
 }
 
-function prepareUncached(claim: ClaimCard, st: Stats): Query {
+function prepareUncached({ self, claim }: Party, st: Stats): Query {
   const n = st.n, place = geo(claim.place);
   const uArtist = (a: string): number => blend(st.artists.get(norm(a)) ?? 0, n, PRIOR_U.artist);
   const { age, joined } = claim;
+  const cardArtists = uniq(claim.link.artists);
+  const uCard = cardArtists.map((a) => blend(st.cardArtists.get(norm(a)) ?? 0, n, PRIOR_U.cardArtist));
+  // Chance that a random card shows exactly this pair: both artists in the two slots, in either order. The exact pair is
+  // too rare to count reliably, so it is built from the single artists (assumed independent).
+  const uPair = Math.max(MIN_U_PAIR, ((uCard[0] ?? 0) * (uCard[1] ?? 0)) / 2);
+  const { shared, genre, song } = claim.link;
   return {
     claim, place,
+    own: self,
+    uOwnCountry: self.country ? blend(st.country.get(self.country) ?? 0, n, PRIOR_U.country) : 0,
+    card: {
+      artists: cardArtists, uArtists: uCard, uPair,
+      uNear: Math.min(0.5, (uCard[0] ?? 0) + (uCard[1] ?? 0)),
+      uShared: shared != null ? blend(st.cardShared.get(shared) ?? 0, n, PRIOR_U.cardShared) : 0,
+      uGenre: genre ? blend(st.cardGenres.get(norm(genre)) ?? 0, n, PRIOR_U.cardGenre) : 0,
+      uSong: song ? blend(st.cardSongs.get(norm(song.title)) ?? 0, n, PRIOR_U.cardSong) : 0,
+    },
     uCountry: claim.country ? blend(st.country.get(claim.country) ?? 0, n, PRIOR_U.country) : 0,
     uPlace: place ? placeU(place, st) : null,
     uAge: age != null ? blend(st.age.get(age) ?? 0, n, PRIOR_U.age) : 0,
@@ -182,13 +237,17 @@ function prepareUncached(claim: ClaimCard, st: Stats): Query {
 }
 
 export interface FieldResult { f: string; o: Outcome; w: number }
-export interface Score { bits: number; fields: FieldResult[]; demoAgree: number; rareAgree: number; contradictions: number }
+export interface Score {
+  bits: number; fields: FieldResult[]; demoAgree: number; rareAgree: number; contradictions: number;
+  /** Both connection cards name the same two artists (either order). */
+  cardAgree: boolean;
+}
 
 const DEMO = new Set(['country', 'place', 'age', 'sign', 'listen', 'joined']);
 
-/** Evidence that the person described by a claim is `self`. */
-export function score(q: Query, self: SelfCard): Score {
-  const c = q.claim, s = self;
+/** Evidence that `target` is the person described by the claim in `q`. */
+export function score(q: Query, target: Party): Score {
+  const c = q.claim, s = target.self;
   const fields: FieldResult[] = [];
   const add = (f: string, o: Outcome, m: number, u: number): void => { fields.push({ f, o, w: Math.log2(m / Math.max(u, 1e-6)) }); };
   const unknown = (f: string): void => { fields.push({ f, o: 'unknown', w: 0 }); };
@@ -222,27 +281,77 @@ export function score(q: Query, self: SelfCard): Score {
   const hit = (f: string, found: boolean, m: number, u: number): void => { if (found) add(f, 'agree', m, u); else unknown(f); };
   const hasSong = (song: { title: string | null; artist: string | null }): boolean =>
     s.songs.some((x) => same(x.title, song.title) && (!song.artist || !x.artist || same(x.artist, song.artist)));
-  q.linkArtists.forEach(({ a, u }, i) => hit(`linkArtist${i}`, s.artists.some((x) => same(x, a)), M.linkArtist, u));
+  // An artist that is also on the other person's own connection card is on their top list by construction (the card lists
+  // artists they share with their twin). That fact is already counted as `cardPair`/`cardArtist`: no second time.
+  q.linkArtists.forEach(({ a, u }, i) => {
+    if (!s.artists.some((x) => same(x, a))) { unknown(`linkArtist${i}`); return; }
+    if (target.claim.link.artists.some((x) => same(x, a))) fields.push({ f: `linkArtist${i}`, o: 'agree', w: 0 });
+    else add(`linkArtist${i}`, 'agree', M.linkArtist, u);
+  });
   const { genre, song } = c.link, gift = c.gift;
   if (genre) hit('linkGenre', s.genres.some((g) => same(g, genre)), M.linkGenre, q.uGenre);
   if (song) hit('linkSong', hasSong(song), M.linkSong, q.uLinkSong);
   if (gift.title) hit('giftSong', hasSong(gift), M.giftSong, q.uGiftSong);
   if (gift.artist) hit('giftArtist', s.artists.some((x) => same(x, gift.artist)), M.giftArtist, q.uGiftArtist);
 
+  // The connection card against the other person's connection card. Both twins see the same card.
+  const theirs = target.claim.link, mine = q.card;
+  const other = uniq(theirs.artists);
+  let cardFull = false;
+  if (mine.artists.length === 2 && other.length === 2) {
+    const hits = mine.artists.filter((a) => other.some((b) => same(a, b))).length;
+    if (hits === 2) { add('cardPair', 'agree', M.cardPair.agree, mine.uPair); cardFull = true; }
+    else if (hits === 1) add('cardPair', 'near', M.cardPair.near, mine.uNear);
+    else add('cardPair', 'disagree', M.cardPair.disagree, Math.max(0.05, 1 - mine.uPair - mine.uNear));
+  } else if (mine.artists.length >= 1 && other.length >= 1) {
+    // One side shows (or typed) a single artist: it has to be one of the other side's.
+    const small = mine.artists.length <= other.length ? mine.artists : other, big = small === mine.artists ? other : mine.artists;
+    const found = small.every((x) => big.some((y) => same(x, y)));
+    const i = mine.artists.findIndex((a) => other.some((b) => same(a, b)));
+    if (found) add('cardArtist', 'agree', M.cardArtist.agree, mine.uArtists[Math.max(i, 0)] ?? PRIOR_U.cardArtist);
+    else add('cardArtist', 'disagree', M.cardArtist.disagree, Math.max(0.05, 1 - (mine.uArtists[0] ?? 0)));
+  }
+  const cardSide = (f: string, both: boolean, agree: boolean, m: { agree: number; disagree: number }, u: number): boolean => {
+    if (!both) return true;
+    if (agree) add(f, 'agree', m.agree, u); else add(f, 'disagree', m.disagree, Math.max(0.05, 1 - u));
+    return agree;
+  };
+  const sharedOk = cardSide('cardShared', c.link.shared != null && theirs.shared != null, c.link.shared === theirs.shared, M.cardShared, mine.uShared);
+  cardSide('cardGenre', Boolean(c.link.genre && theirs.genre), same(c.link.genre, theirs.genre), M.cardGenre, mine.uGenre);
+  const sa = c.link.song, sb = theirs.song;
+  const songOk = cardSide('cardSong', Boolean(sa && sb), Boolean(sa && sb && same(sa.title, sb.title) && (!sa.artist || !sb.artist || same(sa.artist, sb.artist))), M.cardSong, mine.uSong);
+  // "Agrees fully": the artist pair, and nothing else on the card that both show contradicts it. Genre is left out
+  // because its name depends on the app language.
+  const cardAgree = cardFull;
+  const full = cardFull && sharedOk && songOk;
+
+  // A twin in the same country as oneself is very unlikely (see M.sameCountry). Only a fully agreeing connection card
+  // outweighs it. Counts as two contradictions, so `strong` rejects it.
+  const sameCountry = Boolean(q.own.country && s.country && q.own.country === s.country) && !full;
+  if (sameCountry) add('sameCountry', 'disagree', M.sameCountry, Math.max(0.05, q.uOwnCountry));
+
   const bits = fields.reduce((a, x) => a + x.w, 0);
   const demo = fields.filter((x) => DEMO.has(x.f));
   const demoAgree = demo.filter((x) => x.o === 'agree').length;
   // Country and place are one fact: together at most one contradiction.
-  const contradictions = new Set(demo.filter((x) => x.o === 'disagree').map((x) => (x.f === 'place' ? 'country' : x.f))).size;
+  const contradictions = new Set(demo.filter((x) => x.o === 'disagree').map((x) => (x.f === 'place' ? 'country' : x.f))).size + (sameCountry ? 2 : 0);
   const rareAgree = fields.filter((x) => x.o === 'agree' && (x.f === 'joined' ? Boolean(c.joined?.m) : !DEMO.has(x.f))).length;
-  return { bits, fields, demoAgree, rareAgree, contradictions };
+  return { bits, fields, demoAgree, rareAgree, contradictions, cardAgree };
 }
 
 /**
- * The strict criterion: enough evidence, at least three matching basics, at least one rare detail (join month or a
- * music detail) and at most one deviating field (typo tolerance).
+ * The strict criterion: enough evidence, and either
+ *  - at least three matching basics, one rare detail (join month or a music detail) and at most one deviating field
+ *    (typo tolerance), or
+ *  - both connection cards name the same artist pair and no basic contradicts. Then sparse self details are enough,
+ *    because the pair itself is the rare detail. How rare it is already shows in the bits.
  */
-export const strong = (r: Score, n: number): boolean => r.bits >= threshold(n) && r.demoAgree >= 3 && r.rareAgree >= 1 && r.contradictions <= 1;
+export const strong = (r: Score, n: number): boolean =>
+  r.bits >= threshold(n) && r.contradictions <= 1 && ((r.demoAgree >= 3 && r.rareAgree >= 1) || (r.cardAgree && r.contradictions === 0));
+
+/** Does this score make `target` a plausible person behind the claim, even though it is not strong? */
+const plausible = (r: Score, n: number): boolean =>
+  r.cardAgree ? r.contradictions === 0 : r.contradictions <= 1 && r.bits >= Math.max(12, threshold(n) - CANDIDATE_SLACK);
 
 /** Does a card carry enough detail to be found unambiguously at all? */
 export const claimHasRareDetail = (c: ClaimCard): boolean =>
@@ -257,11 +366,11 @@ export type Verdicts = ReadonlyMap<string, Verdict>;
 interface Best { best: { x: StoredEntry; r: Score } | null; second: number; valid: boolean }
 /** Who fits the claim of `c` best? Only valid when strong AND unambiguous. */
 export function bestFor(c: StoredEntry, entries: readonly StoredEntry[], st: Stats, isBlocked: (a: string, b: string) => boolean): Best {
-  const q = prepare(c.claim, st);
+  const q = prepare(c, st);
   let best: { x: StoredEntry; r: Score } | null = null, second = -Infinity;
   for (const x of entries) {
     if (x.id === c.id || isBlocked(c.id, x.id)) continue;
-    const r = score(q, x.self);
+    const r = score(q, x);
     if (!best || r.bits > best.r.bits) { if (best) second = Math.max(second, best.r.bits); best = { x, r }; }
     else second = Math.max(second, r.bits);
   }
@@ -281,6 +390,7 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
   const byId = new Map(entries.map((e) => [e.id, e]));
   const links = new Map<string, Found>(); // other id -> evidence in each direction
 
+  const candidates: { x: StoredEntry; r: Score }[] = [];
   const mine = bestFor(u, entries, st, isBlocked);
   const myTarget = mine.valid && mine.best ? mine.best.x.id : null;
   if (mine.best && myTarget) links.set(myTarget, { out: mine.best.r, in: null });
@@ -288,7 +398,8 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
   // Whose claim points unambiguously at u?
   for (const x of entries) {
     if (x.id === u.id || isBlocked(u.id, x.id)) continue;
-    const r = score(prepare(x.claim, st), u.self);
+    const r = score(prepare(x, st), u);
+    if (hasPair(x.claim) && plausible(r, st.n)) candidates.push({ x, r });
     if (!strong(r, st.n)) continue;
     const mutual = x.id === myTarget;
     if (!mutual && r.bits < threshold(st.n) + ONE_WAY_EXTRA) continue;
@@ -304,8 +415,8 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
     const other = ids.find((id) => id !== u.id);
     const x = other ? byId.get(other) : undefined;
     if (!other || !x || isBlocked(u.id, other) || links.has(other)) continue;
-    const out = score(prepare(u.claim, st), x.self);
-    const inn = score(prepare(x.claim, st), u.self);
+    const out = score(prepare(u, st), x);
+    const inn = score(prepare(x, st), u);
     // Pinned in the direction in which someone confirmed that the card describes them.
     links.set(other, { out: person === other || strong(out, st.n) ? out : null, in: person === u.id || strong(inn, st.n) ? inn : null });
   }
@@ -331,8 +442,28 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
       contact: bothConfirmed && me?.share && them?.share ? { alias: x.alias, contact: x.contact } : null,
     });
   }
-  return { links: result, search: { hasRareDetail: claimHasRareDetail(u.claim), entries: st.n } };
+  // Cards that might describe u but are not shown as a connection (yet): u can claim one by naming the hidden artist.
+  const shown = new Set(result.map((l) => l.pair));
+  const offered = candidates
+    .filter(({ x }) => !shown.has(pairKey(u.id, x.id)) && v(pairKey(u.id, x.id), u.id) === null)
+    .sort((a, b) => b.r.bits - a.r.bits || (a.x.id < b.x.id ? -1 : 1))
+    .slice(0, MAX_CANDIDATES)
+    .map(({ x, r }): Candidate => ({
+      pair: pairKey(u.id, x.id),
+      // Only what x's Wrapped says about u (data about u) and the first connection artist. Never the second artist, the
+      // shared-artist count, genre or songs, never anything x says about themselves.
+      card: { country: x.claim.country, place: x.claim.place?.label ?? null, age: x.claim.age, sign: x.claim.sign, listen: x.claim.listen, joined: x.claim.joined },
+      artist: x.claim.link.artists[0] ?? '',
+      checks: Object.fromEntries(r.fields.filter((f) => DEMO.has(f.f)).map((f) => [f.f, f.o])),
+    }));
+  return { links: result, candidates: offered, search: { hasRareDetail: claimHasRareDetail(u.claim), entries: st.n } };
 }
+
+/** Does the card name two different connection artists? Only then can it be offered with a check question. */
+const hasPair = (c: ClaimCard): boolean => uniq(c.link.artists).length === 2;
+
+/** The hidden second artist of a candidate card is `answer`? Typos tolerated like everywhere else. */
+export const answersCandidate = (x: StoredEntry, answer: string): boolean => hasPair(x.claim) && same(answer, x.claim.link.artists[1]);
 
 const checks = (r: Score): Checks => Object.fromEntries(r.fields.map((f) => [f.f, f.o]));
 

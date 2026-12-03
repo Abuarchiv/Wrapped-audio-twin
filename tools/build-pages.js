@@ -1,5 +1,6 @@
-// Baut je Sprache eine Einstiegsseite aus tools/page.html und den Texten in public/i18n.js:
-// public/index.html (Englisch, Standard), public/de/index.html, public/es/index.html …, dazu public/robots.txt.
+// Baut je Sprache zwei Seiten aus tools/page.html, den Texten in public/i18n.js und tools/guide.js:
+// die Einstiegsseite (public/index.html, public/de/index.html …) und den Ratgeber (public/audio-twin/index.html,
+// public/de/audio-twin/index.html …), dazu public/robots.txt.
 // Kennt der Bau die öffentliche Adresse (PUBLIC_URL, sonst die Produktionsadresse von Vercel oder Netlify),
 // kommen Canonical, hreflang, absolute Vorschau-Adressen und public/sitemap.xml dazu.
 // Aufruf: npm run build
@@ -7,38 +8,72 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import vm from 'node:vm';
+import { GUIDE, GUIDE_SLUG } from './guide.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PATHS = { en: '/', de: '/de/', es: '/es/', pt: '/pt/', fr: '/fr/' }; // erste Sprache = Standard (x-default)
+export const PAGES = { home: '', guide: GUIDE_SLUG };                              // Seite -> Adresse unterhalb der Sprache
 const NAMES = { en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français' }; // jede Sprache in ihrer eigenen Schreibweise
 const OG_LOCALE = { en: 'en_US', de: 'de_DE', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const plain = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:;?!])/g, '$1').trim();
+
+// Derselbe Inhalt wie die Story der Startseite, für Leser ohne JavaScript. Die App ersetzt ihn beim Start.
+const HOME_MAIN = `    <section class="static">
+      <h1 class="say">{{r1}}</h1>
+      <p class="sub">{{r1s}}</p>
+      <h2>{{r2}}</h2><p>{{r2s}}</p>
+      <h2>{{r4}}</h2><p>{{r4s}}</p>
+      <h2>{{r5}}</h2><p>{{r5s}}</p>
+      <h2>{{r6}}</h2>
+      <ul><li>{{v1k}}: {{v1}}</li><li>{{v2k}}: {{v2}}</li><li>{{v3k}}: {{v3}}</li><li>{{v4k}}: {{v4}}</li></ul>
+      <p>{{noscript}}</p>
+      <p>{{footer}}</p>
+    </section>`;
+
+// Der Ratgeber steht fertig im HTML und bleibt dort stehen; die App legt nur ihre Kulisse dahinter.
+function guideMain(g, t, home) {
+  const cta = `<div class="row"><a class="btn" href="${home}#/eintragen">${esc(t.start)}</a></div>`;
+  const parts = g.sections.map(([q, html], i) => `      <h2>${esc(q)}</h2>\n      ${html.replaceAll('{home}', home)}${i === 3 ? `\n      ${cta}` : ''}`);
+  return `    <article class="legal-page guide">\n      <h1 class="title">${esc(g.h1)}</h1>\n      <p class="quiet">${esc(g.lede)}</p>\n${parts.join('\n')}\n      ${cta}\n    </article>`;
+}
 
 export function buildPages(origin = '') {
   origin = origin.replace(/\/$/, '');
   const ctx = vm.createContext({});
   vm.runInContext(`${readFileSync(path.join(ROOT, 'public/i18n.js'), 'utf8')};this.T = T`, ctx);
   const tpl = readFileSync(path.join(ROOT, 'tools/page.html'), 'utf8');
-  const langs = Object.keys(PATHS), out = {};
-  for (const lang of langs) {
-    const t = ctx.T[lang], url = origin + PATHS[lang];
-    if (!t) throw new Error(`Texte fehlen: ${lang}`);
-    const ld = {
-      '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Wrapped Audio Twin', description: t.metaDesc,
-      applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
-      inLanguage: lang, isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, ...(origin && { url }),
-    };
+  const langs = Object.keys(PATHS), out = {}, urls = [];
+  const fill = (text, vars, t, lang) => text.replace(/\{\{(\w+)\}\}/g, (_, k) => {
+    if (k in vars) return vars[k];
+    if (typeof t[k] !== 'string') throw new Error(`Text fehlt: ${lang}.${k}`);
+    return esc(t[k]);
+  });
+  for (const [page, slug] of Object.entries(PAGES)) for (const lang of langs) {
+    const t = ctx.T[lang], g = GUIDE[lang], guide = page === 'guide', url = origin + PATHS[lang] + slug;
+    if (!t || !g) throw new Error(`Texte fehlen: ${lang}`);
+    const title = guide ? g.title : t.metaTitle, desc = guide ? g.desc : t.metaDesc;
+    const ld = guide
+      ? {
+        '@context': 'https://schema.org', '@type': 'FAQPage', name: g.h1, inLanguage: lang, ...(origin && { url }),
+        mainEntity: g.sections.map(([q, html]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(html) } })),
+      }
+      : {
+        '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Wrapped Audio Twin', description: desc,
+        applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
+        inLanguage: lang, isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, ...(origin && { url }),
+      };
     const seo = [
       ...(origin ? [
         `<link rel="canonical" href="${url}">`,
-        ...langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${origin + PATHS[l]}">`),
-        `<link rel="alternate" hreflang="x-default" href="${origin + PATHS[langs[0]]}">`,
+        ...langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${origin + PATHS[l] + slug}">`),
+        `<link rel="alternate" hreflang="x-default" href="${origin + PATHS[langs[0]] + slug}">`,
         `<meta property="og:url" content="${url}">`,
       ] : []),
-      '<meta property="og:type" content="website">',
+      `<meta property="og:type" content="${guide ? 'article' : 'website'}">`,
       '<meta property="og:site_name" content="Wrapped Audio Twin">',
-      `<meta property="og:title" content="${esc(t.metaTitle)}">`,
-      `<meta property="og:description" content="${esc(t.metaDesc)}">`,
+      `<meta property="og:title" content="${esc(title)}">`,
+      `<meta property="og:description" content="${esc(desc)}">`,
       `<meta property="og:locale" content="${OG_LOCALE[lang]}">`,
       ...langs.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`),
       `<meta property="og:image" content="${origin}/og.jpg">`,
@@ -49,17 +84,18 @@ export function buildPages(origin = '') {
       `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
     ].map((l) => `  ${l}`).join('\n');
     const langOptions = langs.map((l) => `<option value="${l}" lang="${l}"${l === lang ? ' selected' : ''}>${NAMES[l]}</option>`).join('');
-    const vars = { lang, langOptions, seo };
-    out[`${PATHS[lang].slice(1)}index.html`] = tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => {
-      if (k in vars) return vars[k];
-      if (typeof t[k] !== 'string') throw new Error(`Text fehlt: ${lang}.${k}`);
-      return esc(t[k]);
-    });
+    const vars = {
+      lang, langOptions, seo, title: esc(title), desc: esc(desc),
+      main: guide ? guideMain(g, t, PATHS[lang]) : fill(HOME_MAIN, {}, t, lang),
+      markHref: guide ? PATHS[lang] : '#/', guideHref: PATHS[lang] + GUIDE_SLUG,
+    };
+    out[`${(PATHS[lang] + slug).slice(1)}index.html`] = fill(tpl, vars, t, lang);
+    urls.push([PATHS[lang] + slug, slug]);
   }
   out['robots.txt'] = `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
   if (origin) {
-    const alt = [...langs.map((l) => [l, PATHS[l]]), ['x-default', PATHS[langs[0]]]].map(([l, p]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin + p}"/>`).join('\n');
-    out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${langs.map((l) => `  <url>\n    <loc>${origin + PATHS[l]}</loc>\n${alt}\n  </url>`).join('\n')}\n</urlset>\n`;
+    const alt = (slug) => [...langs.map((l) => [l, PATHS[l]]), ['x-default', PATHS[langs[0]]]].map(([l, p]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin + p + slug}"/>`).join('\n');
+    out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(([p, slug]) => `  <url>\n    <loc>${origin + p}</loc>\n${alt(slug)}\n  </url>`).join('\n')}\n</urlset>\n`;
   }
   return out;
 }

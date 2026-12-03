@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{{metaTitle}}</title>
-  <meta name="description" content="{{metaDesc}}">
+  <title>{{title}}</title>
+  <meta name="description" content="{{desc}}">
   <meta name="theme-color" content="#070806">
   <meta name="color-scheme" content="dark">
 {{seo}}
@@ -24,7 +24,7 @@
   <a class="skip" href="#main" data-t="skip">{{skip}}</a>
   <canvas id="field" aria-hidden="true"></canvas>
   <header class="bar">
-    <a class="mark" href="#/" aria-label="Wrapped Audio Twin">
+    <a class="mark" href="{{markHref}}" aria-label="Wrapped Audio Twin">
       <svg viewBox="0 0 416 346" width="36" height="30" aria-hidden="true"><defs><filter id="goo" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="19"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 26 -11"/></filter><mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="416" height="346"><g filter="url(#goo)" fill="white"><circle cx="200" cy="198" r="80"/><circle cx="77" cy="105" r="52"/><circle cx="142" cy="302" r="33"/><circle cx="274" cy="297" r="44"/><circle cx="194" cy="32" r="29"/><circle cx="288" cy="70" r="42"/><circle cx="360" cy="177" r="56"/><circle cx="42" cy="239" r="44"/></g><circle cx="207" cy="175" r="22" fill="black"/></mask></defs><rect width="416" height="346" fill="currentColor" mask="url(#hole)"/></svg>
       <span>Wrapped Audio Twin</span>
     </a>
@@ -33,19 +33,8 @@
     </nav>
   </header>
   <main id="main" tabindex="-1">
-    <!-- Derselbe Inhalt wie die Story der Startseite, für Leser ohne JavaScript. Die App ersetzt ihn beim Start. -->
-    <section class="static">
-      <h1 class="say">{{r1}}</h1>
-      <p class="sub">{{r1s}}</p>
-      <h2>{{r2}}</h2><p>{{r2s}}</p>
-      <h2>{{r4}}</h2><p>{{r4s}}</p>
-      <h2>{{r5}}</h2><p>{{r5s}}</p>
-      <h2>{{r6}}</h2>
-      <ul><li>{{v1k}}: {{v1}}</li><li>{{v2k}}: {{v2}}</li><li>{{v3k}}: {{v3}}</li><li>{{v4k}}: {{v4}}</li></ul>
-      <p>{{noscript}}</p>
-      <p>{{footer}}</p>
-    </section>
+{{main}}
   </main>
-  <footer class="legal"><a href="#/impressum" data-t="imprint">{{imprint}}</a><a href="#/datenschutz" data-t="privacy">{{privacy}}</a><select id="lang" aria-label="{{language}}">{{langOptions}}</select></footer>
+  <footer class="legal"><a href="{{guideHref}}" id="guide" data-t="guide">{{guide}}</a><a href="#/impressum" data-t="imprint">{{imprint}}</a><a href="#/datenschutz" data-t="privacy">{{privacy}}</a><select id="lang" aria-label="{{language}}">{{langOptions}}</select></footer>
 </body>
 </html>

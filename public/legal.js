@@ -4,8 +4,8 @@
 const OPERATOR = {
   name: 'Abubakar Abdi Tube',
   email: 'hallo@wrappedaudiotwin.com',
-  host: 'Netlify, Inc. (USA)',
-  db: 'Neon Inc. (USA)',
+  host: 'Vercel Inc. (USA)',
+  db: 'Supabase Inc. (USA; Frankfurt, EU)',
   mail: 'Resend Inc. (USA)',
 };
 

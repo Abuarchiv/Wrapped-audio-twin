@@ -75,6 +75,12 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
   expect(slashless.headers().location).toBe('/de/');
+  // Addresses from before the rebuild, when every page was a file.
+  for (const [old, now] of [['/index.html', '/'], ['/de/index.html', '/de/'], ['/audio-twin/index.html', '/audio-twin/'], ['/fr/contact-audio-twin/index.html', '/fr/contact-audio-twin/']] as const) {
+    const moved = await request.get(old, { maxRedirects: 0 });
+    expect(moved.status(), old).toBe(308);
+    expect(moved.headers().location, old).toBe(now);
+  }
   const missing = await request.get('/no-such-page/');
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toContain(MESSAGES.en.notFound);
@@ -413,6 +419,9 @@ test('guides open from the home page and lead back into the app', async ({ page 
   // Every home page leads straight to the guide that shows which cards to save, with our own pictures.
   await page.goto('/fr/');
   await expect(page.locator('.reel a[href="/fr/audio-twin-card-checklist/"]')).toHaveText(MESSAGES.fr.cardHelp);
+  await expect(page.locator('.reel a[href="/fr/audio-twin-not-showing/"]')).toHaveText(MESSAGES.fr.missingTwinHelp);
+  await expect(page.locator('.reel .foot a[href="/fr/contact-audio-twin/"]')).toHaveText(MESSAGES.fr.contactGuide);
+  await expect(page.locator('.reel .foot a[href="/fr/audio-twin-match/"]')).toHaveText(MESSAGES.fr.matchGuide);
   await page.goto('/');
   await page.locator('.reel a[href="/audio-twin-card-checklist/"]').click();
   await expect(page).toHaveURL(/\/audio-twin-card-checklist\/$/);

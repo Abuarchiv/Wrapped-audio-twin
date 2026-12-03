@@ -159,6 +159,8 @@ export const es: Messages = {
   scanDone: (list) => `Reconocido: ${list}. Revisa los campos antes de continuar.`,
   cardHelp: '¿Qué tarjetas necesito?',
   missingTwinHelp: '¿No aparece tu Audio Twin?',
+  contactGuide: 'Contactar a tu Audio Twin',
+  matchGuide: 'Cómo funciona la comparación',
   claimAgeHint: 'La edad de la tarjeta de tu twin. No la edad de escucha que Spotify calcula aparte.',
   myAgeHint: 'Tu edad real, no tu edad de escucha de Wrapped.',
   sumTitle: 'Importa tu resumen de Wrapped',

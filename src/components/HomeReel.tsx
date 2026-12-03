@@ -91,7 +91,7 @@ export function HomeReel() {
           <p className="num" id="pulse-n">{waiting}</p><h2 className="say" id="pulse">{t.pulse(waiting)}</h2>
           <p className="sub fresh" id="pulse-new">{pulseNew > 0 ? t.newSince(pulseNew) : ''}</p>
           <div className="go">{startButton}</div>
-          <p className="foot"><Link className="textlink" href="/spotify-wrapped-2026/" locale={locale}>Spotify Wrapped 2026</Link> · <span className="byline">{t.builtBy} <a className="textlink" href={AUTHOR_URL} aria-label="Abuarchiv on GitHub">Abuarchiv</a>.</span></p>
+          <p className="foot"><Link className="textlink" href="/spotify-wrapped-2026/" locale={locale}>Spotify Wrapped 2026</Link> · <Link className="textlink" href="/contact-audio-twin/" locale={locale}>{t.contactGuide}</Link> · <Link className="textlink" href="/audio-twin-match/" locale={locale}>{t.matchGuide}</Link><br /><span className="byline">{t.builtBy} <a className="textlink" href={AUTHOR_URL} aria-label="Abuarchiv on GitHub">Abuarchiv</a>.</span></p>
         </div>
         <p className="next" aria-hidden="true">{t.next} <span>↓</span></p>
       </div>

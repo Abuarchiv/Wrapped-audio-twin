@@ -57,13 +57,16 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
   const related = notShowing
     ? `<a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(t.guide)}</a>`
     : `<a class="textlink" href="${pagePath(locale, 'audio-twin-not-showing')}">${esc(NOT_SHOWING[locale].link)}</a>`;
-  const cta = notShowing ? '' : `<div class="row"><a class="btn" href="${home}#/add">${esc(t.start)}</a></div>`;
+  const start = `<a class="btn" href="${home}#/add">${esc(t.start)}</a>`;
+  const cta = notShowing ? '' : `<div class="row">${start}</div>`;
+  // Whoever reads about contacting a twin may already have someone in mind: the private comparison is one step away.
+  const compare = slug === 'contact-audio-twin' ? `<a class="textlink" href="${home}#/compare">${esc(MATCH[locale].compareLink)}</a>` : '';
   const sections = guide.sections.map(([question, html], i) => `<h2>${esc(question)}</h2>${html.replaceAll('{home}', home)}${i === 3 ? cta : ''}`);
   return {
     title: guide.title, description: guide.desc, className: '',
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}`
       + searchResources(locale, slug)
-      + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${cta}`,
+      + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${notShowing ? '' : `<div class="row">${start}${compare}</div>`}`,
     jsonLd: slug === 'audio-twin'
       ? {
         '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale,

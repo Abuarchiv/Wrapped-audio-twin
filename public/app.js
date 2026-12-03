@@ -346,7 +346,7 @@ function renderHome() {
     <section class="reel" data-how>
       <div class="reel-stage" data-act="0">
         <div class="scene"><h1 class="say">${esc(t.r1)}</h1><p class="sub">${esc(t.r1s)}</p>
-          <div class="go">${go}${lang === 'en' ? '<a class="textlink" href="/audio-twin-card-checklist/">Which cards do I need?</a>' : ''}<a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a></div></div>
+          <div class="go">${go}${lang === 'en' ? '<a class="textlink" href="/audio-twin-card-checklist/">Which cards do I need?</a>' : lang === 'de' ? '<a class="textlink" href="/de/audio-twin-card-checklist/">Welche Karten brauche ich?</a>' : ''}<a class="textlink" href="#/schluessel">${esc(t.haveKey)}</a></div></div>
         <div class="scene top"><h2 class="say">${esc(t.r2)}</h2><p class="sub">${esc(t.r2s)}</p></div>
         <div class="scene"><p class="sub">${esc(t.exNear)}</p><h2 class="say">${esc(placeLabel(bcn))}</h2>
           ${card([[t.age, 33], [t.sign, t.signs[5]], [t.listen, t.listens[3]], [t.joined, `${monthName(6)} 2020`]])}<p class="sub">${esc(t.r3s)}</p></div>
@@ -877,8 +877,8 @@ function updateChrome() {
 $('#lang').addEventListener('change', (e) => {
   const to = known(e.target.value) || 'en';
   // Beim Sprachwechsel bleiben Ratgeber und Hash-Ansicht erhalten.
-  const englishOnly = GUIDE_SLUG === 'contact-audio-twin' || GUIDE_SLUG === 'audio-twin-card-checklist';
-  const toPath = homePath(to) + (englishOnly && to !== 'en' ? 'audio-twin/' : GUIDE_PAGE ? GUIDE_SLUG + '/' : '');
+  const searchGuide = GUIDE_SLUG === 'contact-audio-twin' || GUIDE_SLUG === 'audio-twin-card-checklist';
+  const toPath = homePath(to) + (searchGuide && to !== 'en' && to !== 'de' ? 'audio-twin/' : GUIDE_PAGE ? GUIDE_SLUG + '/' : '');
   if (toPath !== location.pathname) return void (location.href = toPath + location.hash);
   lang = to;
   t = T[lang];

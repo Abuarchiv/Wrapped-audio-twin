@@ -19,14 +19,14 @@ test('Die Seiten im Projekt sind der aktuelle Bau ohne öffentliche Adresse', ()
   const built = buildPages('');
   const pages = searchPaths().map(path => `${path.slice(1)}index.html`);
   assert.deepEqual(Object.keys(built).sort(), [...pages, ...CITY_KEYS.map((k) => `cities/${k}.txt`), 'robots.txt'].sort());
-  assert.equal(pages.length, 22, '20 Sprachseiten und zwei englische Spezialratgeber');
+  assert.equal(pages.length, 24, '20 Sprachseiten und vier spezialisierte Ratgeber');
   for (const [f, text] of Object.entries(built)) assert.equal(file(f), text, `${f} ist veraltet: npm run build (ohne PUBLIC_URL)`);
 });
 
 test('Englisch ist Standard, jede weitere Sprache liegt unter ihrer Adresse, jede Seite in ihrer Sprache', () => {
   const built = buildPages(''), { 'index.html': en, 'de/index.html': de } = built;
   assert.match(en, /<html lang="en">/); assert.match(de, /<html lang="de">/);
-  assert.match(en, /<title>Spotify Wrapped Audio Twin Finder/); assert.match(de, /<title>Finde deinen Spotify Wrapped Audio Twin/);
+  assert.match(en, /<title>Spotify Wrapped Audio Twin Finder/); assert.match(de, /<title>Spotify Audio Twin finden/);
   assert.match(built['es/index.html'], /<title>Encuentra a tu Audio Twin/); assert.match(built['pt/index.html'], /<title>Encontre seu Audio Twin/); assert.match(built['fr/index.html'], /<title>Trouve ton Audio Twin/);
   const titles = new Set();
   for (const [lang, p] of Object.entries(PATHS)) {
@@ -59,7 +59,7 @@ test('Mit öffentlicher Adresse: Canonical, gegenseitige hreflang-Verweise, Site
   for (const l of langs) {
     assert.ok(built['sitemap.xml'].includes(`<loc>${o}${PATHS[l]}</loc>`));
     assert.ok(built['sitemap.xml'].includes(`<loc>${o}${PATHS[l]}${GUIDE_SLUG}</loc>`));
-    assert.equal(built['sitemap.xml'].match(new RegExp(`hreflang="${l}"`, 'g')).length, langs.length * Object.keys(PAGES).length, `${l}: steht bei jeder Adresse`);
+    assert.equal(built['sitemap.xml'].match(new RegExp(`hreflang="${l}"`, 'g')).length, langs.length * Object.keys(PAGES).length + (['en', 'de'].includes(l) ? 4 : 0), `${l}: steht bei jeder Adresse`);
   }
 });
 
@@ -240,7 +240,7 @@ test('Audio Twin fehlt: erreichbarer, eigener Ratgeber in jeder Sprache', () => 
     assert.ok(!slugs.has(data.headline)); slugs.add(data.headline);
     assert.ok(pages['sitemap.xml'].includes(`<loc>${url}</loc>`));
   }
-  assert.equal(pages['sitemap.xml'].match(/<loc>/g).length, 22);
+  assert.equal(pages['sitemap.xml'].match(/<loc>/g).length, searchPaths().length);
 });
 
 test('Demo uses actual matching and contact rules with fictional cards only', () => {
@@ -274,27 +274,35 @@ test('Licence credits are available separately from the visible landing and lega
   assert.match(legal, /https:\/\/supabase.com\/legal\/dpa/);
 });
 
-test('English search-intent pages provide crawlable answers without inventing hreflang targets', () => {
+test('Kontakt- und Kartenratgeber haben passende Sprachalternativen und interne Links', () => {
   const origin = 'https://twin.example';
   const built = buildPages(origin);
-  const routes = ['/contact-audio-twin/', '/audio-twin-card-checklist/'];
-  for (const route of routes) {
-    const page = built[route.slice(1) + 'index.html'];
-    assert.ok(searchPaths().includes(route));
-    assert.match(page, /<html lang="en">/);
-    assert.ok(page.includes(`<link rel="canonical" href="${origin+route}">`));
-    assert.doesNotMatch(page, /hreflang=|<meta name="robots" content="noindex|\{\{/);
-    assert.match(page, /href="\/#\/eintragen"/);
-    assert.ok(built['index.html'].includes(`href="${route}"`));
-    assert.ok(built['audio-twin/index.html'].includes(`href="${route}"`));
-    assert.ok(built['sitemap.xml'].includes(`<loc>${origin+route}</loc>`));
-    const schema = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(page)[1]);
-    assert.equal(schema.inLanguage, 'en');
-    assert.equal(schema.mainEntityOfPage, origin+route);
+  for (const slug of ['contact-audio-twin/', 'audio-twin-card-checklist/']) {
+    for (const lang of ['en', 'de']) {
+      const home = PATHS[lang], route = home + slug;
+      const page = built[route.slice(1) + 'index.html'];
+      assert.ok(searchPaths().includes(route));
+      assert.ok(page.includes(`<html lang="${lang}">`));
+      assert.ok(page.includes(`<link rel="canonical" href="${origin + route}">`));
+      assert.doesNotMatch(page, /hreflang="(?:es|pt|fr)"|<meta name="robots" content="noindex|\{\{/);
+      assert.ok(page.includes(`href="${home}#/eintragen"`));
+      assert.ok(built[home.slice(1) + 'index.html'].includes(`href="${route}"`));
+      assert.ok(built[(home + GUIDE_SLUG).slice(1) + 'index.html'].includes(`href="${route}"`));
+      const entry = built['sitemap.xml'].split('  <url>').find(part => part.includes(`<loc>${origin + route}</loc>`));
+      for (const [locale, prefix] of [['en', '/'], ['de', '/de/'], ['x-default', '/']]) {
+        const alternate = `hreflang="${locale}" href="${origin + prefix + slug}"`;
+        assert.ok(page.includes(alternate));
+        assert.ok(entry.includes(alternate));
+      }
+      const schema = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(page)[1]);
+      assert.equal(schema.inLanguage, lang);
+      assert.equal(schema.mainEntityOfPage, origin + route);
+    }
   }
   assert.match(built['index.html'], /"@type":"WebSite","name":"Wrapped Audio Twin"/);
   assert.match(built['contact-audio-twin/index.html'], /Not inside Spotify Wrapped/);
-  assert.match(built['audio-twin-card-checklist/index.html'], /Listening Age|Illustration/);
+  assert.match(built['de/contact-audio-twin/index.html'], /Kann ich meinen Spotify Audio Twin kontaktieren/);
+  assert.match(built['de/audio-twin-card-checklist/index.html'], /ohne Stadt oder Land finden/);
 });
 
 test('Der englische Kartenratgeber zeigt drei öffentlich verfügbare, klar markierte Beispielbilder', () => {
@@ -312,7 +320,7 @@ test('Der englische Kartenratgeber zeigt drei öffentlich verfügbare, klar mark
     assert.match(file(src.slice(1)), /FICTIONAL EXAMPLE/);
     assert.ok(sitemapEntry.includes('<image:loc>' + origin + src + '</image:loc>'));
   }
-  assert.equal((built['sitemap.xml'].match(/<image:image>/g) ?? []).length, 3);
+  assert.equal((built['sitemap.xml'].match(/<image:image>/g) ?? []).length, 6);
 });
 
 test('Der englische Kontakt-Ratgeber verwechselt Spotify-Links, Einladungen und Privatlinks nicht', () => {

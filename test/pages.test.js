@@ -6,6 +6,7 @@ import http from 'node:http';
 import vm from 'node:vm';
 import { buildPages, publicOrigin, PATHS, PAGES, CITY_KEYS, cityShards } from '../tools/build-pages.js';
 import { GUIDE, GUIDE_SLUG } from '../tools/guide.js';
+import { MISSING, MISSING_SLUG, NEWSROOM } from '../tools/missing-guide.js';
 import { mailText, MAIL_LANGS } from '../lib/mail.js';
 import { normalizeEntry } from '../lib/entry.js';
 import { createApp } from '../server.js';
@@ -16,7 +17,7 @@ test('Die Seiten im Projekt sind der aktuelle Bau ohne öffentliche Adresse', ()
   const built = buildPages('');
   const pages = Object.values(PATHS).flatMap((p) => Object.values(PAGES).map((slug) => `${(p + slug).slice(1)}index.html`));
   assert.deepEqual(Object.keys(built).sort(), [...pages, ...CITY_KEYS.map((k) => `cities/${k}.txt`), 'robots.txt'].sort());
-  assert.equal(pages.length, 10, 'fünf Sprachen, je Startseite und Ratgeber');
+  assert.equal(pages.length, 15, 'fünf Sprachen, je Startseite und zwei Ratgeber');
   for (const [f, text] of Object.entries(built)) assert.equal(file(f), text, `${f} ist veraltet: npm run build (ohne PUBLIC_URL)`);
 });
 
@@ -75,7 +76,7 @@ test('Der lokale Server liefert /, /de/ und /de, robots.txt und das Vorschaubild
   const get = (p) => new Promise((ok, fail) => http.get({ port: server.address().port, host: '127.0.0.1', path: p }, (res) => { let b = ''; res.on('data', (c) => (b += c)); res.on('end', () => ok([res.statusCode, res.headers['content-type'], b])); }).on('error', fail));
   try {
     assert.match((await get('/'))[2], /<html lang="en">/);
-    for (const [l, home] of Object.entries(PATHS)) for (const p of [`${home}audio-twin/`, `${home}audio-twin`]) { const [status, , body] = await get(p); assert.equal(status, 200, p); assert.ok(body.includes(`<html lang="${l}">`) && body.includes('class="legal-page guide"'), p); }
+    for (const [l, home] of Object.entries(PATHS)) for (const p of [GUIDE_SLUG, MISSING_SLUG].flatMap((slug) => [home + slug, home + slug.slice(0, -1)])) { const [status, , body] = await get(p); assert.equal(status, 200, p); assert.ok(body.includes(`<html lang="${l}">`) && body.includes('class="legal-page guide"'), p); }
     for (const l of Object.keys(PATHS).slice(1)) for (const p of [`/${l}/`, `/${l}`]) { const [status, type, body] = await get(p); assert.equal(status, 200); assert.match(type, /text\/html/); assert.ok(body.includes(`<html lang="${l}">`), p); }
     assert.match((await get('/robots.txt'))[2], /Disallow: \/api\//);
     const [status, type] = await get('/og.jpg'); assert.equal(status, 200); assert.equal(type, 'image/jpeg');
@@ -210,4 +211,32 @@ test('Ohne Versandweg meldet die API mail: false, damit die Oberfläche kein E-M
     assert.equal(await pulse(mailer({ key: '', from: '', outbox: '/tmp/x.log' })), true);
   } finally { await store.close(); }
   assert.match(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), /pulseData\.mail === false \? '' : inputF\('email'/);
+});
+
+test('Audio Twin fehlt: erreichbarer, eigener Ratgeber in jeder Sprache', () => {
+  const origin = 'https://twin.example', pages = buildPages(origin);
+  const variants = Object.values(PATHS).map((home) => origin + home + MISSING_SLUG);
+  const slugs = new Set();
+  for (const [lang, home] of Object.entries(PATHS)) {
+    const url = origin + home + MISSING_SLUG;
+    const mainGuide = pages[home.slice(1) + GUIDE_SLUG + 'index.html'];
+    const landing = pages[home.slice(1) + 'index.html'];
+    const article = pages[home.slice(1) + MISSING_SLUG + 'index.html'];
+    for (const referring of [mainGuide, landing]) assert.ok(referring.includes(`href="${home + MISSING_SLUG}"`));
+    assert.ok(article.includes(`href="${home + GUIDE_SLUG}"`));
+    assert.ok(article.includes(`href="${NEWSROOM}"`) && article.includes('https://support.spotify.com/'));
+    assert.ok(article.includes(`<link rel="canonical" href="${url}">`));
+    assert.ok(article.includes(`<html lang="${lang}">`));
+    assert.ok(article.includes(`<h1 class="title">${MISSING[lang].h1}</h1>`));
+    assert.equal(article.match(/<h1[ >]/g).length, 1);
+    assert.doesNotMatch(article, /noindex|\{\{|undefined/);
+    for (const variant of variants) assert.ok(article.includes(`href="${variant}"`));
+    const data = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(article)[1]);
+    assert.equal(data['@type'], 'Article');
+    assert.equal(data.inLanguage, lang);
+    assert.equal(data.mainEntityOfPage, url);
+    assert.ok(!slugs.has(data.headline)); slugs.add(data.headline);
+    assert.ok(pages['sitemap.xml'].includes(`<loc>${url}</loc>`));
+  }
+  assert.equal(pages['sitemap.xml'].match(/<loc>/g).length, 15);
 });

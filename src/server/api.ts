@@ -128,7 +128,10 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
     }
     if (route === 'PUT /api/me') {
       const entry = normalizeEntry(req.body);
+      // Taking the contact away takes back every agreement to share it: an empty contact must never become visible.
+      const sharing = entry.contact ? [] : status(u).links.filter((l) => l.me.share);
       await store.update(u.id, entry, now);
+      for (const l of sharing) await store.setVerdict(l.pair, u.id, l.me.confirm ?? 0, 0, now);
       const fresh: StoredEntry = { ...entry, id: u.id }, mail = await syncMail(fresh);
       await tellLinks(fresh);
       return reply(200, { ok: true, mail });
@@ -151,6 +154,8 @@ export function createApi({ store, send, publicUrl, salt = '' }: ApiOptions): Ap
       if (typeof pair !== 'string' || typeof confirm !== 'boolean' || typeof share !== 'boolean') return error(400, 'invalid', 'pair, confirm and share expected');
       // Only decide about pairs that are currently shown to this person.
       if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
+      // A card can be saved without a contact, but contact can only open once there is one to show.
+      if (confirm && share && !u.contact) return error(400, 'contact_missing', 'Add a way to reach you first (edit your card, last step). Then agree to share it.');
       await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, now);
       const st = status(u);
       if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.contact ? 'open' : 'yes');

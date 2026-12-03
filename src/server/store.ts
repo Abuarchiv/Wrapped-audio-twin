@@ -70,6 +70,8 @@ export interface Snapshot {
   rev: number;
   gen: number;
   entries: Map<string, StoredEntry>;
+  /** When each card was first saved. */
+  created: Map<string, number>;
   verdicts: Map<string, Verdict>;
 }
 
@@ -106,16 +108,18 @@ export interface Store {
 
 export async function openStore(db: Driver): Promise<Store> {
   for (const s of DDL) await db.all(s);
-  const cache: Snapshot = { rev: -1, gen: 0, entries: new Map(), verdicts: new Map() };
+  const cache: Snapshot = { rev: -1, gen: 0, entries: new Map(), created: new Map(), verdicts: new Map() };
   let loaded = false, mark = 0, vmark = 0; // mark/vmark: newest timestamp seen for cards and verdicts
 
   const drop = (id: string): void => {
     cache.entries.delete(id);
+    cache.created.delete(id);
     for (const k of [...cache.verdicts.keys()]) if (k.split('|')[0]?.split(':').includes(id)) cache.verdicts.delete(k);
   };
   async function pull(since: number, vsince: number): Promise<void> {
-    for (const r of await db.all<{ id: string; data: string; updated: number }>('SELECT id, data, updated FROM entries WHERE updated >= ?', [since])) {
+    for (const r of await db.all<{ id: string; data: string; created: number; updated: number }>('SELECT id, data, created, updated FROM entries WHERE updated >= ?', [since])) {
       cache.entries.set(r.id, { ...(JSON.parse(r.data) as Entry), id: r.id });
+      cache.created.set(r.id, Number(r.created)); // BIGINT arrives as a string from Postgres
       mark = Math.max(mark, r.updated);
     }
     for (const r of await db.all<{ pair: string; person: string; confirm: 0 | 1 | null; share: 0 | 1; at: number }>('SELECT pair, person, confirm, share, at FROM verdicts WHERE at >= ?', [vsince])) {
@@ -137,7 +141,7 @@ export async function openStore(db: Driver): Promise<Store> {
       }
       loaded = n === cache.entries.size; // otherwise something is missing (an instance's clock is far off): reload everything
     }
-    if (!loaded) { cache.entries.clear(); cache.verdicts.clear(); mark = vmark = 0; await pull(0, 0); loaded = true; }
+    if (!loaded) { cache.entries.clear(); cache.created.clear(); cache.verdicts.clear(); mark = vmark = 0; await pull(0, 0); loaded = true; }
     cache.rev = rev; cache.gen++;
     return cache;
   }
@@ -164,6 +168,7 @@ export async function openStore(db: Driver): Promise<Store> {
     async insert(id, tokenHash, entry, now) {
       await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?)', [id, tokenHash, JSON.stringify(entry), now, now]);
       cache.entries.set(id, { ...entry, id });
+      cache.created.set(id, now);
       await bump();
     },
     async update(id, entry, now) {

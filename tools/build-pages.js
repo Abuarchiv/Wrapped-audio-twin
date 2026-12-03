@@ -12,10 +12,18 @@ import { GUIDE, GUIDE_SLUG } from './guide.js';
 import { MISSING, MISSING_SLUG, NEWSROOM } from './missing-guide.js';
 import { MATCH, MATCH_SLUG, MATCH_SOURCE } from './match-guide.js';
 import { runMatchDemo } from './match-demo.js';
+import { ENGLISH_SEARCH } from './english-search.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PATHS = { en: '/', de: '/de/', es: '/es/', pt: '/pt/', fr: '/fr/' }; // erste Sprache = Standard (x-default)
 export const PAGES = { home: '', guide: GUIDE_SLUG, missing: MISSING_SLUG, match: MATCH_SLUG };                              // Seite -> Adresse unterhalb der Sprache
+// Canonical routes used by both discovery endpoints; English-only guides have no fake translations.
+export const searchPaths = () => [
+  ...Object.values(PAGES).flatMap((slug) => Object.values(PATHS).map(home => home + slug)),
+  ...Object.keys(ENGLISH_SEARCH).map(slug => '/' + slug),
+];
+const englishLinks = () => Object.entries(ENGLISH_SEARCH).map(([slug, page]) =>
+  `<a class="textlink" href="/${slug}">${esc(page.link)}</a>`).join(' · ');
 const NAMES = { en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français' }; // jede Sprache in ihrer eigenen Schreibweise
 const OG_LOCALE = { en: 'en_US', de: 'de_DE', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -42,13 +50,14 @@ export function cityShards() {
 // Derselbe Inhalt wie die Story der Startseite, für Leser ohne JavaScript. Die App ersetzt ihn beim Start.
 const HOME_MAIN = `    <section class="static">
       <h1 class="say">{{r1}}</h1>
-      <p class="sub">{{r1s}}</p>
+      <p class="sub">{{r1s}}</p>{{englishIntro}}
       <h2>{{r2}}</h2><p>{{r2s}}</p>
       <h2>{{r4}}</h2><p>{{r4s}}</p>
       <h2>{{r5}}</h2><p>{{r5s}}</p>
       <h2>{{r6}}</h2>
       <ul><li>{{v1k}}: {{v1}}</li><li>{{v2k}}: {{v2}}</li><li>{{v3k}}: {{v3}}</li><li>{{v4k}}: {{v4}}</li></ul>
       <p><a class="textlink" href="{{guideHref}}">{{guide}}</a> · <a class="textlink" href="{{missingHref}}">{{missingLink}}</a> · <a class="textlink" href="{{matchHref}}">{{matchLink}}</a></p>
+{{englishResources}}
       <p>{{noscript}}</p>
       <p>{{builtBy}} <a class="textlink" href="https://github.com/Abuarchiv">Abuarchiv</a>.</p>
     </section>`;
@@ -60,7 +69,7 @@ function guideMain(g, t, home, missing) {
     : `<a class="textlink" href="${home + MISSING_SLUG}">${esc(MISSING[g.lang].link)}</a>`;
   const cta = `<div class="row"><a class="btn" href="${home}#/eintragen">${esc(t.start)}</a></div>`;
   const parts = g.sections.map(([q, html], i) => `      <h2>${esc(q)}</h2>\n      ${html.replaceAll('{home}', home)}${i === 3 && !missing ? `\n      ${cta}` : ''}`);
-  return `    <article class="legal-page guide">\n      <h1 class="title">${esc(g.h1)}</h1>\n      <p class="quiet">${esc(g.lede)}</p>\n${parts.join('\n')}\n      <div class="row">${related} · <a class="textlink" href="${home + MATCH_SLUG}">${esc(MATCH[g.lang].link)}</a></div>${missing ? '' : `\n      ${cta}`}\n    </article>`;
+  return `    <article class="legal-page guide">\n      <h1 class="title">${esc(g.h1)}</h1>\n      <p class="quiet">${esc(g.lede)}</p>\n${parts.join('\n')}\n      ${g.lang === 'en' ? `<p>${englishLinks()}</p>\n      ` : ''}<div class="row">${related} · <a class="textlink" href="${home + MATCH_SLUG}">${esc(MATCH[g.lang].link)}</a></div>${missing ? '' : `\n      ${cta}`}\n    </article>`;
 }
 
 // A build must never publish an example whose advertised outcome disagrees with the matcher.
@@ -91,11 +100,15 @@ export function buildPages(origin = '') {
     if (typeof t[k] !== 'string') throw new Error(`Text fehlt: ${lang}.${k}`);
     return esc(t[k]);
   });
-  for (const [page, slug] of Object.entries(PAGES)) for (const lang of langs) {
-    const t = ctx.T[lang], guide = page !== 'home', missing = page === 'missing', match = page === 'match', g = match ? MATCH[lang] : missing ? MISSING[lang] : GUIDE[lang], url = origin + PATHS[lang] + slug;
+  const pageEntries = [...Object.entries(PAGES), ...Object.keys(ENGLISH_SEARCH).map(slug => ['english', slug])];
+  for (const [page, slug] of pageEntries) for (const lang of page === 'english' ? ['en'] : langs) {
+    const english = page === 'english';
+    const t = ctx.T[lang], guide = page !== 'home', missing = page === 'missing', match = page === 'match';
+    const g = english ? ENGLISH_SEARCH[slug] : match ? MATCH[lang] : missing ? MISSING[lang] : GUIDE[lang];
+    const url = origin + PATHS[lang] + slug;
     if (!t || !g) throw new Error(`Texte fehlen: ${lang}`);
     const title = guide ? g.title : t.metaTitle, desc = guide ? g.desc : t.metaDesc;
-    const ld = missing || match
+    const ld = missing || match || english
       ? {
         '@context': 'https://schema.org', '@type': 'Article', headline: g.h1, description: desc, inLanguage: lang,
         author: { '@type': 'Organization', name: 'Wrapped Audio Twin', ...(origin && { url: origin + '/' }) },
@@ -114,8 +127,8 @@ export function buildPages(origin = '') {
     const seo = [
       ...(origin ? [
         `<link rel="canonical" href="${url}">`,
-        ...langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${origin + PATHS[l] + slug}">`),
-        `<link rel="alternate" hreflang="x-default" href="${origin + PATHS[langs[0]] + slug}">`,
+        ...(!english ? [...langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${origin + PATHS[l] + slug}">`),
+        `<link rel="alternate" hreflang="x-default" href="${origin + PATHS[langs[0]] + slug}">`] : []),
         `<meta property="og:url" content="${url}">`,
       ] : []),
       `<meta property="og:type" content="${guide ? 'article' : 'website'}">`,
@@ -123,28 +136,32 @@ export function buildPages(origin = '') {
       `<meta property="og:title" content="${esc(title)}">`,
       `<meta property="og:description" content="${esc(desc)}">`,
       `<meta property="og:locale" content="${OG_LOCALE[lang]}">`,
-      ...langs.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`),
+      ...(!english ? langs.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`) : []),
       `<meta property="og:image" content="${origin}/og.jpg">`,
       '<meta property="og:image:width" content="1200">',
       '<meta property="og:image:height" content="630">',
       `<meta property="og:image:alt" content="${esc(ctx.T.en.r1)}">`,
       '<meta name="twitter:card" content="summary_large_image">',
       `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
+      ...(origin && page === 'home' && lang === 'en' ? [`<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wrapped Audio Twin', url: origin + '/' })}</script>`] : []),
     ].map((l) => `  ${l}`).join('\n');
     const langOptions = langs.map((l) => `<option value="${l}" lang="${l}"${l === lang ? ' selected' : ''}>${NAMES[l]}</option>`).join('');
     const vars = {
       lang, langOptions, seo, title: esc(title), desc: esc(desc),
-      main: match ? renderMatchDemo(g, t, PATHS[lang]) : guide ? guideMain({ ...g, lang }, t, PATHS[lang], missing) : fill(HOME_MAIN, { guideHref: PATHS[lang] + GUIDE_SLUG, missingHref: PATHS[lang] + MISSING_SLUG, missingLink: esc(MISSING[lang].link), matchHref: PATHS[lang] + MATCH_SLUG, matchLink: esc(MATCH[lang].link) }, t, lang),
+      main: match ? renderMatchDemo(g, t, PATHS[lang]) : guide ? guideMain({ ...g, lang }, t, PATHS[lang], missing) : fill(HOME_MAIN, { guideHref: PATHS[lang] + GUIDE_SLUG, missingHref: PATHS[lang] + MISSING_SLUG, missingLink: esc(MISSING[lang].link), matchHref: PATHS[lang] + MATCH_SLUG, matchLink: esc(MATCH[lang].link),
+        englishIntro: lang === 'en' ? '<p>Use this free finder to look for the specific person from your Spotify Wrapped 2026 Audio Twin card. Both people need to enter their own clues. No Spotify login is required.</p><p><a class="textlink" href="/#/eintragen">Start your Audio Twin search</a></p>' : '',
+        englishResources: lang === 'en' ? `<p>${englishLinks()}</p>` : '',
+      }, t, lang),
       markHref: guide ? PATHS[lang] : '#/', guideHref: PATHS[lang] + GUIDE_SLUG,
     };
     out[`${(PATHS[lang] + slug).slice(1)}index.html`] = stamped(fill(tpl, vars, t, lang));
-    urls.push([PATHS[lang] + slug, slug]);
+    urls.push([PATHS[lang] + slug, slug, english]);
   }
   Object.assign(out, cityShards());
   out['robots.txt'] = `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
   if (origin) {
     const alt = (slug) => [...langs.map((l) => [l, PATHS[l]]), ['x-default', PATHS[langs[0]]]].map(([l, p]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin + p + slug}"/>`).join('\n');
-    out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(([p, slug]) => `  <url>\n    <loc>${origin + p}</loc>\n${alt(slug)}\n  </url>`).join('\n')}\n</urlset>\n`;
+    out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(([p, slug, english]) => `  <url>\n    <loc>${origin + p}</loc>${english ? '' : `\n${alt(slug)}`}\n  </url>`).join('\n')}\n</urlset>\n`;
   }
   return out;
 }

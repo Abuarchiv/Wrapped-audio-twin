@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import vm from 'node:vm';
-import { buildPages, publicOrigin, PATHS, PAGES, CITY_KEYS, cityShards } from '../tools/build-pages.js';
+import { buildPages, publicOrigin, PATHS, PAGES, CITY_KEYS, cityShards, searchPaths } from '../tools/build-pages.js';
 import { GUIDE, GUIDE_SLUG } from '../tools/guide.js';
 import { MISSING, MISSING_SLUG, NEWSROOM } from '../tools/missing-guide.js';
 import { MATCH_SLUG } from '../tools/match-guide.js';
@@ -17,16 +17,16 @@ const file = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'ut
 
 test('Die Seiten im Projekt sind der aktuelle Bau ohne öffentliche Adresse', () => {
   const built = buildPages('');
-  const pages = Object.values(PATHS).flatMap((p) => Object.values(PAGES).map((slug) => `${(p + slug).slice(1)}index.html`));
+  const pages = searchPaths().map(path => `${path.slice(1)}index.html`);
   assert.deepEqual(Object.keys(built).sort(), [...pages, ...CITY_KEYS.map((k) => `cities/${k}.txt`), 'robots.txt'].sort());
-  assert.equal(pages.length, 20, 'fünf Sprachen, je Startseite und drei Ratgeber');
+  assert.equal(pages.length, 22, '20 Sprachseiten und zwei englische Spezialratgeber');
   for (const [f, text] of Object.entries(built)) assert.equal(file(f), text, `${f} ist veraltet: npm run build (ohne PUBLIC_URL)`);
 });
 
 test('Englisch ist Standard, jede weitere Sprache liegt unter ihrer Adresse, jede Seite in ihrer Sprache', () => {
   const built = buildPages(''), { 'index.html': en, 'de/index.html': de } = built;
   assert.match(en, /<html lang="en">/); assert.match(de, /<html lang="de">/);
-  assert.match(en, /<title>Find your Spotify Wrapped Audio Twin/); assert.match(de, /<title>Finde deinen Spotify Wrapped Audio Twin/);
+  assert.match(en, /<title>Spotify Wrapped Audio Twin Finder/); assert.match(de, /<title>Finde deinen Spotify Wrapped Audio Twin/);
   assert.match(built['es/index.html'], /<title>Encuentra a tu Audio Twin/); assert.match(built['pt/index.html'], /<title>Encontre seu Audio Twin/); assert.match(built['fr/index.html'], /<title>Trouve ton Audio Twin/);
   const titles = new Set();
   for (const [lang, p] of Object.entries(PATHS)) {
@@ -240,7 +240,7 @@ test('Audio Twin fehlt: erreichbarer, eigener Ratgeber in jeder Sprache', () => 
     assert.ok(!slugs.has(data.headline)); slugs.add(data.headline);
     assert.ok(pages['sitemap.xml'].includes(`<loc>${url}</loc>`));
   }
-  assert.equal(pages['sitemap.xml'].match(/<loc>/g).length, 20);
+  assert.equal(pages['sitemap.xml'].match(/<loc>/g).length, 22);
 });
 
 test('Demo uses actual matching and contact rules with fictional cards only', () => {
@@ -272,4 +272,27 @@ test('Licence credits are available separately from the visible landing and lega
   assert.doesNotMatch(legal, /<h2>(?:Independence|Sources)<\/h2>/);
   assert.match(legal, /https:\/\/vercel.com\/legal\/dpa/);
   assert.match(legal, /https:\/\/supabase.com\/legal\/dpa/);
+});
+
+test('English search-intent pages provide crawlable answers without inventing hreflang targets', () => {
+  const origin = 'https://twin.example';
+  const built = buildPages(origin);
+  const routes = ['/contact-audio-twin/', '/audio-twin-card-checklist/'];
+  for (const route of routes) {
+    const page = built[route.slice(1) + 'index.html'];
+    assert.ok(searchPaths().includes(route));
+    assert.match(page, /<html lang="en">/);
+    assert.ok(page.includes(`<link rel="canonical" href="${origin+route}">`));
+    assert.doesNotMatch(page, /hreflang=|<meta name="robots" content="noindex|\{\{/);
+    assert.match(page, /href="\/#\/eintragen"/);
+    assert.ok(built['index.html'].includes(`href="${route}"`));
+    assert.ok(built['audio-twin/index.html'].includes(`href="${route}"`));
+    assert.ok(built['sitemap.xml'].includes(`<loc>${origin+route}</loc>`));
+    const schema = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(page)[1]);
+    assert.equal(schema.inLanguage, 'en');
+    assert.equal(schema.mainEntityOfPage, origin+route);
+  }
+  assert.match(built['index.html'], /"@type":"WebSite","name":"Wrapped Audio Twin"/);
+  assert.match(built['contact-audio-twin/index.html'], /Not inside Spotify Wrapped/);
+  assert.match(built['audio-twin-card-checklist/index.html'], /Listening Age|Illustration/);
 });

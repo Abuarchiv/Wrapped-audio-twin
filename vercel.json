@@ -3,17 +3,67 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/api/:p*", "destination": "/api?p=:p*" }],
+  "rewrites": [
+    {
+      "source": "/api/:p*",
+      "destination": "/api?p=:p*"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "content-security-policy", "value": "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" },
-        { "key": "referrer-policy", "value": "no-referrer" },
-        { "key": "x-content-type-options", "value": "nosniff" },
-        { "key": "permissions-policy", "value": "geolocation=(self), camera=(), microphone=()" }
+        {
+          "key": "content-security-policy",
+          "value": "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        },
+        {
+          "key": "referrer-policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "x-content-type-options",
+          "value": "nosniff"
+        },
+        {
+          "key": "permissions-policy",
+          "value": "geolocation=(self), camera=(), microphone=()"
+        }
       ]
     },
-    { "source": "/vendor/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }] }
+    {
+      "source": "/vendor/(.*)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "regions": [
+    "fra1"
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.wrappedaudiotwin.com"
+        }
+      ],
+      "destination": "https://wrappedaudiotwin.com/:path*",
+      "permanent": true
+    }
   ]
 }

@@ -71,12 +71,6 @@ p, li, dd, dt, label, .hint, .say, .title { text-shadow: 0 0 1rem var(--bg), 0 0
 .mark:hover span { color: var(--lime); }
 .bar-nav { display: flex; align-items: center; gap: 0.5rem; }
 .bar-link { color: var(--lime); font-weight: 600; font-size: 0.92rem; text-underline-offset: 0.3em; text-decoration-thickness: 1px; padding: 0.6rem 0.4rem; }
-.chip {
-  display: inline-grid; place-items: center; min-width: 2.75rem; height: 2.75rem; padding: 0 0.7rem; border-radius: 999px;
-  border: 0; background: rgb(7 8 6 / 0.62); color: var(--ink); font: inherit; font-weight: 700; font-size: 0.8rem; cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-.chip:hover { background: rgb(40 48 20 / 0.9); color: var(--lime); }
 @media (max-width: 420px) { .mark span { font-size: 0.72rem; } .mark svg { width: 30px; height: 25px; } }
 
 /* ---------- Knöpfe ---------- */
@@ -277,7 +271,7 @@ main[data-view='story'] ~ .legal { display: none; }
 .missing { color: var(--coral); }
 .legal-page .row { margin-top: 2.4rem; }
 
-.mark span, .chip { font-family: var(--display); }
+.mark span { font-family: var(--display); }
 
 @media (max-width: 859px) {
   .scene.low { padding-top: 50svh; }

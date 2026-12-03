@@ -3,8 +3,6 @@
 import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, homePath, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
 import type { GuideSlug, Locale, SearchGuideSlug } from '../../domain/locales.ts';
 import { MESSAGES } from '../../i18n/index.ts';
-import { HOME_EXTRAS } from './home-extras.ts';
-import type { HomeExtras } from './home-extras.ts';
 import { HOW_TO } from './how-to.ts';
 import { assertMatchDemo } from './match-demo.ts';
 import { MATCH, MATCH_SOURCE } from './match.ts';
@@ -99,12 +97,10 @@ export interface HomeLinks {
   notShowing: string;
   match: string;
   /** What the plain home page adds in some languages, and links to the search guides. */
-  extras: HomeExtras | null;
   searchGuides: { slug: SearchGuideSlug; text: string }[];
 }
 export const homeLinks = (locale: Locale): HomeLinks => ({
   notShowing: NOT_SHOWING[locale].link,
   match: MATCH[locale].link,
-  extras: HOME_EXTRAS[locale] ?? null,
   searchGuides: searchLinks(locale),
 });

@@ -47,6 +47,8 @@ test('every page is complete HTML for search engines, in its own language', asyn
     expect(footer.match(/<option /g), `${path}: every language can be chosen`).toHaveLength(LOCALES.length);
     expect(footer, path).toContain(`<a id="guide" href="${pagePath(locale, 'audio-twin')}">`);
     if (!slug) {
+      expect(html, `${path}: the initial HTML describes the finder`).toContain(MESSAGES[locale].r1s);
+      expect(html, `${path}: the initial HTML includes the start action`).toContain(`href="#/add">${MESSAGES[locale].start}</a>`);
       for (const guide of GUIDE_SLUGS) expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
       expect(html, `${path}: names who built it`).toContain('href="https://github.com/Abuarchiv"');
       for (const guide of SEARCH_GUIDE_SLUGS) expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);

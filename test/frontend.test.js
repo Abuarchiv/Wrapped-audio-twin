@@ -15,7 +15,7 @@ function fakeEl() {
     innerHTML: '', textContent: '', hidden: false, value: '', dataset: {}, lang: '',
     style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} },
     setAttribute: (k, v) => { attrs[k] = String(v); }, getAttribute: (k) => attrs[k] ?? null, removeAttribute: (k) => { delete attrs[k]; },
-    addEventListener() {}, querySelector: () => fakeEl(), querySelectorAll: () => [], closest: () => null,
+    addEventListener(type, handler) { this[type + 'Handler'] = handler; }, querySelector: () => fakeEl(), querySelectorAll: () => [], closest: () => null,
     focus() {}, append() {}, getContext: () => null, matches: () => false, getBoundingClientRect: () => ({ top: 0, bottom: 0, height: 0, width: 0 }),
   };
 }
@@ -205,7 +205,7 @@ test('Jeder Ortsvorschlag lässt sich auflösen: was die Liste anbietet, hat auc
 });
 
 test('Indexierbare URLs behalten ihre Sprache, ihren Titel und ihre Beschreibung nach dem Laden', () => {
-  for (const [pageLang, pathname, slug] of [['en', '/', undefined], ['fr', '/fr/audio-twin-not-showing/', 'audio-twin-not-showing'], ['en', '/contact-audio-twin/', 'contact-audio-twin'], ['en', '/audio-twin-card-checklist/', 'audio-twin-card-checklist']]) {
+  for (const [pageLang, pathname, slug] of [['en', '/', undefined], ['fr', '/fr/audio-twin-not-showing/', 'audio-twin-not-showing'], ['en', '/contact-audio-twin/', 'contact-audio-twin'], ['en', '/audio-twin-card-checklist/', 'audio-twin-card-checklist'], ['de', '/de/contact-audio-twin/', 'contact-audio-twin'], ['de', '/de/audio-twin-card-checklist/', 'audio-twin-card-checklist']]) {
     const { run } = boot('de-DE', pageLang, pathname);
     run("document.title = 'Local title'; document.querySelector('meta[name=description]').setAttribute('content', 'Local description'); updateChrome()");
     assert.equal(run('document.documentElement.lang'), pageLang);
@@ -213,6 +213,20 @@ test('Indexierbare URLs behalten ihre Sprache, ihren Titel und ihre Beschreibung
     assert.equal(run("document.querySelector('meta[name=description]').getAttribute('content')"), 'Local description');
     assert.equal(run('GUIDE_SLUG'), slug);
   }
+});
+
+test('Beim Sprachwechsel bleibt der Spezialratgeber auf Deutsch und Englisch erreichbar', () => {
+  for (const [prefix, lang, to, dest] of [
+    ['/', 'en', 'de', '/de/contact-audio-twin/'],
+    ['/de/', 'de', 'en', '/contact-audio-twin/'],
+    ['/de/', 'de', 'fr', '/fr/audio-twin/'],
+  ]) {
+    const { run } = boot('en-US', lang, prefix + 'contact-audio-twin/');
+    run(`document.querySelector('#lang').changeHandler({ target: { value: '${to}' } })`);
+    assert.equal(run('location.href'), dest);
+  }
+  const { main } = boot('de-DE', 'de', '/de/');
+  assert.match(main.innerHTML, /href="\/de\/audio-twin-card-checklist\/">Welche Karten brauche ich/);
 });
 
 test('Öffentliche Einladungen enthalten nie den privaten Suchschlüssel', async () => {

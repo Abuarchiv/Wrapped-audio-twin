@@ -46,6 +46,14 @@ test('every page is complete HTML for search engines, in its own language', asyn
     expect(footer, path).toMatch(/<select id="lang" aria-label="[^"]+">/);
     expect(footer.match(/<option /g), `${path}: every language can be chosen`).toHaveLength(LOCALES.length);
     expect(footer, path).toContain(`<a id="guide" href="${pagePath(locale, 'audio-twin')}">`);
+    // Every page leads to every guide of its language from the footer: plain links, so search engines find them.
+    for (const guide of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) if (guide !== 'audio-twin') expect(footer, `${path}: footer links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
+    const structured = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>(.+?)<\/script>/g)].map((m) => JSON.parse(m[1] ?? '') as Record<string, unknown>);
+    expect(structured.every((d) => d['@context'] === 'https://schema.org' && typeof d['@type'] === 'string'), `${path}: valid structured data`).toBe(true);
+    const crumbs = structured.find((d) => d['@type'] === 'BreadcrumbList');
+    if (slug) expect((crumbs?.itemListElement as { item: string }[]).map((c) => c.item), `${path}: breadcrumb trail`).toEqual([ORIGIN + pagePath(locale), ORIGIN + path]);
+    else expect(crumbs, `${path}: the home page needs no trail`).toBeUndefined();
+    expect(String(structured[0]?.dateModified), `${path}: dateModified`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     if (!slug) {
       expect(html, `${path}: the initial HTML describes the finder`).toContain(MESSAGES[locale].r1s);
       expect(html, `${path}: the initial HTML includes the start action`).toContain(`href="#/add">${MESSAGES[locale].start}</a>`);

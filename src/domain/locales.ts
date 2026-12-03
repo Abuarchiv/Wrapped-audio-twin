@@ -39,6 +39,9 @@ export interface PageAddress {
 export const allPagePaths = (): PageAddress[] =>
   (['', ...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS] as const).flatMap((slug) => LOCALES.map((locale) => ({ locale, slug, path: pagePath(locale, slug) })));
 
+/** Today's date (UTC, YYYY-MM-DD). Pages are built on every deploy, so this is the deploy date: `dateModified`, sitemap `lastmod`. */
+export const buildDate = (): string => new Date().toISOString().slice(0, 10);
+
 /** Who built the site, linked from the home page and the match demo. */
 export const AUTHOR_URL = 'https://github.com/Abuarchiv';
 export const REPO_URL = 'https://github.com/Abuarchiv/Wrapped-audio-twin';

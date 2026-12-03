@@ -40,6 +40,8 @@ interface ShellProps {
 }
 
 const PULSE_SEEN = 'wat.pulse';
+// The footer leads to every guide, on every page: this is how search engines reach them from the home page.
+const GUIDE_LINKS = ['audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026'] as const;
 
 /** Everything around the content: the scene behind it, header and footer, and the views that live behind the "#". */
 export function Shell({ locale, home, slug, children }: ShellProps) {
@@ -135,6 +137,9 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
                             : <LegalPage page={view} />}
         </main>
         <footer className="legal">
+          <nav className="legal-guides" aria-label={t.guidesLabel}>
+            {GUIDE_LINKS.map((guide) => <Link key={guide} href={`/${guide}/`} locale={locale}>{t.guideNav[guide]}</Link>)}
+          </nav>
           <Link href="/audio-twin/" locale={locale} id="guide">{t.guide}</Link>
           <a href="#/imprint">{t.imprint}</a>
           <a href="#/privacy">{t.privacy}</a>

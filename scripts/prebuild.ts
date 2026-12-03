@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY_SHARDS, cityShard } from '../src/client/places.ts';
 import { searchGuide } from '../src/content/guides/index.ts';
-import { DEFAULT_LOCALE, LOCALES, allPagePaths, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
+import { DEFAULT_LOCALE, LOCALES, allPagePaths, buildDate, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -27,14 +27,14 @@ export function cityShards(cities: string): Record<string, string> {
 
 export const robotsTxt = (origin: string): string => `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
 
-/** Every page, each listing all its language versions (itself included) and its own pictures. */
-export function sitemapXml(origin: string): string {
+/** Every page, each listing all its language versions (itself included) and its own pictures. `lastmod` is the deploy date. */
+export function sitemapXml(origin: string, lastmod = buildDate()): string {
   const urls = allPagePaths().map(({ locale, slug, path: pathname }) => {
     const alternates = [...LOCALES.map((l) => [l, pagePath(l, slug)] as const), ['x-default', pagePath(DEFAULT_LOCALE, slug)] as const]
       .map(([lang, href]) => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${origin + href}"/>`).join('\n');
     const images = (isSearchGuideSlug(slug) ? searchGuide(locale, slug).images ?? [] : [])
       .map((src) => `\n    <image:image><image:loc>${origin + src}</image:loc></image:image>`).join('');
-    return `  <url>\n    <loc>${origin + pathname}</loc>\n${alternates}${images}\n  </url>`;
+    return `  <url>\n    <loc>${origin + pathname}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alternates}${images}\n  </url>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`;
 }

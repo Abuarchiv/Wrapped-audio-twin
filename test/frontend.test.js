@@ -266,3 +266,36 @@ test('Ein fehlender Ort blockiert nicht den ersten Schritt, aber die Suche brauc
   run("draft.claim.a1 = ''; draft.claim.a2 = ''; draft.claim.giftT = 'Afterlight'; draft.claim.giftA = 'Neon Heron'");
   assert.equal(run('STEPS[2].check()'), null);
 });
+
+test('Private Rückkehrlinks behalten die Sprache, fehlende E-Mails werden transparent erklärt', () => {
+  const { run, main } = boot('de-DE', 'de', '/de/');
+  run("localStorage.setItem(KEY, 'A'.repeat(43)); renderSaved()");
+  assert.match(main.innerHTML, /http:\/\/localhost:4173\/de\/#\/ich\?k=A{43}/);
+  const own = normalizeEntry({contact:'@a', consent:{adult:true,store:true}, self:{country:'DE',age:29}, claim:{country:'ES'}});
+  run(`meData = {entry:${JSON.stringify(own)},status:{links:[],search:{hasRareDetail:false,entries:1}}};drawMe()`);
+  assert.match(main.innerHTML, /data-refresh>Nach Treffern schauen/);
+  assert.match(main.innerHTML, /E-Mail-Benachrichtigungen sind derzeit aus/);
+});
+
+test('Eine verspätete Status-Antwort darf nach Navigation keine privaten Daten einblenden', async () => {
+  const { run, main } = boot('en-US', 'en');
+  const own = normalizeEntry({contact:'@a', consent:{adult:true,store:true}, self:{country:'DE',age:29}, claim:{country:'ES'}});
+  run(`var resolveMe; api = () => new Promise(resolve => resolveMe = resolve);
+    localStorage.setItem(KEY, 'A'.repeat(43)); location.hash = '#/ich'; var waitForMe = route();`);
+  assert.match(main.innerHTML, /Checking your search/);
+  run(`location.hash = '#/'; route(); resolveMe({entry:${JSON.stringify(own)},status:{links:[],search:{hasRareDetail:false,entries:1}}});`);
+  await run('waitForMe');
+  assert.match(main.innerHTML, /Find your Spotify Audio Twin/);
+  assert.doesNotMatch(main.innerHTML, /data-refresh/);
+});
+
+test('Statusfehler bieten einen Retry, beim Erfolg erscheint die gespeicherte Suche', async () => {
+  const { run, main } = boot('en-US', 'en');
+  const own = normalizeEntry({contact:'@a', consent:{adult:true,store:true}, self:{country:'DE',age:29}, claim:{country:'ES'}});
+  await run("api = () => Promise.reject(new Error('offline')); localStorage.setItem(KEY, 'A'.repeat(43)); location.hash = '#/ich'; route()");
+  assert.match(main.innerHTML, /role="alert">offline/);
+  assert.match(main.innerHTML, /data-refresh>Check for matches/);
+  await run(`api = () => Promise.resolve({entry:${JSON.stringify(own)},status:{links:[],search:{hasRareDetail:false,entries:1}}}); renderMe()`);
+  assert.match(main.innerHTML, /Email notifications are currently off/);
+  assert.doesNotMatch(main.innerHTML, /role="alert">offline/);
+});

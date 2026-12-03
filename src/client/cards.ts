@@ -15,18 +15,23 @@ export interface FactRow { label: string; value: string; outcome: Outcome }
 
 /** The facts of a card, each with the outcome of comparing it. Only fields the card actually carries. */
 export function factRows(card: PublicCard, checks: Checks | null, t: Messages, locale: string): FactRow[] {
-  const outcome = (key: string): Outcome => checks?.[key] ?? 'unknown';
+  // A fact can be checked twice: against the other person's own data, and against their connection card. Agreement on
+  // either counts; otherwise the first check that could be made.
+  const outcome = (...keys: string[]): Outcome => {
+    const found = keys.map((key) => checks?.[key]).filter((o): o is Outcome => o != null && o !== 'unknown');
+    return found.includes('agree') ? 'agree' : found[0] ?? 'unknown';
+  };
   const rows: FactRow[] = [];
-  const add = (label: string, value: string | number, key: string): void => { rows.push({ label, value: String(value), outcome: outcome(key) }); };
+  const add = (label: string, value: string | number, ...keys: string[]): void => { rows.push({ label, value: String(value), outcome: outcome(...keys) }); };
   const place = card.place ? (card.place.includes(',') || !card.country ? card.place : `${card.place}, ${regionName(card.country, locale)}`) : card.country ? regionName(card.country, locale) : null;
   if (place) rows.push({ label: t.f.place, value: place, outcome: checks?.place ?? checks?.country ?? 'unknown' });
   if (card.age != null) add(t.f.age, card.age, 'age');
   if (card.sign) add(t.f.sign, signName(t, card.sign), 'sign');
   if (card.listen) add(t.f.listen, listenName(t, card.listen), 'listen');
   if (card.joined) add(t.f.joined, `${card.joined.m ? `${monthName(card.joined.m, locale)} ` : ''}${card.joined.y}`, 'joined');
-  card.link.artists.forEach((artist, i) => add(i === 0 ? t.f.linkArtist0 : t.f.linkArtist1, artist, `linkArtist${i}`));
-  if (card.link.genre) add(t.f.linkGenre, card.link.genre, 'linkGenre');
-  if (card.link.song) add(t.f.linkSong, songText(card.link.song), 'linkSong');
+  card.link.artists.forEach((artist, i) => add(i === 0 ? t.f.linkArtist0 : t.f.linkArtist1, artist, `linkArtist${i}`, 'cardPair', 'cardArtist'));
+  if (card.link.genre) add(t.f.linkGenre, card.link.genre, 'linkGenre', 'cardGenre');
+  if (card.link.song) add(t.f.linkSong, songText(card.link.song), 'linkSong', 'cardSong');
   if (card.gift.title) add(t.f.giftSong, songText({ title: card.gift.title, artist: card.gift.artist }), 'giftSong');
   return rows;
 }

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { go } from '../client/hash-route.ts';
@@ -14,7 +15,7 @@ let opened = false;
  * People arrive from Wrapped and know what an Audio Twin is, so nothing here explains it.
  */
 export function HomeDrop() {
-  const { t, stage, layout } = useApp();
+  const { t, locale, stage, layout, setNewCardStep } = useApp();
   const [over, setOver] = useState(false);
   const [note, setNote] = useState('');
   const picker = useRef<HTMLInputElement>(null);
@@ -36,6 +37,7 @@ export function HomeDrop() {
 
   const open = (files: File[]): void => {
     if (!handOverScreenshots(files)) { setNote(t.dropNoImage); return; }
+    setNewCardStep(0);
     if (!stage.field.ok || prefersReducedMotion()) return go('#/add');
     // The colour closes over the picture, then the form opens and reads the screenshots.
     stage.field.set({ orx: 0, ory: 0 });
@@ -78,10 +80,18 @@ export function HomeDrop() {
       <div className="go">
         <button type="button" className="btn" onClick={() => picker.current?.click()}>{t.dropPick}</button>
         <input ref={picker} className="sr" type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" onChange={picked} />
-        <a className="textlink" href="#/add">{t.dropType}</a>
+        <a className="textlink" href="#/add" data-go>{t.dropType}</a>
       </div>
       <p className="drop-note" role="status">{note || t.dropPromise}</p>
       <a className="textlink drop-back" href="#/key">{t.haveKey}</a>
+      <p className="drop-note">
+        <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link>
+        {' · '}<Link className="textlink" href="/audio-twin-not-showing/" locale={locale}>{t.missingTwinHelp}</Link>
+        {' · '}<Link className="textlink" href="/contact-audio-twin/" locale={locale}>{t.contactGuide}</Link>
+        {' · '}<Link className="textlink" href="/audio-twin-match/" locale={locale}>{t.matchGuide}</Link>
+        {' · '}<Link className="textlink" href="/spotify-wrapped-2026/" locale={locale}>Spotify Wrapped 2026</Link>
+        {' · '}<a className="textlink" href="#/compare">{t.cmpNav}</a>
+      </p>
     </section>
   );
 }

@@ -32,6 +32,7 @@ export function Saved() {
         </div>
         <p className="status-live" aria-live="polite">{status}</p>
       </div>
+      <p className="quiet">{t.addDetailsHint} <a className="textlink" href="#/edit">{t.addDetails}</a></p>
       <Notify stored={lastMail != null} />
       <section className="panel share" aria-labelledby="inv"><Invitation /></section>
     </section>

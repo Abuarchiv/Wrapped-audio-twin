@@ -25,9 +25,8 @@ const bea = card(
 const decoded = (code: string): string => Buffer.from(code, 'base64url').toString();
 
 test('comparison link: the card travels behind the "#", without alias, contact or email, and reads back unchanged', () => {
-  const link = compareLink('https://twin.example', 'en', ana);
+  const link = compareLink('https://twin.example', ana);
   assert.match(link, /^https:\/\/twin\.example\/#\/compare\?c=[A-Za-z0-9_-]+$/, 'in the fragment, never in a query string the server sees');
-  assert.ok(compareLink('https://twin.example', 'de', ana).startsWith('https://twin.example/de/#/compare?c='), 'the link opens in the sender\'s language');
   assert.doesNotMatch(decoded(compareCode(ana)), /Secret|@secret|secret@example/);
   assert.deepEqual(readCompareCode(link), ana, 'a pasted link');
   assert.deepEqual(readCompareCode(compareCode(ana)), ana, 'the bare code');

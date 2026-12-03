@@ -4,7 +4,7 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, STEP_COUNT, clearDraft, draftCoords, fromEntry, loadDraft, mergeScan, mergeSummary, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
@@ -21,7 +21,8 @@ import { KeyForm } from './KeyForm.tsx';
 
 const YEARS: [string, string][] = Array.from({ length: 2026 - 2008 + 1 }, (_, i) => { const y = String(2026 - i); return [y, y]; });
 
-type FlowProps = { mode: 'new' | 'compare' } | { mode: 'edit'; initial: Draft };
+/** `initial` pre-fills a new card, e.g. after screenshots were read elsewhere. The step to start on is `setNewCardStep` of the app. */
+type FlowProps = { mode: 'new' | 'compare'; initial?: Draft } | { mode: 'edit'; initial: Draft };
 
 /**
  * Typing in a card, six steps: three about the twin, two about yourself, one about how to reach you.
@@ -31,7 +32,7 @@ export function Flow(props: FlowProps) {
   const { mode } = props;
   const { t, locale, stage, layout, mainRef, pulse, setLastMail, newCardStep, setNewCardStep } = useApp();
   const index = usePlaces();
-  const [draft, setDraft] = useState<Draft>(() => (props.mode === 'edit' ? props.initial : loadDraft()));
+  const [draft, setDraft] = useState<Draft>(() => props.initial ?? loadDraft());
   const [ownStep, setOwnStep] = useState(0);
   const step = mode === 'new' ? newCardStep : ownStep, setStep = mode === 'new' ? setNewCardStep : setOwnStep;
   const stepCount = mode === 'compare' ? COMPARE_STEP_COUNT : STEP_COUNT;
@@ -43,6 +44,9 @@ export function Flow(props: FlowProps) {
   const [placeChecked, setPlaceChecked] = useState(false);
   const [locateStatus, setLocateStatus] = useState<string | null>(null);
   const [scanStatus, setScanStatus] = useState('');
+  /** The step a person jumped from to "Save and start searching": the last step is then only consent, and Back returns there. */
+  const [quickFrom, setQuickFrom] = useState<number | null>(null);
+  const [birthdayStatus, setBirthdayStatus] = useState('');
   /** Fields filled from a screenshot stay marked until they are edited. */
   const [marks, setMarks] = useState<Partial<Record<TextPath, ScanMark>>>({});
   const titleRef = useTitleFocus(step);
@@ -98,7 +102,25 @@ export function Flow(props: FlowProps) {
   const suggestions = useMemo(() => index.suggest(typed, locale), [index, index.version, typed, locale]);
 
   const goTo = (next: number): void => { setError(''); setScanStatus(''); setStep(next); scrollTo(0, 0); };
-  const back = (): void => { if (step === 0) go(mode === 'edit' ? '#/me' : mode === 'compare' ? '#/compare' : '#/'); else goTo(step - 1); };
+  const back = (): void => {
+    if (step === 0) go(mode === 'edit' ? '#/me' : mode === 'compare' ? '#/compare' : '#/');
+    else if (step === FINISH_STEP && quickFrom !== null) { const from = quickFrom; setQuickFrom(null); goTo(from); }
+    else goTo(step - 1);
+  };
+  /** The default way in: twin card and connection card are enough, everything about the person can follow. */
+  const saveNow = (): void => {
+    const problem = quickSaveError(draft, t);
+    if (problem) { setError(problem); return; }
+    setQuickFrom(step);
+    goTo(FINISH_STEP);
+  };
+  /** A birthday gives a star sign and an age. The date is read here and dropped: it is never part of the draft. */
+  const applyBirthday = (text: string): void => {
+    const found = fromBirthday(text);
+    if (!found) return;
+    setDraft((d) => ({ ...d, self: { ...d.self, sign: found.sign, age: d.self.age || (found.age === null ? '' : String(found.age)) } }));
+    setBirthdayStatus(t.birthdayDone);
+  };
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
     const problem = stepError(step, draft, t);
@@ -206,10 +228,20 @@ export function Flow(props: FlowProps) {
         <SelectField {...bind(`${who}.jm`)} label={t.month} options={months} optional={false} empty={t.month} />
         <SelectField {...bind(`${who}.jy`)} label={t.year} options={YEARS} optional={false} empty={t.year} />
       </div>
+      {who === 'self' && <details className="help"><summary>{t.joinedHelp}</summary><p className="hint">{t.joinedHelpText}</p></details>}
     </fieldset>
   );
+  const clash = sameCountry(draft) && <p className="warn wide" role="status">{t.sameCountry}</p>;
   const profile = (who: 'claim' | 'self') => (
     <>
+      {who === 'self' && (
+        <div className="field">
+          <label htmlFor="f-birthday"><FieldLabel text={t.birthday} optional /></label>
+          {/* Not bound to the draft: nothing here is stored, remembered or sent. */}
+          <input className="input" id="f-birthday" type="date" autoComplete="off" max={new Date().toISOString().slice(0, 10)} value="" aria-describedby="f-birthday-h" onChange={(e) => applyBirthday(e.target.value)} />
+          <span className="hint" id="f-birthday-h" aria-live="polite">{birthdayStatus || t.birthdayHint}</span>
+        </div>
+      )}
       <SelectField {...bind(`${who}.sign`)} label={t.sign} options={signs} empty={t.unknown} />
       <SelectField {...bind(`${who}.listen`)} label={t.listen} options={listens} empty={t.unknown} />
       {joined(who)}
@@ -228,6 +260,7 @@ export function Flow(props: FlowProps) {
             input={{ list: 'cities', onBlur: () => void settlePlace('claim', draft, 'place') }}
           />
           <SelectField {...countryBinding('claim')} label={t.country} options={countries} empty={t.unknown} />
+          {clash}
           <TextField {...bind('claim.age')} label={t.age} numeric hint={t.claimAgeHint} />
           {profile('claim')}
         </>
@@ -257,10 +290,11 @@ export function Flow(props: FlowProps) {
       ),
     },
     {
-      title: t.s4t, intro: t.s4,
+      title: t.s4t, intro: t.s4b,
       body: (
         <>
-          <SelectField {...countryBinding('self')} label={t.country} options={countries} optional={false} empty={t.chooseCountry} />
+          <SelectField {...countryBinding('self')} label={t.country} options={countries} empty={t.chooseCountry} />
+          {clash}
           <div className="field">
             <label htmlFor={fieldId('self.place')}><FieldLabel text={t.myPlace} optional /></label>
             <input
@@ -270,7 +304,7 @@ export function Flow(props: FlowProps) {
             <button type="button" className="textlink" data-locate onClick={locate}>{t.locate}</button>
             <span className="hint" id="locate-status" aria-live="polite">{locateStatus ?? (draft.self.geo ? t.located : '')}</span>
           </div>
-          <TextField {...bind('self.age')} label={t.myAge} numeric optional={false} hint={t.myAgeHint} />
+          <TextField {...bind('self.age')} label={t.myAge} numeric hint={t.myAgeHint} />
           {profile('self')}
         </>
       ),
@@ -287,20 +321,27 @@ export function Flow(props: FlowProps) {
       ),
     },
     {
-      title: t.s6t, intro: t.s6,
+      title: quickFrom === null ? t.s6t : t.s6qt, intro: quickFrom === null ? t.s6b : '',
       body: (
         <>
-          <TextField {...bind('alias')} label={t.alias} />
-          <TextField {...bind('contact')} label={t.contact} optional={false} hint={t.contactHint} input={{ maxLength: 120 }} />
-          {/* Without a way to send mail the server offers no notifications, so there is no field. */}
-          {pulse?.mail !== false && <TextField {...bind('email')} label={t.email} wide hint={t.emailHint} input={{ type: 'email', inputMode: 'email', autoComplete: 'email', maxLength: 254 }} />}
-          <CheckField name="adult" checked={draft.adult} onChange={(adult) => setDraft((d) => ({ ...d, adult }))}>{t.adult}</CheckField>
-          <CheckField name="store" checked={draft.store} onChange={(store) => setDraft((d) => ({ ...d, store }))}>{t.store}</CheckField>
-          <p className="hint wide"><a className="textlink" href="#/privacy">{t.privacyLink}</a></p>
+          {/* Nothing here is needed to start searching. After a quick save the fields stay folded away. */}
+          <details className="more wide" open={quickFrom === null} key={String(quickFrom === null)}>
+            <summary>{t.optionalFields}</summary>
+            <div className="more-grid">
+              <TextField {...bind('alias')} label={t.alias} />
+              <TextField {...bind('contact')} label={t.contact} hint={t.contactHintLater} input={{ maxLength: 120 }} />
+              {/* Without a way to send mail the server offers no notifications, so there is no field. */}
+              {pulse?.mail !== false && <TextField {...bind('email')} label={t.email} wide hint={t.emailHint} input={{ type: 'email', inputMode: 'email', autoComplete: 'email', maxLength: 254 }} />}
+            </div>
+          </details>
+          {/* One box for both: being 18 or older and storing the card. The details of what is shown stay next to it. */}
+          <CheckField name="consent" checked={draft.adult && draft.store} onChange={(on) => setDraft((d) => ({ ...d, adult: on, store: on }))}>{t.consent}</CheckField>
+          <p className="hint wide">{t.consentMore} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>
         </>
       ),
     },
   ];
+  const quickOffered = mode === 'new' && (step === 1 || step === LAST_TWIN_STEP);
   const current = steps[step] ?? steps[0];
   if (!current) return null;
   const nextLabel = step === stepCount - 1 ? (mode === 'compare' ? t.cmpUse : mode === 'edit' ? t.saveChanges : t.save) : stepIsEmpty(step, draft) ? t.skipStep : t.next;
@@ -310,13 +351,17 @@ export function Flow(props: FlowProps) {
       <p className="count"><b>{t.who[step < 3 ? 0 : step < 5 ? 1 : 2]}</b>{t.stepOf(step + 1, stepCount)}</p>
       <div className="progress" aria-hidden="true">{steps.slice(0, stepCount).map((s, i) => <span key={s.title} className={i <= step ? 'on' : undefined} />)}</div>
       <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{current.title}</h1>
-      <p className="quiet">{current.intro}</p>
+      {current.intro && <p className="quiet">{current.intro}</p>}
       <form className="form" noValidate data-flow onSubmit={(e) => void submit(e)}>
         {current.body}
         <p className="error" role="alert">{error}</p>
         <div className="flow-nav">
           <button type="button" className="btn-line" data-back onClick={back}>{t.back}</button>
-          <button className="btn" type="submit" id="next" disabled={busy}>{nextLabel}</button>
+          <div className="go">
+            {/* After the twin's cards, saving is the main way on; the steps about the person stay one click away. */}
+            {quickOffered && <button type="button" className="btn" data-save-now disabled={busy} onClick={saveNow}>{t.saveAndSearch}</button>}
+            <button className={quickOffered ? 'btn-line' : 'btn'} type="submit" id="next" disabled={busy}>{nextLabel}</button>
+          </div>
         </div>
       </form>
       <datalist id="cities">{suggestions.map((label) => <option key={label} value={label} />)}</datalist>

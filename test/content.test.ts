@@ -135,7 +135,6 @@ test('guides: every language has its own readable page with links and structured
     assert.doesNotMatch(match.html, /@example-|<form|<input/, `${locale}: the demo shows no contact and takes no input`);
     assert.ok(match.html.includes('href="https://github.com/Abuarchiv"'), `${locale}: names who built it`);
     assert.ok(homeLinks(locale).match.length > 5 && homeLinks(locale).notShowing.length > 5);
-    assert.equal(homeLinks(locale).extras !== null, locale === 'en' || locale === 'de', `${locale}: an introduction of its own only in English and German`);
     assert.equal(homeLinks(locale).searchGuides.length, SEARCH_GUIDE_SLUGS.length);
     for (const slug of ['audio-twin', 'audio-twin-not-showing'] as const) {
       const links = SEARCH_GUIDE_SLUGS.every((search) => guidePage(locale, slug).html.includes(`href="${pagePath(locale, search)}"`));
@@ -167,6 +166,7 @@ test('search guides: answers for search engines, written in each of the five lan
   }
   assert.equal(titles.size, LOCALES.length * SEARCH_GUIDE_SLUGS.length);
   assert.match(guidePage('en', 'contact-audio-twin').html, /Not inside Spotify Wrapped/);
+  for (const locale of LOCALES) assert.ok(guidePage(locale, 'contact-audio-twin').html.includes(`href="${homePath(locale)}#/compare"`), `${locale}: the contact guide leads to the private comparison`);
   assert.match(guidePage('en', 'audio-twin-card-checklist').html, /Listening Age/);
   assert.match(guidePage('de', 'contact-audio-twin').html, /Kann ich meinen Spotify Audio Twin kontaktieren/);
   assert.match(guidePage('de', 'audio-twin-card-checklist').html, /ohne den Ort meines Twins suchen/);

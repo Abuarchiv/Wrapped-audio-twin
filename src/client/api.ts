@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PulseResponse, UpdateEntryResponse, VerdictResponse } from '../domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PulseResponse, UpdateEntryResponse, VerdictResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -21,7 +21,7 @@ export function errorText(error: unknown, t: Messages): string {
   if (!(error instanceof ApiError)) return t.errors.generic;
   switch (error.code) {
     case 'network': return t.netError;
-    case 'rate_limited': case 'unauthorized': case 'mail_link_invalid': case 'link_gone': case 'unavailable': case 'invalid': return t.errors[error.code];
+    case 'rate_limited': case 'unauthorized': case 'mail_link_invalid': case 'link_gone': case 'contact_missing': case 'unavailable': case 'invalid': return t.errors[error.code];
     default: return t.errors.generic;
   }
 }
@@ -52,5 +52,9 @@ export const api = {
   deleteEntry: () => request<{ ok: true }>('DELETE', '/api/me'),
   setEmail: (email: string) => request<EmailResponse>('PUT', '/api/me/email', { email }),
   verdict: (pair: string, confirm: boolean, share: boolean) => request<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm, share }),
+  /** "That's me", proven by the hidden second artist of the connection card. */
+  answerCandidate: (pair: string, answer: string) => request<CandidateResponse>('POST', '/api/me/candidate', { pair, answer }),
+  /** "Not me": hides the card for good. */
+  rejectCandidate: (pair: string) => request<CandidateResponse>('POST', '/api/me/candidate', { pair, notMe: true }),
   mail: (code: string, action: 'ok' | 'stop') => request<MailActionResponse>('POST', '/api/mail', { code, action }),
 };

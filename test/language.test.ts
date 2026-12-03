@@ -1,0 +1,38 @@
+// Which language the bare address opens in: a choice in the footer, then the country, then the device.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LOCALES } from '../src/domain/locales.ts';
+import { COUNTRY_LOCALE, acceptedLocale, preferredLocale } from '../src/domain/preferred-locale.ts';
+
+test('language of "/": the choice in the footer first, then the country, then the device, then English', () => {
+  assert.equal(preferredLocale({ chosen: 'en', country: 'DE', accepted: 'de-DE' }), 'en', 'a choice outranks country and device');
+  assert.equal(preferredLocale({ chosen: 'fr', country: 'US', accepted: 'en-US' }), 'fr');
+  assert.equal(preferredLocale({ chosen: 'klingon', country: 'DE', accepted: 'en' }), 'de', 'a cookie we did not write is ignored');
+  assert.equal(preferredLocale({ country: 'DE', accepted: 'en-US,en;q=0.9' }), 'de', 'the country outranks the device');
+  assert.equal(preferredLocale({ country: 'US', accepted: 'de-DE,de;q=0.9' }), 'en', 'also when the country speaks English');
+  assert.equal(preferredLocale({ country: 'br', accepted: 'en' }), 'pt', 'the country code in any case');
+  for (const country of ['CH', 'BE', 'CA', 'JP', '', null, undefined]) {
+    assert.equal(preferredLocale({ country, accepted: 'fr-CH,fr;q=0.9,de;q=0.8' }), 'fr', `${String(country)}: several languages or unknown, the device decides`);
+  }
+  assert.equal(preferredLocale({ country: 'JP', accepted: 'ja' }), 'en', 'none of our languages: English');
+  assert.equal(preferredLocale({}), 'en', 'a crawler sends neither country nor language');
+});
+
+test('device language: the browser\'s order of preference, regions folded into their language', () => {
+  assert.equal(acceptedLocale('pt-BR,pt;q=0.9,en;q=0.8'), 'pt');
+  assert.equal(acceptedLocale('es-419'), 'es');
+  assert.equal(acceptedLocale('ja,de;q=0.5,fr;q=0.7'), 'fr', 'the highest weight among our languages');
+  assert.equal(acceptedLocale('en;q=0.4, de;q=0.9'), 'de');
+  assert.equal(acceptedLocale('de;q=0, en'), 'en', 'q=0 means "not this one"');
+  assert.equal(acceptedLocale('EN-us'), 'en');
+  for (const nothing of ['', '*', 'ja,zh-CN;q=0.8', ';;;', null, undefined]) assert.equal(acceptedLocale(nothing), null, String(nothing));
+});
+
+test('country table: valid codes, one language each, every language covered', () => {
+  for (const [code, locale] of COUNTRY_LOCALE) {
+    assert.match(code, /^[A-Z]{2}$/, code);
+    assert.ok(LOCALES.includes(locale), code);
+  }
+  assert.deepEqual([...new Set(COUNTRY_LOCALE.values())].sort(), [...LOCALES].sort());
+  for (const mixed of ['CH', 'BE', 'LU', 'CA']) assert.equal(COUNTRY_LOCALE.has(mixed), false, `${mixed} has several languages`);
+});

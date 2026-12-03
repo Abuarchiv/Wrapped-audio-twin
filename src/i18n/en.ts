@@ -288,6 +288,14 @@ export const en = {
     invalid: 'Please check your details and try again.',
     generic: 'Something went wrong. Try again in a moment.',
   },
+  dropTitle: 'Find your Audio Twin.',
+  dropRelease: 'Drop them here.',
+  dropScreens: 'The screens you need',
+  dropScreenNames: ['Twin card', 'How you’re connected', 'Gift song'],
+  dropPick: 'Choose screenshots',
+  dropType: 'Type it in instead',
+  dropPromise: 'Or drag them in. They’re read on your device.',
+  dropNoImage: 'That wasn’t an image. Choose your Wrapped screenshots.',
 };
 
 export type Messages = typeof en;

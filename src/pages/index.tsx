@@ -1,7 +1,7 @@
 import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import { useOptionalApp, useSite } from '../components/app-context.ts';
-import { HomeReel } from '../components/HomeReel.tsx';
+import { HomeDrop } from '../components/HomeDrop.tsx';
 import { HomeStatic } from '../components/HomeStatic.tsx';
 import { Seo } from '../components/Seo.tsx';
 import { homeLinks } from '../content/guides/index.ts';
@@ -31,8 +31,8 @@ export default function Home({ origin, links }: HomeProps) {
     <>
       <Seo locale={locale} slug="" origin={origin} type="website" title={t.metaTitle} description={t.metaDesc} jsonLd={[app, ...site]} />
       {origin === BING_VERIFICATION.origin && locale === DEFAULT_LOCALE && <Head><meta name="msvalidate.01" content={BING_VERIFICATION.content} /></Head>}
-      {/* The server sends the plain page; the scrolling story takes over once the scene behind it exists. */}
-      {interactive ? <HomeReel /> : <HomeStatic links={links} />}
+      {/* The server sends the plain page; the drop zone takes over once the scene behind it exists. */}
+      {interactive ? <HomeDrop /> : <HomeStatic links={links} />}
     </>
   );
 }

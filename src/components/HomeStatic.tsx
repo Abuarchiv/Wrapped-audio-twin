@@ -5,12 +5,12 @@ import type { HomeLinks } from '../content/guides/index.ts';
 import { AUTHOR_URL } from '../domain/locales.ts';
 import { useSite } from './app-context.ts';
 
-/** Shared first screen, rendered before and after the animated story starts. */
-export function HomeIntro({ onStart }: { onStart?: MouseEventHandler<HTMLAnchorElement> }) {
+/** Finder introduction with a manual entry link that works before the interactive view loads. */
+export function HomeIntro({ onStart, title }: { onStart?: MouseEventHandler<HTMLAnchorElement>; title?: string }) {
   const { t, locale } = useSite();
   return (
     <>
-      <h1 className="say">{t.r1}</h1>
+      <h1 className="say">{title ?? t.r1}</h1>
       <p className="sub">{t.r1s}</p>
       <div className="go">
         <a className="btn" data-go onClick={onStart} href="#/add">{t.start}</a>
@@ -28,7 +28,7 @@ export function HomeStatic({ links }: { links: HomeLinks }) {
   const { t, locale } = useSite();
   return (
     <section className="static">
-      <div className="static-intro"><HomeIntro /></div>
+      <div className="static-intro"><HomeIntro title={t.dropTitle} /></div>
       <div className="static-detail">
         <h2>{t.r2}</h2><p>{t.r2s}</p>
         <h2>{t.r4}</h2><p>{t.r4s}</p>

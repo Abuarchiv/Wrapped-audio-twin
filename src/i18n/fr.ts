@@ -287,4 +287,12 @@ export const fr: Messages = {
     invalid: 'Vérifie tes informations et réessaie.',
     generic: 'Une erreur s’est produite. Réessaie dans un instant.',
   },
+  dropTitle: 'Trouve ton Audio Twin.',
+  dropRelease: 'Lâche-les ici.',
+  dropScreens: 'Les écrans qu’il te faut',
+  dropScreenNames: ['Carte du twin', 'Comment vous êtes connectés', 'Titre offert'],
+  dropPick: 'Choisir des captures',
+  dropType: 'Plutôt saisir à la main',
+  dropPromise: 'Ou glisse-les ici. Elles sont lues sur ton appareil.',
+  dropNoImage: 'Ce n’était pas une image. Choisis tes captures Wrapped.',
 };

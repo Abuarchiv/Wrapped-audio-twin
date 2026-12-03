@@ -112,7 +112,7 @@ export function buildPages(origin = '') {
       ? {
         '@context': 'https://schema.org', '@type': 'Article', headline: g.h1, description: desc, inLanguage: lang,
         author: { '@type': 'Organization', name: 'Wrapped Audio Twin', ...(origin && { url: origin + '/' }) },
-        ...(origin && { url, mainEntityOfPage: url, image: origin + '/og.jpg' }),
+        ...(origin && { url, mainEntityOfPage: url, image: g.images?.map(path => origin + path) ?? (origin + '/og.jpg') }),
       }
       : guide
       ? {
@@ -162,7 +162,7 @@ export function buildPages(origin = '') {
   out['robots.txt'] = `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
   if (origin) {
     const alt = (slug) => [...langs.map((l) => [l, PATHS[l]]), ['x-default', PATHS[langs[0]]]].map(([l, p]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin + p + slug}"/>`).join('\n');
-    out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(([p, slug, english]) => `  <url>\n    <loc>${origin + p}</loc>${english ? '' : `\n${alt(slug)}`}\n  </url>`).join('\n')}\n</urlset>\n`;
+    out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(([p, slug, english]) => `  <url>\n    <loc>${origin + p}</loc>${english ? '' : `\n${alt(slug)}`}${(ENGLISH_SEARCH[slug]?.images ?? []).map(path => `\n    <image:image><image:loc>${origin + path}</image:loc></image:image>`).join('')}\n  </url>`).join('\n')}\n</urlset>\n`;
   }
   return out;
 }

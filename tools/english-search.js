@@ -5,6 +5,16 @@ const SPOTIFY_LISTENING = 'https://newsroom.spotify.com/2026-12-02/wrapped-expla
 const PRESS = 'https://techcrunch.com/2026/12/02/someone-made-a-website-to-help-you-find-your-spotify-wrapped-audio-twin/';
 const link = (url, label) => `<a class="textlink" href="${url}">${label}</a>`;
 
+const cardArt = [
+  ['/guide-art/audio-twin-profile.svg', 'Illustrated profile: near Lisbon, age 26, joined Spotify in June 2019.'],
+  ['/guide-art/audio-twin-artist-pair.svg', 'Illustrated artist pair: Neon Heron and Paper Orbit.'],
+  ['/guide-art/audio-twin-gifted-song.svg', 'Illustrated gifted song: Afterlight by Neon Heron, from the Twin’s top tracks.'],
+];
+const card = (i) => {
+  const [src, alt] = cardArt[i];
+  return `<img class="clue-art" src="${src}" width="640" height="244" loading="lazy" decoding="async" alt="${alt}">`;
+};
+
 export const ENGLISH_SEARCH = {
   'contact-audio-twin/': {
     link: 'Can you contact your Audio Twin?',
@@ -24,12 +34,13 @@ export const ENGLISH_SEARCH = {
     title: 'Spotify Audio Twin Cards: Screenshot & Clue Checklist',
     desc: 'Which Spotify Wrapped Audio Twin screenshots do you need? Learn what to copy from the profile, connection and gifted-song cards, and what you can skip.',
     h1: 'What to screenshot on your Spotify Wrapped Audio Twin cards',
-    lede: 'Save the Audio Twin profile, “How you’re connected,” and the song from your Twin’s library if they appear. You don’t need to paste your whole Wrapped. Start with the clues you actually see and leave anything uncertain blank.',
+    images: cardArt.map(([path]) => path),
+    lede: 'Save the Audio Twin profile, “How you’re connected,” and the song from your Twin’s library if they appear. The illustrations below are fictional examples, not Spotify screenshots. You don’t need to paste your whole Wrapped. Start with the clues you actually see and leave anything uncertain blank.',
     sections: [
       ['Where to open the story again', `<p>Open the Spotify mobile app. Go to Home, open the Wrapped feed and choose Your Stories. The “Your Top Songs” playlist is not the full Wrapped. Here are ${link(SPOTIFY_SUPPORT,'Spotify’s instructions for finding Wrapped')}. If the entire story is missing, ${link('/audio-twin-not-showing/','check eligibility and app access')} first.</p>`],
-      ['Card 1: the anonymous profile', `<p>Use the place as Spotify describes it: “near Lisbon” is an approximate area, not someone’s home address. Note the age <em>on this card</em>, star sign, listening time and Spotify join month or year if shown. Do not copy the separate ${link(SPOTIFY_LISTENING,'Listening Age')} result, which Spotify estimates from listening habits.</p>`],
-      ['Card 2: how you’re connected', '<p>Copy both artist names in the combination, if shown. Keep any shared song or genre separate from the track your Twin gave you. If only one artist is readable, enter that one rather than guessing the other.</p>'],
-      ['Card 3: the gifted track', '<p>This track was selected from your Twin’s top tracks. Copy the full title and artist. If a number of plays is printed on the card, you can record it too, but do not infer a number from your own listening stats. If the card is missing, leave it blank.</p>'],
+      ['Card 1: the anonymous profile', `<p>Use the place as Spotify describes it: “near Lisbon” is an approximate area, not someone’s home address. Note the age <em>on this card</em>, star sign, listening time and Spotify join month or year if shown. Do not copy the separate ${link(SPOTIFY_LISTENING,'Listening Age')} result, which Spotify estimates from listening habits.</p>${card(0)}`],
+      ['Card 2: how you’re connected', `<p>Copy both artist names in the combination, if shown. Keep any shared song or genre separate from the track your Twin gave you. If only one artist is readable, enter that one rather than guessing the other.</p>${card(1)}`],
+      ['Card 3: the gifted track', `<p>This track was selected from your Twin’s top tracks. Copy the full title and artist. If a number of plays is printed on the card, you can record it too, but do not infer a number from your own listening stats. If the card is missing, leave it blank.</p>${card(2)}`],
       ['A filled-out example without real user data', '<p><strong>Illustration, not a real Wrapped card:</strong> near Lisbon; joined June 2019; artist pair Neon Heron and Paper Orbit; gifted track “Afterlight” by Neon Heron. The gift belongs in the gifted-track field, not the shared-song field. A city alone is not enough to identify a person.</p>'],
       ['Can I import images instead of typing?', `<p>Yes. Choose screenshots in the finder and inspect the fields before saving. Your browser reads the images on-device; you submit the form values, not the images. Recognition is not complete in every language, so type anything it misses. Next, see ${link('/contact-audio-twin/','how a match can turn into a conversation')}.</p>`],
     ],

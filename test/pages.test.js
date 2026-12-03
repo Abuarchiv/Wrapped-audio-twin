@@ -296,3 +296,21 @@ test('English search-intent pages provide crawlable answers without inventing hr
   assert.match(built['contact-audio-twin/index.html'], /Not inside Spotify Wrapped/);
   assert.match(built['audio-twin-card-checklist/index.html'], /Listening Age|Illustration/);
 });
+
+test('Der englische Kartenratgeber zeigt drei öffentlich verfügbare, klar markierte Beispielbilder', () => {
+  const origin = 'https://twin.example';
+  const built = buildPages(origin);
+  const html = built['audio-twin-card-checklist/index.html'];
+  const images = [...html.matchAll(/<img class="clue-art" src="([^"]+)" width="640" height="244" loading="lazy" decoding="async" alt="([^"]+)">/g)];
+  const data = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(html)[1]);
+  assert.equal(images.length, 3);
+  assert.match(html, /fictional examples, not Spotify screenshots/);
+  assert.deepEqual(data.image, images.map(([, src]) => origin + src));
+  const sitemapEntry = built['sitemap.xml'].split('  <url>').find(entry => entry.includes('<loc>' + origin + '/audio-twin-card-checklist/</loc>'));
+  for (const [, src, alt] of images) {
+    assert.ok(alt.length > 25);
+    assert.match(file(src.slice(1)), /FICTIONAL EXAMPLE/);
+    assert.ok(sitemapEntry.includes('<image:loc>' + origin + src + '</image:loc>'));
+  }
+  assert.equal((built['sitemap.xml'].match(/<image:image>/g) ?? []).length, 3);
+});

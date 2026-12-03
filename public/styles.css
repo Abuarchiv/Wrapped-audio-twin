@@ -329,3 +329,6 @@ main[data-view='story'] ~ .legal { display: none; }
 .match-demo .case p { margin-top: 0.6rem; }
 
 .byline { white-space: nowrap; }
+
+/* Original illustrations for the screenshot checklist. */
+.guide .clue-art { display: block; width: min(100%, 40rem); height: auto; margin: 0.75rem 0 1.25rem; }

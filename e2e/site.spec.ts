@@ -27,7 +27,7 @@ test('every page is complete HTML for search engines, in its own language', asyn
     expect(html.match(/og:locale:alternate/g) ?? [], path).toHaveLength(LOCALES.length - 1);
     expect(html, `${path}: indexable`).not.toContain('noindex');
     expect(html, `${path}: no trademark boilerplate in the visible text`).not.toMatch(/independent fan project|trademarks of Spotify/);
-    expect(html, path).toContain(`content="${ORIGIN}/og.jpg"`);
+    expect(html, path).toContain(`content="${ORIGIN}/og/`);
     const description = /name="description" content="([^"]+)"/.exec(html)?.[1] ?? '';
     expect(description.length, `${path}: description length`).toBeGreaterThanOrEqual(120);
     expect(description.length, `${path}: description length`).toBeLessThanOrEqual(185);
@@ -84,7 +84,7 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
   expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(40);
-  expect((await request.get('/og.jpg')).headers()['content-type']).toBe('image/jpeg');
+  for (const path of ['/og.jpg', '/og/en.jpg', '/og/de.jpg', '/og/es.jpg', '/og/pt.jpg', '/og/fr.jpg']) expect((await request.get(path)).headers()['content-type'], path).toBe('image/jpeg');
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
   expect(slashless.headers().location).toBe('/de/');

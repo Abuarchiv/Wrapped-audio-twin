@@ -11,6 +11,8 @@ export const fr: Messages = {
   noscript: 'Wrapped Audio Twin a besoin de JavaScript pour enregistrer ta carte et trouver ton twin.',
   mine: 'Ma recherche',
   who: ['Ton twin', 'Toi', 'Vous deux'],
+  /** Describes the link preview picture, public/og/fr.jpg: keep the two in step. */
+  ogAlt: 'Qui est ton Audio Twin ? Ajoute ta carte Wrapped. Si ton twin ajoute la sienne, on vous demande à tous les deux.',
   r1: 'Retrouve ton Audio Twin Spotify.',
   r1s: 'Utilise tes captures de Spotify Wrapped 2026 ou saisis les indices de tes cartes. Tu peux commencer sans te connecter à Spotify.',
   r2: 'Quelque part, quelqu’un écoute comme toi.',

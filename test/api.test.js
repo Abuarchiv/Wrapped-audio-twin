@@ -150,3 +150,23 @@ test('Bremse: höchstens 8 neue Karten pro Stunde und Verbindung', async () => {
     await new Promise((r) => server.close(r));
   }
 });
+
+test('API: Musikhinweise reichen zur Anmeldung ohne Ort, nicht zur erzwungenen Kontaktfreigabe', async () => {
+  const server = await createApp({ dbFile: ':memory:' });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const add = (body) => fetch(url + '/api/entries', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)});
+  const me = (token) => fetch(url + '/api/me', {headers: {authorization: 'Bearer ' + token}}).then(r => r.json());
+  try {
+    assert.equal((await add({...A, claim: {link: {artists: ['Neon Heron', 'neon heron']}}})).status, 400);
+    assert.equal((await add({...A, claim: {gift: {title: 'Afterlight'}}})).status, 400);
+    const good = await add({...A, claim: {gift: {title: 'Afterlight', artist: 'Neon Heron'}}});
+    assert.equal(good.status, 201);
+    const a = (await good.json()).token;
+    assert.equal((await me(a)).status.links.length, 0);
+    assert.equal((await add(B)).status, 201);
+    const match = (await me(a)).status.links[0];
+    assert.equal(match.kind, 'inbound');
+    assert.equal(match.contact, null);
+  } finally { await new Promise(r => server.close(r)); }
+});

@@ -19,17 +19,17 @@ function fakeEl() {
     focus() {}, append() {}, getContext: () => null, matches: () => false, getBoundingClientRect: () => ({ top: 0, bottom: 0, height: 0, width: 0 }),
   };
 }
-function boot(language = 'de-DE') {
+function boot(language = 'de-DE', pageLang = language.slice(0, 2), pathname = '/') {
   const els = new Map();
   const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
   const document = {
     querySelector: (s) => { if (!els.has(s)) els.set(s, fakeEl()); return els.get(s); },
     querySelectorAll: () => [], createElement: fakeEl, body: fakeEl(),
-    documentElement: { classList: { add() {} }, lang: '' }, addEventListener() {}, hidden: false,
+    documentElement: { classList: { add() {} }, lang: pageLang }, addEventListener() {}, hidden: false,
   };
   const ctx = vm.createContext({
     document, localStorage: store(), sessionStorage: store(), navigator: { language },
-    location: { hash: '', origin: 'http://localhost:4173' }, history: { replaceState() {} },
+    location: { hash: '', pathname, origin: 'http://localhost:4173' }, history: { replaceState() {} },
     matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {},
     setTimeout: () => 0, clearTimeout() {}, URLSearchParams,
     innerWidth: 1440, innerHeight: 900, scrollY: 0, scrollTo() {}, performance, requestAnimationFrame: () => 0,
@@ -199,5 +199,16 @@ test('Jeder Ortsvorschlag lässt sich auflösen: was die Liste anbietet, hat auc
     const bad = run(`(() => { const out = []; for (const p of PLACES) { const r = resolvePlace(placeLabel(p), ''); if (!r || Math.hypot(r.lat - p.lat, r.lon - p.lon) > 1) out.push(placeLabel(p)); } return out; })()`);
     console.log(`${language}: ${bad.length} nicht auflösbar, z. B. ${bad.slice(0, 12).join(' | ')}`);
     assert.equal(bad.length, 0, `${language}: ${bad.length} Vorschläge ohne Koordinaten`);
+  }
+});
+
+test('Indexierbare URLs behalten ihre Sprache, ihren Titel und ihre Beschreibung nach dem Laden', () => {
+  for (const [pageLang, pathname, slug] of [['en', '/', undefined], ['fr', '/fr/audio-twin-not-showing/', 'audio-twin-not-showing']]) {
+    const { run } = boot('de-DE', pageLang, pathname);
+    run("document.title = 'Local title'; document.querySelector('meta[name=description]').setAttribute('content', 'Local description'); updateChrome()");
+    assert.equal(run('document.documentElement.lang'), pageLang);
+    assert.equal(run('document.title'), 'Local title');
+    assert.equal(run("document.querySelector('meta[name=description]').getAttribute('content')"), 'Local description');
+    assert.equal(run('GUIDE_SLUG'), slug);
   }
 });

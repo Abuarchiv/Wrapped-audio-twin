@@ -257,13 +257,19 @@ function checkF(k, label) {
 }
 
 const inRange = (v) => v === '' || (/^\d+$/.test(v) && +v >= 18 && +v <= 110);
+// An incomplete Wrapped card can be saved without a location, but not without a usable clue.
+const hasTwinClue = (c) => Boolean(
+  c.place.trim() || c.country ||
+  (c.a1.trim() && c.a2.trim() && c.a1.trim().toLowerCase() !== c.a2.trim().toLowerCase()) ||
+  (c.songT.trim() && c.songA.trim()) || (c.giftT.trim() && c.giftA.trim())
+);
 const STEPS = [
   {
-    title: () => t.s1t, intro: () => t.s1,
-    body: () => scanBox() + inputF('claim.place', t.twinPlace, { wide: true, optional: false, hint: t.placeHint, attrs: 'list="cities"' })
+    title: () => t.s1t, intro: () => t.s1, free: ['claim.place', 'claim.country', 'claim.age', 'claim.sign', 'claim.listen', 'claim.jm', 'claim.jy'],
+    body: () => scanBox() + inputF('claim.place', t.twinPlace, { wide: true, hint: t.placeHint, attrs: 'list="cities"' })
       + selectF('claim.country', t.country, countryOptions())
       + numF('claim.age', t.age) + signF('claim.sign') + listenF('claim.listen') + joinedF('claim'),
-    check: () => (!draft.claim.place && !draft.claim.country ? t.errWhere : !inRange(draft.claim.age) ? t.errAge : null),
+    check: () => (!inRange(draft.claim.age) ? t.errAge : null),
   },
   {
     title: () => t.s2t, intro: () => t.s2, free: ['claim.a1', 'claim.a2', 'claim.shared', 'claim.genre', 'claim.songT', 'claim.songA'],
@@ -275,7 +281,7 @@ const STEPS = [
   {
     title: () => t.s3t, intro: () => t.s3, free: ['claim.giftT', 'claim.giftA', 'claim.plays'],
     body: () => inputF('claim.giftT', t.songTitle) + inputF('claim.giftA', t.songArtist) + numF('claim.plays', t.plays),
-    check: () => null,
+    check: () => hasTwinClue(draft.claim) ? null : t.errWhere,
   },
   {
     title: () => t.s4t, intro: () => t.s4,

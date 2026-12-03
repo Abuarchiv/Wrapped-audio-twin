@@ -249,6 +249,20 @@ test('Der englische Einstieg führt direkt zur Suche und zur passenden Kartenhil
   assert.match(main.innerHTML, /href="\/audio-twin-card-checklist\/">Which cards do I need\?/);
   assert.match(main.innerHTML, /href="#\/schluessel"/);
   run("location.hash = '#/eintragen'; route()");
-  assert.match(main.innerHTML, /Choose screenshots or enter the city or country/);
+  assert.match(main.innerHTML, /Choose screenshots or type what you know/);
   assert.match(main.innerHTML, />Choose screenshots</);
+});
+
+test('Ein fehlender Ort blockiert nicht den ersten Schritt, aber die Suche braucht Hinweise', () => {
+  const { run } = boot('en-US', 'en');
+  run("location.hash = '#/eintragen'; route()");
+  assert.match(run('nextLabel()'), /^Skip$/);
+  assert.equal(run('STEPS[0].check()'), null);
+  assert.match(run('STEPS[2].check()'), /Without a city or country/);
+  run("draft.claim.a1 = 'Neon Heron'; draft.claim.a2 = 'neon heron'");
+  assert.match(run('STEPS[2].check()'), /two different artists/);
+  run("draft.claim.a2 = 'Paper Orbit'");
+  assert.equal(run('STEPS[2].check()'), null);
+  run("draft.claim.a1 = ''; draft.claim.a2 = ''; draft.claim.giftT = 'Afterlight'; draft.claim.giftA = 'Neon Heron'");
+  assert.equal(run('STEPS[2].check()'), null);
 });

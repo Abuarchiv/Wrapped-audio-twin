@@ -76,7 +76,9 @@ test('Puls: öffentlich nur Anzahl und grobe 5°-Zellen, nie ein eingetragener O
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
     await fetch(`${base}/api/entries`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(A) });
-    const pulse = await (await fetch(`${base}/api/pulse`)).json();
+    const pr = await fetch(`${base}/api/pulse`), pulse = await pr.json();
+    assert.match(pr.headers.get('netlify-cdn-cache-control'), /max-age=300/, 'der Zähler darf am CDN liegen');
+    assert.equal((await fetch(`${base}/api/me`)).headers.get('cache-control'), 'no-store', 'alles Persönliche nie');
     assert.equal(pulse.entries, 1);
     assert.deepEqual(pulse.cells, [[12.5, 52.5, 0.7]]); // Berlin (13.4, 52.52) wird zur Zellenmitte
     assert.doesNotMatch(JSON.stringify(pulse), /Berlin|ana@|13\.4/);

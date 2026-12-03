@@ -122,6 +122,17 @@ test('Kein Sprach-Knopf in der Kopfzeile; die Sprachauswahl steht in der Fußzei
   }
 });
 
+test('Skripte und Stile tragen eine Versionsnummer, und genau diese Dateien dürfen dauerhaft im Browser liegen', () => {
+  const page = buildPages()['index.html'], toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');
+  const local = [...page.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))(\?v=[0-9a-f]{8})?"/g)];
+  assert.equal(local.length, 8, 'ein Stil, sieben Skripte');
+  for (const [, file, v] of local) {
+    assert.ok(v, `${file}: Versionsnummer fehlt`);
+    assert.ok(toml.includes(`for = "/${file}"\n  [headers.values]\n    Cache-Control = "public, max-age=31536000, immutable"`), `${file}: netlify.toml erlaubt das dauerhafte Ablegen`);
+  }
+  assert.equal(toml.match(/immutable/g).length, local.length + 2, 'sonst nur vendor/ und fonts/');
+});
+
 test('Ratgeber: je Sprache eine eigene Adresse mit lesbarem Text, Verweisen und Fragen als strukturierte Daten', () => {
   const o = 'https://twin.example', built = buildPages(o), langs = Object.keys(PATHS), titles = new Set();
   assert.deepEqual(Object.keys(GUIDE).sort(), [...langs].sort(), 'Ratgeber und Adressen kennen dieselben Sprachen');

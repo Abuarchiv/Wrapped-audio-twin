@@ -89,8 +89,8 @@ void main(){
     float z = sqrt(1.0 - d*d);
     vec3 w = u_rot * vec3(q, z);
     vec2 uv = vec2(atan(w.x, w.z)/6.2831853 + 0.5, 0.5 - asin(clamp(w.y,-1.0,1.0))/3.14159265);
-    float m1 = textureLod(u_land, uv, max(u_lod + 0.6, 1.1)).r;
-    float m2 = textureLod(u_land, uv, 3.2).r;
+    float m1 = textureLod(u_land, uv, max(u_lod + 0.6, 0.1)).r;
+    float m2 = textureLod(u_land, uv, 2.2).r;
     float aa = fwidth(m1)*1.1 + 0.015;
     float land = smoothstep(0.5-aa, 0.5+aa, m1) * u_ready;
     float inland = smoothstep(0.5, 0.84, m2);
@@ -205,7 +205,7 @@ function createField(canvas, { still = false } = {}) {
       ready = 1; resolve();
     };
     img.onerror = resolve;
-    img.src = '/land.png';
+    img.src = '/land.webp'; // 1024 × 512: feiner wird die Maske nie abgetastet (u_lod unten rechnet mit dieser Breite)
   });
 
   let px = 1;
@@ -252,7 +252,7 @@ function createField(canvas, { still = false } = {}) {
     gl.uniform1f(U.u_t, time + 40);
     gl.uniform3f(U.u_globe, cur.gx, cur.gy - api.offsetY, Math.max(1, cur.gr));
     gl.uniformMatrix3fv(U.u_rot, false, mat);
-    gl.uniform1f(U.u_lod, Math.max(0, Math.log2(2048 / (2 * Math.PI * Math.max(1, cur.gr) * px))));
+    gl.uniform1f(U.u_lod, Math.max(0, Math.log2(1024 / (2 * Math.PI * Math.max(1, cur.gr) * px))));
     gl.uniform1f(U.u_ready, ready);
     gl.uniform1f(U.u_halo, cur.halo); gl.uniform1f(U.u_warm, cur.warm);
     const pts = new Float32Array(160), n = Math.min(40, extra.pts.length);

@@ -263,7 +263,10 @@ main[data-view='story'] { min-height: 100svh; }
 main[data-view='home'] ~ .legal { margin-top: calc(-3.4rem - var(--badge)); justify-content: center; } /* auf der Startseite steht er im letzten Bild */
 .flow.solo > .row { margin-top: 1.5rem; }
 .legal a { padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); }
-.legal a:hover { color: var(--lime); }
+.legal a:hover, .legal select:hover { color: var(--lime); }
+/* Die Sprachauswahl sieht aus wie die Links daneben; die Liste selbst zeichnet das Gerät. */
+.legal select { appearance: none; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); cursor: pointer; }
+.legal select option { background: #12140e; color: var(--ink); }
 main[data-view='story'] ~ .legal { display: none; }
 /* Netlify blendet im Gratis-Tarif unten rechts eine Plakette ein (iframe#nl-badge-frame; mit unserer CSP bleibt es leer, 216 × 92 px).
    Auf schmalen Bildschirmen rücken Fußzeile und Story-Knöpfe darüber, damit nichts verdeckt wird. */

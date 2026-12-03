@@ -1,24 +1,32 @@
-// Die Einstiegsseiten: Englisch als Standard, Deutsch unter /de/, mit dem, was Suchmaschinen brauchen.
+// Die Einstiegsseiten: Englisch als Standard, jede weitere Sprache unter ihrer Adresse (/de/, /es/ …), mit dem, was Suchmaschinen brauchen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
-import { buildPages, publicOrigin } from '../tools/build-pages.js';
+import vm from 'node:vm';
+import { buildPages, publicOrigin, PATHS } from '../tools/build-pages.js';
+import { mailText, MAIL_LANGS } from '../lib/mail.js';
+import { normalizeEntry } from '../lib/entry.js';
 import { createApp } from '../server.js';
 
 const file = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
 
 test('Die Seiten im Projekt sind der aktuelle Bau ohne öffentliche Adresse', () => {
   const built = buildPages('');
-  assert.deepEqual(Object.keys(built).sort(), ['de/index.html', 'index.html', 'robots.txt']);
+  assert.deepEqual(Object.keys(built).sort(), ['de/index.html', 'es/index.html', 'fr/index.html', 'index.html', 'pt/index.html', 'robots.txt']);
   for (const [f, text] of Object.entries(built)) assert.equal(file(f), text, `${f} ist veraltet: npm run build (ohne PUBLIC_URL)`);
 });
 
-test('Englisch ist Standard, Deutsch liegt unter /de/, jede Seite in ihrer Sprache', () => {
-  const { 'index.html': en, 'de/index.html': de } = buildPages('');
+test('Englisch ist Standard, jede weitere Sprache liegt unter ihrer Adresse, jede Seite in ihrer Sprache', () => {
+  const built = buildPages(''), { 'index.html': en, 'de/index.html': de } = built;
   assert.match(en, /<html lang="en">/); assert.match(de, /<html lang="de">/);
   assert.match(en, /<title>Find your Spotify Wrapped Audio Twin/); assert.match(de, /<title>Finde deinen Spotify Wrapped Audio Twin/);
-  for (const page of [en, de]) {
+  assert.match(built['es/index.html'], /<title>Encuentra a tu Audio Twin/); assert.match(built['pt/index.html'], /<title>Encontre seu Audio Twin/); assert.match(built['fr/index.html'], /<title>Trouve ton Audio Twin/);
+  const titles = new Set();
+  for (const [lang, p] of Object.entries(PATHS)) {
+    const page = built[`${p.slice(1)}index.html`];
+    assert.ok(page.includes(`<html lang="${lang}">`), `${lang}: Sprache am Dokument`);
+    titles.add(/<title>([^<]+)/.exec(page)[1]);
     assert.equal(page.match(/<h1[ >]/g).length, 1, 'genau eine Hauptüberschrift');
     assert.ok(!/\{\{/.test(page), 'kein offener Platzhalter');
     assert.ok(!/(src|href)="(?!\/|#|https:)/.test(page), 'alle Pfade beginnen an der Wurzel, sonst bricht /de/');
@@ -26,18 +34,26 @@ test('Englisch ist Standard, Deutsch liegt unter /de/, jede Seite in ihrer Sprac
     assert.ok(desc.length >= 120 && desc.length <= 165, `Beschreibung hat ${desc.length} Zeichen`);
     JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(page)[1]);
   }
+  assert.equal(titles.size, Object.keys(PATHS).length, 'jede Sprache hat ihren eigenen Titel');
   assert.ok(!/rel="canonical"|rel="alternate"/.test(en), 'ohne öffentliche Adresse keine absoluten Verweise');
 });
 
 test('Mit öffentlicher Adresse: Canonical, gegenseitige hreflang-Verweise, Sitemap', () => {
   const o = 'https://twin.example', built = buildPages(`${o}/`);
-  const set = `<link rel="alternate" hreflang="en" href="${o}/">\n  <link rel="alternate" hreflang="de" href="${o}/de/">\n  <link rel="alternate" hreflang="x-default" href="${o}/">`;
+  const langs = Object.keys(PATHS), files = langs.map((l) => `${PATHS[l].slice(1)}index.html`);
+  const set = [...langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${o}${PATHS[l]}">`), `<link rel="alternate" hreflang="x-default" href="${o}/">`].join('\n  ');
   assert.ok(built['index.html'].includes(`<link rel="canonical" href="${o}/">`));
   assert.ok(built['de/index.html'].includes(`<link rel="canonical" href="${o}/de/">`));
-  for (const f of ['index.html', 'de/index.html']) { assert.ok(built[f].includes(set), `${f}: beide Sprachen und x-default`); assert.ok(built[f].includes(`content="${o}/og.jpg"`)); }
+  for (const [i, f] of files.entries()) {
+    assert.ok(built[f].includes(set), `${f}: alle Sprachen und x-default`);
+    assert.ok(built[f].includes(`<link rel="canonical" href="${o}${PATHS[langs[i]]}">`), `${f}: verweist auf sich selbst`);
+    assert.ok(built[f].includes(`content="${o}/og.jpg"`));
+  }
   assert.match(built['robots.txt'], /Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
-  for (const loc of [`${o}/`, `${o}/de/`]) assert.ok(built['sitemap.xml'].includes(`<loc>${loc}</loc>`));
-  assert.equal(built['sitemap.xml'].match(/hreflang="de"/g).length, 2);
+  for (const l of langs) {
+    assert.ok(built['sitemap.xml'].includes(`<loc>${o}${PATHS[l]}</loc>`));
+    assert.equal(built['sitemap.xml'].match(new RegExp(`hreflang="${l}"`, 'g')).length, langs.length, `${l}: steht bei jeder Adresse`);
+  }
 });
 
 test('Die öffentliche Adresse kommt nur aus PUBLIC_URL oder einem Produktionsbau', () => {
@@ -55,7 +71,7 @@ test('Der lokale Server liefert /, /de/ und /de, robots.txt und das Vorschaubild
   const get = (p) => new Promise((ok, fail) => http.get({ port: server.address().port, host: '127.0.0.1', path: p }, (res) => { let b = ''; res.on('data', (c) => (b += c)); res.on('end', () => ok([res.statusCode, res.headers['content-type'], b])); }).on('error', fail));
   try {
     assert.match((await get('/'))[2], /<html lang="en">/);
-    for (const p of ['/de/', '/de']) { const [status, type, body] = await get(p); assert.equal(status, 200); assert.match(type, /text\/html/); assert.match(body, /<html lang="de">/); }
+    for (const l of Object.keys(PATHS).slice(1)) for (const p of [`/${l}/`, `/${l}`]) { const [status, type, body] = await get(p); assert.equal(status, 200); assert.match(type, /text\/html/); assert.ok(body.includes(`<html lang="${l}">`), p); }
     assert.match((await get('/robots.txt'))[2], /Disallow: \/api\//);
     const [status, type] = await get('/og.jpg'); assert.equal(status, 200); assert.equal(type, 'image/jpeg');
     assert.equal((await get('/gibt-es-nicht'))[0], 404);
@@ -88,14 +104,42 @@ test('Netlify: dieselben Sicherheits-Header wie lokal, und die Funktion spricht 
   } finally { await store.close(); }
 });
 
-test('Kein Sprach-Knopf in der Kopfzeile; die andere Sprache ist ein Link in der Fußzeile', () => {
+test('Kein Sprach-Knopf in der Kopfzeile; die Sprachauswahl steht in der Fußzeile', () => {
   const built = buildPages();
-  for (const [file, href, name] of [['index.html', '/de/', 'Deutsch'], ['de/index.html', '/', 'English']]) {
-    const html = built[file], head = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-    assert.ok(!/id="lang"|<button/.test(head), `${file}: Kopfzeile ohne Sprach-Knopf`);
-    assert.ok(html.slice(html.indexOf('<footer')).includes(`<a href="${href}" id="lang"`), `${file}: Link nach ${href}`);
-    assert.ok(html.includes(`>${name}</a></footer>`));
+  for (const [lang, p] of Object.entries(PATHS)) {
+    const file = `${p.slice(1)}index.html`, html = built[file], head = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+    assert.ok(!/id="lang"|<button|<select/.test(head), `${file}: Kopfzeile ohne Sprach-Knopf`);
+    const foot = html.slice(html.indexOf('<footer'));
+    assert.match(foot, /<select id="lang" aria-label="[^"]+">/, `${file}: Auswahl mit Beschriftung`);
+    assert.equal(foot.match(/<option /g).length, Object.keys(PATHS).length, `${file}: jede Sprache wählbar`);
+    assert.deepEqual(foot.match(/<option value="(\w+)"[^>]* selected>/).slice(1), [lang], `${file}: eigene Sprache vorgewählt`);
   }
+});
+
+test('Jede Sprache ist vollständig: Texte, Rechtstexte, Mails, und der Server nimmt sie an', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(`${file('i18n.js')}\n${file('legal.js')};this.T = T; this.LEGAL = LEGAL; this.legalOperator = legalOperator`, ctx);
+  const shape = (v) => (Array.isArray(v) ? `Liste ${v.length}` : v && typeof v === 'object' ? Object.keys(v).sort().join() : typeof v);
+  const langs = Object.keys(PATHS);
+  assert.deepEqual(Object.keys(ctx.T).sort(), [...langs].sort(), 'Texte und Adressen kennen dieselben Sprachen');
+  assert.deepEqual([...MAIL_LANGS].sort(), [...langs].sort(), 'Mails kennen dieselben Sprachen');
+  for (const l of langs) {
+    for (const k of Object.keys(ctx.T.en)) assert.equal(shape(ctx.T[l][k]), shape(ctx.T.en[k]), `${l}.${k}`);
+    assert.deepEqual(Object.keys(ctx.T[l]).filter((k) => !(k in ctx.T.en)), [], `${l}: kein Text ohne englisches Gegenstück`);
+    for (const page of ['imprint', 'privacy']) {
+      const [title, body] = ctx.LEGAL[l][page], html = body(ctx.legalOperator(l));
+      assert.ok(title && html.includes('<h2>') && !html.includes('undefined'), `${l}.${page}`);
+      assert.equal(html.match(/<h2>/g).length, ctx.LEGAL.en[page][1](ctx.legalOperator('en')).match(/<h2>/g).length, `${l}.${page}: gleiche Abschnitte wie Englisch`);
+    }
+    for (const kind of ['confirm', 'match', 'yes', 'open']) {
+      const m = mailText(l, kind, 'https://twin.example', 'c0de', 'a@example.org');
+      assert.ok(m.subject.length > 20 && m.text.includes('https://twin.example/#/') && !m.text.includes('undefined'), `${l}.${kind}`);
+    }
+  }
+  assert.notEqual(mailText('es', 'match', 'u', 'c', 'a').subject, mailText('de', 'match', 'u', 'c', 'a').subject, 'spanische Mail ist nicht die deutsche');
+  const card = { contact: '@ana', consent: { adult: true, store: true }, self: { country: 'DE', age: 29 }, claim: { country: 'ES' } };
+  for (const l of langs) assert.equal(normalizeEntry({ ...card, lang: l }).lang, l, `${l}: Bescheid kommt in der gewählten Sprache`);
+  assert.equal(normalizeEntry({ ...card, lang: 'xx' }).lang, 'de', 'unbekannte Sprache fällt auf Deutsch zurück');
 });
 
 test('Ohne Versandweg meldet die API mail: false, damit die Oberfläche kein E-Mail-Feld anbietet', async () => {

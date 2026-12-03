@@ -384,6 +384,8 @@ test('no twin: two people who share artists find each other in the people list a
   await expect(panelA.locator('[data-ppl-off]')).toHaveText(en.pplOff(0));
   await panelA.locator('[data-visible]').check();
   await expect(panelA.locator('[data-ppl-empty]')).toHaveText(en.pplEmpty);
+  await expect(panelA.locator('[data-ppl-invite]'), 'few people: invite more').toContainText(en.pplInvite);
+  await expect(panelA.locator('[data-new-count]'), 'nothing is new on the first visit').toHaveCount(0);
 
   // 2. Noor sees one person waiting, switches on, and finds Elif with the reason.
   await b.goto(`/#/me?k=${keyB}`);
@@ -404,12 +406,17 @@ test('no twin: two people who share artists find each other in the people list a
   await a.reload();
   const noor = panelA.locator('[data-person]');
   await expect(panelA.locator('[data-hi-count]')).toHaveText(en.pplHiCount(1));
+  await expect(panelA.locator('[data-new-count]'), 'Noor arrived since the last visit').toHaveText(en.pplNewCount(1));
+  await expect(noor.locator('[data-new]')).toHaveText(en.pplNew);
   await expect(noor.locator('[data-hi-them]')).toHaveText(en.pplHiThem);
   await expect(noor.locator('[data-hi]')).toHaveText(en.pplHiBack);
   await noor.locator('[data-hi]').click();
   await expect(noor.locator('[data-contact] .how')).toHaveText('@e2e-noor');
+  await expect(noor.locator('[data-mutual]')).toHaveText(en.pplMutual);
   await b.reload();
   await expect(elif.locator('[data-contact] .how')).toHaveText('@e2e-elif');
+  await expect(elif.locator('[data-mutual]')).toHaveText(en.pplMutual);
+  await expect(elif.locator('[data-new]'), 'Elif was there on the last visit').toHaveCount(0);
 
   // 4. Searching by interest.
   await panelB.locator('#ppl-q').fill('Elif Own');

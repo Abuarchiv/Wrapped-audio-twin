@@ -67,7 +67,9 @@ p, li, dd, dt, label, .hint, .say, .title { text-shadow: 0 0 1rem var(--bg), 0 0
 /* ---------- Header ---------- */
 .bar { position: fixed; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem var(--gut); }
 /* On reading pages (guides, legal texts) text scrolls under the header: a veil keeps the mark readable. */
-body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0 -1.4rem; z-index: -1; background: linear-gradient(var(--bg) 50%, transparent); pointer-events: none; }
+/* Elsewhere the veil appears once the page is scrolled (Shell sets .scrolled), so the top of every page looks as before. */
+.bar::before { content: ''; position: absolute; inset: 0 0 -1.4rem; z-index: -1; background: linear-gradient(var(--bg) 50%, transparent); pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+body:has(.legal-page) .bar::before, .bar.scrolled::before { opacity: 1; }
 .mark { display: inline-flex; align-items: center; gap: 0.65rem; color: var(--ink); text-decoration: none; }
 .mark span { color: var(--ink); font-weight: 800; font-stretch: 138%; font-size: 0.82rem; letter-spacing: -0.005em; }
 .mark:hover span { color: var(--lime); }
@@ -99,6 +101,9 @@ body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0
 .people-find select.input { flex: 0 1 11rem; min-width: 0; }
 .people-find .input { min-height: 2.6rem; font-size: 1rem; }
 .hi-count { color: var(--turq); font-weight: 600; font-size: 0.88rem; }
+.badge { display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--turq); color: var(--bg); font-family: var(--text); font-weight: 700; font-stretch: 100%; font-size: 0.7rem; letter-spacing: 0.02em; vertical-align: 0.2em; }
+.person-contact { display: grid; justify-items: end; gap: 0.1rem; text-align: right; }
+.ppl-invite { display: grid; gap: 0.6rem; margin-top: 0.6rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
 .chip[aria-pressed='true'] { border-color: var(--lime); color: var(--lime); }
 /* People like you: a round face in the person's Wrapped colour, a profile like a social one, in the same material. */
 .avatar { --size: 2.9rem; display: grid; place-items: center; flex: none; width: var(--size); aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--tone, var(--lime)); color: #070806; font-family: var(--display); font-weight: 800; font-stretch: 130%; font-size: calc(var(--size) * 0.38); line-height: 1; }

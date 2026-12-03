@@ -107,15 +107,25 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
     location.assign(pagePath(value, slug) + location.hash);
   };
 
+  // Long pages scroll under the fixed header: once the page has moved, a veil keeps the mark readable. At the top it looks as before.
+  const barRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const mark = (): void => { barRef.current?.classList.toggle('scrolled', window.scrollY > 8); };
+    mark();
+    window.addEventListener('scroll', mark, { passive: true });
+    return () => window.removeEventListener('scroll', mark);
+  }, []);
   return (
     <SiteContext value={site}>
       <AppContext value={app}>
         <Head>
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+          {/* Views behind the "#" replace the page and its <title>: they need one of their own. */}
+          {view !== null && <title>{view === 'me' || view === 'profile' ? `${t.mine} · Wrapped Audio Twin` : 'Wrapped Audio Twin'}</title>}
         </Head>
         <a className="skip" href="#main">{t.skip}</a>
         <canvas id="field" aria-hidden="true" ref={attachCanvas} />
-        <header className="bar">
+        <header className="bar" ref={barRef}>
           {!home
             ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></Link>
             : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></a>}

@@ -204,6 +204,7 @@ export function OwnProfile() {
       {open && (
         <>
           <p className="hint">{t.profYourHint}</p>
+          {profile?.photoHidden && <p className="callout" data-photo-hidden>{t.profPhotoHidden}</p>}
           {profile && <ProfileView profile={profile} own />}
           <div className="row">
             <PhotoPicker busy={busy} onPhoto={(photo) => run(() => api.setPhoto(photo), t.profPhotoSaved)} onProblem={setStatus} />

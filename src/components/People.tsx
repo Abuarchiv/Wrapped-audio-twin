@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
+import { notePeople } from '../client/people-seen.ts';
 import { regionName } from '../client/places.ts';
 import { PEOPLE_FILTERS } from '../domain/types.ts';
 import type { MeResponse, PeopleFilter, PeopleQuery, PeopleResponse, Person } from '../domain/types.ts';
@@ -8,6 +9,7 @@ import { listenName, signName } from '../i18n/index.ts';
 import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { useCopy } from './hooks.ts';
+import { Invitation } from './Invitation.tsx';
 import { Avatar, OwnProfile } from './Profile.tsx';
 
 interface PeopleProps {
@@ -22,7 +24,9 @@ type Loaded = { kind: 'idle' } | { kind: 'ready'; data: PeopleResponse };
 
 /** "People like you": everyone who opted in and shares something with this card. Both directions: switch on to see and be seen. */
 export function People({ summary, hasTwin, hasContact }: PeopleProps) {
-  const { t } = useApp();
+  const { t, sessionKey } = useApp();
+  // People this browser had not shown for this card before; they keep their badge for this visit.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const [visible, setVisible] = useState(summary.visible);
   const [count, setCount] = useState(summary.total);
   const [hi, setHi] = useState(summary.hi);
@@ -37,6 +41,8 @@ export function People({ summary, hasTwin, hasContact }: PeopleProps) {
   };
   const arrived = useEffectEvent((data: PeopleResponse): void => {
     setLoaded({ kind: 'ready', data });
+    const added = notePeople(sessionKey ?? '', data.people.map((p) => p.pair));
+    if (added.length) setFresh((had) => new Set([...had, ...added]));
     setVisible(data.visible);
     setHi(data.hi);
     if (!query.q && !query.country && (query.by ?? 'all') === 'all') setCount(data.total);
@@ -86,6 +92,7 @@ export function People({ summary, hasTwin, hasContact }: PeopleProps) {
     <section className="panel people" aria-labelledby="ppl" data-people>
       <h2 id="ppl">{title}</h2>
       {visible && hi > 0 && <p className="hi-count" data-hi-count>{t.pplHiCount(hi)}</p>}
+      {visible && fresh.size > 0 && <p className="hi-count" data-new-count>{t.pplNewCount(fresh.size)}</p>}
       <label className="check">
         <input type="checkbox" data-visible checked={visible} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
         <span>{t.pplSwitch}</span>
@@ -100,8 +107,15 @@ export function People({ summary, hasTwin, hasContact }: PeopleProps) {
           <Filters query={query} countries={data?.countries ?? []} onQuery={setQuery} />
           {data && data.people.length === 0 && <p className="quiet" data-ppl-empty>{searching || query.by !== 'all' ? t.pplNoHit : t.pplEmpty}</p>}
           {!hasContact && <p className="hint" data-need-contact>{t.pplNeedContact} <a className="textlink" href="#/edit">{t.edit}</a></p>}
-          {data && data.people.length > 0 && <ul className="people-list">{data.people.map((p) => <li key={p.pair}><PersonCard person={p} busy={busy} hasContact={hasContact} onHi={() => act(() => api.sayHi(p.pair))} /></li>)}</ul>}
+          {data && data.people.length > 0 && <ul className="people-list">{data.people.map((p) => <li key={p.pair}><PersonCard person={p} fresh={fresh.has(p.pair)} busy={busy} hasContact={hasContact} onHi={() => act(() => api.sayHi(p.pair))} /></li>)}</ul>}
           {data && data.people.length < data.total && <div className="row"><button type="button" className="btn-line" data-more disabled={busy} onClick={more}>{t.pplMore}</button></div>}
+          {/* Few people yet: the way to more of them is more cards. */}
+          {data && data.people.length < 3 && !searching && (query.by ?? 'all') === 'all' && (
+            <div className="ppl-invite" data-ppl-invite>
+              <p className="hi-count">{t.pplInvite}</p>
+              <Invitation headingId="ppl-inv" />
+            </div>
+          )}
         </>
       )}
       <p className="status-live" aria-live="polite">{status}</p>
@@ -176,6 +190,7 @@ export function PersonActions({ person: p, busy, hasContact, onHi, onHide, onRep
     <>
       {p.contact ? (
         <div className="contact" data-contact>
+          <p className="hi-count" data-mutual>{t.pplMutual}</p>
           <span className="who">{p.alias || t.pplSomeone}</span><span className="how">{p.contact}</span>
           <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copy(p.contact ?? '')}>{t.copy}</button></div>
         </div>
@@ -205,7 +220,7 @@ export function whyLine(p: Person, t: Messages, locale: string): string {
 }
 
 /** One person in the list: face, name and line, and saying hi. Everything else of the card opens the profile. */
-function PersonCard({ person: p, busy, hasContact, onHi }: { person: Person; busy: boolean; hasContact: boolean; onHi(): void }) {
+function PersonCard({ person: p, fresh, busy, hasContact, onHi }: { person: Person; fresh: boolean; busy: boolean; hasContact: boolean; onHi(): void }) {
   const { t, locale } = useApp();
   const name = p.alias || t.pplSomeone;
   const also = p.artists.slice(p.artistsShared);
@@ -214,11 +229,11 @@ function PersonCard({ person: p, busy, hasContact, onHi }: { person: Person; bus
     <article className="person" aria-label={name} data-person={p.pair}>
       <Avatar seed={p.pair} alias={p.alias} artists={p.artists} photo={p.photo} />
       <div className="person-text">
-        <h3 className="person-name"><a className="person-open" href={`#/p/${p.pair}`} data-open>{name}</a></h3>
+        <h3 className="person-name"><a className="person-open" href={`#/p/${p.pair}`} data-open>{name}</a>{fresh && <span className="badge" data-new>{t.pplNew}</span>}</h3>
         <p className="person-line">{personLine(p, t, locale)}</p>
       </div>
       <div className="person-act">
-        {p.contact ? <span className="person-contact" data-contact><span className="how">{p.contact}</span></span>
+        {p.contact ? <span className="person-contact" data-contact><span className="hi-count" data-mutual>{t.pplMutual}</span><span className="how">{p.contact}</span></span>
           : p.hi.me ? <span className="hint" data-hi-sent>{t.pplHiSent}</span>
             : hasContact ? <button type="button" className="btn small" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button> : null}
       </div>

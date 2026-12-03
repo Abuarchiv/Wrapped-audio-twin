@@ -1,6 +1,7 @@
 // Browser-side logic that needs no browser: the form's draft, the views behind the "#", the match story.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { notePeople, SEEN_MAX } from '../src/client/people-seen.ts';
 import { stageOf } from '../src/client/cards.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
@@ -247,4 +248,18 @@ test('the match story: every picture is complete, in every language', () => {
       }
     }
   }
+});
+
+test('people seen before: none new on the first visit, then only the unknown ones, per card and capped', () => {
+  const data = new Map<string, string>();
+  const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); } };
+  assert.deepEqual(notePeople('cardA-123456', ['a:b', 'a:c'], store), [], 'first visit');
+  assert.deepEqual(notePeople('cardA-123456', ['a:b', 'a:d', 'a:e'], store), ['a:d', 'a:e']);
+  assert.deepEqual(notePeople('cardA-123456', ['a:d'], store), []);
+  assert.deepEqual(notePeople('cardB-123456', ['a:d'], store), [], 'another card on the same device has its own first visit');
+  const many = Array.from({ length: SEEN_MAX + 10 }, (_, i) => `x:${i}`);
+  notePeople('cardA-123456', many, store);
+  assert.deepEqual(notePeople('cardA-123456', ['a:b', `x:${SEEN_MAX + 9}`], store), ['a:b'], 'the oldest fall out');
+  data.set('wat.people', 'not json');
+  assert.deepEqual(notePeople('cardA-123456', ['a:b'], store), [], 'broken storage starts afresh');
 });

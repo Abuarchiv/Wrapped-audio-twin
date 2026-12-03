@@ -52,7 +52,8 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
           }}
         >
           <div className="plate" hidden={over}>
-            <Words className="say" text={t.r2} />
+            <p className="kicker">{t.dropKicker}</p>
+            <Words className="say" text={t.dropTitle} />
             <p className="sub">{t.r2s}</p>
           </div>
           <div className="frame-foot">
@@ -102,7 +103,8 @@ function Finale({ children }: { children: ReactNode }) {
         <div className="plate" key={String(one)}>
           {one && <p className="ramp" aria-hidden="true"><span>{t.cheer[3]}</span></p>}
           <Words className="say" text={one ? t.r5 : t.r4} />
-          <p className="sub">{one ? t.r5s : t.r4s}</p>
+          {/* Before the two meet: what happens when nobody is one's twin. */}
+          <p className="sub">{one ? t.r5s : t.dropNoTwin}</p>
         </div>
         <div className="frame-foot">{children}</div>
       </Moment>

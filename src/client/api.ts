@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MessagesResponse, PulseResponse, UpdateEntryResponse, VerdictResponse } from '../domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MessagesResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -56,6 +56,20 @@ export const api = {
   answerCandidate: (pair: string, answer: string) => request<CandidateResponse>('POST', '/api/me/candidate', { pair, answer }),
   /** "Not me": hides the card for good. */
   rejectCandidate: (pair: string) => request<CandidateResponse>('POST', '/api/me/candidate', { pair, notMe: true }),
+  /** People like you: filtered, searched, one page at a time. */
+  people: (query: PeopleQuery) => request<PeopleResponse>('POST', '/api/me/people', query),
+  /** "Show me to people like me". */
+  setVisible: (on: boolean) => request<VisibleResponse>('PUT', '/api/me/visible', { on }),
+  /** One person's profile; without a pair, one's own as others see it. */
+  profile: (pair?: string) => request<PersonProfile>('POST', '/api/me/profile', pair === undefined ? {} : { pair }),
+  sayHi: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair }),
+  /** Hides two people from each other's lists for good, and keeps a note for review. */
+  report: (pair: string, reason: 'photo' | 'profile') => request<PeopleResponse>('POST', '/api/me/hello', { pair, report: reason }),
+  setPhoto: (photo: { thumb: string; full: string }) => request<{ ok: true }>('PUT', '/api/me/photo', photo),
+  setBio: (bio: string | null) => request<{ ok: true }>('PUT', '/api/me/bio', { bio }),
+  deletePhoto: () => request<{ ok: true }>('DELETE', '/api/me/photo'),
+  /** Hides two people from each other's lists for good. */
+  hidePerson: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair, hide: true }),
   /** Reads the chat with a connected twin, and sends `body` first if given. */
   chat: (pair: string, body?: string) => request<MessagesResponse>('POST', '/api/me/chat', body === undefined ? { pair } : { pair, body }),
   /** Ends the connection for good; `report` keeps a copy of the chat for review. */

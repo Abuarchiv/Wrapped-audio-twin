@@ -6,12 +6,15 @@ import { createApi } from '../../src/server/api.ts';
 import { mailer } from '../../src/server/mail.ts';
 import type { Mail, Mailer } from '../../src/server/mail.ts';
 import { openStore, sqliteDriver } from '../../src/server/store.ts';
+import type { Store } from '../../src/server/store.ts';
 
 export interface TestServer {
   base: string;
   /** Sends a JSON request and returns status, parsed body and headers. */
   call<T = Record<string, unknown>>(method: string, path: string, body?: unknown, token?: string): Promise<{ code: number; json: T; headers: Headers }>;
   close(): Promise<void>;
+  /** The database behind it, for what no route shows (such as flags kept for review). */
+  store: Store;
 }
 
 export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { send?: (mail: Mail) => Promise<void>; publicUrl?: string } = {}): Promise<TestServer> {
@@ -35,7 +38,7 @@ export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return {
-    base,
+    base, store,
     async call<T>(method: string, path: string, body?: unknown, token?: string) {
       const res = await fetch(base + path, {
         method,

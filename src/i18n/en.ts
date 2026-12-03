@@ -170,6 +170,8 @@ export const en = {
   storyCall: 'Is this you? Fill in the blank.',
   storyAlt: 'Story poster describing the twin: close to a city, age, star sign and the first connection artist, with the second left blank',
   posterClues: 'Show my twin’s clues on the poster',
+  draftPoster: 'Make a shareable search poster',
+  draftPosterHint: 'Make a story poster on your device from the clues about your Twin. Your search stays a draft until you save it.',
   posterCluesHint: 'Only what Wrapped showed about your twin appears, never anything about you. The second artist always stays blank.',
   manage: 'Your card',
   edit: 'Edit card',

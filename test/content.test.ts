@@ -150,7 +150,9 @@ test('search guides: answers for search engines, written in each of the five lan
     for (const slug of SEARCH_GUIDE_SLUGS) {
       const page = guidePage(locale, slug), guide = searchGuide(locale, slug), at = `${locale}/${slug}`;
       assert.equal(page.html.match(/<h1[ >]/g)?.length, 1, at);
-      assert.equal(page.html.match(/<h2>/g)?.length, guide.sections.length, at);
+      const contactGuide = slug === 'contact-audio-twin';
+      assert.equal(page.html.match(/<h2>/g)?.length, guide.sections.length + Number(contactGuide), at);
+      if (contactGuide) assert.ok(page.html.includes(`<h2>${MESSAGES[locale].draftPoster}</h2>`), at);
       assert.doesNotMatch(page.html, /\{\{|\{home\}|undefined|#\/eintragen|<script|<style| style=/, at);
       assert.doesNotMatch(page.html, /(src|href)="(?!\/|#|https:)/, `${at}: every path starts at the root`);
       assert.ok(page.html.includes(`href="${homePath(locale)}#/add"`), `${at}: leads to adding a card`);

@@ -30,16 +30,26 @@ const config: NextConfig = {
   async redirects() {
     // Before the rebuild every page was a file, and some links to "…/index.html" are still around.
     const others = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).join('|'), slugs = [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS].join('|');
-    const moved = (source: string, destination: string) => ({ source: `${source}/index.html`, destination, permanent: true, locale: false as const });
+    const pages = [
+      { source: `/:locale(${DEFAULT_LOCALE})?`, destination: '/' },
+      { source: `/:locale(${DEFAULT_LOCALE})?/:slug(${slugs})`, destination: '/:slug/' },
+      { source: `/:locale(${others})`, destination: '/:locale/' },
+      { source: `/:locale(${others})/:slug(${slugs})`, destination: '/:locale/:slug/' },
+    ];
+    const toPrimary = (source: string, destination: string) => ({
+      source,
+      has: [{ type: 'host' as const, value: '(?:www\\.wrappedaudiotwin\\.com|wrapped-audio-twin\\.vercel\\.app)' }],
+      destination: 'https://wrappedaudiotwin.com' + destination,
+      permanent: true as const, locale: false as const,
+    });
     return [
-      ...['www.wrappedaudiotwin.com', 'wrapped-audio-twin.vercel.app'].map((host) => ({
-        source: '/:path*', has: [{ type: 'host' as const, value: host }],
-        destination: 'https://wrappedaudiotwin.com/:path*', permanent: true as const, locale: false as const,
+      ...pages.map(({ source, destination }) => toPrimary(source, destination)),
+      ...pages.map(({ source, destination }) => ({
+        source: `${source}/index.html`, destination, permanent: true, locale: false as const,
       })),
-      moved(`/:locale(${DEFAULT_LOCALE})?`, '/'),
-      moved(`/:locale(${DEFAULT_LOCALE})?/:slug(${slugs})`, '/:slug/'),
-      moved(`/:locale(${others})`, '/:locale/'),
-      moved(`/:locale(${others})/:slug(${slugs})`, '/:locale/:slug/'),
+      // Next may resolve a public file under "/en/" internally. English has no public prefix.
+      toPrimary(`/${DEFAULT_LOCALE}/:path*`, '/:path*'),
+      toPrimary('/:path*', '/:path*'),
     ];
   },
 };

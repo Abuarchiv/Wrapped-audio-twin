@@ -20,7 +20,11 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
   const [busy, setBusy] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
   const copyKey = useCopy(setStatus, t.copied);
-  const load = (): void => { api.profile().then(setProfile, (err: unknown) => setStatus(errorText(err, t))); };
+  // Only a listed card has a profile to preview: for one that is not shown, there is nothing to ask for.
+  const load = (listed = visible): void => {
+    if (!listed) return;
+    api.profile().then(setProfile, (err: unknown) => setStatus(errorText(err, t)));
+  };
   useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the card opens
 
   const run = (call: () => Promise<unknown>, done: string, after?: () => void): void => {
@@ -32,7 +36,7 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
     setVisible(on); // the box follows the click at once
     setBusy(true);
     setStatus('');
-    api.setVisible(on).then((res) => { setVisible(res.visible); load(); onChanged(); }, (err: unknown) => { setVisible(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
+    api.setVisible(on).then((res) => { setVisible(res.visible); load(res.visible); onChanged(); }, (err: unknown) => { setVisible(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
   };
   const remove = (): void => {
     if (!deleteArmed) { setDeleteArmed(true); return; }
@@ -53,7 +57,7 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
         <p className="hint">{t.pplSwitchHint}</p>
       </details>
       {profile?.photoHidden && <p className="callout" data-photo-hidden>{t.profPhotoHidden}</p>}
-      {profile && <ProfileView profile={profile} own />}
+      {visible && profile && <ProfileView profile={profile} own />}
       <form className="bio-form" noValidate onSubmit={(e) => { e.preventDefault(); run(() => api.setBio(bio.trim() || null), t.bioSaved); }}>
         <label htmlFor="card-bio">{t.profBio}</label>
         <input className="input" id="card-bio" data-bio-input maxLength={160} autoComplete="off" value={bio} onChange={(e) => setBio(e.target.value)} />

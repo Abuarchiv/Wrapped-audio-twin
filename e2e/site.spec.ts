@@ -815,9 +815,10 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
 });
 
 test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
+  // A stored key takes the home page to "my search" by itself, so the key is there from the first moment and the
+  // request is held back from the first moment too.
   await page.route('**/api/me/', (route) => route.abort());
+  await page.addInitScript(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
   await page.goto('/#/me');
   await expect(page.locator('main [role="alert"]')).toBeVisible();
   await expect(page.locator('main h1')).toHaveText(MESSAGES.en.mine);

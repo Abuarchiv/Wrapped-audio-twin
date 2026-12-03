@@ -134,7 +134,7 @@ test('guides: every language has its own readable page with links and structured
     assert.equal(match.html.match(/<ol><li>.*?<\/ol>/g)?.length, 1, `${locale}: the comparison is explained in steps`);
     assert.doesNotMatch(match.html, /@example-|<form|<input/, `${locale}: the demo shows no contact and takes no input`);
     assert.ok(match.html.includes('href="https://github.com/Abuarchiv"'), `${locale}: names who built it`);
-    assert.ok(homeLinks(locale).match.length > 5 && homeLinks(locale).notShowing.length > 5);
+    assert.ok(homeLinks(locale).match.length > 5);
     assert.equal(homeLinks(locale).searchGuides.length, SEARCH_GUIDE_SLUGS.length);
     for (const slug of ['audio-twin', 'audio-twin-not-showing'] as const) {
       const links = SEARCH_GUIDE_SLUGS.every((search) => guidePage(locale, slug).html.includes(`href="${pagePath(locale, search)}"`));

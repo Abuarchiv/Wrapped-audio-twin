@@ -99,10 +99,11 @@ body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0
 .reel { position: relative; }
 .reel-stage { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; overflow: clip; --k: 1; }
 .snap { display: block; height: 100svh; scroll-snap-align: start; }
-.scene {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;
-  padding: 5rem var(--gut) 4.6rem; text-align: center; opacity: 0; visibility: hidden; pointer-events: none;
+.scene, .static-intro {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;
+  padding: 5rem var(--gut) 4.6rem; text-align: center;
 }
+.scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none; }
 .scene.top { justify-content: flex-start; padding-top: clamp(5.4rem, 13svh, 8rem); }
 .scene.low { justify-content: flex-start; padding-top: 56svh; }
 [data-act='0'] .scene:nth-child(1), [data-act='1'] .scene:nth-child(2), [data-act='2'] .scene:nth-child(3), [data-act='3'] .scene:nth-child(4),
@@ -127,11 +128,10 @@ body:has(.legal-page) .bar::before { content: ''; position: absolute; inset: 0 0
 .fresh:empty { display: none; }
 .foot { position: absolute; left: 50%; bottom: 3.4rem; width: min(100% - 2 * var(--gut), 34rem); transform: translateX(-50%); color: var(--dim); font-size: 0.78rem; text-align: center; }
 
-/* Without JavaScript the text of the story stays as a plain page. It only appears after a moment,
-   so that it does not flash on a normal start before the app replaces it. */
-.static { display: grid; justify-items: center; gap: 0.7rem; max-width: 38rem; margin: 0 auto; padding: 7rem 1.25rem 5rem; text-align: center; opacity: 0; animation: late 0.4s 2.5s forwards; }
-.static h2 { margin-top: 1.6rem; color: var(--lime); font-family: var(--display); font-weight: 800; font-stretch: 136%; font-size: 1.2rem; line-height: 1.2; text-wrap: balance; }
-@keyframes late { to { opacity: 1; } }
+/* Keep the first view in the same position while the animated story loads. */
+.static-intro { min-height: 100svh; }
+.static-detail { display: grid; justify-items: center; gap: 0.7rem; max-width: 38rem; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; text-align: center; }
+.static-detail h2 { margin-top: 1.6rem; color: var(--lime); font-family: var(--display); font-weight: 800; font-stretch: 136%; font-size: 1.2rem; line-height: 1.2; text-wrap: balance; }
 
 /* ---------- Adding a card ---------- */
 .flow { max-width: 37rem; margin: 0 auto; padding: calc(var(--port, 15rem) + 0.5rem) 1.25rem 5rem; }

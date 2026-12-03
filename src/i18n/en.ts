@@ -158,6 +158,7 @@ export const en = {
   scanFail: 'Text recognition did not start. Please type the details in.',
   scanDone: (list: string): string => `Recognised: ${list}. Check the fields before you continue.`,
   cardHelp: 'Which cards do I need?',
+  missingTwinHelp: 'Audio Twin not showing?',
   claimAgeHint: 'The age on the twin card. Not Spotify’s separately calculated listening age.',
   myAgeHint: 'Your real age, not your Wrapped listening age.',
   sumTitle: 'Import your Wrapped summary',

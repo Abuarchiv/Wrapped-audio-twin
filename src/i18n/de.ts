@@ -159,6 +159,7 @@ export const de: Messages = {
   scanFail: 'Die Texterkennung ist nicht gestartet. Tipp die Angaben bitte ab.',
   scanDone: (list) => `Erkannt: ${list}. Prüf die Felder, bevor du weitergehst.`,
   cardHelp: 'Welche Karten brauche ich?',
+  missingTwinHelp: 'Audio Twin fehlt?',
   claimAgeHint: 'Das Alter von der Twin-Karte. Nicht Spotifys separat berechnetes Höralter.',
   myAgeHint: 'Dein echtes Alter, nicht dein Höralter aus Wrapped.',
   sumTitle: 'Deine Wrapped-Zusammenfassung einlesen',

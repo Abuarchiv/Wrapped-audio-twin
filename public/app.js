@@ -266,9 +266,9 @@ const hasTwinClue = (c) => Boolean(
 const STEPS = [
   {
     title: () => t.s1t, intro: () => t.s1, free: ['claim.place', 'claim.country', 'claim.age', 'claim.sign', 'claim.listen', 'claim.jm', 'claim.jy'],
-    body: () => scanBox() + inputF('claim.place', t.twinPlace, { wide: true, hint: t.placeHint, attrs: 'list="cities"' })
+    body: () => scanBox('claim') + inputF('claim.place', t.twinPlace, { wide: true, hint: t.placeHint, attrs: 'list="cities"' })
       + selectF('claim.country', t.country, countryOptions())
-      + numF('claim.age', t.age) + signF('claim.sign') + listenF('claim.listen') + joinedF('claim'),
+      + numF('claim.age', t.age, { hint: t.claimAgeHint }) + signF('claim.sign') + listenF('claim.listen') + joinedF('claim'),
     check: () => (!inRange(draft.claim.age) ? t.errAge : null),
   },
   {
@@ -290,12 +290,12 @@ const STEPS = [
           <input class="input" id="${idOf('self.place')}" data-k="self.place" list="cities" value="${esc(draft.self.place)}" placeholder="${esc(t.myPlaceHint)}" autocomplete="off">
           <button type="button" class="textlink" data-locate>${esc(t.locate)}</button>
           <span class="hint" id="locate-status" aria-live="polite">${draft.self.geo ? esc(t.located) : ''}</span></div>`
-      + numF('self.age', t.myAge, { optional: false }) + signF('self.sign') + listenF('self.listen') + joinedF('self'),
+      + numF('self.age', t.myAge, { optional: false, hint: t.myAgeHint }) + signF('self.sign') + listenF('self.listen') + joinedF('self'),
     check: () => (!draft.self.country ? t.errCountry : draft.self.age === '' || !inRange(draft.self.age) ? t.errAge : null),
   },
   {
     title: () => t.s5t, intro: () => t.s5, free: ['self.artists', 'self.genres', 'self.songs'],
-    body: () => areaF('self.artists', t.myArtists, 'Trueno\nKacey Musgraves') + areaF('self.genres', t.myGenres, 'latin r&b') + areaF('self.songs', t.mySongs, t.songsHint),
+    body: () => scanBox('self') + areaF('self.artists', t.myArtists, 'Trueno\nKacey Musgraves') + areaF('self.genres', t.myGenres, 'latin r&b') + areaF('self.songs', t.mySongs, t.songsHint),
     check: () => null,
   },
   {
@@ -307,30 +307,62 @@ const STEPS = [
     check: () => (!draft.contact.trim() ? t.errContact : (draft.email || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim()) ? t.errEmail : !draft.adult || !draft.store ? t.errConsent : null),
   },
 ];
-// Screenshots statt Abtippen: Der Browser liest die Karten selbst aus (scan.js), danach prüft man nur noch.
-const scanBox = () => `<div class="scan wide"><div><h2>${esc(t.scanTitle)}</h2><p>${esc(t.scanText)}</p></div>
-  <label class="btn-line scan-pick"><input class="sr" type="file" accept="image/*" multiple data-scan>${esc(t.scanBtn)}</label>
+// Screenshots instead of typing: the browser reads the cards itself (scan.js); afterwards you only check the fields.
+// 'claim': your twin's three cards. 'self': your own Wrapped summary (top artists, top songs, top genre).
+const scanBox = (who) => `<div class="scan wide"><div><h2>${esc(who === 'self' ? t.sumTitle : t.scanTitle)}</h2><p>${esc(who === 'self' ? t.sumText : t.scanText)}</p></div>
+  <label class="btn-line scan-pick"><input class="sr" type="file" accept="image/*" ${who === 'self' ? '' : 'multiple '}data-scan="${who}">${esc(who === 'self' ? t.sumBtn : t.scanBtn)}</label>
   <p class="status-live" id="scan-status" aria-live="polite"></p></div>`;
+// Fields filled from a screenshot stay marked until edited; unclear ones ask for a closer look.
+let scanMarks = {};
+function markScanned() {
+  for (const [k, how] of Object.entries(scanMarks)) {
+    const el = $(`[data-k="${k}"]`, main);
+    if (!el?.isConnected) continue;
+    el.classList.add(how === 'check' ? 'scan-check' : 'scan-ok');
+    if (how === 'check') {
+      el.setAttribute('aria-invalid', 'true');
+      const box = el.closest('.field, fieldset');
+      if (box && !box.querySelector('.scan-note')) box.insertAdjacentHTML('beforeend', `<span class="hint scan-note">${esc(t.scanCheck)}</span>`);
+    }
+  }
+}
+const SCAN_NAMES = () => ({ place: t.f.place, country: t.f.country, age: t.f.age, sign: t.f.sign, listen: t.f.listen, jm: t.f.joined, jy: t.f.joined, a1: t.scanLink, a2: t.scanLink, shared: t.scanLink, genre: t.f.linkGenre, giftT: t.f.giftSong, giftA: t.f.giftSong, plays: t.f.giftSong, artists: t.myArtists, songs: t.mySongs, genres: t.myGenres });
 async function runScan(input) {
-  const files = [...input.files].slice(0, 6), original = draft;
+  const who = input.dataset.scan === 'self' ? 'self' : 'claim';
+  const files = [...input.files].slice(0, 6), original = draft, step = flowStep;
   if (!files.length) return;
-  const active = () => draft === original && flowStep === 0 && $('[data-scan]') === input;
+  // A slow scan must not write into a different card or step the person has moved on to.
+  const active = () => draft === original && flowStep === step && $('[data-scan]') === input;
   const say = (msg) => { const el = $('#scan-status'); if (el) el.textContent = msg; };
   say(t.scanLoading);
   try {
-    await loadCities();
-    const got = await scanImages(files, (i, n) => { if (active()) say(t.scanStep(i, n)); });
+    if (who === 'claim') await loadCities();
+    const { fields, unclear } = await scanImages(files, (i, n) => { if (active()) say(t.scanStep(i, n)); }, who === 'self' ? parseSummary : parseWrapped);
     if (!active()) return;
-    if (!Object.keys(got).length) return say(t.scanNone);
-    const keepLocation = Boolean(draft.claim.place.trim() || draft.claim.country);
-    for (const [field, value] of Object.entries(got)) {
-      if (keepLocation && (field === 'place' || field === 'country')) continue;
-      if (!String(draft.claim[field] ?? '').trim()) draft.claim[field] = value;
+    if (!Object.keys(fields).length) return say(who === 'self' ? t.sumNone : t.scanNone);
+    const filled = [];
+    const keepLocation = who === 'claim' && Boolean(draft.claim.place.trim() || draft.claim.country);
+    for (const [k, v] of Object.entries(fields)) {
+      if (who === 'self') {
+        // Your own music lists: keep what you already typed and add what is new.
+        const had = lines(draft.self[k]), add = lines(v).filter((x) => !had.some((y) => fold(y) === fold(x)));
+        if (!add.length) continue;
+        draft.self[k] = [...had, ...add].join('\n');
+      } else {
+        // Typed details win over the screenshot; a location you already chose stays.
+        if (keepLocation && (k === 'place' || k === 'country')) continue;
+        if (String(draft.claim[k] ?? '').trim()) continue;
+        draft.claim[k] = v;
+      }
+      filled.push(k);
+      scanMarks[`${who}.${k}`] = unclear.includes(k) ? 'check' : 'ok';
     }
+    if (who === 'claim' && filled.includes('place') && !resolvePlace(draft.claim.place, draft.claim.country)) scanMarks['claim.place'] = 'check';
     saveDraft();
     renderFlow();
-    const names = [got.place && t.f.place, got.age && t.f.age, got.sign && t.f.sign, got.listen && t.f.listen, got.jy && t.f.joined, (got.a1 || got.shared || got.genre) && t.scanLink, got.giftT && t.f.giftSong].filter(Boolean);
-    say(t.scanDone(names.join(', ')));
+    const names = (keys) => [...new Set(keys.map((k) => SCAN_NAMES()[k]).filter(Boolean))].join(', ');
+    const check = filled.filter((k) => scanMarks[`${who}.${k}`] === 'check');
+    say(`${t.scanDone(names(filled.length ? filled : Object.keys(fields)))}${check.length ? ` ${t.scanUnclear(names(check))}` : ''}`);
   } catch (e) { console.error(e); if (active()) say(t.scanFail); }
 }
 
@@ -392,6 +424,7 @@ function renderFlow() {
       </form>
     </section>`;
   sceneFlow();
+  markScanned();
   focusTitle();
 }
 
@@ -846,14 +879,14 @@ async function finishFlow(form) {
     await ensurePlaces(draft.claim.place, draft.self.place); // sonst fehlen einer kleineren Stadt die Koordinaten
     if (mode === 'edit') {
       lastMail = (await api('PUT', '/api/me', toPayload(draft))).mail;
-      draft = blank(); mode = 'new'; flowStep = 0;
+      draft = blank(); mode = 'new'; flowStep = 0; scanMarks = {};
       location.hash = '#/ich';
     } else {
       const { token, mail } = await api('POST', '/api/entries', toPayload(draft));
       lastMail = mail;
       localStorage.setItem(KEY, token);
       sessionStorage.removeItem('wat.draft');
-      draft = blank(); flowStep = 0; // sonst startet der nächste Eintrag beim letzten Schritt
+      draft = blank(); flowStep = 0; scanMarks = {}; // sonst startet der nächste Eintrag beim letzten Schritt
       location.hash = '#/gespeichert';
     }
   } catch (e) {
@@ -901,6 +934,7 @@ main.addEventListener('input', (e) => {
   }
   if (k === 'self.place') { draft.self.geo = null; const s = $('#locate-status'); if (s) s.textContent = ''; }
   e.target.removeAttribute('aria-invalid');
+  if (scanMarks[k]) { delete scanMarks[k]; e.target.classList.remove('scan-ok', 'scan-check'); e.target.closest('.field, fieldset')?.querySelector('.scan-note')?.remove(); }
   const next = $('#next');
   if (next) next.textContent = nextLabel();
   saveDraft();

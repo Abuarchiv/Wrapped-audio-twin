@@ -258,4 +258,12 @@ export const de: Messages = {
     invalid: 'Bitte prüfe deine Angaben und versuch es noch einmal.',
     generic: 'Etwas ist schiefgelaufen. Versuch es gleich noch einmal.',
   },
+  dropTitle: 'Finde deinen Audio Twin.',
+  dropRelease: 'Hier loslassen.',
+  dropScreens: 'Diese Screens brauchst du',
+  dropScreenNames: ['Twin-Karte', 'So seid ihr verbunden', 'Geschenk-Song'],
+  dropPick: 'Screenshots wählen',
+  dropType: 'Lieber abtippen',
+  dropPromise: 'Oder reinziehen. Gelesen wird auf deinem Gerät.',
+  dropNoImage: 'Das war kein Bild. Wähl deine Wrapped-Screenshots.',
 };

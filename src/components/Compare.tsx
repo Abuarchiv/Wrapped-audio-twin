@@ -6,7 +6,7 @@ import { cleanCard, compareCards, compareLink, readCompareCode, theirCard } from
 import type { CompareCard, Direction } from '../client/compare.ts';
 import { hasTwinClue, loadDraft, toPayload } from '../client/draft.ts';
 import { hashStore } from '../client/hash-route.ts';
-import { plainScene } from '../client/scenes.ts';
+import { workScene } from '../client/scenes.ts';
 import type { ClaimCard } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy, usePlaces, useTitleFocus } from './hooks.ts';
@@ -18,7 +18,7 @@ interface Mine { card: CompareCard; from: 'draft' | 'saved' }
  * the other person's card arrives in a link and stays in this tab.
  */
 export function Compare({ code }: { code: string | null }) {
-  const { t, locale, stage, layout, pulse, sessionKey } = useApp();
+  const { t, locale, stage, layout, sessionKey } = useApp();
   const index = usePlaces();
   const [theirs, setTheirs] = useState<CompareCard | null>(() => theirCard.get());
   const [mine, setMine] = useState<Mine | null | undefined>(undefined);
@@ -27,8 +27,7 @@ export function Compare({ code }: { code: string | null }) {
   const [pasted, setPasted] = useState('');
   const copy = useCopy(setStatus, t.copied);
   const titleRef = useTitleFocus();
-  const cells = pulse?.cells;
-  useEffect(() => { stage.show(plainScene(stage.shots(), 20, cells ?? [])); }, [stage, layout, cells]);
+  useEffect(() => { stage.story('you'); stage.show(workScene()); }, [stage, layout]);
 
   // A link that carries a card: the card is kept in this tab, and the code leaves the address bar.
   const [seenCode, setSeenCode] = useState<string | null>(null);

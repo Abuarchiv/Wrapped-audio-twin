@@ -176,7 +176,7 @@ test('a story poster can be downloaded before sending a search @phone', async ({
   await page.fill('#f-claim-a2', 'Paper Orbit');
   await page.getByText(MESSAGES.de.draftPoster, { exact: true }).click();
   const draftPoster = page.locator('.draft-poster');
-  const poster = draftPoster.locator('img.poster');
+  const poster = draftPoster.locator('#poster');
   await expect(poster).toBeVisible();
   await expect(draftPoster.locator('[data-poster-clues]')).not.toBeChecked();
   await expect(poster).toHaveAttribute('alt', MESSAGES.de.posterAlt);
@@ -565,7 +565,7 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await page.goto('/');
   const home = page.locator('.drop');
   await expect(home.locator('h1')).toHaveText(MESSAGES.en.dropTitle);
-  await expect(home.locator('.drop-screens li')).toHaveCount(3);
+  await expect(home.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const [chooser] = await Promise.all([
@@ -586,6 +586,8 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64'),
   });
   await expect(page).toHaveURL(/#\/add$/);
+  // What the screenshots said is told back as a short story first; it then hands over to the form by itself.
+  await expect(page.locator('.reveal .say')).toContainText('Barcelona');
   await expect(page.locator('#flow-title')).toBeVisible();
   await expect(page.locator('#f-claim-country')).toHaveValue('ES');
   await expect(page.locator('#f-claim-age')).toHaveValue('33');

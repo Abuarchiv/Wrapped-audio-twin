@@ -36,7 +36,7 @@ export function Notify({ stored, onStored }: NotifyProps) {
     }, (err: unknown) => { setStatus(errorText(err, t)); setBusy(false); });
   };
   return (
-    <section className="panel" aria-labelledby="ntf">
+    <section className="panel sheet" aria-labelledby="ntf">
       {answer !== undefined ? (
         <div className="notify"><h2 id="ntf">{t.notifyTitle}</h2><p className="quiet" role="status">{answer === 'asked' ? t.mailAsked : t.mailFailed}</p></div>
       ) : (

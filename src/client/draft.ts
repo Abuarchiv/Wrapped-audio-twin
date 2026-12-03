@@ -3,7 +3,6 @@
 import type { Locale } from '../domain/locales.ts';
 import type { Entry, EntryInput, GeoPoint, Place, Sign } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
-import type { LonLat } from './field.ts';
 import { fold } from './places.ts';
 import type { PlaceIndex } from './places.ts';
 
@@ -67,6 +66,8 @@ function placeFor(index: PlaceIndex, text: string, country: string, geo: GeoPoin
 }
 
 /** Where a draft's place is on the globe, if it is known. */
+/** Longitude and latitude in degrees. */
+export type LonLat = readonly [lon: number, lat: number];
 export function draftCoords(index: PlaceIndex, draft: Draft, who: 'claim' | 'self'): LonLat | null {
   if (who === 'self' && draft.self.geo) return [draft.self.geo.lon, draft.self.geo.lat];
   const city = index.resolve(draft[who].place, draft[who].country);

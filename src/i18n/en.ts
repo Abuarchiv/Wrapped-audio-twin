@@ -298,6 +298,17 @@ export const en = {
   dropType: 'Type it in instead',
   dropPromise: 'Or drag them in. They’re read on your device.',
   dropNoImage: 'That wasn’t an image. Choose your Wrapped screenshots.',
+  cheer: ['Nice', 'Good job', 'Bravo', 'Wow wow wow'],
+  nowWaiting: 'waiting',
+  dragHint: 'Pull them together.',
+  guessAsk: 'How many cards are waiting right now?',
+  guessLess: (x: string): string => `Fewer than ${x}`,
+  guessAbout: (x: string): string => `About ${x}`,
+  guessMore: (x: string): string => `More than ${x}`,
+  guessRight: 'Exactly.',
+  guessWrong: 'Not quite.',
+  revDone: 'Now check it.',
+  savedCount: 'cards are in now. Yours is one of them.',
 };
 
 export type Messages = typeof en;

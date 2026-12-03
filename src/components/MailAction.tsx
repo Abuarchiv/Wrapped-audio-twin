@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, errorText } from '../client/api.ts';
-import { plainScene } from '../client/scenes.ts';
+import { workScene } from '../client/scenes.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
 
@@ -9,12 +9,11 @@ import { useTitleFocus } from './hooks.ts';
  * so that mail scanners that open every link change nothing.
  */
 export function MailAction({ stop, code }: { stop: boolean; code: string }) {
-  const { t, stage, layout, pulse, sessionKey } = useApp();
+  const { t, stage, layout, sessionKey } = useApp();
   const [done, setDone] = useState<'ok' | 'stopped' | null>(null);
   const [status, setStatus] = useState('');
   const titleRef = useTitleFocus(done);
-  const cells = pulse?.cells;
-  useEffect(() => { stage.show(plainScene(stage.shots(), 60, cells ?? [])); }, [stage, layout, cells]);
+  useEffect(() => { stage.story('you'); stage.show(workScene()); }, [stage, layout]);
 
   const act = (): void => {
     api.mail(code, stop ? 'stop' : 'ok').then(({ state }) => setDone(state), (err: unknown) => setStatus(errorText(err, t)));

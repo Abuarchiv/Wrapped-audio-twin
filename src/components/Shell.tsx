@@ -45,6 +45,7 @@ const PULSE_SEEN = 'wat.pulse';
 export function Shell({ locale, home, slug, children }: ShellProps) {
   const t = MESSAGES[locale];
   const mainRef = useRef<HTMLElement>(null);
+  const wordRef = useRef<HTMLParagraphElement>(null);
   const [lastMail, setLastMail] = useState<MailState>(null);
   const [newCardStep, setNewCardStep] = useState(0);
   const [stage, setStage] = useState<Stage | null>(null);
@@ -59,7 +60,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
   // The stage lives exactly as long as its canvas is in the document.
   const attachCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
     if (!canvas) return;
-    const created = createStage(canvas);
+    const created = createStage(canvas, wordRef.current);
     setStage(created);
     return () => { created.destroy(); setStage(null); };
   }, []);
@@ -82,14 +83,15 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
   }, []);
   useEffect(refreshPulse, [refreshPulse]);
 
-  // Changing the view starts at the top, and the new picture comes out of the colour.
+  // Changing the view starts at the top, and the new picture comes out of the colour. Between the twin's part of
+  // a card and one's own, the name of the part crosses the colour.
   const shown = view ?? (home ? 'home' : 'guide');
   const previous = useRef(shown);
   useLayoutEffect(() => {
     if (previous.current === shown) return;
     previous.current = shown;
     scrollTo(0, 0);
-    stage?.field.flood();
+    stage?.flood();
   }, [shown, stage]);
 
   const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
@@ -113,14 +115,20 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         </Head>
         <a className="skip" href="#main">{t.skip}</a>
+        <p className="flood-word poster" aria-hidden="true" ref={wordRef} />
         <canvas id="field" aria-hidden="true" ref={attachCanvas} />
+        {/* The story frame of the brand book (chapter 10): the way back on the left, a live fact in the middle, the mark in the story colour on the right. */}
         <header className="bar">
-          {!home
-            ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></Link>
-            : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><Mark /><span>Wrapped Audio Twin</span></a>}
           <nav className="bar-nav" aria-label="Wrapped Audio Twin">
             <a className="bar-link" href="#/me" id="mine" hidden={!sessionKey || view === 'me'}>{t.mine}</a>
+            {shown === 'home' && !sessionKey && <a className="bar-link" href="#/key">{t.haveKey}</a>}
           </nav>
+          {pulse.data && pulse.data.entries > 0 && shown === 'home' && (
+            <p className="nowp"><span className="eq" aria-hidden="true"><i /><i /><i /></span><b>{new Intl.NumberFormat(locale).format(pulse.data.entries)}</b> {t.nowWaiting}</p>
+          )}
+          {!home
+            ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
+            : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
         </header>
         <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
           {view === null ? children

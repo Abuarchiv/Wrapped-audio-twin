@@ -2,21 +2,23 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
 import { introOf, linkRows, outcomeText, stageOf, titleOf } from '../client/cards.ts';
 import { go } from '../client/hash-route.ts';
-import { meLayout, meScene, plainScene } from '../client/scenes.ts';
+import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
 import type { Stage as SearchStage } from '../client/scenes.ts';
 import { keyLink, session } from '../client/session.ts';
-import { entryCoords, markStorySeen, storyDue } from '../client/story.ts';
+import { markStorySeen, storyDue } from '../client/story.ts';
 import type { ClaimCard, Link, MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
-import { useCopy, useTitleFocus } from './hooks.ts';
+import { prefersReducedMotion, useCopy, useTitleFocus } from './hooks.ts';
 import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { Notify } from './Notify.tsx';
-import { PosterPreview, usePosterOffer } from './PosterPreview.tsx';
+import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
 import { Story } from './Story.tsx';
 
 const SEEN_ENTRIES = 'wat.seen';
+/** How long looking for matches is shown at least. */
+const LOOK = 1500;
 /** Connections furthest along come first. */
 const byStage = (links: Link[]): Link[] => [...links].sort((a, b) => stageOf(b) - stageOf(a));
 
@@ -98,9 +100,8 @@ function Search({ onRejected, onDeleted }: { onRejected(): void; onDeleted(): vo
 
 /** The calm scene behind the views that have nothing of the search to show. */
 function usePlainScene(): void {
-  const { stage, layout, pulse } = useApp();
-  const cells = pulse?.cells;
-  useEffect(() => { stage.show(plainScene(stage.shots(), 10, cells ?? [])); }, [stage, layout, cells]);
+  const { stage, layout } = useApp();
+  useEffect(() => { stage.story('you'); stage.show(workScene()); }, [stage, layout]);
 }
 
 function Pending() {
@@ -164,20 +165,34 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
   const copyKey = useCopy(setManageStatus, t.copied);
 
   const wantsPoster = searchStage < 3;
-  const { poster, clues, setClues } = usePosterOffer(wantsPoster ? entry.claim : undefined);
+  const offer = usePosterOffer(wantsPoster ? entry.claim : undefined);
 
-  // The two cells sit in the page, the globe at its end. A poster makes the page longer, so the scene follows.
-  const posterUrl = poster?.url;
+  // Looking again is a moment of its own: the cells fly apart among the waiting cards, light streaks past, and they
+  // gather again around whatever the answer is. It lasts long enough to be seen, however fast the server is.
+  const [looking, setLooking] = useState(false);
+  const look = (): void => {
+    if (!prefersReducedMotion()) {
+      setLooking(true);
+      stage.field.beat(1);
+      setTimeout(() => setLooking(false), LOOK);
+    }
+    onRefresh();
+  };
+  const searching = looking || checking;
+
+  // The cells sit in the page and scroll away with it.
   useEffect(() => {
     const el = duo.current;
     if (!el) return;
-    const s = stage.shots(), box = meLayout(s, searchStage), { twin, self } = entryCoords(entry);
-    el.style.setProperty('--duo-h', `${box.duoHeight}px`);
-    el.style.setProperty('--ox', `${box.ox.toFixed(1)}px`);
-    el.style.setProperty('--oy', `${box.oy.toFixed(1)}px`);
-    const rect = el.getBoundingClientRect();
-    stage.show(meScene(s, searchStage, twin, self, (rect.top + rect.height / 2 || box.cr * 3.4) + scrollY, document.documentElement.scrollHeight), { tied: true });
-  }, [stage, layout, searchStage, entry, posterUrl]);
+    const s = stage.shots(), height = meCellsHeight(s);
+    el.style.setProperty('--duo-h', `${height}px`);
+    // Measured in the layout, not on screen: while the view arrives it is still scaled.
+    let top = 0;
+    for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
+    stage.story(storyOfStage(searchStage));
+    stage.show(searching ? lookingScene(s, searchStage, top + height / 2) : meScene(s, searchStage, top + height / 2), { tied: true });
+    if (!searching) stage.field.beat(0.5);
+  }, [stage, layout, searchStage, searching]);
 
   const remove = (): void => {
     if (!deleteArmed) { setDeleteArmed(true); return; }
@@ -189,13 +204,12 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
   const link = keyLink(location.origin, locale, sessionKey ?? '');
   return (
     <section className="me">
-      <div className="duo" aria-hidden="true" ref={duo}>
-        {searchStage < 3 && <><span className="a">{t.you}</span><span className={searchStage === 0 ? 'b ghost' : 'b'}>{searchStage === 0 ? '?' : t.twin}</span></>}
-      </div>
+      <div className="duo" aria-hidden="true" ref={duo} />
       <header className="me-head">
         <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : t.openTitle}</h1>
         {lede && <p className="lede">{lede}</p>}
-        <button type="button" className="btn-line" data-refresh disabled={checking || deciding} onClick={onRefresh}>{t.refreshSearch}</button>
+        {/* While nothing has been found, looking again is the one thing to do here. */}
+        <button type="button" className={first ? 'btn-line' : 'btn'} data-refresh disabled={searching || deciding} onClick={look}>{t.refreshSearch}</button>
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
@@ -205,19 +219,20 @@ function Overview({ data, fresh, onStatus, onReplay, onDeleted, onEmail, onRefre
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
       {wantsPoster && (
         <section className="panel share" aria-labelledby="inv">
-          <Invitation poster={poster} />
-          <PosterPreview poster={poster} clues={clues} onClues={setClues} />
+          <PosterCard offer={offer} />
+          <Invitation poster={offer.poster} />
         </section>
       )}
-      <section className="panel" aria-labelledby="mng">
+      {/* The card's own matters, as rows of a receipt. */}
+      <section className="panel sheet" aria-labelledby="mng">
         <h2 id="mng">{t.manage}</h2>
-        <div className="row">
-          <a className="btn-line" href="#/edit">{t.edit}</a>
-          <button type="button" className="btn-line" data-copy onClick={() => void copyKey(link)}>{t.copyKey}</button>
-          <a className="btn-line" href="#/compare">{t.cmpNav}</a>
-          <button type="button" className="btn-line" data-logout onClick={() => { session.clear(); go('#/'); }}>{t.logout}</button>
-          <button type="button" className="btn-line btn-danger" data-delete onClick={remove}>{deleteArmed ? t.delSure : t.del}</button>
-        </div>
+        <ul className="rows">
+          <li><a href="#/edit">{t.edit}</a></li>
+          <li><button type="button" data-copy onClick={() => void copyKey(link)}>{t.copyKey}</button></li>
+          <li><a href="#/compare">{t.cmpNav}</a></li>
+          <li><button type="button" data-logout onClick={() => { session.clear(); go('#/'); }}>{t.logout}</button></li>
+          <li><button type="button" className="danger" data-delete onClick={remove}>{deleteArmed ? t.delSure : t.del}</button></li>
+        </ul>
         <p className="hint">{t.keyWarning}</p>
         <p className="hint mail-line">{mailLine}</p>
         <p className="status-live" aria-live="polite">{manageStatus}</p>
@@ -242,7 +257,7 @@ interface LinkCardProps {
 
 /** One connection: what fits, what differs, and the decision. Contact appears only after two yeses. */
 function LinkCard({ link, showTitle, ownClaim, busy, setBusy, onStatus, onGone, onReplay }: LinkCardProps) {
-  const { t, locale } = useApp();
+  const { t, locale, stage } = useApp();
   // Sharing one's contact is a choice of its own: never pre-selected.
   const [shareOnConfirm, setShareOnConfirm] = useState(false);
   const [noArmed, setNoArmed] = useState(false);
@@ -250,7 +265,11 @@ function LinkCard({ link, showTitle, ownClaim, busy, setBusy, onStatus, onGone, 
   const copy = useCopy(setStatus, t.copied);
   const decide = (confirm: boolean, share: boolean): void => {
     setBusy(true);
-    api.verdict(link.pair, confirm, share).then((res) => onStatus(res.status), (err: unknown) => {
+    api.verdict(link.pair, confirm, share).then((res) => {
+      // A yes is answered by the picture: the colour swells in and lets go on the two standing closer.
+      if (confirm) { stage.field.flood(1100, 0.8); stage.field.beat(1.3); navigator.vibrate?.(14); }
+      onStatus(res.status);
+    }, (err: unknown) => {
       if (err instanceof ApiError && (err.status === 404 || err.status === 401)) onGone();
       else setStatus(errorText(err, t));
     }).finally(() => setBusy(false));

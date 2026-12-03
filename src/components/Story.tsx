@@ -2,21 +2,18 @@ import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from '
 import type { MouseEvent } from 'react';
 import { outcomeText } from '../client/cards.ts';
 import { storySlides } from '../client/story.ts';
-import type { Entry, Link, PulseCell } from '../domain/types.ts';
+import type { Entry, Link } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { prefersReducedMotion } from './hooks.ts';
-
-const NO_CELLS: readonly PulseCell[] = [];
 
 /**
  * A match as a short story to tap through, as in Wrapped. Tapping right goes on, tapping left goes back;
  * the buttons below do the same for keyboards and screen readers.
  */
 export function Story({ link, entry, onDone }: { link: Link; entry: Entry; onDone(): void }) {
-  const { t, locale, stage, layout, pulse } = useApp();
-  const cells = pulse?.cells ?? NO_CELLS;
+  const { t, locale, stage, layout } = useApp();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- layout stands for "the window size changed"
-  const slides = useMemo(() => storySlides(link, entry, stage.shots(), cells, t, locale), [link, entry, stage, layout, cells, t, locale]);
+  const slides = useMemo(() => storySlides(link, entry, stage.shots(), t, locale), [link, entry, stage, layout, t, locale]);
   const [position, setPosition] = useState(0);
   const index = Math.min(position, slides.length - 1), slide = slides[index];
   const auto = Boolean(slide) && !slide?.last && !prefersReducedMotion();
@@ -36,7 +33,8 @@ export function Story({ link, entry, onDone }: { link: Link; entry: Entry; onDon
   // Every picture comes out of the colour, as in Wrapped.
   useEffect(() => {
     if (!slide) return;
-    stage.field.flood();
+    stage.field.flood(1000, 0.62);
+    stage.story(slide.story);
     stage.show(slide.scene);
   }, [stage, slide]);
   useEffect(() => {
@@ -57,7 +55,7 @@ export function Story({ link, entry, onDone }: { link: Link; entry: Entry; onDon
 
   if (!slide) return null;
   const tap = (e: MouseEvent<HTMLElement>): void => {
-    if (stage.wasDragged() || (e.target as Element).closest('button, a')) return; // turning the globe is not a tap
+    if ((e.target as Element).closest('button, a')) return;
     step(e.clientX < innerWidth * 0.3 ? -1 : 1);
   };
   return (

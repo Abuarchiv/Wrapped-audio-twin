@@ -223,7 +223,7 @@ test('the match story: every picture is complete, in every language', () => {
   for (const locale of LOCALES) {
     for (const viewport of [{ W: 1440, H: 900 }, { W: 390, H: 844 }]) {
       for (const [name, l, count, stage] of cases) {
-        const slides = storySlides(l, entry, shots(viewport), [[10, 50, 1]], MESSAGES[locale], locale);
+        const slides = storySlides(l, entry, shots(viewport), MESSAGES[locale], locale);
         assert.equal(slides.length, count, `${locale} ${name}: number of pictures`);
         assert.equal(stageOf(l), stage, name);
         assert.ok(slides.at(-1)?.last, `${locale} ${name}: the last picture names its button`);

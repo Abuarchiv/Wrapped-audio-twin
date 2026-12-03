@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { go } from '../client/hash-route.ts';
-import { plainScene } from '../client/scenes.ts';
+import { workScene } from '../client/scenes.ts';
 import { keyFromLink, session } from '../client/session.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
 
 /** Coming back with the link: paste it, and this device knows the card again. */
 export function KeyForm({ error = '' }: { error?: string }) {
-  const { t, stage, layout, pulse } = useApp();
+  const { t, stage, layout } = useApp();
   const [problem, setProblem] = useState(error);
   const input = useRef<HTMLInputElement>(null);
   const titleRef = useTitleFocus();
-  const cells = pulse?.cells;
-  useEffect(() => { stage.show(plainScene(stage.shots(), -60, cells ?? [])); }, [stage, layout, cells]);
+  useEffect(() => { stage.story('you'); stage.show(workScene()); }, [stage, layout]);
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();

@@ -183,9 +183,7 @@ for (const [width, height] of [[320, 568], [1440, 900]] as const) {
     const page = await context.newPage();
     await page.goto(`/#/me?k=${((await viewer.json()) as { token: string }).token}`);
     await page.click('.tabs [data-tab="people"]');
-    const row = page.locator('[data-top-row]').first(), pair = await row.getAttribute('data-top-row');
-    await row.click();
-    await page.locator(`[data-person="${pair}"] [data-open]`).click();
+    await page.locator('a[href^="#/p/"]', { hasText: 'Maximiliane' }).first().click();
     await expect(page.locator('.profile-name')).toHaveText('Maximiliane-Wilhelmine von Hohenzollern');
     expect(await cutWords(page, '.profile-name'), 'words, split at spaces and hyphens').toEqual([]);
     await context.close();
@@ -301,4 +299,71 @@ test('the mark answers the pointer', async ({ page }) => {
   const before = await mark.evaluate((el) => getComputedStyle(el).color);
   await page.locator('.mark').hover();
   await expect.poll(() => mark.evaluate((el) => getComputedStyle(el).color), 'the name takes the page colour').not.toBe(before);
+});
+
+/** A viewer and one person who listens to the same two artists, so that the person is in the viewer's People tab. */
+async function viewerAndPerson(request: APIRequestContext): Promise<{ key: string }> {
+  const tag = `Fold${Date.now() % 100_000}`;
+  const card = (alias: string) => ({
+    alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true, bio: 'I keep a record shop and I listen to fado on Sundays.',
+    self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 25 + Math.floor(Math.random() * 20), artists: [`${tag} Lantern`, `${tag} Harbour`] },
+    claim: { country: 'JP', age: 70, link: { artists: [`${tag} A`, `${tag} B`] } },
+  });
+  const viewer = await request.post('/api/entries/', { data: card('Viewer') });
+  const other = await request.post('/api/entries/', { data: card('Maximiliane-Wilhelmine von Hohenzollern') });
+  expect([viewer.status(), other.status()]).toEqual([201, 201]);
+  return { key: ((await viewer.json()) as { token: string }).token };
+}
+
+test('on a phone the profile shows "Say hi" on its first screen, not below the twin\'s card @phone', async ({ browser, request }) => {
+  const { key } = await viewerAndPerson(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await page.click('.tabs [data-tab="people"]');
+  await page.locator('a[href^="#/p/"]', { hasText: 'Maximiliane' }).first().click();
+  const hi = page.locator('[data-profile] [data-hi]');
+  await expect(hi).toBeVisible();
+  const box = await hi.boundingBox();
+  expect(box && box.y + box.height, 'the button ends above the bottom edge of the phone').toBeLessThanOrEqual(844);
+  await context.close();
+});
+
+test('the end of the People feed has the legal notice and the privacy text, since the feed covers the footer', async ({ browser, request }) => {
+  const { key } = await viewerAndPerson(request);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await page.click('.tabs [data-tab="people"]');
+  const end = page.locator('[data-feed-end]');
+  await end.scrollIntoViewIfNeeded();
+  await expect(end.locator('a[href$="/imprint/"]')).toBeVisible();
+  await expect(end.locator('a[href$="/privacy/"]')).toBeVisible();
+  await context.close();
+});
+
+test('in the match story the place the twin card points to is set larger than the line around it', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request, false);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${keyA}`);
+  await expect(page.locator('.story')).toBeVisible();
+  for (let step = 0; step < 8 && !(await page.locator('.story.kind-place').count()); step += 1) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150); }
+  const size = (selector: string) => page.locator(selector).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  await expect(page.locator('.story-text .lede')).toHaveText('Barcelona, Spain');
+  expect(await size('.story-text .lede'), 'the place is no caption: at least as large as the sentence above it').toBeGreaterThanOrEqual(await size('.story-text h1'));
+  await context.close();
+});
+
+test('an error on a twin step is a note, not more coral text that looks like the step\'s headline', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await page.fill('#f-claim-age', '33');
+  await page.click('#next');
+  await page.click('[data-save-now]');
+  const error = page.locator('.error');
+  await expect(error).toHaveText(MESSAGES.en.errWhere);
+  const colours = await page.evaluate(() => ({ title: getComputedStyle(document.querySelector('h1') as Element).color, error: getComputedStyle(document.querySelector('.error') as Element).color, ground: getComputedStyle(document.querySelector('.error') as Element).backgroundColor }));
+  expect(colours.error, 'not the colour of the title').not.toBe(colours.title);
+  expect(colours.ground, 'it has a ground of its own').not.toBe('rgba(0, 0, 0, 0)');
 });

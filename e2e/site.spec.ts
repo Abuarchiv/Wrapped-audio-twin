@@ -1189,3 +1189,60 @@ test('pictures that show no twin card say so above the card, and never leave an 
   await expect(page.locator('[data-quick-save]')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
+
+test('the one screen says which fields to check, names the pictures it could not open, and says what is still missing', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // no story: the card is the result
+  const SHOTS: Record<string, string> = {
+    // The city is on no map: it reads as a city, but must not look certain.
+    'unknown-city.png': 'Your audio twin is close to\nHinterwald am\nKleinbach, Germany\nAge Star sign\n29 Pisces\nUsually listens Joined Spotify\nAfternoon May 2021',
+    'barcelona.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n33 Virgo\nUsually listens Joined Spotify\nLate night June 2020',
+    // The row with the age and the sign alone: no city, so no twin to search for yet.
+    'cropped.png': 'Age Star sign\n29 Pisces\nUsually listens Joined Spotify\nAfternoon May 2021',
+  };
+  await page.addInitScript((shots) => {
+    globalThis.Tesseract = {
+      createWorker: async () => ({
+        recognize: async (image: Blob) => {
+          const name = (image as File).name;
+          if (name === 'broken.heic') throw new Error('Error attempting to read image');
+          return { data: { text: shots[name] ?? '' } };
+        },
+      }),
+    };
+  }, SHOTS);
+  const file = (name: string) => ({ name, mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
+  await page.goto('/#/add');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
+
+  // A cropped picture: what was read is named, and what is missing is said above where the card will be.
+  await page.setInputFiles('[data-scan=claim]', file('cropped.png'));
+  await expect(page.locator('[data-scan-problem]')).toHaveText(MESSAGES.en.scanPartial('Age, Star sign, Listening time, Joined'));
+  await expect(page.locator('[data-quick-save]')).toHaveCount(0);
+
+  // A city that is on no map is read, and the screen says to check it.
+  await page.setInputFiles('[data-scan=claim]', file('unknown-city.png'));
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle);
+  await expect(page.locator('[data-scan-problem]')).toHaveCount(0);
+  await expect(page.locator('[data-scan-check]')).toContainText(MESSAGES.en.scanUnclear('Place'));
+  await page.click('[data-scan-check-open]');
+  await expect(page.locator('#f-claim-place')).toHaveClass(/scan-check/);
+  await expect(page.locator('#f-claim-age')).not.toHaveClass(/scan-check/);
+  await page.click('[data-back]');
+
+  // Another card replaces the twin, and the hint goes with the city it was about.
+  await page.setInputFiles('[data-scan=claim]', [file('barcelona.png'), file('broken.heic')]);
+  await expect(page.locator('[data-scan-note]')).toHaveText(MESSAGES.en.scanSkipped(1, 2));
+  await expect(page.locator('[data-scan-check]')).toHaveCount(0);
+  await expect(page.locator('[data-quick-save]')).toBeVisible();
+
+  // Pictures only that cannot be opened say so, and do not claim the recognition failed to start.
+  await page.setInputFiles('[data-scan=claim]', file('broken.heic'));
+  await expect(page.locator('[data-scan-problem]')).toHaveText(MESSAGES.en.scanSkipped(1, 1));
+
+  // More pictures than are read: the rest is named.
+  await page.setInputFiles('[data-scan=claim]', Array.from({ length: 14 }, (_, i) => file(i === 0 ? 'barcelona.png' : `other-${i}.png`)));
+  await expect(page.locator('[data-scan-note]')).toHaveText(MESSAGES.en.scanLimit(12));
+  expect(problems).toEqual([]);
+});

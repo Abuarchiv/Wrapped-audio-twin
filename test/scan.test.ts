@@ -2,7 +2,8 @@
 // (Spotify's press image, 275 px wide, enlarged four times), including the noise from covers and icons.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSummary, parseWrapped, unclearFields } from '../src/client/scan.ts';
+import { ASSET_SIZES, MODEL_BYTES, columnTexts, parseSummary, parseWrapped, scanImages, scanMegabytes, unclearFields } from '../src/client/scan.ts';
+import type { OcrLine } from '../src/client/scan.ts';
 import { fileIndex } from './helpers/places.ts';
 
 const CARD1 = `< = ®\nYou audio twin is close to\nBarcelona, Spain\nAge: Star sign: |\n33 Virgo |\nUsually listens: Joined Spotify:\nLate night June 2020\n«<>\nNext ,\nN} Add to Liked Songs`;
@@ -193,4 +194,206 @@ test('screenshot import: a person\'s own summary list never fills twin fields, a
     parseWrapped('Your audio twin is close to\nTbilisi, Georgia\nAge Star sign\n30 Taurus\nUsually listens Joined Spotify\nEarly February\nevening 2026', index, 'en', new Set()),
     { country: 'GE', place: 'Tbilisi, Georgia', age: '30', sign: 'taurus', listen: 'evening', jy: '2026', jm: '2' },
   );
+});
+
+// A city whose name wraps inside itself, a noise row between the rows of one city, a country lost on the way: shapes a long city name
+// makes on the card. A wrong city read as certain is worse than none, so what cannot be put together stays marked.
+const WRAP_TAIL = '\nAge Star sign\n29 Pisces\nUsually listens Joined Spotify\nAfternoon May 2021';
+const twin = (...head: string[]): string => `Your audio twin is close to\n${head.join('\n')}${WRAP_TAIL}`;
+
+test('screenshot import: a city name that wraps inside itself keeps its first line, when the two lines together are a city', async () => {
+  const { index } = fileIndex();
+  await index.loadAll();
+  const place = (text: string): string | undefined => parseWrapped(text, index, 'en').place;
+  assert.equal(place(twin('Frankfurt am', 'Main, Germany')), 'Frankfurt, Germany', 'not "Main, Germany"');
+  assert.equal(place(twin('Newcastle upon', 'Tyne, United Kingdom')), 'Newcastle, United Kingdom');
+  assert.equal(place(twin('Santa Cruz de', 'Tenerife, Spain')), 'Santa Cruz de Tenerife, Spain');
+  assert.equal(place(twin('Salt Lake', 'City, United States')), 'Salt Lake City, United States');
+  assert.equal(place(twin('Hong', 'Kong')), 'Hong Kong', 'a city-state breaks too');
+  assert.equal(place(twin('Barcelona, Spain')), 'Barcelona, Spain', 'the heading above is never part of the city');
+  // Not a city together: the first line stays out, and the place is marked, never presented as certain.
+  const guessed = new Set<string>();
+  assert.equal(parseWrapped(twin('Hinterwald am', 'Kleinbach, Germany'), index, 'en', guessed).place, 'Kleinbach, Germany');
+  assert.ok(guessed.has('place'), 'a place that is on no map is marked');
+});
+
+test('screenshot import: a noise row inside the city, three rows, a lost country row or a lost city row do not lose the card', async () => {
+  const { index } = fileIndex();
+  await index.loadAll();
+  const all = { age: '29', sign: 'pisces', listen: 'afternoon', jm: '5', jy: '2021' };
+  assert.deepEqual(parseWrapped(twin('Kuala Lumpur,', '[]', 'Malaysia'), index, 'en'), { country: 'MY', place: 'Kuala Lumpur, Malaysia', ...all });
+  assert.deepEqual(parseWrapped(twin('Rio de', 'Janeiro,', 'Brazil'), index, 'en'), { country: 'BR', place: 'Rio de Janeiro, Brazil', ...all });
+  assert.deepEqual(parseWrapped(twin('Ho Chi Minh City,', 'Viet', 'Nam'), index, 'en'), { country: 'VN', place: 'Ho Chi Minh City, Vietnam', ...all });
+  // The city row is gone (cropped, or not read): the row with the age and the star sign still carries the rest.
+  assert.deepEqual(parseWrapped(twin('Alkmaar,'), index, 'en'), all, 'country row lost');
+  assert.deepEqual(parseWrapped(`Age Star sign\n29 Pisces\nUsually listens Joined Spotify\nAfternoon May 2021`, index, 'en'), all, 'city row cropped away');
+  assert.deepEqual(parseWrapped('Einkaufsliste\n33 Eier, 5 Brote\n44 Leo anrufen', index, 'de'), {}, 'a number and a name are no card');
+});
+
+test('screenshot import: a gifted song whose title or artists wrap onto a second line', () => {
+  const { index } = fileIndex();
+  const card = (...rows: string[]): string => `From your twin’s library\n/ : J Y/ i - x\n${rows.join('\n')}\nThey’ve played it 27 times. We think you might like it too.`;
+  const guessed = new Set<string>();
+  assert.deepEqual(
+    parseWrapped(card('Where the Streets Have No Name (I Can’t Take My', 'Eyes Off You) (Live)', 'U2, Pet Shop Boys'), index, 'en', guessed),
+    { plays: '27', giftT: 'Where the Streets Have No Name (I Can’t Take My Eyes Off You) (Live)', giftA: 'U2, Pet Shop Boys' },
+  );
+  assert.ok(guessed.has('giftT') && !guessed.has('giftA'), 'a title put together from two rows is marked');
+  const artists = new Set<string>();
+  assert.deepEqual(
+    parseWrapped(card('BBYWOW', 'KAROL G, Judeline, rusowsky, Feid, Bad Bunny,', 'Rauw Alejandro, Peso Pluma'), index, 'en', artists),
+    { plays: '27', giftT: 'BBYWOW', giftA: 'KAROL G, Judeline, rusowsky, Feid, Bad Bunny, Rauw Alejandro, Peso Pluma' },
+    'the second artist row is not the artists, and the first is not the title',
+  );
+  assert.ok(artists.has('giftA'));
+  const plain = new Set<string>();
+  assert.deepEqual(parseWrapped(card('BBYWOW', 'KAROL G, Judeline', 'i'), index, 'en', plain), { plays: '27', giftT: 'BBYWOW', giftA: 'KAROL G, Judeline' }, 'a stray mark between artists and the count');
+  assert.equal(plain.size, 0, 'the cover noise above a one-line title is not a title line');
+});
+
+test('screenshot import: a month word that means two months is settled by the card’s country, or marked', () => {
+  const { index } = fileIndex();
+  const hr = new Set<string>(), pl = new Set<string>(), other = new Set<string>();
+  assert.equal(parseWrapped('Zagreb, Hrvatska\nDob Znak\n29 Ribe\nPopodne Listopad 2021', index, 'en', hr).jm, '10', 'Croatian "Listopad" is October');
+  assert.ok(!hr.has('jm'));
+  assert.equal(parseWrapped('Warszawa, Polska\nWiek Znak\n29 Ryby\nListopad 2021', index, 'en', pl).jm, '11', 'Polish "Listopad" is November');
+  assert.ok(!pl.has('jm'));
+  assert.equal(parseWrapped('Wien, Österreich\nAlter Zeichen\n29 Fische\nListopad 2021', index, 'en', other).jm, '11');
+  assert.ok(other.has('jm'), 'a country that speaks neither: the month is a guess');
+});
+
+test('screenshot import: "to" inside an artist name makes the pair a guess, not a certainty', () => {
+  const { index } = fileIndex();
+  const guessed = new Set<string>();
+  assert.deepEqual(
+    parseWrapped('You two hop from Back to the Future to Tame Impala without missing a beat. 5 of your top artists are the same.', index, 'en', guessed),
+    { a1: 'Back', a2: 'the Future to Tame Impala', shared: '5' },
+  );
+  assert.ok(guessed.has('a1') && guessed.has('a2'));
+  const sure = new Set<string>();
+  parseWrapped('You two hop from Trueno to Kacey Musgraves without missing a beat.', index, 'en', sure);
+  assert.equal(sure.size, 0);
+});
+
+test('screenshot import: Turkish "Balık", Polish "Po południu" and Dutch "Middag" are found', () => {
+  const { index } = fileIndex();
+  assert.equal(parseWrapped('Istanbul, Türkiye\nYaş Burç\n29 Balık\nSabah Mayıs 2021', index, 'tr').sign, 'pisces');
+  assert.equal(parseWrapped('Wrocław, Polska\nWiek Znak\n29 Ryby\nPo południu maj 2021', index, 'pl').listen, 'afternoon');
+  assert.equal(parseWrapped('Utrecht, Nederland\nLeeftijd Sterrenbeeld\n29 Vissen\nMiddag mei 2021', index, 'nl').listen, 'afternoon');
+});
+
+test('own Wrapped summary: names the card cut off are dropped and the list is marked', () => {
+  const guessed = new Set<string>();
+  const found = parseSummary('Top Artists Top Songs\n1 Bad Bunny 1 Counting on Me\n2 Feid 2 Are You Afraid Y...\n3 KAROL G 3 Nightcall\n4 Rauw 4 Foo\n5 Peso 5 Bar', guessed);
+  assert.equal(found.songs, 'Counting on Me\nNightcall\nFoo\nBar', 'half a title is no title');
+  assert.equal(found.artists, 'Bad Bunny\nFeid\nKAROL G\nRauw\nPeso');
+  assert.deepEqual([...guessed], ['songs']);
+  assert.equal(parseSummary('Top Songs\n1 Counting on Me\n2 Are You Afraid Y…\n3 Nightcall\n4 Foo\n5 Bar').songs, 'Counting on Me\nNightcall\nFoo\nBar', 'also with the single character');
+});
+
+// Real output of the text recognition (word boxes: text, left, right, top, bottom) for two pictures that hold two cards side by side,
+// 2220 x 1980 px: the lines run straight across the gap between the cards.
+const BOXED = (lines: readonly (readonly (readonly [string, number, number, number, number])[])[]): OcrLine[] =>
+  lines.map((line) => ({ words: line.map(([text, x0, x1, y0, y1]) => ({ text, confidence: 90, bbox: { x0, x1, y0, y1 } })) }));
+const TWIN_AND_GIFT = BOXED([
+  [['From', 1250, 1416, 198, 248], ['your', 1434, 1595, 209, 262], ['twin’s', 1610, 1822, 193, 248], ['library', 1842, 2069, 193, 262]],
+  [['Your', 299, 392, 680, 713], ['audio', 404, 517, 678, 713], ['twin', 529, 612, 680, 713], ['is', 628, 656, 680, 713], ['close', 669, 771, 678, 713], ['to', 783, 823, 684, 713]],
+  [['Vicenza,', 254, 638, 762, 844], ['Italy', 666, 871, 766, 854]],
+  [['Age', 360, 423, 933, 966], ['Star', 614, 673, 933, 959], ['sign', 683, 744, 934, 966]],
+  [['54', 352, 434, 999, 1043], ['Pisces', 587, 775, 993, 1043], ['BBYWOW', 1482, 1837, 1008, 1062]],
+  [['Usually', 187, 295, 1142, 1176], ['listens', 306, 400, 1142, 1169], ['Joined', 667, 770, 1142, 1169], ['Spotify', 783, 888, 1141, 1176], ['KAROL', 1453, 1605, 1108, 1180], ['G,', 1619, 1664, 1112, 1155], ['Judeline', 1678, 1864, 1107, 1179]],
+  [['Afternoon', 131, 450, 1192, 1285], ['October', 652, 903, 1194, 1284], ['They\'ve', 1258, 1408, 1234, 1279], ['played', 1425, 1555, 1234, 1279], ['it', 1572, 1594, 1237, 1269], ['27', 1607, 1653, 1235, 1268], ['times.', 1667, 1785, 1237, 1269], ['We', 1797, 1861, 1236, 1269], ['think', 1874, 1973, 1234, 1269], ['you', 1984, 2054, 1246, 1279]],
+  [['2022', 695, 858, 1265, 1311], ['might', 1500, 1613, 1291, 1336], ['like', 1628, 1691, 1291, 1326], ['it', 1707, 1729, 1294, 1326], ['too.', 1740, 1816, 1298, 1326]],
+]);
+const CONNECTION_AND_GIFT = BOXED([
+  [['How', 179, 337, 198, 248], ['you\'re', 352, 574, 198, 262], ['connected', 593, 947, 195, 248], ['From', 1250, 1416, 198, 248], ['your', 1434, 1595, 209, 262], ['twin’s', 1610, 1822, 193, 248], ['library', 1842, 2069, 193, 262]],
+  [['BBYWOW', 1482, 1837, 1008, 1062]],
+  [['You', 164, 248, 1082, 1119], ['two', 263, 350, 1086, 1119], ['hop', 367, 454, 1079, 1130], ['from', 467, 573, 1079, 1119], ['Trueno', 587, 746, 1082, 1119], ['to', 759, 806, 1086, 1119], ['Kacey', 823, 960, 1082, 1130], ['KAROL', 1453, 1606, 1112, 1149], ['G.', 1619, 1651, 1112, 1149], ['Judeline', 1678, 1864, 1111, 1149]],
+  [['Musgraves', 146, 392, 1146, 1194], ['without', 406, 582, 1143, 1183], ['missing', 598, 768, 1145, 1194], ['a', 785, 808, 1156, 1183], ['beat.', 827, 939, 1143, 1183], ['5', 953, 979, 1146, 1183], ['i', 1656, 1664, 1143, 1155]],
+  [['of', 201, 248, 1207, 1247], ['your', 259, 363, 1220, 1258], ['top', 375, 453, 1214, 1258], ['artists', 469, 603, 1214, 1247], ['are', 618, 688, 1220, 1247], ['the', 702, 776, 1207, 1247], ['same.', 790, 924, 1220, 1247], ['They\'ve', 1257, 1408, 1234, 1279], ['played', 1425, 1555, 1234, 1279], ['it', 1572, 1594, 1237, 1269], ['27', 1607, 1653, 1235, 1268], ['times.', 1667, 1785, 1237, 1269], ['We', 1797, 1861, 1236, 1269], ['think', 1874, 1973, 1234, 1269], ['you', 1984, 2054, 1246, 1279]],
+  [['And', 180, 274, 1305, 1345], ['you', 289, 372, 1318, 1356], ['share', 387, 511, 1305, 1345], ['Latin', 528, 634, 1307, 1345], ['R&B', 653, 748, 1307, 1345], ['as', 764, 811, 1318, 1345], ['a', 826, 849, 1318, 1345], ['top', 864, 942, 1312, 1356], ['might', 1500, 1613, 1291, 1336], ['like', 1628, 1691, 1291, 1326], ['it', 1707, 1729, 1294, 1326], ['too.', 1740, 1816, 1298, 1326]],
+  [['genre.', 410, 555, 1382, 1420], ['Woah.', 567, 714, 1369, 1409]],
+]);
+
+test('screenshot import: cards side by side in one picture are cut apart where the words leave a gap, and read one by one', () => {
+  const { index } = fileIndex();
+  const twinGift = columnTexts(TWIN_AND_GIFT, 2220, 1980);
+  assert.equal(twinGift?.length, 2);
+  assert.ok(twinGift?.[0]?.includes('Vicenza, Italy') && !twinGift[0].includes('BBYWOW'), 'the twin card keeps only its own words');
+  assert.ok(twinGift?.[1]?.includes('BBYWOW') && !twinGift[1].includes('Pisces'), 'the gift card keeps only its own words');
+  const found = Object.assign({}, ...(twinGift ?? []).map((text) => parseWrapped(text, index, 'en')));
+  assert.equal(found.giftT, 'BBYWOW', 'not "54 Pisces BBYWOW"');
+  assert.equal(found.giftA, 'KAROL G, Judeline', 'not "Usually listens Joined Spotify KAROL G, Judeline"');
+  assert.deepEqual([found.age, found.sign, found.plays], ['54', 'pisces', '27']);
+
+  const connGift = columnTexts(CONNECTION_AND_GIFT, 2220, 1980) ?? [];
+  const merged = Object.assign({}, ...connGift.map((text) => parseWrapped(text, index, 'en')));
+  assert.deepEqual([merged.a1, merged.a2, merged.shared, merged.genre], ['Trueno', 'Kacey Musgraves', '5', 'Latin R&B'], 'the second artist does not run on into the gift card');
+
+  assert.equal(columnTexts(TWIN_AND_GIFT, 1000, 2000), null, 'a picture as tall as a phone screenshot is one card');
+  const oneCard = TWIN_AND_GIFT.map((line) => ({ words: line.words.filter((word) => (word.bbox?.x1 ?? 0) < 1000) }));
+  assert.equal(columnTexts(oneCard, 2220, 1980), null, 'no gap with words on both sides: one card');
+});
+
+globalThis.location = { href: 'https://twin.example/' } as Location; // the worker's files are addressed from the page
+// A fake text recognition: the text of a picture is its name, so a test can say what each "picture" shows.
+const SHOTS: Record<string, string> = {
+  'twin.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n33 Virgo\nUsually listens Joined Spotify\nLate night June 2020',
+  'twin-other.png': 'Your audio twin is close to\nMunich, Germany\nAge Star sign\n41 Leo\nUsually listens Joined Spotify\nMorning May 2019',
+  'connection.png': 'How you’re connected\nYou two hop from Trueno to Kacey\nMusgraves without missing a beat. 5 of your\ntop artists are the same.',
+};
+globalThis.Tesseract = {
+  createWorker: async () => ({
+    recognize: async (image: Blob) => {
+      const name = (image as File).name;
+      if (name === 'broken.heic') throw new Error('Error attempting to read image');
+      return { data: { text: SHOTS[name] ?? '' } };
+    },
+  }),
+};
+const shot = (name: string): File => new File(['x'], name, { type: 'image/png' });
+const parseFor = (index: ReturnType<typeof fileIndex>['index']) => (text: string, guessed: Set<string>) => parseWrapped(text, index, 'en', guessed);
+
+test('reading pictures: one that cannot be opened is skipped and named, the others still count', async () => {
+  const { index } = fileIndex();
+  const steps: number[] = [];
+  const scan = await scanImages([shot('twin.png'), shot('broken.heic'), shot('connection.png')], 'en', parseFor(index), { onStep: (i) => steps.push(i) });
+  assert.deepEqual(scan.failed, ['broken.heic']);
+  assert.equal(scan.fields.age, '33');
+  assert.equal(scan.fields.a2, 'Kacey Musgraves');
+  assert.deepEqual(steps, [1, 2, 3]);
+  const none = await scanImages([shot('broken.heic')], 'en', parseFor(index));
+  assert.deepEqual([none.fields, none.failed], [{}, ['broken.heic']], 'nothing readable at all: no fields, the picture is named');
+});
+
+test('reading pictures: what each picture read is reported as it comes, so the first card can show at once', async () => {
+  const { index } = fileIndex();
+  const seen: string[][] = [];
+  await scanImages([shot('twin.png'), shot('connection.png')], 'en', parseFor(index), { onRead: (read) => seen.push(Object.keys(read.fields)) });
+  assert.ok(seen[0]?.includes('place') && !seen[0].includes('a1'), 'after the first picture: the twin card');
+  assert.ok(seen[1]?.includes('a1'), 'after the second: both');
+});
+
+test('reading pictures: two twin cards that disagree are both unclear, one card twice is not', async () => {
+  const { index } = fileIndex();
+  const twice = await scanImages([shot('twin.png'), shot('twin.png')], 'en', parseFor(index));
+  assert.deepEqual(twice.unclear, []);
+  const two = await scanImages([shot('twin.png'), shot('twin-other.png')], 'en', parseFor(index));
+  for (const field of ['place', 'age', 'sign', 'listen']) assert.ok(two.unclear.includes(field), `${field} differs between the two cards`);
+});
+
+test('the sizes the download progress counts with stay near the real files', async () => {
+  const { readFileSync, statSync } = await import('node:fs');
+  const { gzipSync } = await import('node:zlib');
+  const dir = new URL('../public/', import.meta.url);
+  for (const [name, { size, wire }] of Object.entries(ASSET_SIZES)) {
+    const path = new URL(name === 'cities.txt' ? name : `vendor/tesseract/${name}`, dir), bytes = readFileSync(path);
+    assert.ok(Math.abs(bytes.length - size) / size < 0.05, `${name}: ${bytes.length} bytes, counted as ${size}`);
+    assert.ok(Math.abs(gzipSync(bytes).length - wire) / wire < 0.25, `${name}: compressed size counted as ${wire}`);
+  }
+  for (const [lang, bytes] of Object.entries(MODEL_BYTES)) {
+    const size = statSync(new URL(`vendor/tesseract/lang/${lang}.traineddata.gz`, dir)).size;
+    assert.ok(Math.abs(size - bytes) / size < 0.05, `${lang}: ${size} bytes, counted as ${bytes}`);
+  }
+  assert.ok(scanMegabytes('en') > 4 && scanMegabytes('en') < 8 && scanMegabytes('de') > scanMegabytes('en'), 'the notice names a size of about 6 MB, a little more with a second language');
 });

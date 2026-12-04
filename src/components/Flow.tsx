@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
@@ -246,6 +246,14 @@ export function Flow(props: FlowProps) {
     if (c.giftT) clues.push({ label: t.f.giftSong, value: c.giftA ? `${c.giftT} – ${c.giftA}` : c.giftT, cells: 'one' });
     return clues;
   };
+  // On the one screen a screenshot from the clipboard is read like a picked one.
+  const pasted = useEffectEvent((e: ClipboardEvent): void => {
+    const files = [...(e.clipboardData?.files ?? [])];
+    if (full || !files.length) return;
+    e.preventDefault();
+    void scan('claim', files);
+  });
+  useEffect(() => { addEventListener('paste', pasted); return () => removeEventListener('paste', pasted); }, []);
   // Screenshots dropped on the home page: read them as soon as the form is open.
   useEffect(() => {
     const files = mode === 'new' ? takeScreenshots() : null;

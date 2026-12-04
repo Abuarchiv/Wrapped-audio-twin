@@ -635,6 +635,9 @@ test('the feed: a person\'s profile opens from the name, the card flips to what 
   const en = MESSAGES.en;
   const keyR = await listedCard(request, 'Rui', { visible: true, bio: 'Fado at midnight', self: { country: 'PT', place: { label: 'Lisbon', lat: 38.72, lon: -9.14 }, age: 34, artists: ['E2E Lantern', 'E2E Harbour', 'Rui Own'], genres: ['e2e folk', 'fado'], joined: { y: 2016, m: 9 } } });
   const keyS = await listedCard(request, 'Sana', { visible: true });
+  // Three people or more make a ranking.
+  await listedCard(request, 'Tomé', { visible: true });
+  await listedCard(request, 'Ula', { visible: true });
   const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' });
   const page = await context.newPage();
   const problems = watch(page);
@@ -648,6 +651,21 @@ test('the feed: a person\'s profile opens from the name, the card flips to what 
   await expect(page.locator('[data-feed]')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('[data-feed-end], [data-ask]').first()).toBeAttached();
+
+  // The ranking comes first: who shares most. A row leads to that person's screen, which carries the place.
+  await expect(page.locator('[data-top] h2')).toHaveText(/^Your top [3-5]$/);
+  const firstRow = page.locator('[data-top-row]').first(), firstPair = await firstRow.getAttribute('data-top-row');
+  await firstRow.click();
+  await expect(page.locator(`[data-person="${firstPair}"]`)).toBeInViewport();
+  await expect(page.locator(`[data-person="${firstPair}"] [data-rank]`)).toHaveText('#1');
+  // Searching without typing: the artists most of them share are one tap away, and a search has no ranking.
+  await page.click('[data-search-toggle]');
+  await page.locator('[data-search-picks] .pick').first().click();
+  await expect(page.locator('#ppl-q')).toHaveValue(/^E2E (Lantern|Harbour)$/);
+  await expect(page.locator('[data-top]')).toHaveCount(0);
+  await expect(rui).toBeAttached();
+  await page.click('[data-search-toggle]');
+  await expect(page.locator('[data-top]')).toBeAttached();
 
   // The card turns around: what Rui looks for, and whether Sana could be it.
   await rui.locator('[data-flip]').click();

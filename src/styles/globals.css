@@ -955,6 +955,10 @@ main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1r
 .flow.quick .step { margin: 0; }
 .flow.quick .title { margin: 0; }
 .flow.quick .pcard, .flow.notwin .pcard { width: min(62vw, 40svh * 9 / 16, 15.5rem); }
+/* The card that was just read is there to be checked: as large as the screen allows, and standing straight. */
+.flow.quick .pcard { width: min(70vw, 47svh * 9 / 16, 18rem); animation: none; }
+.flow.quick .pcard-in { transform: rotateY(calc((var(--px) - 0.5) * 30deg)) rotateX(calc((0.5 - var(--py)) * 22deg)); }
+.flow.quick { gap: 0.7rem; padding-top: clamp(4.2rem, 9svh, 6.5rem); }
 .quick-form { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 0.7rem; width: min(100%, 22rem); }
 .quick-form .hint { margin: 0; font-size: 0.8rem; text-align: center; }
 .quick-form .btn-wide { justify-content: center; text-align: center; }
@@ -975,3 +979,36 @@ main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1r
 .me-head:has(+ .share.first) { gap: 0.4rem; margin: 0.6rem 0 1rem; }
 .me-head:has(+ .share.first) .status-live:empty { display: none; }
 @media (max-height: 620px) { .me .share.first .pcard { width: min(62vw, 27svh * 9 / 16); } }
+/* "Your top 5": who listens most like you, as the ranked list of a summary. The rows come in from the last place up. */
+.top { display: grid; gap: 0.5rem; box-sizing: border-box; width: min(30rem, 100%); padding: 4.8rem 1.4rem 6.6rem; text-align: left; }
+.top-title { font-family: var(--display); font-weight: 800; font-stretch: 62%; font-style: oblique 10deg; text-transform: uppercase; font-size: clamp(3.4rem, 18vw, 5.2rem); line-height: 0.9; letter-spacing: -0.01em; color: var(--t, var(--a)); }
+.top .lede { margin-bottom: 0.5rem; text-align: left; color: var(--dim); }
+.top ol { display: grid; margin: 0; padding: 0; list-style: none; }
+.top li { opacity: 0; transform: translateY(18px); transition: opacity 0.5s var(--ease), transform 0.6s var(--ease); transition-delay: calc((var(--n) - 1 - var(--i)) * 130ms + 150ms); }
+.here .top li { opacity: 1; transform: none; }
+.top button { position: relative; display: grid; grid-template-columns: 2.6rem auto minmax(0, 1fr); align-items: center; gap: 0.85rem; box-sizing: border-box; width: 100%; padding: 0.55rem 0; border: 0; border-bottom: 1px solid rgb(255 255 255 / 0.12); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.top button:focus-visible { outline: 2px solid var(--t); outline-offset: 2px; border-radius: 0.5rem; }
+.top .no { font-family: var(--display); font-weight: 800; font-stretch: 62%; font-style: oblique 10deg; font-size: 2.5rem; line-height: 1; text-align: center; color: var(--t); }
+.top li:first-child .no { font-size: 3.5rem; }
+.top-who { display: grid; gap: 0.1rem; min-width: 0; }
+.top-who b { overflow: hidden; font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: 1.15rem; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); }
+.top li:first-child .top-who b { font-size: 1.45rem; }
+.top-who span { overflow: hidden; font-size: 0.85rem; white-space: nowrap; text-overflow: ellipsis; color: var(--dim); }
+.top button:hover .top-who b { color: var(--t); }
+/* How much each one shares, measured against the first place. */
+.top .meter { position: absolute; left: 0; bottom: -2px; width: calc(var(--w) * 100%); height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--t), transparent); transform: scaleX(0); transform-origin: left; transition: transform 0.9s var(--ease); transition-delay: calc((var(--n) - 1 - var(--i)) * 130ms + 500ms); }
+.here .top .meter { transform: scaleX(1); }
+/* The place on a person's own screen, as the number above an artist card. */
+.rank { position: absolute; top: 0; left: 0; font-family: var(--display); font-weight: 800; font-stretch: 62%; font-style: oblique 10deg; font-size: clamp(3rem, 15vw, 4.4rem); line-height: 0.9; color: var(--t, var(--a)); opacity: 0; transform: translateX(-18px) skewX(-8deg); transition: 0.7s var(--ease) 0.05s; }
+.here .rank { opacity: 1; transform: none; }
+/* Search without typing: the artists most of these people share with you. */
+/* The search lies over the feed as a sheet of its own, so the screen behind never reads through the field. */
+.feed-search { box-sizing: border-box; padding: 0.5rem 1rem 1rem; border-radius: 1.3rem; background: rgb(31 31 31 / 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 1.2rem 2.4rem rgb(0 0 0 / 0.4); }
+.search-picks { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.8rem; }
+.pick { padding: 0.45rem 0.85rem; border: 0; border-radius: 99px; background: rgb(255 255 255 / 0.12); color: var(--ink); font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: background 0.3s var(--ease), color 0.3s var(--ease); }
+.pick:hover, .pick.on { background: var(--story); color: var(--stage); }
+@media (prefers-reduced-motion: reduce) {
+  .top li, .top .meter, .rank { opacity: 1; transform: none; transition: none; }
+}
+.feed-search .input { font-size: clamp(1rem, 4.4vw, 1.25rem); }
+@media (max-height: 620px) { .flow.quick .pcard { width: min(70vw, 42svh * 9 / 16); } }

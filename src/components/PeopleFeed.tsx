@@ -3,6 +3,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'reac
 import { api, ApiError, errorText } from '../client/api.ts';
 import { personLink } from '../client/cards.ts';
 import { session } from '../client/session.ts';
+import { auraOf, textOf } from '../client/scenes.ts';
 import { markStorySeen } from '../client/story.ts';
 import type { PeopleResponse, Person, PersonProfile } from '../domain/types.ts';
 import { signName } from '../i18n/index.ts';
@@ -30,12 +31,10 @@ export function reasonLine(p: Person, t: Messages): string {
 
 /** People who said hi to you come first, then by how much you share (the server's order). */
 const sayers = (people: readonly Person[]): Person[] => [...people.filter((p) => p.hi.them && !p.hi.me), ...people.filter((p) => !(p.hi.them && !p.hi.me))];
+/** The ranking: who shares most with you, as the server orders them. A list needs three people to be one. */
+const TOP = 5, TOP_FROM = 3;
 /** The gate comes after the second person. */
 const GATE_AFTER = 2;
-/** The role colours, in pairs: each person gets one pair as their own aura. */
-const AURAS: readonly (readonly [string, string])[] = [['#f7948b', '#a1a2f7'], ['#a1a2f7', '#cded74'], ['#ccfcfc', '#f7948b'], ['#b4ccfc', '#f7948b'], ['#cded74', '#a1a2f7']];
-export const auraOf = (seed: string): readonly [string, string] => AURAS[[...seed].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7) % AURAS.length] ?? AURAS[0] as readonly [string, string];
-const LIME = '#cded74';
 /** How long the ring takes to fill while pressing. */
 const HOLD_MS = 650;
 
@@ -61,6 +60,8 @@ interface PeopleFeedProps {
   escapeToEnd?: boolean;
   /** The tab bar sits at the bottom: leave room. */
   tabs?: boolean;
+  /** The artists most of the people share with the viewer, most shared first: what a search can offer without typing. */
+  onArtists?(names: string[]): void;
   onChat(pair: string): void;
   /** Saying hi made it mutual: the chat exists now. */
   onMutual(): void;
@@ -75,7 +76,7 @@ interface Moment { pair: string; mutual: boolean }
  * sides see each other); what follows stays blurred until then. The end is calm and has no count. Scrolling, arrow
  * keys and Page Up and Down all work.
  */
-export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = false, onChat, onMutual }: PeopleFeedProps) {
+export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = false, onArtists, onChat, onMutual }: PeopleFeedProps) {
   const { t, locale } = useApp();
   const [data, setData] = useState<PeopleResponse | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -85,7 +86,14 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   const [copied, setCopied] = useState('');
   const feed = useRef<HTMLDivElement>(null);
 
-  const arrived = useEffectEvent((next: PeopleResponse): void => { setData(next); });
+  const arrived = useEffectEvent((next: PeopleResponse): void => {
+    setData(next);
+    if (!q && onArtists) {
+      const count = new Map<string, number>();
+      for (const p of next.people) for (const name of p.sharedArtists) count.set(name, (count.get(name) ?? 0) + 1);
+      onArtists([...count].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name]) => name));
+    }
+  });
   const failed = (err: unknown): void => { setStatus(err instanceof ApiError && err.code === 'rate_limited' ? t.pplLimit : errorText(err, t)); };
   const problem = useEffectEvent(failed);
   useEffect(() => {
@@ -97,6 +105,9 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
 
   const listed = data?.visible === true;
   const people = useMemo(() => (data ? (listed ? sayers(data.people) : (data.teaser ?? [])) : []), [data, listed]);
+  // The top of the list, in the server's order (most shared first), whatever order the screens come in.
+  const top = useMemo(() => (listed && !q && data ? data.people.filter((p) => p.score > 0).slice(0, TOP) : []), [data, listed, q]);
+  const ranked = top.length >= TOP_FROM ? top : [];
   const gateAt = Math.min(GATE_AFTER, people.length);
   // Once shown, the gate stays as the "now they see you" screen until the feed is left.
   const [gateSeen, setGateSeen] = useState(false);
@@ -144,7 +155,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   };
 
   // Whoever is on screen plays their reveal, and nobody else's.
-  const screenCount = people.length + (data === null ? 0 : 1);
+  const screenCount = people.length + (data === null ? 0 : 1) + (ranked.length ? 1 : 0);
   useEffect(() => {
     const root = feed.current;
     if (!root) return;
@@ -158,7 +169,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   const screens: ReactNode[] = [];
   const person = (p: Person, i: number): ReactNode => (
     <PersonScreen
-      key={p.pair} person={p} listed={listed} locked={!listed && gate && i >= gateAt} busy={busy} moment={moment?.pair === p.pair ? moment : null}
+      key={p.pair} person={p} rank={ranked.indexOf(p) + 1} listed={listed} locked={!listed && gate && i >= gateAt} busy={busy} moment={moment?.pair === p.pair ? moment : null}
       onHi={() => hi(p)} onChat={() => { setMoment(null); onChat(p.pair); }}
       onNext={() => { setMoment(null); by(1); }}
       onHide={() => void act(() => api.hidePerson(p.pair))} onReport={(reason) => void act(() => api.report(p.pair, reason))}
@@ -173,6 +184,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
     <div className={tabs ? 'feed with-tabs' : 'feed'} ref={feed} tabIndex={0} role="region" aria-label={t.tabPeople} data-people data-feed onKeyDown={onKey}>
       {lead?.(people)}
       {data !== null && people.length === 0 && <section className="screen" style={auraStyle('empty')}><div className="aura" /><div className="plain"><p className="say" data-ppl-empty>{q ? t.pplNoHit : t.pplEmpty}</p></div></section>}
+      {ranked.length > 0 && <TopScreen people={ranked} onPick={(pair) => screenOf(`[data-person="${pair}"]`)} />}
       {screens}
       {data !== null && people.length > 0 && (
         <section className="screen end" data-feed-end style={auraStyle('end', ['#b4ccfc', '#ccfcfc'])}>
@@ -194,10 +206,45 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
 }
 
 /** `--a` and `--b` are for rings and glow. Lime is never a text colour, so text takes `--t`: the first colour of the pair that is not lime. */
-export const auraStyle = (seed: string, pair: readonly [string, string] = auraOf(seed)): CSSProperties => ({ '--a': pair[0], '--b': pair[1], '--t': pair[0].toLowerCase() === LIME ? pair[1] : pair[0] } as CSSProperties);
+export const auraStyle = (seed: string, pair: readonly [string, string] = auraOf(seed)): CSSProperties => ({ '--a': pair[0], '--b': pair[1], '--t': textOf(pair) } as CSSProperties);
+
+/**
+ * "Your top 5": who listens most like you, as a ranked list, the way Wrapped lists top artists. The rows come in from
+ * the last place up to the first. A row goes to that person's screen.
+ */
+function TopScreen({ people, onPick }: { people: readonly Person[]; onPick(pair: string): void }) {
+  const { t } = useApp();
+  const best = people[0]?.score ?? 1;
+  return (
+    <section className="screen topscreen" aria-labelledby="top-title" data-top style={auraStyle('top', ['#a1a2f7', '#f7948b'])}>
+      <div className="aura" />
+      <div className="top">
+        <h2 className="top-title" id="top-title">{t.topTitle(people.length)}</h2>
+        <p className="lede">{t.topText}</p>
+        <ol style={{ '--n': people.length } as CSSProperties}>
+          {people.map((p, i) => {
+            const name = firstName(p.alias, t.pplSomeone), [a] = auraOf(p.pair);
+            return (
+              <li key={p.pair} style={{ '--i': i, '--t': textOf(auraOf(p.pair)), '--w': Math.max(0.12, p.score / best) } as CSSProperties}>
+                <button type="button" data-top-row={p.pair} onClick={() => onPick(p.pair)}>
+                  <span className="no" aria-hidden="true">{i + 1}</span>
+                  <Cell letter={[...name][0]?.toLocaleUpperCase() ?? '?'} photo={p.photo} size={i ? 46 : 62} a={a} />
+                  <span className="top-who"><b>{name}</b><span>{p.hi.them && !p.hi.me ? t.pplHiThem : reasonLine(p, t)}</span></span>
+                  <i className="meter" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
 
 interface PersonScreenProps {
   person: Person;
+  /** Their place among the top of the list, from 1; 0 when they are not in it. */
+  rank: number;
   listed: boolean;
   /** After the gate and not shown yet: blurred, and nothing about them is in the page. */
   locked: boolean;
@@ -210,7 +257,7 @@ interface PersonScreenProps {
   onReport(reason: 'photo' | 'profile'): void;
 }
 
-function PersonScreen({ person: p, listed, locked, busy, moment, onHi, onChat, onNext, onHide, onReport }: PersonScreenProps) {
+function PersonScreen({ person: p, rank, listed, locked, busy, moment, onHi, onChat, onNext, onHide, onReport }: PersonScreenProps) {
   const { t, locale } = useApp();
   const [a] = auraOf(p.pair);
   const name = firstName(p.alias, t.pplSomeone);
@@ -237,7 +284,10 @@ function PersonScreen({ person: p, listed, locked, busy, moment, onHi, onChat, o
       <div className="aura" />
       {waved && <p className="waved-note" data-waved>{t.pplHiThem}</p>}
       <div className="person">
-        <div className="hero"><Cell letter={[...name][0]?.toLocaleUpperCase() ?? '?'} photo={p.photo} size={170} a={a} /></div>
+        <div className="hero">
+          {rank > 0 && <p className="rank" data-rank aria-label={t.topPlace(rank)}>#{rank}</p>}
+          <Cell letter={[...name][0]?.toLocaleUpperCase() ?? '?'} photo={p.photo} size={170} a={a} />
+        </div>
         <div className="who">
           <p className="reason" data-reason>{reasonLine(p, t)}</p>
           <h2 className="name">

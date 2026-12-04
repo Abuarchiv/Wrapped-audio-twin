@@ -399,7 +399,7 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(a.locator('[data-notify] .status-live')).toHaveText(MESSAGES.en.errEmail);
   await a.fill('#notify-in', 'a@e2e.example');
   await a.click('[data-notify] button');
-  await expect(a.locator('.notify')).toContainText(MESSAGES.en.mailAsked);
+  await expect(a.locator('.notify')).toContainText(MESSAGES.en.mailWait('a@e2e.example'));
   await expect(a.locator('#notify-in')).toHaveCount(0);
   await a.click('[data-story="done"]');
   await expect(a.locator('.me h1'), 'alone so far: the search is open').toHaveText(MESSAGES.en.openTitle);

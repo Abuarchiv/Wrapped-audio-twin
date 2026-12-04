@@ -19,10 +19,10 @@ const SCAN_SIGNS = [
   'scorpio skorpion escorpio scorpion scorpione escorpiao schorpioen', 'sagittarius schutze sagitario sagittaire sagittario boogschutter',
   'capricorn steinbock capricornio capricorne capricorno steenbok', 'aquarius wassermann acuario verseau acquario aquario waterman', 'pisces fische piscis poissons pesci peixes vissen',
 ].map((names) => names.split(' '));
-const SCAN_LISTEN: [RegExp, string][] = [[/late night|spat|nacht|night/, 'latenight'], [/afternoon|nachmittag|tagsuber|mittag/, 'afternoon'], [/morning|morgen|vormittag/, 'morning'], [/evening|abend/, 'evening']];
-// Spotify's Spanish, Portuguese and French card wording is not verified yet (no public screenshot as of 2026-12-03):
-// these words are likely, so a hit fills the field but marks it for a second look.
-const SCAN_LISTEN_GUESS: [RegExp, string][] = [[/madrugada|nuit/, 'latenight'], [/apres midi|tarde/, 'afternoon'], [/manana|manha|matin/, 'morning'], [/noche|noite|soir/, 'evening']];
+const SCAN_LISTEN: [RegExp, string][] = [[/late night|spat|nacht|night/, 'latenight'], [/afternoon|nachmittag|tagsuber|mittag|apr\S*s midi|por la tarde/, 'afternoon'], [/morning|morgen|vormittag/, 'morning'], [/evening|abend/, 'evening']];
+// Spanish "Por la tarde" and French "L'après-midi" are verified from posted cards (2026-12-04); the other Spanish,
+// Portuguese and French words are likely, so a hit fills the field but marks it for a second look.
+const SCAN_LISTEN_GUESS: [RegExp, string][] = [[/madrugada|nuit/, 'latenight'], [/apr\S*s midi|tarde/, 'afternoon'], [/manana|manha|matin/, 'morning'], [/noche|noite|soir/, 'evening']];
 
 let months: Map<string, number> | undefined;
 function monthTable(): Map<string, number> {
@@ -41,6 +41,8 @@ function regionTable(index: PlaceIndex): Map<string, string> {
   if (!table) {
     table = new Map(index.regionCodes);
     for (const locale of SCAN_LOCALES) for (const cc of COUNTRIES) { const k = fold(regionName(cc, locale)); if (!table.has(k)) table.set(k, cc); }
+    // Short names Wrapped prints in place of the full one ("New Braunfels, EE. UU." on a Spanish card).
+    for (const [k, cc] of [['ee uu', 'US'], ['eeuu', 'US'], ['eua', 'US'], ['usa', 'US'], ['uk', 'GB'], ['uae', 'AE'], ['eau', 'AE']] as const) if (!table.has(k)) table.set(k, cc);
     regionTables.set(index, table);
   }
   return table;
@@ -105,6 +107,18 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
   // "And you each played BLOOD OF THE LAMB by Barry Jhay more than 54 times", "We each played REDRED by CORTIS …"
   const song = /each played (.+?) by (.+?) more than [\d.,]+ times/i.exec(flat);
   if (song?.[1] && song[2]) { out.songT = song[1].trim(); out.songA = song[2].trim(); }
+  // The French and Spanish connection cards, read from cards people posted (2026-12-04):
+  // "on peut passer de X a Y sans transition", "On a Rap français parmi nos genres préférés",
+  // "On a écouté Daylily par Movements plus de 19 fois", "Pasamos de X a Y sin perder ni un compás",
+  // "El Future bass está entre nuestros géneros top", "Coincidimos en 29 artistas de nuestro top".
+  const hopLocal = /(?:passer de|pasamos de|passamos de) (.+?) (?:a|à) (.+?) (?:sans|sin|sem)\b/i.exec(flat);
+  if (!out.a1 && hopLocal?.[1] && hopLocal[2]) { out.a1 = hopLocal[1].trim(); out.a2 = hopLocal[2].trim(); }
+  const genreLocal = /\bon a ([^.;:]{2,40}?) parmi nos genres|(?:^|[.!?] )(?:el|la|los|las) ([^.;:]{2,40}?) (?:está|esta) entre nuestros g[eé]neros/i.exec(flat);
+  if (!out.genre && (genreLocal?.[1] ?? genreLocal?.[2])) out.genre = (genreLocal[1] ?? genreLocal[2] ?? '').trim();
+  const sharedLocal = /coincidimos en (\d{1,3}) artistas/i.exec(flat);
+  if (!out.shared && sharedLocal?.[1]) out.shared = sharedLocal[1];
+  const songLocal = /(?:on a écouté|on a ecoute|escuchamos|ouvimos) (.+?) (?:par|de) (.+?) (?:plus de|más de|mas de|mais de) [\d.,]+ (?:fois|veces|vezes)/i.exec(flat);
+  if (!out.songT && songLocal?.[1] && songLocal[2]) { out.songT = songLocal[1].trim(); out.songA = songLocal[2].trim(); }
   const played = rows.findIndex((line) => /played it [\d.,]+ times/i.test(straightQuotes(line)));
   const plays = played >= 2 ? /played it ([\d.,]+) times/i.exec(straightQuotes(rows[played] ?? ''))?.[1] : undefined;
   if (plays) {
@@ -129,7 +143,8 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
   const PLAYED_ANY = /(\d[\d.,]*)\s*(?:mal|veces|vezes|fois)\b/i;
   const playedAny = played < 0 ? rows.findIndex((line) => /\b\d[\d.,]*\s*(?:mal|veces|vezes|fois)\b/i.test(line)) : -1;
   // Every card heading mentions the twin ("Aus der Bibliothek deines Twins"); a heading is never the song title.
-  if (playedAny >= 2 && !/\btwin/i.test(rows[playedAny - 2] ?? '')) {
+  // The connection card counts plays too ("plus de 19 fois"): that is the song both played, never the gift.
+  if (playedAny >= 2 && !out.songT && !/\btwin/i.test(rows[playedAny - 2] ?? '') && !/(?:plus|más|mas|mais|mehr) (?:de|als) \d/i.test(rows[playedAny] ?? '')) {
     guess('plays', PLAYED_ANY.exec(rows[playedAny] ?? '')?.[1]?.replace(/[.,]/g, ''));
     guess('giftT', rows[playedAny - 2]);
     guess('giftA', rows[playedAny - 1]);

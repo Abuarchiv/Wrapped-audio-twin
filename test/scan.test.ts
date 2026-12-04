@@ -119,3 +119,27 @@ test('screenshot import: an age out of range leaves the field empty, never the c
   assert.equal(found.age, undefined);
   assert.equal(found.sign, 'aquarius');
 });
+
+// The French and Spanish cards as posted on 2026-12-04 (names and numbers changed), with the noise of the picture.
+test('screenshot import: French and Spanish cards, both of them', () => {
+  const { index } = fileIndex();
+  assert.deepEqual(
+    parseWrapped(`Mon sosie audio\nRéside vers:\n\nLyon, France\n\nAge Signe astrologique\n\n34 Vierge\nMoment d'écoute favori Date d'inscription\nL'aprées-midi Avril 2014\n4 SPOTIFY.COM/WRAPPED`, index, 'fr'),
+    { country: 'FR', place: 'Lyon, France', age: '34', sign: 'virgo', listen: 'afternoon', jm: '4', jy: '2014' },
+  );
+  const fr = new Set<string>();
+  assert.deepEqual(
+    parseWrapped(`Ce qui nous lie\nve. i ¿a Je\nNotre point commun : on peut passer de Angèle a\nOrelsan sans transition.\nOn a Pop francais parmi nos genres préférés. On a écouté\nBalance ton quoi par Angèle plus de 19 fois.\n4 - | SPOTIFY.COM/WRAPPED`, index, 'fr', fr),
+    { a1: 'Angèle', a2: 'Orelsan', genre: 'Pop francais', songT: 'Balance ton quoi', songA: 'Angèle' },
+    'the song both played is never taken for the gifted one',
+  );
+  assert.equal(fr.size, 0);
+  assert.deepEqual(
+    parseWrapped(`Mi alma gemela musical\nCerca de:\nAustin,\nEE. UU.\n\nEdad Signo del zodiaco\n31 Escorpio\n\nSuele escuchar contenido Fecha en que se unió a\n\nPor la tarde =D\nMayo de\n2018 |\n=) SPOTIFY.COM/WRAPPED`, index, 'es'),
+    { country: 'US', place: 'Austin, Estados Unidos', age: '31', sign: 'scorpio', listen: 'afternoon', jm: '5', jy: '2018' },
+  );
+  assert.deepEqual(
+    parseWrapped(`Nuestra conexión\nEE no\nPÉ, A 7 gy,\nPasamos de Bad Bunny a Rosalía sin perder ni un\ncompás.\nEl Reggaeton esta entre nuestros géneros top.\nCoincidimos en 21 artistas de nuestro top.\n=) SPOTIFY.COM/WRAPPED`, index, 'es'),
+    { a1: 'Bad Bunny', a2: 'Rosalía', genre: 'Reggaeton', shared: '21' },
+  );
+});

@@ -1,5 +1,5 @@
 // The same tests run against SQLite and, when TEST_DATABASE_URL is set, against Postgres (as in production).
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,8 +8,11 @@ import type { Entry } from '../src/domain/types.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 import { openStore, pgDriver, pooledUrl, sqliteDriver } from '../src/server/store.ts';
 import type { Driver } from '../src/server/store.ts';
+import { ownSchema, TEST_DATABASE_URL } from './helpers/database.ts';
 
-const pg = process.env.TEST_DATABASE_URL;
+const own = TEST_DATABASE_URL ? await ownSchema(TEST_DATABASE_URL) : null;
+const pg = own?.url;
+after(async () => { await own?.drop(); });
 const backend = pg ? 'Postgres' : 'SQLite';
 const file = path.join(mkdtempSync(path.join(tmpdir(), 'wat-')), 't.db');
 // Postgres: both instances share one pool (the PGlite test server accepts a single connection only).

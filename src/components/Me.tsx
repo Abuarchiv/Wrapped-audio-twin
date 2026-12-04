@@ -267,6 +267,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
         {lede && <p className="lede">{lede}</p>}
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
+      {/* Someone who might be the twin comes before everything else: one tap claims it. */}
+      {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} own={entry.claim.link.artists} />}
       {/* While nobody is found, the card to post is the one thing to do here. */}
       {!first && share}
       {needsLink && <div className="callout" data-need-link><p>{t.qNeedLink}</p><a className="textlink" href="#/edit">{t.qAddLink}</a></div>}
@@ -275,7 +277,6 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
       {searchStage === 3 && <Notify stored={data.mail != null} onStored={onEmail} about="chat" />}
-      {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
       {/* While waiting there is something to watch: how the whole search is going. */}
       {searchStage < 3 && <PulseGlance />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}

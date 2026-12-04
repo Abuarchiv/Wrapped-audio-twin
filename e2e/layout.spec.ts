@@ -16,7 +16,7 @@ async function cutWords(page: Page, selector: string, texts: string[] = []): Pro
       const original = el.textContent ?? '', room = el.clientWidth; // the room as laid out: a probe must not stretch it
       for (const text of texts.length ? texts : [original]) {
         el.textContent = text;
-        for (const word of text.split(/[\s/]+/).filter(Boolean)) {
+        for (const word of text.split(/[\s/-]+/).filter(Boolean)) {
           el.textContent = '';
           const probe = document.createElement('span');
           probe.style.cssText = 'display:inline-block;white-space:nowrap;overflow-wrap:normal';
@@ -164,6 +164,30 @@ for (const locale of LOCALES) {
     await expect(page.locator('.link-card .facts .v').first()).toBeVisible();
     expect(await cutWords(page, '.link-card .facts .v'), `${locale}: values`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await context.close();
+  });
+}
+
+for (const [width, height] of [[320, 568], [1440, 900]] as const) {
+  test(`a long name stays in whole words on the profile at ${width} px`, async ({ browser, request }) => {
+    const tag = `Long${Date.now() % 100_000}`;
+    const card = (alias: string, artists: string[]) => ({
+      alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
+      self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 25 + Math.floor(Math.random() * 20), artists },
+      claim: { country: 'JP', age: 70, link: { artists: [`${tag} A`, `${tag} B`] } },
+    });
+    const viewer = await request.post('/api/entries/', { data: card('Viewer', [`${tag} Lantern`, `${tag} Harbour`]) });
+    const named = await request.post('/api/entries/', { data: card('Maximiliane-Wilhelmine von Hohenzollern', [`${tag} Lantern`, `${tag} Harbour`]) });
+    expect([viewer.status(), named.status()]).toEqual([201, 201]);
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/#/me?k=${((await viewer.json()) as { token: string }).token}`);
+    await page.click('.tabs [data-tab="people"]');
+    const row = page.locator('[data-top-row]').first(), pair = await row.getAttribute('data-top-row');
+    await row.click();
+    await page.locator(`[data-person="${pair}"] [data-open]`).click();
+    await expect(page.locator('.profile-name')).toHaveText('Maximiliane-Wilhelmine von Hohenzollern');
+    expect(await cutWords(page, '.profile-name'), 'words, split at spaces and hyphens').toEqual([]);
     await context.close();
   });
 }

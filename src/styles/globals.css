@@ -724,8 +724,9 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 /* A profile: the face, one sentence on why you fit, the catch, one button. */
 .profile { display: grid; gap: 1.4rem; }
 .profile-head { display: flex; flex-wrap: wrap; gap: 1.2rem 1.5rem; align-items: center; }
-.profile-who { display: grid; gap: 0.35rem; min-width: 12rem; flex: 1; }
-.profile-name { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 130%; font-size: clamp(1.6rem, 1.1rem + 2vw, 2.6rem); line-height: 1.05; overflow-wrap: anywhere; }
+.profile-who { display: grid; gap: 0.35rem; min-width: 12rem; flex: 1; container-type: inline-size; }
+.profile-name { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 130%; /* Large, but never wider than the longest word of the name (the face is about 1.2 em per letter at this width). */
+  font-size: min(clamp(1.6rem, 1.1rem + 2vw, 2.6rem), max(1.1rem, calc(100cqw / (var(--chars, 8) * 1.2)))); line-height: 1.05; overflow-wrap: break-word; hyphens: auto; }
 .profile .match-line { margin: 0.2rem 0 0; text-align: left; max-width: 15em; }
 .profile-rest { margin: -0.6rem 0 0; }
 .profile section { display: grid; gap: 0.8rem; }

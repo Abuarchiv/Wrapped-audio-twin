@@ -94,7 +94,7 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onCha
       <div className="profile-head">
         <Avatar seed={p.pair || name} alias={p.alias} artists={p.artists} photo={p.photo} large />
         <div className="profile-who">
-          <p className="profile-name">{name}</p>
+          <p className="profile-name" style={{ '--chars': Math.max(...name.split(/[\s-]+/).map((word) => word.length)) } as CSSProperties}>{name}</p>
           {where && <p className="quiet" data-line>{where}</p>}
         </div>
       </div>

@@ -36,6 +36,8 @@ export interface ApiRequest {
   ip: string;
   /** The parsed JSON body. Untrusted. */
   body: unknown;
+  /** The country of the caller's connection as the host reports it (two letters). Handed back to the caller only, never stored. */
+  country?: string | undefined;
 }
 export interface ApiResponse {
   status: number;
@@ -199,6 +201,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     const tellLinks =async (u: StoredEntry): Promise<void> => { for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match'); };
 
     const route = `${req.method} ${req.path}`;
+    // Where the connection comes from, to suggest one's own country on the card. Personal, so never cached.
+    if (route === 'GET /api/where') return reply(200, { country: req.country && /^[A-Z]{2}$/.test(req.country) ? req.country : null });
     if (route === 'POST /api/entries') {
       const entry = normalizeEntry(req.body);
       if (!(await store.allow(`c:${ip}`, cardsPerHour, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');

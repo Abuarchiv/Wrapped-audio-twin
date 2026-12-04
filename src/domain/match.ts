@@ -363,7 +363,7 @@ export interface Verdict { confirm: 0 | 1 | null; share: 0 | 1 }
 /** Verdicts keyed by `${pair}|${personId}`. */
 export type Verdicts = ReadonlyMap<string, Verdict>;
 
-interface Best { best: { x: StoredEntry; r: Score } | null; second: number; valid: boolean }
+interface Best { best: { x: StoredEntry; r: Score } | null; second: number; valid: boolean; /** The best is clearly ahead of the rest. */ clear: boolean }
 /** Who fits the claim of `c` best? Only valid when strong AND unambiguous. */
 export function bestFor(c: StoredEntry, entries: readonly StoredEntry[], st: Stats, isBlocked: (a: string, b: string) => boolean): Best {
   const q = prepare(c, st);
@@ -374,11 +374,27 @@ export function bestFor(c: StoredEntry, entries: readonly StoredEntry[], st: Sta
     if (!best || r.bits > best.r.bits) { if (best) second = Math.max(second, best.r.bits); best = { x, r }; }
     else second = Math.max(second, r.bits);
   }
-  const valid = best !== null && strong(best.r, st.n) && best.r.bits - second >= MARGIN;
-  return { best, second, valid };
+  const clear = best !== null && best.r.bits - second >= MARGIN;
+  const valid = clear && best !== null && strong(best.r, st.n);
+  return { best, second, valid, clear };
 }
 
 interface Found { out: Score | null; in: Score | null }
+
+const CARD = new Set(['cardPair', 'cardArtist', 'cardShared', 'cardGenre', 'cardSong']);
+const cardBits = (r: Score): number => r.fields.reduce((a, f) => a + (CARD.has(f.f) ? f.w : 0), 0);
+/** Extra evidence a pair found through both directions must carry beyond the one-direction threshold. */
+export const PAIR_EXTRA = 4;
+
+/**
+ * Two cards that point at each other. Each direction checks the other person's own facts against one's twin card,
+ * so the two directions are independent evidence, except the connection card, which both twins see alike and which
+ * therefore counts once. Lets a pair through whose single directions fall just short, as with cards that carry only
+ * the twin's screenshots and two own facts. Both sides must agree fully on the connection card and contradict nothing.
+ */
+export const strongPair = (out: Score, inn: Score, n: number): boolean =>
+  out.cardAgree && inn.cardAgree && out.contradictions === 0 && inn.contradictions === 0 &&
+  out.bits + inn.bits - Math.min(cardBits(out), cardBits(inn)) >= threshold(n) + PAIR_EXTRA;
 
 /**
  * Everything person `u` may see. Never another person's data, except what that person's Wrapped says about `u`,
@@ -392,8 +408,16 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
 
   const candidates: { x: StoredEntry; r: Score }[] = [];
   const mine = bestFor(u, entries, st, isBlocked);
-  const myTarget = mine.valid && mine.best ? mine.best.x.id : null;
+  let myTarget = mine.valid && mine.best ? mine.best.x.id : null;
   if (mine.best && myTarget) links.set(myTarget, { out: mine.best.r, in: null });
+  else if (mine.best && mine.clear) {
+    // Not strong one way, but perhaps both ways: the person u's card points at points back at u.
+    const x = mine.best.x, back = bestFor(x, entries, st, isBlocked);
+    if (back.clear && back.best?.x.id === u.id && strongPair(mine.best.r, back.best.r, st.n)) {
+      myTarget = x.id;
+      links.set(x.id, { out: mine.best.r, in: back.best.r });
+    }
+  }
 
   // Whose claim points unambiguously at u?
   for (const x of entries) {

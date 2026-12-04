@@ -28,6 +28,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     path: `/api/${segments.join('/')}`,
     authorization: req.headers.authorization,
     ip: clientIp(req),
+    country: typeof req.headers['x-vercel-ip-country'] === 'string' ? req.headers['x-vercel-ip-country'] : undefined,
     body: req.body === '' ? undefined : (req.body as unknown),
   });
   for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);

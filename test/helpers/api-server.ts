@@ -30,6 +30,8 @@ export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { 
       path: new URL(req.url ?? '/', 'http://localhost').pathname,
       authorization: req.headers.authorization,
       ip: req.socket.remoteAddress ?? '',
+      // As on Vercel: the host names the connection's country in a header.
+      country: typeof req.headers['x-vercel-ip-country'] === 'string' ? req.headers['x-vercel-ip-country'] : undefined,
       body: text ? (JSON.parse(text) as unknown) : undefined,
     });
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...headers });

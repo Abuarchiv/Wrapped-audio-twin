@@ -260,6 +260,7 @@ export const de: Messages = {
   scanTitle: 'Schneller mit Screenshots',
   scanText: 'Wähl die Bilder deiner Twin-Karten aus. Dein Browser liest sie selbst aus, die Bilder verlassen dein Gerät nicht.',
   qTitle: 'Deine Twin-Karte',
+  qYou: 'Und du? Damit dein Twin dich findet.',
   qPick: 'Deine Twin-Karten',
   qPickText: 'Screenshots der Audio-Twin-Karten aus deinem Wrapped. Dein Gerät liest sie selbst, sie werden nie hochgeladen.',
   qGo: 'Twin suchen',

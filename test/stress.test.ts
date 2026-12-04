@@ -70,3 +70,38 @@ test('dense population, one niche artist on the card: no false match, almost eve
   assert.equal(r.wrong, 0);
   assert.ok(r.recall >= 0.9);
 });
+
+// The one-screen way in: only the twin's cards, plus one's own country and age. A connection card of two popular
+// artists can not tell a pair apart on its own; the two own facts, checked against the twin's card, do.
+function quickPopulation(own: boolean): { list: StoredEntry[]; pairs: Set<string> } {
+  const list: StoredEntry[] = [];
+  const selfOf = (p: Person): object => (own ? { country: p.country, age: p.age } : {});
+  // Real connection cards also say how many top artists the two share.
+  const card = (p: Person, artists: string[], shared: number): object => ({ ...(cardOf(p, artists) as { link: object }), link: { artists, genre: 'pop', shared } });
+  for (let i = 0; i < 700; i++) list.push(make(`q${i}`, selfOf(person()), card(person(), [pick(POP), pick(POP)], int(3, 50))));
+  const pairs = new Set<string>();
+  for (let i = 0; i < 30; i++) {
+    const shared = [pick(POP), pick(POP)], a = person(), b = person(), n = int(3, 50);
+    list.push(make(`qa${i}`, selfOf(a), card(b, shared, n)), make(`qb${i}`, selfOf(b), card(a, [shared[1] as string, shared[0] as string], n)));
+    pairs.add(pairKey(`qa${i}`, `qb${i}`));
+  }
+  return { list, pairs };
+}
+
+test('one-screen cards with popular artists: own country and age let real pairs be found, without false matches', () => {
+  const { list, pairs } = quickPopulation(true);
+  const st = buildStats(list);
+  const found = new Set<string>(), wrong = new Set<string>();
+  for (const u of list) for (const l of statusFor(u, list, new Map(), st).links) (pairs.has(l.pair) ? found : wrong).add(l.pair);
+  console.log(`  one screen + own country and age: ${Math.round((found.size / pairs.size) * 100)} % found, ${wrong.size} false`);
+  assert.equal(wrong.size, 0);
+  assert.ok(found.size / pairs.size >= 0.85);
+});
+
+test('one-screen cards with popular artists and nothing about oneself: the pair stays hidden rather than guessed', () => {
+  const { list, pairs } = quickPopulation(false);
+  const st = buildStats(list);
+  const wrong = new Set<string>();
+  for (const u of list) for (const l of statusFor(u, list, new Map(), st).links) if (!pairs.has(l.pair)) wrong.add(l.pair);
+  assert.equal(wrong.size, 0, 'no false twin, even with so little to go on');
+});

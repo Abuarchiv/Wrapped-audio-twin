@@ -127,6 +127,16 @@ export function Flow(props: FlowProps) {
     return { ...binding, onChange(value) { binding.onChange(value); void settlePlace(who, setText(draft, `${who}.country`, value), 'country'); } };
   };
 
+  // One's own country, suggested from where the connection comes from, so the quick screen asks for a tap, not a search.
+  // Only on a new card and only when it has none; the person sees it and can change it.
+  useEffect(() => {
+    if (mode !== 'new') return;
+    let live = true;
+    api.where().then(({ country }) => {
+      if (live && country && (COUNTRIES as readonly string[]).includes(country)) setDraft((d) => (d.self.country ? d : setText(d, 'self.country', country)));
+    }, () => { /* no suggestion is the quiet default */ });
+    return () => { live = false; };
+  }, [mode]);
   const countries = useMemo(() => COUNTRIES.map((cc) => [cc, regionName(cc, locale)] as const).sort((a, b) => a[1].localeCompare(b[1], locale)), [locale]);
   const months = useMemo(() => Array.from({ length: 12 }, (_, i) => [String(i + 1), monthName(i + 1, locale)] as const), [locale]);
   const signs = SIGNS.map((sign, i) => [sign, t.signs[i] ?? sign] as const);
@@ -338,6 +348,16 @@ export function Flow(props: FlowProps) {
         {scanProblem && <p className="error wide" role="alert" data-scan-problem>{scanProblem}</p>}
         {ready && <DraftCard draft={draft} />}
         <form className="form quick-form" noValidate data-quick onSubmit={(e) => void quickSave(e)}>
+          {/* Two facts about oneself: the twin's card names them, so they are what lets the two cards find each other.
+              Without them, a card whose connection names popular artists can not be told apart from hundreds. */}
+          {ready && (
+            <fieldset className="quick-you wide" data-quick-you>
+              <legend className="hint">{t.qYou}</legend>
+              <SelectField {...countryBinding('self')} label={t.country} options={countries} empty={t.chooseCountry} optional={false} />
+              <TextField {...bind('self.age')} label={t.myAge} numeric optional={false} input={{ placeholder: t.age }} />
+              {clash}
+            </fieldset>
+          )}
           {ready && mode === 'new' && <p className="hint wide">{t.qConsent} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>}
           {ready && <button className="btn btn-wide" type="submit" data-quick-save disabled={busy}>{mode === 'edit' ? t.saveChanges : t.qGo}</button>}
           {ready && !linked && <p className="hint wide need-link" data-need-link>{t.qNeedLink}</p>}
@@ -530,3 +550,4 @@ export function EditFlow() {
   if (!loaded) return null;
   return 'error' in loaded ? <KeyForm error={loaded.error} /> : <Flow mode="edit" initial={loaded.draft} />;
 }
+

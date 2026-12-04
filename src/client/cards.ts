@@ -1,6 +1,6 @@
 // Turning cards and connections into the words shown on screen.
-import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { Checks, ChatSummary, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
+import { listenName, signName } from '../i18n/labels.ts';
 import type { Messages } from '../i18n/index.ts';
 import { placeText } from './places.ts';
 import type { Stage } from './scenes.ts';
@@ -8,8 +8,6 @@ import { same } from '../domain/match.ts';
 
 export const monthName = (month: number, locale: string): string => new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2020, month - 1, 1));
 const songText = (song: Song | { title: string; artist: string | null }): string => (song.artist ? `${song.title} – ${song.artist}` : song.title);
-const signName = (t: Messages, sign: string): string => t.signs[(SIGNS as readonly string[]).indexOf(sign)] ?? sign;
-const listenName = (t: Messages, time: string): string => t.listens[(LISTEN_TIMES as readonly string[]).indexOf(time)] ?? time;
 
 /** One line of a comparison: what the field is called, what the card says, and how it fits. */
 export interface FactRow { label: string; value: string; outcome: Outcome }

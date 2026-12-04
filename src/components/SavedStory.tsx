@@ -7,6 +7,7 @@ import { markStorySeen } from '../client/story.ts';
 import type { MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy } from './hooks.ts';
+import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { Notify } from './Notify.tsx';
 import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
@@ -55,7 +56,14 @@ export function SavedStory() {
       />
     );
   }
-  if (none && data) return <NoTwinYet claim={data.entry.claim} people={data.people.total} mailStored={lastMail != null} onPeople={() => { scrollTo(0, 0); setPhase('feed'); }} />;
+  if (none && data) {
+    return (
+      <NoTwinYet
+        claim={data.entry.claim} people={data.people.total} mailStored={lastMail != null} onPeople={() => { scrollTo(0, 0); setPhase('feed'); }}
+        candidates={data.status.candidates} onStatus={(status) => setData({ ...data, status })}
+      />
+    );
+  }
   const link = keyLink(location.origin, locale, sessionKey ?? '');
   return (
     <PeopleFeed
@@ -86,14 +94,23 @@ export function SavedStory() {
   );
 }
 
-interface NoTwinYetProps { claim: MeResponse['entry']['claim']; /** How many listed people share something with this card. */ people: number; mailStored: boolean; onPeople(): void }
+interface NoTwinYetProps {
+  claim: MeResponse['entry']['claim'];
+  /** How many listed people share something with this card. */
+  people: number;
+  mailStored: boolean;
+  onPeople(): void;
+  /** Cards that might be the twin's: right after saving, they come before anything else. */
+  candidates: MeResponse['status']['candidates'];
+  onStatus(status: Status): void;
+}
 
 /**
  * No twin yet: the card itself, ready to post where the twin might see it. When people who listen alike are here, one
  * question follows: saying yes lists the person for them too, which is what the feed after it needs. When nobody is,
  * the page offers to write once the twin shows up.
  */
-function NoTwinYet({ claim, people, mailStored, onPeople }: NoTwinYetProps) {
+function NoTwinYet({ claim, people, mailStored, onPeople, candidates, onStatus }: NoTwinYetProps) {
   const { t } = useApp();
   const offer = usePosterOffer(claim);
   const [busy, setBusy] = useState(false);
@@ -104,7 +121,9 @@ function NoTwinYet({ claim, people, mailStored, onPeople }: NoTwinYetProps) {
   };
   return (
     <section className="flow solo notwin" data-twin-none>
-      <h1 className="say big">{t.revTwinNone}</h1>
+      <h1 className="say big">{candidates.length ? t.candTitle : t.revTwinNone}</h1>
+      {/* "Not here yet" would be wrong while a card here might be the twin's: claiming it is the one thing to do. */}
+      <Candidates candidates={candidates} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={() => go('#/me')} own={claim.link.artists} titled={false} />
       <PosterCard offer={offer} bare />
       <Invitation poster={offer.poster} bare claim={claim} />
       {people > 0 ? (

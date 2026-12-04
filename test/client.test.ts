@@ -263,6 +263,16 @@ test('the match story: every picture is complete, in every language', () => {
   }
 });
 
+test('the match story leaves out the facts when none of them can be checked: the short way in asks nothing about you', () => {
+  const entry = normalizeEntry({ consent: { adult: true, store: true }, claim: { country: 'ES', place: { label: 'Barcelona, Spanien', lat: 41.39, lon: 2.17 }, age: 33, link: { artists: ['Trueno', 'Kacey Musgraves'] } } });
+  const card: PublicCard = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: null, song: null }, gift: { title: null, artist: null, plays: null } };
+  const unknown: Checks = { country: 'unknown', place: 'unknown', age: 'unknown', sign: 'unknown', joined: 'unknown' };
+  const l: Link = { pair: 'a:b', kind: 'inbound', aboutMe: { card, checks: unknown }, myCard: null, contradictions: 0, me: { confirm: null, share: false }, them: { confirm: 1, open: true }, connected: false, bits: 20, alias: null, together: [] };
+  const slides = storySlides(l, entry, shots({ W: 390, H: 844 }), MESSAGES.en, 'en');
+  assert.equal(slides.filter((x) => x.facts).length, 0);
+  assert.equal(slides.at(-1)?.kind, 'connect', 'the question to connect still ends it');
+});
+
 test('people seen before: none new on the first visit, then only the unknown ones, per card and capped', () => {
   const data = new Map<string, string>();
   const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); } };

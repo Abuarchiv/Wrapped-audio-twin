@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
 import { factRows, outcomeText } from '../client/cards.ts';
+import { same } from '../domain/match.ts';
 import type { Candidate, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 
@@ -13,27 +14,41 @@ interface CandidatesProps {
   onStatus(status: Status): void;
   /** The card is no longer offered: the page has to look again. */
   onGone(): void;
+  /** The two artists of this person's own connection card, when they put it in (usually from a screenshot). */
+  own?: readonly string[];
+  /** False when the page around it already asks the question in its own heading. */
+  titled?: boolean;
+}
+
+/**
+ * Wrapped gives both twins the same connection card. When this person's own card names the artist shown, the other
+ * one is the answer: it is filled in, so claiming takes one tap instead of typing what the screenshot already said.
+ */
+export function ownAnswer(shown: string, own: readonly string[] | undefined): string {
+  const [a, b] = own ?? [];
+  if (!a || !b) return '';
+  return same(a, shown) ? b : same(b, shown) ? a : '';
 }
 
 /**
  * Cards that might describe this person but fit too loosely to be shown as a match. Each shows what that card says
  * about its twin and the first connection artist. Only someone who has the real connection card can name the second.
  */
-export function Candidates({ candidates, busy, setBusy, onStatus, onGone }: CandidatesProps) {
+export function Candidates({ candidates, busy, setBusy, onStatus, onGone, own, titled = true }: CandidatesProps) {
   const { t } = useApp();
   if (!candidates.length) return null;
   return (
-    <section className="panel" aria-labelledby="cand">
-      <h2 id="cand">{t.candTitle}</h2>
+    <section className="panel" aria-labelledby={titled ? 'cand' : undefined} aria-label={titled ? undefined : t.candTitle}>
+      {titled && <h2 id="cand">{t.candTitle}</h2>}
       <p className="quiet">{t.candText}</p>
-      {candidates.map((c) => <CandidateCard key={c.pair} candidate={c} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={onGone} />)}
+      {candidates.map((c) => <CandidateCard key={c.pair} candidate={c} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={onGone} own={own} />)}
     </section>
   );
 }
 
-function CandidateCard({ candidate, busy, setBusy, onStatus, onGone }: Omit<CandidatesProps, 'candidates'> & { candidate: Candidate }) {
+function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit<CandidatesProps, 'candidates'> & { candidate: Candidate }) {
   const { t, locale } = useApp();
-  const [answer, setAnswer] = useState('');
+  const [answer, setAnswer] = useState(() => ownAnswer(candidate.artist, own));
   const [noArmed, setNoArmed] = useState(false);
   const [status, setStatus] = useState('');
   const inputId = `cand-${candidate.pair}`;

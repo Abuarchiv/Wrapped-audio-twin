@@ -1036,3 +1036,24 @@ test('this device keeps every card it made, and a wiped browser storage gets the
   await expect.poll(stored).toBe(second);
   await expect(page).toHaveURL(/#\/card$/);
 });
+
+test('right after saving, a card that might be the twin comes first, and claiming it takes one tap: the answer is already on one\'s own connection card', async ({ page, request }) => {
+  const problems = watch(page);
+  const tag = `C${Date.now().toString(36)}`, one = `${tag} Paper Orbit`, two = `${tag} Neon Heron`;
+  const post = async (data: object): Promise<string> => {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, ...data } });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+  // Xavi's card describes Una closely enough to offer it, too loosely to count as a match.
+  await post({ self: { country: 'FR', age: 44 }, claim: { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', link: { artists: [one, two] } } });
+  const una = await post({ self: { country: 'DE', age: 29, sign: 'pisces' }, claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, link: { artists: [two, one] } } });
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), una);
+  await page.goto('/#/saved');
+  await expect(page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.candTitle);
+  const card = page.locator('[data-twin-none] .link-card', { hasText: one });
+  await expect(card.locator('input'), 'the other artist of her own connection card').toHaveValue(two);
+  await card.locator('[data-cand-yes]').click();
+  await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
+  expect(problems).toEqual([]);
+});

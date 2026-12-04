@@ -184,6 +184,7 @@ export const de: Messages = {
   keyNone: 'Noch keine Karte?',
   keyOpen: 'Suche öffnen',
   keyBad: 'Das sieht nicht wie dein Link aus. Der Schlüssel darin ist 43 Zeichen lang.',
+  keyGone: 'Dieser Link öffnet keine Karte mehr. Die Karte wurde gelöscht oder ist nach 180 Tagen ohne Änderung abgelaufen.',
 
   openTitle: 'Deine Suche läuft.',
   openText: "Poste deine Karte, damit dein Twin dich findet.",
@@ -244,9 +245,12 @@ export const de: Messages = {
   copyKey: 'Privaten Schlüssel kopieren',
   keyWarning: 'Nur für dich. Mit diesem Schlüssel kann man deine Karte öffnen. Bitte nicht teilen.',
   logout: 'Auf diesem Gerät abmelden',
+  logoutWarn: 'Das entfernt den Schlüssel von diesem Gerät. Kopier ihn vorher, sonst kommst du nicht mehr an deine Karte.',
+  logoutSure: 'Jetzt abmelden',
   otherCard: (alias: string) => alias ? `Zu deiner Karte „${alias}“ wechseln` : 'Zu deiner anderen Karte wechseln',
   del: 'Karte löschen',
   delSure: 'Wirklich löschen? Nochmal klicken.',
+  delWarn: 'Das löscht deine Karte, deine Treffer und deine Nachrichten endgültig. Der Link funktioniert danach nicht mehr.',
   deleted: 'Deine Karte ist gelöscht.',
   netError: 'Der Server ist gerade nicht erreichbar. Versuch es gleich noch einmal.',
   // Screenshot-Import
@@ -432,7 +436,7 @@ export const de: Messages = {
   pplReport: 'Melden',
   pplReportSure: 'Melden und für immer ausblenden?',
   errors: {
-    rate_limited: 'Zu viele neue Karten von dieser Verbindung. Versuch es in einer Stunde wieder.',
+    rate_limited: 'Zu viele Anfragen von dieser Verbindung in kurzer Zeit. Versuch es in einer Stunde wieder.',
     unauthorized: 'Dieser Link ist ungültig oder die Karte wurde gelöscht.',
     mail_link_invalid: 'Dieser Link ist nicht mehr gültig.',
     link_gone: 'Diese Verbindung ist nicht mehr sichtbar.',

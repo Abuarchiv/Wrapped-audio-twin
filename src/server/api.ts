@@ -56,6 +56,8 @@ const reply = (status: number, body: object, headers: Record<string, string> = {
 // The card's key also lives in a first-party cookie, set by the server: Safari wipes what a page script stored after seven
 // days without a visit, but not a cookie from a response. The cookie only brings the key back into the page
 // (src/client/session.ts); requests still authenticate with the bearer header, so the cookie opens nothing by itself.
+// It is deliberately not HttpOnly: the page reads it to restore the card and clears it when signing out, and the page needs the
+// key anyway (the link for another device). HttpOnly would only hide it from a script that can ask the server for it all the same.
 // ponytail: one cookie for the card in use; the other cards of a device live in its storage only.
 const KEY_COOKIE = 'wat_key', KEY_COOKIE_DAYS = 400;
 function keyCookie(req: ApiRequest, res: ApiResponse, secure: boolean): ApiResponse {
@@ -92,7 +94,10 @@ export interface ApiOptions {
   cardsPerHour?: number;
 }
 
-export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = 8 }: ApiOptions): Api {
+/** New cards per address and hour. Phone carriers and dorm networks put many people behind one address, so it is generous; the mail limit and the other limits still guard against abuse. */
+const CARDS_PER_HOUR = 30;
+
+export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR }: ApiOptions): Api {
   // Derived data, valid for one generation of the snapshot.
   let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
   let lastPurge = 0;

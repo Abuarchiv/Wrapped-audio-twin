@@ -44,14 +44,15 @@ export function Me({ tab, params }: { tab: HomeView; params: URLSearchParams }) 
   const { t, sessionKey } = useApp();
   const [gone, setGone] = useState<'deleted' | 'rejected' | null>(null);
   if (gone === 'deleted') return <Notice title={t.deleted} />;
-  if (!sessionKey) return <KeyForm error={gone === 'rejected' ? t.keyBad : ''} />;
+  // A well-formed key nobody knows is a card that no longer exists. A "?k=" that is no key at all was cut off or mistyped.
+  if (!sessionKey) return <KeyForm gone={gone === 'rejected'} error={params.has('k') ? t.keyBad : ''} />;
   // Keyed by the key: another card on this device starts from nothing, and a late answer for the old one is dropped.
   return (
     <Search
       key={sessionKey}
       tab={tab}
       open={params.get('c')}
-      onRejected={() => { setGone('rejected'); session.clear(); }} // the key is no good any more: the card was deleted or the link mistyped
+      onRejected={() => { setGone('rejected'); const key = session.key(); if (key) session.refuse(key); }} // the key opens nothing: the card was deleted or has expired
       onDeleted={() => setGone('deleted')}
     />
   );

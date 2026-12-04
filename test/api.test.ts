@@ -164,12 +164,12 @@ test('notify me later: only the notification address is added, changed or remove
   }
 });
 
-test('Rate limit: at most 8 new cards per hour and connection', async () => {
+test('Rate limit: at most 30 new cards per hour and connection', async () => {
   const s = await startApi();
   try {
     const codes: number[] = [];
-    for (let i = 0; i < 9; i++) codes.push((await s.call('POST', '/api/entries', ANA)).code);
-    assert.deepEqual(codes, [201, 201, 201, 201, 201, 201, 201, 201, 429]);
+    for (let i = 0; i < 31; i++) codes.push((await s.call('POST', '/api/entries', ANA)).code);
+    assert.deepEqual(codes, [...Array<number>(30).fill(201), 429]);
   } finally {
     await s.close();
   }

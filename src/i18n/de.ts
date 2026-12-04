@@ -242,6 +242,7 @@ export const de: Messages = {
   otherCard: (alias: string) => alias ? `Zu deiner Karte „${alias}“ wechseln` : 'Zu deiner anderen Karte wechseln',
   del: 'Karte löschen',
   delSure: 'Wirklich löschen? Nochmal klicken.',
+  delWarn: 'Das löscht deine Karte, deine Treffer und deine Nachrichten endgültig. Der Link funktioniert danach nicht mehr.',
   deleted: 'Deine Karte ist gelöscht.',
   netError: 'Der Server ist gerade nicht erreichbar. Versuch es gleich noch einmal.',
   // Screenshot-Import

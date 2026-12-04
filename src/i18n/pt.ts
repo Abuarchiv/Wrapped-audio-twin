@@ -242,6 +242,7 @@ export const pt: Messages = {
   otherCard: (alias: string) => alias ? `Mudar para o seu cartão “${alias}”` : 'Mudar para o seu outro cartão',
   del: 'Apagar cartão',
   delSure: 'Apagar mesmo? Clique de novo.',
+  delWarn: 'Isso apaga seu cartão, suas combinações e suas mensagens para sempre. O link deixa de funcionar.',
   deleted: 'Seu cartão foi apagado.',
   netError: 'Não foi possível falar com o servidor agora. Tente de novo em instantes.',
   scanTitle: 'Mais rápido com capturas de tela',

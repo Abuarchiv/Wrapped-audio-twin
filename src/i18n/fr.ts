@@ -242,6 +242,7 @@ export const fr: Messages = {
   otherCard: (alias: string) => alias ? `Passer à ta carte « ${alias} »` : 'Passer à ton autre carte',
   del: 'Supprimer la carte',
   delSure: 'Vraiment supprimer ? Clique encore une fois.',
+  delWarn: 'Cela supprime définitivement ta carte, tes correspondances et tes messages. Le lien ne fonctionnera plus.',
   deleted: 'Ta carte est supprimée.',
   netError: 'Le serveur est injoignable pour le moment. Réessaie dans un instant.',
   scanTitle: 'Plus rapide avec des captures d’écran',

@@ -517,6 +517,7 @@ test('two people type in their cards, find each other, and talk in a private cha
   await c.click('#mine');
   await c.click('[data-delete]');
   await expect(c.locator('[data-delete]')).toHaveText(MESSAGES.en.delSure);
+  await expect(c.locator('[data-delete-warning]')).toHaveText(MESSAGES.en.delWarn);
   await c.click('[data-delete]');
   await expect(c.locator('h1')).toHaveText(MESSAGES.en.deleted);
   // With a twin on the page there is no "look again" button: the page looks by itself, here sped up by a reload.

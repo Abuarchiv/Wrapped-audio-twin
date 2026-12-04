@@ -242,6 +242,7 @@ export const es: Messages = {
   otherCard: (alias: string) => alias ? `Cambiar a tu tarjeta «${alias}»` : 'Cambiar a tu otra tarjeta',
   del: 'Borrar tarjeta',
   delSure: '¿Borrar de verdad? Haz clic otra vez.',
+  delWarn: 'Esto borra tu tarjeta, tus coincidencias y tus mensajes para siempre. El enlace deja de funcionar.',
   deleted: 'Tu tarjeta está borrada.',
   netError: 'No se puede conectar con el servidor ahora mismo. Inténtalo de nuevo en un momento.',
   scanTitle: 'Más rápido con capturas',

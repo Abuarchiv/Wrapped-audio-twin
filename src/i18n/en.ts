@@ -243,6 +243,7 @@ export const en = {
   otherCard: (alias: string) => alias ? `Switch to your card “${alias}”` : 'Switch to your other card',
   del: 'Delete card',
   delSure: 'Really delete? Click again.',
+  delWarn: 'This deletes your card, your matches and your messages for good. The link stops working.',
   deleted: 'Your card is deleted.',
   netError: 'The server cannot be reached right now. Try again in a moment.',
   scanTitle: 'Faster with screenshots',

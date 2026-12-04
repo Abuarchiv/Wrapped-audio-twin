@@ -87,6 +87,7 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
           <button type="button" className="btn-line" data-logout onClick={signOut}>{logoutArmed ? t.logoutSure : t.logout}</button>
           <button type="button" className="btn-line btn-danger" data-delete onClick={remove}>{deleteArmed ? t.delSure : t.del}</button>
         </div>
+        {deleteArmed && <p className="hint" role="alert" data-delete-warning>{t.delWarn}</p>}
         {logoutArmed ? (
           <div className="row" data-logout-warning role="alert" ref={warning}>
             <p className="hint">{t.logoutWarn}</p>

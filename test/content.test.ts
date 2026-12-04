@@ -11,7 +11,7 @@ import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
 import { DEFAULT_LOCALE, GUIDE_SLUGS, LEGAL_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, buildDate, homePath, isGuideSlug, isLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
-import { IMMUTABLE, securityHeaders } from '../src/server/headers.ts';
+import { IMMUTABLE, ONE_WEEK, securityHeaders } from '../src/server/headers.ts';
 import { mailText } from '../src/server/mail.ts';
 
 const shape = (v: unknown): string => (Array.isArray(v) ? `list of ${v.length}` : v && typeof v === 'object' ? Object.keys(v).sort().join() : typeof v);
@@ -276,4 +276,12 @@ test('large counts are grouped the way each language writes them', async () => {
   assert.match(en.state.newDay(1020), /^1,020 /);
   assert.match(de.count(12345), /12\.345/);
   assert.match(en.state.cards(2500), /^2,500 /);
+});
+
+test('cache headers: the logo, the guide pictures and the icons are kept for a week, the worker is never kept', async () => {
+  const { default: config } = await import('../next.config.ts');
+  const rules = await config.headers?.() ?? [];
+  const cacheOf = (path: string): string | undefined => rules.find((rule) => rule.source.endsWith(path))?.headers.find((h) => h.key === 'cache-control')?.value;
+  for (const path of ['/brand/:path*', '/guide-art/:path*', '/og/:path*', '/og.jpg', '/icon-:size.png', '/apple-touch-icon.png', '/favicon.png']) assert.equal(cacheOf(path), ONE_WEEK.value, path);
+  assert.equal(cacheOf('/sw.js'), 'no-cache');
 });

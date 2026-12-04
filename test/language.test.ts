@@ -47,5 +47,8 @@ test('crawlers are told apart from people, so "/" never redirects a search engin
   assert.equal(isCrawler('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1'), false);
   assert.equal(isCrawler('Mozilla/5.0 (compatible; Google-InspectionTool/1.0)'), true, 'the URL inspection of Search Console does not say "bot"');
   assert.equal(isCrawler('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'), false);
+  for (const agent of ['WhatsApp/2.23.20.0 A', 'Mozilla/5.0 (compatible; SkypeUriPreview Preview/0.5)', 'Pinterest/0.2 (+http://www.pinterest.com/bot.html)', 'vkShare; +http://vk.com/dev/Share', 'http.rb/5.1.1 (Mastodon/4.3.0; +https://mastodon.social/)']) {
+    assert.equal(isCrawler(agent), true, `${agent}: a link preview must see the English home page`);
+  }
   assert.equal(isCrawler(null), false);
 });

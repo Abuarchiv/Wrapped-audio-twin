@@ -372,6 +372,7 @@ export const es: Messages = {
   privacyLink: 'Qué pasa con tus datos',
   install: 'Instalar la app',
   installHint: 'Toca Compartir y luego Añadir a pantalla de inicio',
+  calm: 'Fondo tranquilo',
   f: { country: 'País', place: 'Lugar', age: 'Edad', sign: 'Signo zodiacal', listen: 'Hora de escucha', joined: 'Se unió', linkArtist0: 'Artista de conexión', linkArtist1: 'Artista de conexión', linkGenre: 'Género en común', linkSong: 'Canción en común', giftSong: 'Canción regalada', giftArtist: 'Artista de la canción regalada', cardPair: 'Artistas de conexión', cardArtist: 'Artista de conexión', cardShared: 'Artistas principales en común', cardGenre: 'Género en común', cardSong: 'Canción en común', sameCountry: 'País del gemelo' },
   signs: ['Aries', 'Tauro', 'Géminis', 'Cáncer', 'Leo', 'Virgo', 'Libra', 'Escorpio', 'Sagitario', 'Capricornio', 'Acuario', 'Piscis'],
   listens: ['Por la mañana', 'Por la tarde', 'Por la noche', 'De madrugada'],

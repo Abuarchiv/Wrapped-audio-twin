@@ -376,6 +376,7 @@ export const de: Messages = {
   privacyLink: 'Was mit deinen Daten passiert',
   install: 'App installieren',
   installHint: 'Tippe auf Teilen, dann auf „Zum Home-Bildschirm“',
+  calm: 'Ruhiger Hintergrund',
   f: { country: 'Land', place: 'Ort', age: 'Alter', sign: 'Sternzeichen', listen: 'Hörzeit', joined: 'Dabei seit', linkArtist0: 'Verbindungs-Artist', linkArtist1: 'Verbindungs-Artist', linkGenre: 'Gemeinsames Genre', linkSong: 'Gemeinsamer Song', giftSong: 'Geschenk-Song', giftArtist: 'Artist des Geschenk-Songs', cardPair: 'Verbindungs-Artists', cardArtist: 'Verbindungs-Artist', cardShared: 'Gemeinsame Top-Artists', cardGenre: 'Gemeinsames Genre', cardSong: 'Gemeinsamer Song', sameCountry: 'Land des Twins' },
   signs: ['Widder', 'Stier', 'Zwillinge', 'Krebs', 'Löwe', 'Jungfrau', 'Waage', 'Skorpion', 'Schütze', 'Steinbock', 'Wassermann', 'Fische'],
   listens: ['Morgens', 'Nachmittag', 'Abends', 'Spät nachts'],

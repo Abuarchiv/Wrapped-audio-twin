@@ -25,6 +25,8 @@ const config: NextConfig = {
       { source: file('/cities/:path*'), locale: false, headers: [ONE_WEEK] },
       { source: file('/cities.txt'), locale: false, headers: [ONE_WEEK] },
       { source: file('/land.webp'), locale: false, headers: [ONE_WEEK] },
+      // Pictures with fixed names that change rarely: the logo is on every page and was asked for again at every visit.
+      ...['/brand/:path*', '/guide-art/:path*', '/og/:path*', '/og.jpg', '/icon-:size.png', '/apple-touch-icon.png', '/favicon.png'].map((path) => ({ source: file(path), locale: false as const, headers: [ONE_WEEK] })),
       { source: file('/sw.js'), locale: false, headers: [NO_CACHE] },
       { source: file('/manifest.webmanifest'), locale: false, headers: [NO_CACHE] },
     ];

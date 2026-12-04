@@ -372,6 +372,7 @@ export const tr: Messages = {
   privacyLink: 'Verilerine ne olur',
   install: 'Uygulamayı yükle',
   installHint: 'Paylaş’a, sonra Ana Ekrana Ekle’ye dokun',
+  calm: 'Sakin arka plan',
   f: { country: 'Ülke', place: 'Yer', age: 'Yaş', sign: 'Burç', listen: 'Dinleme zamanı', joined: 'Katılım', linkArtist0: 'Bağlantı sanatçısı', linkArtist1: 'Bağlantı sanatçısı', linkGenre: 'Ortak tür', linkSong: 'Ortak şarkı', giftSong: 'Hediye şarkı', giftArtist: 'Hediye şarkının sanatçısı', cardPair: 'Bağlantı sanatçıları', cardArtist: 'Bağlantı sanatçısı', cardShared: 'Ortak en çok dinlenen sanatçılar', cardGenre: 'Ortak tür', cardSong: 'Ortak şarkı', sameCountry: 'İkizin ülkesi' },
   signs: ['Koç', 'Boğa', 'İkizler', 'Yengeç', 'Aslan', 'Başak', 'Terazi', 'Akrep', 'Yay', 'Oğlak', 'Kova', 'Balık'],
   listens: ['Sabah', 'Öğleden sonra', 'Akşam', 'Gece geç saatte'],

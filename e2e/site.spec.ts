@@ -81,7 +81,7 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect(home.headers()['x-content-type-options']).toBe('nosniff');
   expect(home.headers()['x-powered-by']).toBeUndefined();
   for (const file of ['/fonts/anybody.woff2', '/vendor/tesseract/tesseract.min.js']) expect((await request.get(file)).headers()['cache-control'], file).toContain('immutable');
-  for (const file of ['/cities/l.txt', '/cities.txt', '/land.webp']) expect((await request.get(file)).headers()['cache-control'], file).toBe('public, max-age=604800');
+  for (const file of ['/cities/l.txt', '/cities.txt', '/land.webp', '/brand/mark.png', '/guide-art/audio-twin-profile.svg', '/og/de.jpg', '/icon-192.png']) expect((await request.get(file)).headers()['cache-control'], file).toBe('public, max-age=604800');
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
@@ -154,7 +154,7 @@ test('the site can be installed: manifest, icons and worker are served from its 
   expect(worker.headers()['content-type']).toMatch(/javascript/);
   expect(worker.headers()['cache-control'], 'a new worker must reach installed apps').toBe('no-cache');
   const source = await worker.text();
-  expect(source.split('\n').length).toBeLessThan(80);
+  expect(source.split('\n').length).toBeLessThan(120);
   expect(source, 'the API is never handled').toContain("url.pathname.startsWith('/api/')");
 
   // Launching the installed app opens "/" without a referring page: the language rules still apply.
@@ -184,17 +184,22 @@ test('the service worker keeps the shell available offline and never handles /ap
   expect(stored).toContain('/audio-twin/');
   expect(stored.filter((url) => url.startsWith('/api/')), 'nothing from the API is cached').toEqual([]);
 
+  // The installed app opens "/": once the worker has seen the home page, offline that opens too.
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open('wat-v3')).keys()).map((r) => new URL(r.url).pathname)), 'the worker keeps the home page on the side').toContain('/');
+
   // Offline: a page seen before opens from the copy, a page never seen gets the offline page.
   await context.setOffline(true);
   await page.goto('/audio-twin/');
   await expect(page.locator('article h1')).toBeVisible();
-  for (const path of ['/credits/', '/']) {
-    await page.goto(path);
-    await expect(page.locator('main p:not([hidden])'), path).toHaveText(/offline/i);
-  }
+  await page.goto('/');
+  await expect(page.locator('main h1, main .say, main [data-view]').first(), 'the cached home, not the offline notice').toBeVisible();
+  await expect(page.locator('main p:not([hidden])').filter({ hasText: /You are offline/ })).toHaveCount(0);
+  await page.goto('/credits/');
+  await expect(page.locator('main p:not([hidden])'), '/credits/ was never opened').toHaveText(/offline/i);
   await context.setOffline(false);
 
-  // A fresh install of the worker removes the caches of an older version.
+  // A fresh install of the worker removes the caches of an older version, and keeps the files of the builds.
   await page.evaluate(async () => {
     await caches.open('wat-from-an-older-version');
     await (await navigator.serviceWorker.getRegistration())?.unregister();
@@ -203,7 +208,9 @@ test('the service worker keeps the shell available offline and never handles /ap
   const next = await context.newPage();
   await next.goto('/credits/');
   await next.evaluate(() => navigator.serviceWorker.ready);
-  await expect.poll(() => next.evaluate(() => caches.keys())).toEqual(['wat-v2']);
+  await expect.poll(() => next.evaluate(() => caches.keys())).not.toContain('wat-from-an-older-version');
+  expect(await next.evaluate(() => caches.keys())).toContain('wat-v3');
+  expect((await next.evaluate(() => caches.keys())).filter((name) => name.startsWith('wat-static-')).length, 'at most the two newest builds').toBeLessThanOrEqual(2);
   // Expected noise: the offline visits, and the 401 the fake key above earns.
   expect(problems.filter((message) => !/ERR_INTERNET_DISCONNECTED|status of 401/.test(message))).toEqual([]);
 });
@@ -1188,4 +1195,38 @@ test('pictures that show no twin card say so above the card, and never leave an 
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
   await expect(page.locator('[data-quick-save]')).toHaveCount(0);
   expect(problems).toEqual([]);
+});
+
+test('"Calm background" holds the scene still, is remembered on the device, and comes in every language', async ({ page }) => {
+  await page.goto('/audio-twin/');
+  const toggle = page.locator('footer button.calm');
+  await expect(toggle).toHaveText('Calm background');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-calm', '');
+  expect(await page.evaluate(() => localStorage.getItem('wat.calm'))).toBe('1');
+  await page.reload();
+  await expect(page.locator('footer button.calm')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('footer button.calm').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-calm', /.*/);
+  expect(await page.evaluate(() => localStorage.getItem('wat.calm'))).toBeNull();
+  for (const locale of LOCALES) {
+    await page.goto(pagePath(locale, 'audio-twin'));
+    await expect(page.locator('footer button.calm'), locale).toHaveText(MESSAGES[locale].calm);
+  }
+});
+
+test('Polish and Turkish letters in a heading are drawn in the headline font, none falls back to another face', async ({ page }) => {
+  await page.goto(pagePath('pl', 'audio-twin'));
+  await page.locator('h1.title').evaluate((title) => { title.textContent = 'Zażółć gęślą jaźń Şu İğne ıı'; });
+  await page.evaluate(() => document.fonts.ready);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument');
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'h1.title' });
+  const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+  expect(fonts.length).toBeGreaterThan(0);
+  expect(fonts.filter((font) => !font.familyName.startsWith('Anybody')), 'every glyph comes from Anybody, none from a fallback').toEqual([]);
 });

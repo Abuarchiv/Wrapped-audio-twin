@@ -175,9 +175,7 @@ export const es: Messages = {
   keyBad: 'Eso no parece tu enlace. La clave que contiene tiene 43 caracteres.',
 
   openTitle: 'Tu búsqueda está en marcha.',
-  openText: 'En cuanto alguien escriba una tarjeta que encaje con la tuya, lo verás aquí. Solo vuelve a pasar.',
-  thin: 'A tu tarjeta le falta un detalle poco común: el mes en que se unió, un artista de la tarjeta de conexión o la canción regalada. Sin uno de ellos no podemos reconocer a nadie de forma inequívoca.',
-  addDetail: 'Añadir un detalle',
+  openText: "Publica tu tarjeta para que tu twin te encuentre.",
   count: (n) => n === 1 ? 'Por ahora solo está tu tarjeta.' : `${n} tarjetas esperan ahora mismo.`,
   newSince: (n) => n === 1 ? 'Una nueva desde tu última visita.' : `${n} nuevas desde tu última visita.`,
   you: 'Tú',
@@ -242,6 +240,8 @@ export const es: Messages = {
   qGo: 'Buscar a mi twin',
   qConsent: 'Al tocar confirmas que tienes 18 años o más y que guardamos esta tarjeta para encontrar a tu twin.',
   qMore: 'Añadir más capturas',
+  qNeedLink: "Añade la tarjeta «Cómo estáis conectados»: los dos veis la misma.",
+  qAddLink: "Añadir esa tarjeta",
   qEdit: '¿Algo está mal? Editar la tarjeta',
   qType: 'Prefiero escribirlo',
   postCard: 'Publicar mi tarjeta',
@@ -448,7 +448,6 @@ export const es: Messages = {
     rowTop: 'Más tarjetas de',
     pill: { day: 'nuevas en 24 h', twins: 'parejas encontradas', countries: 'países' },
   },
-  revDone: 'Ahora revísalo.',
   savedCount: 'tarjetas ya están dentro. La tuya es una de ellas.',
   // Conectar con el twin, y el chat.
   cn: {

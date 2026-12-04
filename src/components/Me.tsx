@@ -9,7 +9,7 @@ import { session } from '../client/session.ts';
 import { markStorySeen, storyDue } from '../client/story.ts';
 import type { ChatSummary, ClaimCard, Entry, Link, MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
-import { prefersReducedMotion, useTitleFocus } from './hooks.ts';
+import { useTitleFocus } from './hooks.ts';
 import { CardAdmin } from './CardAdmin.tsx';
 import { HomeTabs } from './HomeTabs.tsx';
 import { Messages } from './Messages.tsx';
@@ -26,10 +26,10 @@ import { Story } from './Story.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
-/** How long looking for matches is shown at least. */
-const LOOK = 1500;
 /** How often "my search" looks again by itself while waiting on the twin. */
 const LIVE_MS = 20_000;
+/** How often an open search without a twin looks again. */
+const ALONE_MS = 60_000;
 /** Connections furthest along come first. */
 const byStage = (links: Link[]): Link[] => [...links].sort((a, b) => stageOf(b) - stageOf(a));
 
@@ -106,6 +106,8 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   // While a connection is under way, the page keeps looking by itself: a yes or a message from the twin shows up
   // (and is told as a story) without reloading. Only while the page is in view, and never during a story or chat.
   const waitingOnTwin = loaded.kind === 'ready' && loaded.data.status.links.some((l) => l.me.confirm === 1 && l.me.share);
+  // With no twin yet it looks too, only less often: nobody has to press anything to learn that their twin arrived.
+  const alone = loaded.kind === 'ready' && loaded.data.status.links.length === 0;
   // Bumped by every decision on this page: an answer to a look that started earlier is older than what is shown.
   const generation = useRef(0);
   const quiet = useEffectEvent((): void => {
@@ -114,10 +116,10 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
     api.me().then((data) => { if (started === generation.current) arrived(data); }, () => { /* the next look will try again */ });
   });
   useEffect(() => {
-    if (!waitingOnTwin) return;
-    const timer = setInterval(quiet, LIVE_MS);
+    if (!waitingOnTwin && !alone) return;
+    const timer = setInterval(quiet, waitingOnTwin ? LIVE_MS : ALONE_MS);
     return () => clearInterval(timer);
-  }, [waitingOnTwin]);
+  }, [waitingOnTwin, alone]);
 
   // New messages show in the tab's title too, for a search left open in the background.
   const unread = loaded.kind === 'ready' ? loaded.data.chats.reduce((n, c) => n + c.unread, 0) : 0;
@@ -231,24 +233,14 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   const wantsPoster = searchStage < 3;
   const offer = usePosterOffer(wantsPoster ? entry.claim : undefined);
 
-  // Looking again is a moment of its own: the cells fly apart among the waiting cards, light streaks past, and they
-  // gather again around whatever the answer is. It lasts long enough to be seen, however fast the server is.
-  const [looking, setLooking] = useState(false);
-  const look = (): void => {
-    if (!prefersReducedMotion()) {
-      setLooking(true);
-      stage.field.beat(1);
-      setTimeout(() => setLooking(false), LOOK);
-    }
-    onRefresh();
-  };
-  const searching = looking || checking;
+  // A look that is under way shows in the cells: they fly apart among the waiting cards and gather again.
+  const searching = checking;
 
   // The cells sit in the page and scroll away with it.
   useEffect(() => {
     const el = duo.current;
     if (!el) return;
-    const s = stage.shots(), height = meCellsHeight(s);
+    const s = stage.shots(), height = meCellsHeight(s, searchStage);
     el.style.setProperty('--duo-h', `${height}px`);
     // Measured in the layout, not on screen: while the view arrives it is still scaled.
     let top = 0;
@@ -259,17 +251,25 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   }, [stage, layout, searchStage, searching]);
 
   const lede = searchStage === 0 ? t.openText : '';
+  // The connection card is the one both twins see alike. A card without it is hard to recognise, and finds no people.
+  const needsLink = searchStage === 0 && entry.claim.link.artists.length < 2;
+  const share = wantsPoster && (
+    <section className={first ? 'panel share' : 'panel share first'} aria-label={first ? undefined : t.postCard} aria-labelledby={first ? 'inv' : undefined}>
+      <PosterCard offer={offer} bare={!first} />
+      <Invitation poster={offer.poster} bare={!first} />
+    </section>
+  );
   return (
     <section className="me">
       <div className="duo" aria-hidden="true" ref={duo} />
       <header className="me-head">
         <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : t.openTitle}</h1>
         {lede && <p className="lede">{lede}</p>}
-        {/* While nothing has been found, looking again is the one thing to do here. Once a twin is there, the page looks by itself. */}
-        {!first && <button type="button" className="btn" data-refresh disabled={searching || deciding} onClick={look}>{t.refreshSearch}</button>}
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
-      {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}
+      {/* While nobody is found, the card to post is the one thing to do here. */}
+      {!first && share}
+      {needsLink && <div className="callout" data-need-link><p>{t.qNeedLink}</p><a className="textlink" href="#/edit">{t.qAddLink}</a></div>}
       {links.map((l, i) => l.connected
         ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
@@ -281,12 +281,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {/* A found twin who has not said yes yet: the mail is about that answer, not about a twin showing up. */}
       {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
-      {wantsPoster && (
-        <section className="panel share" aria-labelledby="inv">
-          <PosterCard offer={offer} />
-          <Invitation poster={offer.poster} />
-        </section>
-      )}
+      {first && share}
     </section>
   );
 }

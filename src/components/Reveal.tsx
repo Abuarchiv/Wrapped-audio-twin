@@ -19,29 +19,30 @@ export interface Clue {
 }
 
 /**
- * What the screenshots said, told back as a short story before the form: one clue per picture, each arriving out
+ * What the screenshots said, told back as a short story before the card: one clue per picture, each arriving out
  * of the colour. This is the moment the site has something to show, so it shows it the way Wrapped would.
- * Tapping goes on; the last picture hands over to the form, where everything can be corrected.
+ * Tapping goes on; the last clue hands over to the card, where everything can be corrected.
  */
 export function Reveal({ clues, onDone }: { clues: Clue[]; onDone(): void }) {
   const { t, locale, stage, layout } = useApp();
   const [at, setAt] = useState(0);
-  const done = at >= clues.length, clue = clues[Math.min(at, clues.length - 1)];
+  const clue = clues[Math.min(at, clues.length - 1)];
   const nextButton = useRef<HTMLButtonElement>(null);
 
-  const step = (): void => { if (done) onDone(); else setAt(at + 1); };
+  // The last clue hands over at once: the card that follows is the summary, so no picture announces it.
+  const step = (): void => { if (at + 1 >= clues.length) onDone(); else setAt(at + 1); };
   const onStep = useEffectEvent(step), onEnd = useEffectEvent(onDone);
   useEffect(() => { nextButton.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
     stage.story('twin');
     stage.field.flood(900, 0.6);
     stage.field.beat(0.8);
-    stage.show(storyScene(stage.shots(), 'twin', done ? 'one' : clue?.cells ?? 'near'));
-  }, [stage, layout, at, done, clue]);
+    stage.show(storyScene(stage.shots(), 'twin', clue?.cells ?? 'near'));
+  }, [stage, layout, at, clue]);
   useEffect(() => {
-    const timer = setTimeout(() => onStep(), done ? 1500 : clue?.count != null ? 3300 : 2300);
+    const timer = setTimeout(() => onStep(), clue?.count != null ? 3300 : 2300);
     return () => clearTimeout(timer);
-  }, [at, done, clue]);
+  }, [at, clue]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onEnd();
@@ -61,7 +62,7 @@ export function Reveal({ clues, onDone }: { clues: Clue[]; onDone(): void }) {
       <div className="story-text" aria-live="polite">
         {/* Keyed by picture, so the text arrives again on every one. */}
         <Fragment key={at}>
-          {done || !clue ? <Words className="say" text={t.revDone} /> : (
+          {clue && (
             <>
               <p className="lede">{clue.label}</p>
               {clue.count != null ? <CountUp to={clue.count} locale={locale} cheers={['', '', '', '']} /> : <Words className="say big" text={clue.value} />}

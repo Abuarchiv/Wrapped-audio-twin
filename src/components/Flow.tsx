@@ -10,7 +10,7 @@ import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
 import { parseSummary, parseWrapped, scanImages } from '../client/scan.ts';
-import { flowCellsHeight, flowScene, readingCardsScene } from '../client/scenes.ts';
+import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
@@ -62,6 +62,8 @@ export function Flow(props: FlowProps) {
   const [telling, setTelling] = useState<Clue[] | 'reading' | null>(null);
   const titleRef = useTitleFocus(`${step}-${telling === null}`);
   const object = useRef<HTMLDivElement>(null);
+  /** The short way before any card is read: an object stands above its title. */
+  const picking = !full && !hasTwinClue(draft.claim);
 
   useEffect(() => { if (mode !== 'edit') saveDraft(draft); }, [draft, mode]);
   // A remembered draft or a person's own card: the coordinates of smaller cities arrive once their file has loaded.
@@ -75,13 +77,15 @@ export function Flow(props: FlowProps) {
   useEffect(() => {
     if (telling !== null) { if (telling === 'reading') { stage.story('twin'); stage.show(readingCardsScene(stage.shots())); } return; }
     const el = object.current, s = stage.shots(), height = flowCellsHeight(s);
-    el?.style.setProperty('--duo-h', `${height}px`);
+    // The short way with the card already read shows the card itself: no object above it, only the rings.
+    if (!el) { stage.story(who); stage.show(workScene(who)); return; }
+    el.style.setProperty('--duo-h', `${height}px`);
     // Measured in the layout, not on screen: while the view arrives it is still scaled.
     let top = 0;
     for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
     stage.story(who);
     stage.show(flowScene(s, step, top + height / 2), { tied: true });
-  }, [stage, layout, who, step, telling]);
+  }, [stage, layout, who, step, telling, full, picking]);
   // Moving on to another part of the card (the twin, you, both of you) is a scene change: the aura floods the picture
   // and the name of the part crosses it. Within a part, the rings only swell.
   const seen = useRef({ step, who });
@@ -307,11 +311,12 @@ export function Flow(props: FlowProps) {
   if (telling) return <Reveal clues={telling} onDone={() => setTelling(null)} />;
 
   if (!full) {
-    const ready = hasTwinClue(draft.claim);
+    const ready = !picking;
     // The connection card is the one both twins see alike: the surest clue, and what finds people who listen alike.
     const linked = Boolean(draft.claim.a1.trim() && draft.claim.a2.trim());
     return (
       <section className="flow quick" aria-labelledby="flow-title" data-who="twin">
+        {!ready && <div className="duo" aria-hidden="true" ref={object} />}
         <div className="step">
           <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{ready ? t.qTitle : t.qPick}</h1>
           {!ready && <p className="quiet">{t.qPickText}</p>}

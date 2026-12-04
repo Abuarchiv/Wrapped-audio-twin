@@ -1,21 +1,5 @@
-/** The site's mark: a blob with a hole, drawn in the current text colour. */
+/** The site's mark: the eight cells in iridescent chrome, rendered from the stage shader (public/brand/mark.png). */
 export function Mark() {
-  return (
-    <svg viewBox="0 0 416 346" width="36" height="30" aria-hidden="true">
-      <defs>
-        <filter id="goo" x="-12%" y="-12%" width="124%" height="124%">
-          <feGaussianBlur stdDeviation="19" />
-          <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 26 -11" />
-        </filter>
-        <mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="416" height="346">
-          <g filter="url(#goo)" fill="white">
-            <circle cx="200" cy="198" r="80" /><circle cx="77" cy="105" r="52" /><circle cx="142" cy="302" r="33" /><circle cx="274" cy="297" r="44" />
-            <circle cx="194" cy="32" r="29" /><circle cx="288" cy="70" r="42" /><circle cx="360" cy="177" r="56" /><circle cx="42" cy="239" r="44" />
-          </g>
-          <circle cx="207" cy="175" r="22" fill="black" />
-        </mask>
-      </defs>
-      <rect width="416" height="346" fill="currentColor" mask="url(#hole)" />
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element -- a 12 KB file drawn at 30 × 25 px: nothing for next/image to optimise
+  return <img src="/brand/mark.png" width="30" height="25" alt="" aria-hidden="true" decoding="async" />;
 }

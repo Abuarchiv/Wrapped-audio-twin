@@ -1,0 +1,189 @@
+// What happens when requests arrive at the same time. SQLite answers one statement at a time, so a slow driver stands
+// in for the network: every statement waits a few milliseconds first, and requests interleave the way they do against
+// a hosted database. With TEST_DATABASE_URL the same tests run on Postgres.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { Entry } from '../src/domain/types.ts';
+import { normalizeEntry } from '../src/server/entry.ts';
+import { openStore, pgDriver, sqliteDriver } from '../src/server/store.ts';
+import type { Driver } from '../src/server/store.ts';
+import { ownSchema, TEST_DATABASE_URL } from './helpers/database.ts';
+
+const own = TEST_DATABASE_URL ? await ownSchema(TEST_DATABASE_URL) : null;
+const pg = own?.url;
+after(async () => { await own?.drop(); });
+const backend = pg ? 'Postgres' : 'SQLite';
+const file = path.join(mkdtempSync(path.join(tmpdir(), 'wat-')), 'c.db');
+let shared: Driver | null = null;
+const driver = async (): Promise<Driver> => (pg ? (shared ??= { ...(await pgDriver(pg)), close: async () => {} }) : sqliteDriver(file));
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const card = (alias: string): Entry => normalizeEntry({ alias, contact: '@x', consent: { adult: true, store: true }, self: { country: 'DE', age: 30 }, claim: { country: 'ES' } });
+const HOUR = 3_600_000;
+
+/** The same database, but each statement first waits `ms`, and `gate` may hold a statement back until it is released. */
+function slow(inner: Driver, ms: number, gate?: (sql: string) => Promise<void> | undefined): Driver {
+  return { all: async (sql, params) => { await sleep(ms); await gate?.(sql); return inner.all(sql, params) as never; }, close: () => inner.close() };
+}
+
+test(`Store (${backend}): requests that arrive together on a cold instance all get the cards (none is told its card is gone)`, async () => {
+  const writer = await openStore(await driver());
+  const id = `cold-${Date.now()}`;
+  await writer.insert(id, `h-${id}`, card('Ana'), Date.now());
+  const missing: number[] = [];
+  try {
+    // The second request arrives 0 to 40 ms after the first: one of these lands while the first one is loading.
+    for (let gap = 0; gap <= 40; gap += 2) {
+      const reader = await openStore(slow(await driver(), 3));
+      const seen = (): Promise<boolean> => reader.sync().then((snapshot) => snapshot.entries.has(id)); // looked at the moment sync() answers
+      const [first, second] = await Promise.all([seen(), sleep(gap).then(seen)]);
+      if (!first || !second) missing.push(gap);
+      await reader.close();
+    }
+    assert.deepEqual(missing, [], 'start gaps (ms) at which a request saw an empty snapshot');
+  } finally {
+    await writer.remove(id);
+    await writer.close();
+  }
+});
+
+test(`Store (${backend}): a request that comes after another instance wrote sees the write, even while a reload is running`, async () => {
+  const writer = await openStore(await driver());
+  const a = `fresh-${Date.now()}`, b = `${a}-b`;
+  await writer.insert(a, `h-${a}`, card('A'), Date.now());
+  let release = (): void => {};
+  let held = false;
+  const held$ = new Promise<void>((resolve) => { release = resolve; });
+  // The reload is stopped after it has read the cards, before it has read the verdicts.
+  const gate = (sql: string): Promise<void> | undefined => (sql.startsWith('SELECT pair, person, confirm') && !held ? ((held = true), held$) : undefined);
+  const reader = await openStore(slow(await driver(), 1, gate));
+  try {
+    const reading = reader.sync();
+    while (!held) await sleep(1);
+    await writer.insert(b, `h-${b}`, card('B'), Date.now() + 1);
+    const later = reader.sync().then((snapshot) => snapshot.entries.has(b));
+    await sleep(10);
+    release();
+    await reading;
+    assert.equal(await later, true);
+  } finally {
+    release();
+    await writer.remove(a); await writer.remove(b);
+    await writer.close(); await reader.close();
+  }
+});
+
+test(`Store (${backend}): a rate limit holds when requests arrive at the same moment`, async () => {
+  const one = await openStore(slow(await driver(), 2)), two = await openStore(slow(await driver(), 2));
+  try {
+    const key = `burst-${Date.now()}`, now = Date.now();
+    const answers = await Promise.all(Array.from({ length: 60 }, (_, i) => (i % 2 ? one : two).allow(key, 5, HOUR, now)));
+    assert.equal(answers.filter(Boolean).length, 5, 'at most 5 of 60 simultaneous requests pass');
+    assert.equal(await one.allow(key, 5, HOUR, now + HOUR - 1), false, 'still full inside the window');
+    assert.equal(await two.allow(key, 5, HOUR, now + HOUR), true, 'free again after the window');
+    // Limits are counted per key and per maximum, and a refused request does not count.
+    assert.equal(await one.allow(`${key}-other`, 1, HOUR, now), true);
+    assert.equal(await two.allow(`${key}-other`, 1, HOUR, now), false);
+  } finally {
+    await one.close(); await two.close();
+  }
+});
+
+test(`Store (${backend}): a deletion that fails half-way leaves the card, so the person can delete again`, async () => {
+  const id = `del-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`, now = Date.now();
+  const plain = await openStore(await driver());
+  await plain.insert(id, `h-${id}`, card('A'), now);
+  await plain.insert(other, `h-${other}`, card('B'), now);
+  await plain.setMail({ id, email: 'a@example.org', code: `c-${id}`, ok: 1, asked: now, told: '' });
+  await plain.setPhoto(id, 'data:image/jpeg;base64,t', 'data:image/jpeg;base64,f', now);
+  await plain.setVerdict(pair, id, 1, 1, now);
+  await plain.setHello(pair, id, 1, now);
+  await plain.addMessage({ id: `m-${id}`, pair, sender: id, body: 'hi', at: now, seen: null });
+  let broken = true;
+  // The connection fails on the statement that deletes the verdicts.
+  const inner = await driver();
+  const failing = await openStore({ all: async (sql, params) => { if (broken && sql.startsWith('DELETE FROM verdicts')) throw new Error('connection lost'); return inner.all(sql, params) as never; }, close: async () => {} });
+  try {
+    await failing.sync();
+    await assert.rejects(failing.remove(id), /connection lost/);
+    assert.equal((await plain.sync()).entries.has(id), true, 'the card is still there: its key still opens it and deleting can be tried again');
+    broken = false;
+    await failing.remove(id);
+    const after = await plain.sync();
+    assert.equal(after.entries.has(id), false);
+    assert.equal(await plain.mail(id), null, 'the address is gone');
+    assert.equal(await plain.photo(id), null);
+    assert.equal((await plain.messages(pair)).length, 0);
+    assert.equal((await plain.hellos(other)).size, 0);
+  } finally {
+    await plain.remove(other);
+    await plain.close(); await failing.close();
+  }
+});
+
+test(`Store (${backend}): the purge removes a few hundred expired cards in a few dozen statements, and keeps fresh cards whole`, async () => {
+  const run = `purge-${Date.now()}`, old = 250, then = Date.now() - 400 * 86_400_000, now = Date.now();
+  const inner = await driver();
+  let statements = 0;
+  const store = await openStore({ all: async (sql, params) => { if (/^(DELETE|SELECT id FROM entries)/.test(sql)) statements++; return inner.all(sql, params) as never; }, close: async () => {} });
+  const ids = Array.from({ length: old }, (_, i) => `${run}-${i}`), fresh = `${run}-fresh`, friend = `${run}-friend`;
+  try {
+    for (const id of ids) await store.insert(id, `h-${id}`, card(id), then);
+    await store.insert(fresh, `h-${fresh}`, card('fresh'), now);
+    await store.insert(friend, `h-${friend}`, card('friend'), now);
+    for (const id of ids) {
+      await store.setMail({ id, email: `${id}@example.org`, code: `c-${id}`, ok: 1, asked: then, told: '' });
+      await store.setHello(`${id}:${friend}`, id, 1, then);
+      await store.setVerdict(`${id}:${friend}`, id, 1, 0, then);
+    }
+    await store.setHello(`${fresh}:${friend}`, fresh, 1, now);
+    await store.setMail({ id: fresh, email: 'fresh@example.org', code: `c-${fresh}`, ok: 1, asked: now, told: '' });
+    statements = 0;
+    assert.equal(await store.purge(now - 180 * 86_400_000), old);
+    assert.ok(statements <= 40, `${statements} delete statements for ${old} cards (it was 8 per card)`);
+    const snapshot = await store.sync();
+    assert.deepEqual([...snapshot.entries.keys()].filter((id) => id.startsWith(run)).sort(), [fresh, friend].sort());
+    assert.equal(await store.mail(ids[0] ?? ''), null, 'an expired card takes its address with it');
+    assert.equal((await store.hellos(friend)).size, 1, 'only the fresh pair is left');
+    assert.equal(await store.mail(fresh) !== null, true);
+  } finally {
+    await store.remove(fresh); await store.remove(friend);
+    await store.close();
+  }
+});
+
+test('Postgres driver: a connection that breaks while idle is logged, not thrown at the whole process', async (t) => {
+  const { default: client } = await import('pg');
+  const Real = client.Pool;
+  const made: InstanceType<typeof Real>[] = [];
+  client.Pool = class extends Real { constructor(options?: ConstructorParameters<typeof Real>[0]) { super(options); made.push(this); } } as typeof Real;
+  const logged = t.mock.method(console, 'error', () => {});
+  try {
+    const db = await pgDriver('postgres://u:p@127.0.0.1:1/x');
+    // An EventEmitter throws an 'error' nobody listens for, which kills the function instance and every request in it.
+    assert.doesNotThrow(() => made[0]?.emit('error', new Error('read ECONNRESET')));
+    assert.equal(logged.mock.callCount(), 1);
+    await db.close();
+  } finally {
+    client.Pool = Real;
+  }
+});
+
+test('Postgres: the server dropping an idle connection does not take the process down', { skip: !pg }, async () => {
+  const url = new URL(pg ?? 'postgres://x');
+  const name = `wat-idle-${process.pid}`;
+  url.searchParams.set('application_name', name);
+  const db = await pgDriver(url.toString());
+  const admin = await pgDriver(pg ?? '');
+  try {
+    await db.all('SELECT 1');
+    await sleep(50);
+    await admin.all('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = ?', [name]);
+    await sleep(300);
+    assert.deepEqual(await db.all('SELECT 1 AS n'), [{ n: 1 }], 'the pool replaces the broken connection');
+  } finally {
+    await db.close(); await admin.close();
+  }
+});

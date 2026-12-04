@@ -25,10 +25,14 @@ const DDL = [
   'CREATE TABLE IF NOT EXISTS verdicts (pair TEXT NOT NULL, person TEXT NOT NULL, confirm INTEGER, share INTEGER NOT NULL DEFAULT 0, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
   // Notifications: address, code for confirming and unsubscribing, ok = confirmed, told = events already reported.
   "CREATE TABLE IF NOT EXISTS mail (id TEXT PRIMARY KEY, email TEXT NOT NULL, code TEXT UNIQUE NOT NULL, ok INTEGER NOT NULL DEFAULT 0, asked BIGINT NOT NULL, told TEXT NOT NULL DEFAULT '')",
+  // Rate limits before `limits`. Nothing writes here any more; rows are still deleted after a day, as promised.
   'CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at BIGINT NOT NULL)',
+  // Rate limits: one counter per key, so that counting and refusing are a single statement (see allow()).
+  'CREATE TABLE IF NOT EXISTS limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, since BIGINT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS limits_since ON limits (since)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS entries_updated ON entries (updated)',
-  // `allow()` prunes hits on every rate-limit check: without this index that is a full scan.
+  // allow() still deletes old hits (at most once a minute): without this index that is a full scan.
   'CREATE INDEX IF NOT EXISTS hits_k_at ON hits (k, at)',
   // People like you: who said hi to (1) or hid (0) whom. Read per request, not part of the snapshot.
   'CREATE TABLE IF NOT EXISTS hellos (pair TEXT NOT NULL, person TEXT NOT NULL, state INTEGER NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
@@ -51,6 +55,10 @@ const CHAT_KEEP = 200;
 // Timestamps come from the instances' clocks. This is how far they may drift apart without a reload missing a change.
 const OVERLAP_MS = 120_000;
 const DAY_MS = 86_400_000;
+/** How often an instance deletes expired rate-limit rows. */
+const PRUNE_MS = 60_000;
+/** Cards deleted per statement, and the most cards one purge run takes on. */
+const BATCH = 100, PURGE_SLICE = 2000;
 
 export async function sqliteDriver(file: string): Promise<Driver> {
   const { DatabaseSync } = await import('node:sqlite');
@@ -88,6 +96,10 @@ export async function pgDriver(url: string, env: Record<string, string | undefin
   }
   // Idle connections go back after five seconds, so an instance that is about to sleep holds as few as possible.
   const pool = new pg.Pool({ connectionString: pooledUrl(url), max: 3, connectionTimeoutMillis: 6000, idleTimeoutMillis: 5000, ...(ssl ? { ssl } : {}) });
+  // A pooler or the database may drop a connection that sits idle. pg reports that on the pool, and an 'error' nobody
+  // listens for is thrown at the whole process: every request in flight dies with it. With a listener pg just discards
+  // the broken connection and the next statement takes a new one.
+  pool.on('error', (e) => console.error('Database: an idle connection was dropped:', e.message));
   return {
     all: async <T extends Row>(sql: string, params: readonly Param[] = []) => { let i = 0; return (await pool.query(sql.replace(/\?/g, () => `$${++i}`), [...params])).rows as T[]; },
     close: () => pool.end(),
@@ -132,7 +144,7 @@ export interface Store {
   flag(pair: string, reporter: string, reason: PhotoReason, now: number): Promise<void>;
   /** Every flag on a pair this person is part of. */
   flags(person: string): Promise<{ pair: string; reporter: string; reason: string }[]>;
-  /** A rate limit that holds across instances: at most `max` hits per key within the window. */
+  /** A rate limit that holds across instances and for requests that arrive together: at most `max` hits per key in a window of at most a day. */
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
   allowCandidateAnswer(person: string, max: number, windowMs: number, now: number): Promise<boolean>;
@@ -159,44 +171,78 @@ export interface Store {
   close(): Promise<void>;
 }
 
+/** The three maps of a snapshot, so that a whole set can be built aside and swapped in. */
+type Maps = Pick<Snapshot, 'entries' | 'created' | 'verdicts'>;
+const emptyMaps = (): Maps => ({ entries: new Map(), created: new Map(), verdicts: new Map() });
+const forget = (m: Maps, ids: ReadonlySet<string>): void => {
+  for (const id of ids) { m.entries.delete(id); m.created.delete(id); }
+  for (const k of [...m.verdicts.keys()]) if (k.split('|')[0]?.split(':').some((id) => ids.has(id))) m.verdicts.delete(k);
+};
+
 export async function openStore(db: Driver): Promise<Store> {
   for (const s of DDL) await db.all(s);
-  const cache: Snapshot = { rev: -1, gen: 0, entries: new Map(), created: new Map(), verdicts: new Map() };
-  let loaded = false, mark = 0, vmark = 0; // mark/vmark: newest timestamp seen for cards and verdicts
+  const cache: Snapshot = { rev: -1, gen: 0, ...emptyMaps() };
+  // marks: newest timestamp seen for cards and verdicts
+  let loaded = false, marks = { cards: 0, verdicts: 0 };
+  // While the snapshot is read anew, the writes made here are kept and replayed onto the new maps before they go live.
+  let journal: ((into: Maps) => void)[] | null = null;
+  const change = (apply: (into: Maps) => void): void => { apply(cache); journal?.push(apply); };
 
-  const drop = (id: string): void => {
-    cache.entries.delete(id);
-    cache.created.delete(id);
-    for (const k of [...cache.verdicts.keys()]) if (k.split('|')[0]?.split(':').includes(id)) cache.verdicts.delete(k);
-  };
-  async function pull(since: number, vsince: number): Promise<void> {
+  async function pull(into: Maps, top: typeof marks, since: number, vsince: number): Promise<void> {
     for (const r of await db.all<{ id: string; data: string; created: number; updated: number }>('SELECT id, data, created, updated FROM entries WHERE updated >= ?', [since])) {
-      cache.entries.set(r.id, tidied({ ...(JSON.parse(r.data) as Entry), id: r.id }));
-      cache.created.set(r.id, Number(r.created)); // BIGINT arrives as a string from Postgres
-      mark = Math.max(mark, r.updated);
+      into.entries.set(r.id, tidied({ ...(JSON.parse(r.data) as Entry), id: r.id }));
+      into.created.set(r.id, Number(r.created)); // BIGINT arrives as a string from Postgres
+      top.cards = Math.max(top.cards, r.updated);
     }
     for (const r of await db.all<{ pair: string; person: string; confirm: 0 | 1 | null; share: 0 | 1; at: number }>('SELECT pair, person, confirm, share, at FROM verdicts WHERE at >= ?', [vsince])) {
-      cache.verdicts.set(`${r.pair}|${r.person}`, { confirm: r.confirm, share: r.share });
-      vmark = Math.max(vmark, r.at);
+      into.verdicts.set(`${r.pair}|${r.person}`, { confirm: r.confirm, share: r.share });
+      top.verdicts = Math.max(top.verdicts, r.at);
     }
   }
   const count = async (): Promise<number> => Number((await db.all<{ n: number }>('SELECT COUNT(*) AS n FROM entries'))[0]?.n ?? 0);
-  async function sync(): Promise<Snapshot> {
-    const rev = (await db.all<{ v: number }>("SELECT v FROM meta WHERE k = 'rev'"))[0]?.v ?? 0;
-    if (rev === cache.rev) return cache;
+  const revision = async (): Promise<number> => (await db.all<{ v: number }>("SELECT v FROM meta WHERE k = 'rev'"))[0]?.v ?? 0;
+
+  // Brings the snapshot up to the revision read at the start. Only one runs at a time (see sync()).
+  async function refresh(): Promise<void> {
+    const rev = await revision();
     if (loaded) {
-      await pull(mark - OVERLAP_MS, vmark - OVERLAP_MS);
+      await pull(cache, marks, marks.cards - OVERLAP_MS, marks.verdicts - OVERLAP_MS);
       let n = await count();
       if (n < cache.entries.size) { // others deleted: fetch only the ids and remove what is gone
         const alive = new Set((await db.all<{ id: string }>('SELECT id FROM entries')).map((r) => r.id));
-        for (const id of [...cache.entries.keys()]) if (!alive.has(id)) drop(id);
+        forget(cache, new Set([...cache.entries.keys()].filter((id) => !alive.has(id))));
         n = alive.size;
       }
       loaded = n === cache.entries.size; // otherwise something is missing (an instance's clock is far off): reload everything
+      if (!loaded) cache.rev = -1; // should reading everything fail, the next request must not take this snapshot for current
     }
-    if (!loaded) { cache.entries.clear(); cache.created.clear(); cache.verdicts.clear(); mark = vmark = 0; await pull(0, 0); loaded = true; }
+    if (!loaded) {
+      // Read into maps of their own and swap them in at once. Emptying the shared maps first would show every request
+      // that is running an empty set of cards: its card is "gone", and the page throws the key away.
+      const next = emptyMaps(), top = { cards: 0, verdicts: 0 };
+      journal = [];
+      try {
+        await pull(next, top, 0, 0);
+        for (const apply of journal) apply(next);
+        Object.assign(cache, next);
+        marks = top;
+        loaded = true;
+      } finally {
+        journal = null;
+      }
+    }
     cache.rev = rev; cache.gen++;
-    return cache;
+  }
+  // Requests that arrive while the snapshot is being read wait for that one read instead of starting their own.
+  let flight: Promise<void> | null = null;
+  async function sync(): Promise<Snapshot> {
+    for (let attempt = 0; ; attempt++) {
+      const rev = await revision();
+      if (rev === cache.rev) return cache;
+      await (flight ??= refresh().finally(() => { flight = null; }));
+      // The read we waited for began before our revision was written, if its revision is older: go round once more.
+      if (cache.rev >= rev || attempt >= 2) return cache;
+    }
   }
   // After every write: bump the counter. If it is exactly one above our own, nobody wrote in between.
   async function bump(): Promise<void> {
@@ -204,17 +250,23 @@ export async function openStore(db: Driver): Promise<Store> {
     cache.rev = v === cache.rev + 1 ? v : -1;
     cache.gen++;
   }
-  async function remove(id: string): Promise<void> {
-    await db.all('DELETE FROM entries WHERE id = ?', [id]);
-    await db.all('DELETE FROM verdicts WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
-    await db.all('DELETE FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
-    await db.all('DELETE FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
-    await db.all('DELETE FROM photos WHERE id = ?', [id]);
-    await db.all('DELETE FROM mail WHERE id = ?', [id]);
-    await db.all('DELETE FROM messages WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
-    drop(id);
-    await bump();
+  // Everything that hangs on the card goes first and the card itself last: a deletion that breaks half-way then leaves a
+  // card that can be deleted again, instead of an address or a photo that nobody can reach any more.
+  // Several cards go together, a batch per statement, so that the purge costs a handful of round trips and not eight per card.
+  async function removeMany(ids: readonly string[]): Promise<void> {
+    for (let i = 0; i < ids.length; i += BATCH) {
+      const batch = ids.slice(i, i + BATCH), marks = batch.map(() => '?').join(', ');
+      const pairs = batch.map(() => 'pair LIKE ? OR pair LIKE ?').join(' OR '), like = batch.flatMap((id) => [`${id}:%`, `%:${id}`]);
+      await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
+      await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
+      for (const table of ['messages', 'flags', 'hellos', 'verdicts']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
+      await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
+      change((into) => forget(into, new Set(batch)));
+      await bump();
+    }
   }
+  const remove = (id: string): Promise<void> => removeMany([id]);
+  let pruned = 0;
   const mailRow = async (where: 'id' | 'code', value: string): Promise<MailRow | null> => (await db.all<MailRow & Row>(`SELECT * FROM mail WHERE ${where} = ?`, [value]))[0] ?? null;
 
   return {
@@ -223,25 +275,25 @@ export async function openStore(db: Driver): Promise<Store> {
     idByToken: async (tokenHash) => (await db.all<{ id: string }>('SELECT id FROM entries WHERE token_hash = ?', [tokenHash]))[0]?.id ?? null,
     async insert(id, tokenHash, entry, now) {
       await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?)', [id, tokenHash, JSON.stringify(entry), now, now]);
-      cache.entries.set(id, tidied({ ...entry, id }));
-      cache.created.set(id, now);
+      change((into) => { into.entries.set(id, tidied({ ...entry, id })); into.created.set(id, now); });
       await bump();
     },
     async update(id, entry, now) {
       await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ?', [JSON.stringify(entry), now, id]);
-      cache.entries.set(id, { ...entry, id });
+      change((into) => { into.entries.set(id, { ...entry, id }); });
       await bump();
     },
     async purge(cutoff) {
-      const old = await db.all<{ id: string }>('SELECT id FROM entries WHERE updated < ?', [cutoff]);
-      for (const { id } of old) await remove(id);
+      // A backlog is worked off in slices, so that no single run takes long; the next run takes the next slice.
+      const old = await db.all<{ id: string }>('SELECT id FROM entries WHERE updated < ? ORDER BY updated LIMIT ?', [cutoff, PURGE_SLICE]);
+      await removeMany(old.map((r) => r.id));
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
       return old.length;
     },
     async setVerdict(pair, person, confirm, share, now) {
       await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at', [pair, person, confirm, share, now]);
-      cache.verdicts.set(`${pair}|${person}`, { confirm, share });
+      change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share }); });
       await bump();
     },
     async hellos(person) {
@@ -268,11 +320,24 @@ export async function openStore(db: Driver): Promise<Store> {
     flags: async (person) => (await db.all<{ pair: string; reporter: string; reason: string }>('SELECT pair, reporter, reason FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]))
       .map(({ pair, reporter, reason }) => ({ pair, reporter, reason })),
     async allow(key, max, windowMs, now) {
-      await db.all('DELETE FROM hits WHERE at < ?', [now - DAY_MS]);
-      const n = Number((await db.all<{ n: number }>('SELECT COUNT(*) AS n FROM hits WHERE k = ? AND at > ?', [key, now - windowMs]))[0]?.n ?? 0);
-      if (n >= max) return false;
-      await db.all('INSERT INTO hits VALUES (?, ?)', [key, now]);
-      return true;
+      // Expired counters and the old hit rows go after a day, so no address hash is kept longer than that.
+      if (now - pruned > PRUNE_MS) {
+        pruned = now;
+        await db.all('DELETE FROM limits WHERE since < ?', [now - DAY_MS]);
+        await db.all('DELETE FROM hits WHERE at < ?', [now - DAY_MS]);
+      }
+      // One statement does the counting and the refusing, because several requests (and instances) ask at once and a
+      // count that is read first and written later lets them all through. The row is locked while it is updated, so each
+      // request sees the count the one before it left. A window starts with its first hit and lasts `windowMs`.
+      const start = now - windowMs;
+      const taken = await db.all(
+        `INSERT INTO limits (k, n, since) VALUES (?, 1, ?)
+         ON CONFLICT(k) DO UPDATE SET n = CASE WHEN limits.since <= ? THEN 1 ELSE limits.n + 1 END, since = CASE WHEN limits.since <= ? THEN excluded.since ELSE limits.since END
+         WHERE limits.since <= ? OR limits.n < ?
+         RETURNING n`,
+        [key, now, start, start, start, max],
+      );
+      return taken.length > 0;
     },
     async allowCandidateAnswer(person, max, windowMs, now) {
       await db.all("DELETE FROM meta WHERE k LIKE 'candidate-guess:%' AND v < ?", [now - DAY_MS]);
@@ -287,7 +352,8 @@ export async function openStore(db: Driver): Promise<Store> {
       return false;
     },
     async bump(event) {
-      await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1', [`ev:${event}`]);
+      // `meta.v`, not `v`: Postgres refuses the bare name as ambiguous between the stored and the new row.
+      await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1', [`ev:${event}`]);
     },
     async events() {
       const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'ev:%'");

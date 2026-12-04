@@ -28,6 +28,13 @@ npx playwright install chromium        # once
 npm run test:e2e                       # builds the site and drives it in a browser, about 3 minutes
 ```
 
+The unit and API tests use SQLite. Production uses Postgres, and CI runs the same tests against one. To do that
+locally, point `TEST_DATABASE_URL` at an empty database (each test file creates a schema of its own in it and removes it):
+
+```sh
+TEST_DATABASE_URL=postgres://user:pw@127.0.0.1:5432/wat_test npm test
+```
+
 ## Ground rules
 
 - Everything in the repository is written in English: code, comments, commit messages, tests. The texts people see

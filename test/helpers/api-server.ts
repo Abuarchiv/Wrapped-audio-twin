@@ -1,12 +1,14 @@
-// A real HTTP server around the framework-neutral API, backed by an in-memory SQLite database.
+// A real HTTP server around the framework-neutral API, backed by an in-memory SQLite database, or, with
+// TEST_DATABASE_URL set, by a schema of its own in that Postgres (the database production runs on).
 // Tests talk to it with fetch, exactly as a browser would talk to the Next.js route.
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createApi } from '../../src/server/api.ts';
 import { mailer } from '../../src/server/mail.ts';
 import type { Mail, Mailer } from '../../src/server/mail.ts';
-import { openStore, sqliteDriver } from '../../src/server/store.ts';
+import { openStore, pgDriver, sqliteDriver } from '../../src/server/store.ts';
 import type { Store } from '../../src/server/store.ts';
+import { ownSchema, TEST_DATABASE_URL } from './database.ts';
 
 export interface TestServer {
   base: string;
@@ -17,8 +19,16 @@ export interface TestServer {
   store: Store;
 }
 
+/** An empty store. On Postgres every call gets a schema of its own, so tests do not see each other's cards. */
+async function emptyStore(): Promise<{ store: Store; dispose(): Promise<void> }> {
+  if (!TEST_DATABASE_URL) { const store = await openStore(await sqliteDriver(':memory:')); return { store, dispose: () => store.close() }; }
+  const own = await ownSchema(TEST_DATABASE_URL);
+  const store = await openStore(await pgDriver(own.url));
+  return { store, dispose: async () => { await store.close(); await own.drop(); } };
+}
+
 export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { send?: (mail: Mail) => Promise<void>; publicUrl?: string } = {}): Promise<TestServer> {
-  const store = await openStore(await sqliteDriver(':memory:'));
+  const { store, dispose } = await emptyStore();
   const delivery: Mailer = send ? Object.assign(send, { ready: true }) : mailer();
   const api = createApi({ store, send: delivery, publicUrl });
   const server = http.createServer(async (req, res) => {
@@ -51,7 +61,7 @@ export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { 
     },
     async close() {
       await new Promise<void>((resolve) => server.close(() => resolve()));
-      await store.close();
+      await dispose();
     },
   };
 }

@@ -12,6 +12,7 @@ import { takeScreenshots } from '../client/pending-scan.ts';
 import { parseSummary, parseWrapped, scanImages, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
+import { pointsElsewhere } from '../domain/chat.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { AreaField, CheckField, FieldLabel, SelectField, TextField } from './fields.tsx';
@@ -181,6 +182,8 @@ export function Flow(props: FlowProps) {
     await store(mode === 'edit' ? draft : { ...draft, adult: true, store: true });
   };
   const store = async (card: Draft): Promise<void> => {
+    // The server refuses these too: the name and the profile text are read by strangers, so no link, handle or number goes in them.
+    if (pointsElsewhere(card.alias) || pointsElsewhere(card.bio)) { setError(t.chat.refused); return; }
     setError('');
     setBusy(true);
     try {

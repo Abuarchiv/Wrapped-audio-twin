@@ -768,7 +768,9 @@ test('the feed: a person\'s profile opens from the name, the card flips to what 
   await expect(page.locator('.card-admin [data-avatar] img')).toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
   const ruiPage = await context.newPage();
   problems.push(...watch(ruiPage));
+  // Same browser, so Sana's card is the one on this device: Rui's link asks before it replaces it.
   await ruiPage.goto(`/#/me?k=${keyR}`);
+  await ruiPage.click('[data-switch-yes]');
   await ruiPage.click('.tabs [data-tab="people"]');
   const sana = ruiPage.locator('[data-person]').filter({ hasText: 'Sana' });
   await expect(sana.locator('.cell img'), 'the photo in the cell').toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
@@ -1115,9 +1117,12 @@ test('this device keeps every card it made, and a wiped browser storage gets the
   };
   const first = await make('Elif'), second = await make('Noor');
   const stored = (): Promise<string | null> => page.evaluate(() => localStorage.getItem('wat.key'));
+  // The cookie of the card made last is on this device already, so the link to the first card asks too.
   await page.goto(`/#/me?k=${first}`);
+  await page.click('[data-switch-yes]');
+  await expect.poll(stored).toBe(first);
   await expect(page.locator('.me')).toBeVisible();
-  await page.goto(`/#/me?k=${second}`);
+  await page.goto(`/#/me?k=${second}`); // this device knows it: no question
   await expect.poll(stored).toBe(second);
   await page.goto('/#/card');
 
@@ -1210,4 +1215,28 @@ test('pictures that show no twin card say so above the card, and never leave an 
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
   await expect(page.locator('[data-quick-save]')).toHaveCount(0);
   expect(problems).toEqual([]);
+});
+
+test('a link with the key of a card this device does not know asks before it swaps the card, and "keep" changes nothing', async ({ page, request }) => {
+  const card = (alias: string) => ({
+    alias, contact: '', lang: 'en', consent: { adult: true, store: true },
+    self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [`E2E Swap ${alias} Own`], genres: ['e2e folk'] },
+    claim: { country: 'JP', age: 70, link: { artists: [`E2E Swap ${alias} One`, `E2E Swap ${alias} Two`] } },
+  });
+  // The page's own request context shares its cookies, like the form does; the other one is somebody else's browser.
+  const make = async (who: typeof request, alias: string): Promise<string> => ((await (await who.post('/api/entries/', { data: card(alias) })).json()) as { token: string }).token;
+  const mine = await make(page.request, 'Mine'), theirs = await make(request, 'Theirs');
+  const stored = (): Promise<string | null> => page.evaluate(() => localStorage.getItem('wat.key'));
+  await page.goto(`/#/me?k=${mine}`);
+  await expect.poll(stored).toBe(mine);
+  await page.goto(`/#/me?k=${theirs}`);
+  await expect(page.locator('[data-switch]')).toContainText(MESSAGES.en.switchTitle);
+  await expect(page).toHaveURL(/#\/me$/);
+  await page.click('[data-switch-no]');
+  await expect(page.locator('[data-switch]')).toHaveCount(0);
+  expect(await stored()).toBe(mine);
+  await page.goto('/#/card');
+  await page.goto(`/#/me?k=${theirs}`);
+  await page.click('[data-switch-yes]');
+  await expect.poll(stored).toBe(theirs);
 });

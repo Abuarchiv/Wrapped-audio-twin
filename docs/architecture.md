@@ -7,14 +7,14 @@ How Wrapped Audio Twin is built and why. The [README](../README.md) has the shor
 | Promise | How | Code |
 |---|---|---|
 | Screenshots never leave the device | Tesseract.js reads them in the browser. The Content Security Policy allows connections to the site's own origin only. | [`src/client/scan.ts`](../src/client/scan.ts), [`src/server/headers.ts`](../src/server/headers.ts) |
-| No accounts | Saving returns a random 32-byte key that is stored only as a SHA-256 hash. It travels after the `#` of the link, which browsers never send to a server. | [`src/server/api.ts`](../src/server/api.ts), [`src/client/session.ts`](../src/client/session.ts) |
-| Cards cannot be browsed unless their owner opts in | Only people who switched on “Show me to people like me” appear in the people list, and only people who switched it on see it. It never shows a contact before both said hi, never an email, never coordinates (a profile shows a distance rounded to 10, 50 or 100 km). Photos are re-encoded in the browser, so location data in the file never leaves the device. The public `/api/pulse` returns totals only: counts, at most 40 centres of a 5° grid, and what the cards name most often (a country from 3 cards, an artist or genre from 5; see [`src/domain/stand.ts`](../src/domain/stand.ts)). | [`src/domain/people.ts`](../src/domain/people.ts), [`src/server/api.ts`](../src/server/api.ts) |
+| No accounts | Saving returns a random 32-byte key that is stored only as a SHA-256 hash. The link carries it after the `#`, which browsers never send to a server. After that the page sends it as a bearer header, and the server also stores it in a first-party cookie (`wat_key`, 400 days, readable by the page, not HttpOnly) so that a browser which wipes script storage does not lose the card. Every request to the site carries that cookie. | [`src/server/api.ts`](../src/server/api.ts), [`src/client/session.ts`](../src/client/session.ts) |
+| Cards cannot be browsed unless their owner opts in | Only people who switched on “Show me to people like me” appear in the people list, and only people who switched it on see it. Someone who is not listed still gets a first look: up to three listed people who share artists, with name, photo and those artists, nothing else. It never shows a contact before both said hi, never an email, never coordinates (a profile shows a distance rounded to 10, 50 or 100 km, and only for a card that names a place). The name and the short profile text follow the chat's rule: no links, handles or phone numbers. Photos are re-encoded in the browser; the server checks that a file is a whole JPEG or WebP and cuts out any EXIF or XMP, without decoding the picture. The public `/api/pulse` returns totals only: counts, at most 40 centres of a 5° grid, and what the cards name most often (a country from 3 cards, an artist or genre from 5; see [`src/domain/stand.ts`](../src/domain/stand.ts)). | [`src/domain/people.ts`](../src/domain/people.ts), [`src/server/api.ts`](../src/server/api.ts) |
 | Your own location stays coarse | It is rounded to 0.1° (about 10 km) before it is stored. | [`src/server/entry.ts`](../src/server/entry.ts) |
 | Contact needs two yeses | Both sides confirm the match and both say they are open to be contacted before the chat opens or either sees a name or contact detail. | [`src/domain/match.ts`](../src/domain/match.ts) |
-| The chat stays between the two | Text only: links, handles and phone numbers are refused in the browser and on the server. 30 messages an hour. Taking back the yes, blocking or deleting a card deletes the chat; "Block & report" keeps one copy for review. Mails say only that the twin wrote. | [`src/domain/chat.ts`](../src/domain/chat.ts), [`src/server/api.ts`](../src/server/api.ts) |
+| The chat stays between the two | Text only: links, handles, mail addresses and phone numbers are refused in the browser and on the server (after Unicode normalisation, so full-width and Arabic-Indic digits count). It is a best-effort filter: a contact spelled out in words nobody foresaw gets through. 30 messages an hour. Taking back the yes, blocking or deleting a card deletes the chat; "Block & report" keeps one copy for review. Mails say only that the twin wrote. | [`src/domain/chat.ts`](../src/domain/chat.ts), [`src/server/api.ts`](../src/server/api.ts) |
 | Nothing is kept forever | A card is deleted after 180 days without a change, or at once by its owner. | [`src/server/api.ts`](../src/server/api.ts) |
 | Email is opt-in | The address is confirmed first, and no card detail appears in a mail. | [`src/server/mail.ts`](../src/server/mail.ts) |
-| No tracking | No analytics and no third-party requests. The only cookie remembers a language picked in the footer. | [`src/server/headers.ts`](../src/server/headers.ts), [`src/proxy.ts`](../src/proxy.ts) |
+| No tracking | No analytics and no third-party requests. Two first-party cookies: the language picked in the footer, and the card's key (`wat_key`, set by the server so the card survives a browser wiping script storage). Neither is read for anything else. | [`src/server/headers.ts`](../src/server/headers.ts), [`src/proxy.ts`](../src/proxy.ts) |
 
 ## Matching
 
@@ -38,7 +38,7 @@ than “lives in Tromsø”. A missing field adds nothing; it is never a contrad
 - Twins almost never live in the same country, so two people from one country count against a match unless their
   connection cards agree completely.
 - A plausible card below the bar is offered behind a check question: name the second artist on the connection
-  card. A wrong answer reveals nothing about the other person, and tries are limited to five an hour.
+  card. A wrong answer reveals nothing about the other person. Tries are limited to five an hour per person and ten a day per card, whoever asks: a new card costs nothing, so a limit per person alone would not stop a list of names.
 
 The rules live in [`src/domain/match.ts`](../src/domain/match.ts) and run unchanged on the server and in the browser.
 [`test/stress.test.ts`](../test/stress.test.ts) measures false and missed matches on thousands of invented cards, and
@@ -93,6 +93,25 @@ flowchart LR
 - **One matcher.** Server and browser import the same module, so the demo and the comparison cannot drift from
   what the search does.
 
+### Limits against misuse
+
+New cards are free, so limits sit on what a card can reach as well as on who is asking. Counted in the `hits` table
+across instances; connections count by IPv4 address or IPv6 /64.
+
+| What | Limit |
+|---|---|
+| New cards | 30 an hour per connection |
+| Confirmation mails | 5 an hour per connection, 3 a day per address, one per address and hour while it waits for the click |
+| Mails to one address | 10 a day in all, 3 a day of them "someone said hi" |
+| Saving a whole card (`PUT /api/me`) | 10 an hour per card |
+| Check-question answers | 5 an hour per person, 10 a day per target card |
+| Hellos, reports | 30 an hour, 10 a day per person |
+| A photo hides after | 3 reports from cards that were a day old when they reported |
+
+Not stopped: someone with free cards can still read the people list and the first look of a card that is not listed
+(a card is one request, and listing is one click), and can lock the check question of a card for a day. The limits make
+both slow; they do not make them impossible.
+
 ### API
 
 All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key>`.
@@ -110,7 +129,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `PUT /api/me/visible` | Switch “Show me to people like me” on or off |
 | `POST /api/me/hello` | Say hi to someone in the list, hide them for good (`hide: true`), or report them (`report: 'photo' \| 'profile'`: hides like `hide` and stores a row in `flags` for review) |
 | `POST /api/me/profile` | One person's profile (`pair`), or one's own as others see it (no `pair`): the list entry plus bio, genres, top songs, join date, a rounded distance and the twin card without the second connection artist |
-| `PUT /api/me/photo` / `DELETE /api/me/photo` | Profile photo: a WebP or JPEG data URL, cropped and re-encoded in the browser (no EXIF), checked by type, length and first bytes; kept in `photos`, outside the card and the snapshot |
+| `PUT /api/me/photo` / `DELETE /api/me/photo` | Profile photo: a WebP or JPEG data URL, cropped and re-encoded in the browser (no EXIF), checked to be a whole JPEG or WebP of limited length, EXIF and XMP cut out; kept in `photos`, outside the card and the snapshot |
 | `POST /api/mail` | Confirm an email address or unsubscribe |
 | `GET /api/pulse` | Public: number of cards, coarse grid cells and the totals behind the `#/pulse` view |
 | `GET /api/health` | Public uptime check: `{ok, entries, rev, events}`; reads the database and answers only while it does |

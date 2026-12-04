@@ -34,7 +34,7 @@ export function Notify({ stored, onStored, about = 'twin' }: NotifyProps) {
     setBusy(true);
     api.setEmail(email).then(({ mail }) => {
       setLastMail(mail);
-      if (mail !== 'asked' && mail !== 'ok') { setStatus(t.mailFailed); setBusy(false); return; }
+      if (mail !== 'asked' && mail !== 'ok') { setStatus(mail === 'limit' ? t.mailLimit : t.mailFailed); setBusy(false); return; }
       setSentTo(email.toLowerCase());
       onStored?.(email.toLowerCase());
     }, (err: unknown) => { setStatus(errorText(err, t)); setBusy(false); });

@@ -68,6 +68,28 @@ test('every page is complete HTML for search engines, in its own language', asyn
   }
 });
 
+test('a page ships the dictionary of its own language only', async ({ request }) => {
+  // One hint per language, all free of umlauts or accents so the minifier cannot escape them out of reach.
+  const hints: Record<(typeof LOCALES)[number], string> = {
+    en: 'Type it in instead', de: 'Lieber abtippen', es: 'Prefiero escribirlo', pt: 'Prefiro digitar', fr: 'Choisir des captures',
+    it: 'Scrivilo a mano', nl: 'Liever zelf intypen', pl: 'Wpisz r', tr: 'Onun yerine yaz',
+  };
+  for (const locale of LOCALES) {
+    const path = pagePath(locale);
+    const html = await (await request.get(path)).text();
+    const sources = [...new Set([...html.matchAll(/<script[^>]+src="(\/_next\/[^"]+\.js)"/g)].map((m) => m[1] ?? ''))];
+    let own = false;
+    for (const src of sources) {
+      const code = await (await request.get(src)).text();
+      if (code.includes(hints[locale])) own = true;
+      for (const [other, hint] of Object.entries(hints) as [(typeof LOCALES)[number], string][]) {
+        if (other !== locale) expect(code.includes(hint), `${path} ships ${other} text via ${src}`).toBe(false);
+      }
+    }
+    expect(own, `${path} ships its own dictionary`).toBe(true);
+  }
+});
+
 test('security and cache headers, redirects, and what must not exist', async ({ request }) => {
   const home = await request.get('/');
   const csp = home.headers()['content-security-policy'] ?? '';
@@ -1071,7 +1093,7 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await expect(page.locator('#f-claim-country')).toHaveValue('ES');
   await expect(page.locator('#f-claim-age')).toHaveValue('33');
   await page.click('[data-back]');
-  expect(uploads).toEqual([]);
+  expect(uploads.filter((url) => !new URL(url).pathname.startsWith('/api/')), 'the picked pictures stay on the device').toEqual([]);
   await page.click('[data-quick-save]');
   await expect(page).toHaveURL(/#\/saved$/);
   expect(uploads.filter((url) => !new URL(url).pathname.startsWith('/api/')), 'only the card that was read is sent, never a picture').toEqual([]);

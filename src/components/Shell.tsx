@@ -15,7 +15,7 @@ import { LOCALES, LOCALE_NAMES, isLocale, pagePath, REPO_URL } from '../domain/l
 import type { Locale, PageSlug } from '../domain/locales.ts';
 import { LOCALE_COOKIE } from '../domain/preferred-locale.ts';
 import type { MailState, PulseResponse } from '../domain/types.ts';
-import { MESSAGES } from '../i18n/index.ts';
+import type { Messages } from '../i18n/index.ts';
 import { AppContext, SiteContext } from './app-context.ts';
 import type { App, Site } from './app-context.ts';
 import { EditFlow, Flow } from './Flow.tsx';
@@ -35,8 +35,10 @@ import { SavedStory } from './SavedStory.tsx';
 const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });
 const Compare = dynamic(() => import('./Compare.tsx').then((m) => m.Compare), { ssr: false });
 
-interface ShellProps {
+export interface ShellProps {
   locale: Locale;
+  /** The texts of this language. Loaded per language by _app, so a visit carries only its own dictionary. */
+  t: Messages;
   /** Whether this is the home page, with the scrolling story. Every other page is one to read. */
   home: boolean;
   /** The guide this page shows, or '' for any other page. */
@@ -51,8 +53,7 @@ const AWAY_MS = 60_000;
 const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026'] as const;
 
 /** Everything around the content: the scene behind it, header and footer, and the views that live behind the "#". */
-export function Shell({ locale, home, slug, children }: ShellProps) {
-  const t = MESSAGES[locale];
+export function Shell({ locale, t, home, slug, children }: ShellProps) {
   const mainRef = useRef<HTMLElement>(null);
   const wordRef = useRef<HTMLParagraphElement>(null);
   const [lastMail, setLastMail] = useState<MailState>(null);

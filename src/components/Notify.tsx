@@ -9,15 +9,15 @@ interface NotifyProps {
   stored: boolean;
   /** Called once the address is stored. */
   onStored?(email: string): void;
-  /** What the mail is for: a twin showing up (default), or a twin writing in the chat. */
-  forChat?: boolean;
+  /** What the mail is for: a twin showing up (default), the found twin saying yes, or the twin writing in the chat. */
+  about?: 'twin' | 'answer' | 'chat';
 }
 
 /**
  * "Tell me when my twin shows up": leaves only an address for notifications, without sending the card again.
  * Offered while mail can be delivered and no address is stored yet. After leaving one, the answer stays in place.
  */
-export function Notify({ stored, onStored, forChat = false }: NotifyProps) {
+export function Notify({ stored, onStored, about = 'twin' }: NotifyProps) {
   const { t, pulse, setLastMail } = useApp();
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
@@ -26,7 +26,7 @@ export function Notify({ stored, onStored, forChat = false }: NotifyProps) {
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   if (pulse?.mail === false || (stored && sentTo === null)) return null;
-  const title = forChat ? t.notifyChatTitle : t.notifyTitle;
+  const title = about === 'chat' ? t.notifyChatTitle : about === 'answer' ? t.notifyAnswerTitle : t.notifyTitle;
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     const email = input.current?.value.trim() ?? '';
@@ -45,7 +45,7 @@ export function Notify({ stored, onStored, forChat = false }: NotifyProps) {
         <div className="notify"><h2 id="ntf">{title}</h2><p className="quiet" role="status">{t.mailWait(sentTo)}</p></div>
       ) : (
         <form className="notify" data-notify noValidate onSubmit={submit}>
-          <h2 id="ntf">{title}</h2><p className="quiet">{forChat ? t.notifyChatText : t.notifyText}</p>
+          <h2 id="ntf">{title}</h2><p className="quiet">{about === 'chat' ? t.notifyChatText : t.notifyText}</p>
           <div className="row">
             <label className="sr" htmlFor="notify-in">{t.email}</label>
             <input className="input" id="notify-in" type="email" inputMode="email" autoComplete="email" maxLength={254} placeholder={t.email} ref={input} />

@@ -313,6 +313,7 @@ export const de: Messages = {
   notifyTitle: 'Mail, sobald dein Twin da ist',
   notifyText: 'Nur nach deiner Bestätigung. Keine Werbung, niemand sieht die Adresse.',
   notifyBtn: 'Bescheid geben',
+  notifyAnswerTitle: 'Mail, wenn dein Twin Ja sagt',
   notifyChatTitle: 'Mail, wenn dein Twin schreibt',
   notifyChatText: 'Nie die Nachricht selbst, höchstens alle sechs Stunden.',
   mailOkTitle: 'E-Mail-Bescheid einschalten',

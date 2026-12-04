@@ -34,7 +34,16 @@ than “lives in Tromsø”. A missing field adds nothing; it is never a contrad
 - Evidence in one direction only needs 10 bits more. When both cards describe each other, chance is practically
   ruled out.
 - Both twins see the same artist pair on their connection card, so the two connection cards are compared with
-  each other as well.
+  each other as well. Two cards that agree on the artist pair are one card: a genre named in another language, a
+  count read one off, or an artist name read with one wrong letter (one edit from 4 characters, two from 9, looser
+  than the usual rule only for this comparison) weigh nothing against the pair, and with such a card two wrong own
+  details (typed from memory) do not hide it when the evidence is 10 bits above the bar and the twins do not live in
+  one country.
+- Spotify says twins are not necessarily mutual: A's card can describe B while B's card describes somebody else.
+  Cards whose artist pairs differ still count against the pair, so B sees A's card as a connection only if B told the
+  site enough about themselves (full details: 88 % in the stress test; country and age only: not shown). Letting a
+  differing card weigh nothing was measured and refused: it raised false connections (one stranger pair at 5,000
+  cards that shares every basic and the genre) and false offers from 0.03 to 0.35 per person.
 - Twins almost never live in the same country, so two people from one country count against a match unless their
   connection cards agree completely.
 - A plausible card below the bar is offered behind a check question: name the second artist on the connection

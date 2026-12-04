@@ -27,32 +27,39 @@ const cardOf = (s: Person, shared: string[]): object => {
 };
 const make = (id: string, self: object, claim: object): StoredEntry => ({ ...normalizeEntry({ contact: `@${id}`, consent: { adult: true, store: true }, self, claim }), id });
 
-function population({ niche }: { niche: boolean }): { list: StoredEntry[]; pairs: Set<string> } {
+function population({ niche, slips = false }: { niche: boolean; slips?: boolean }): { list: StoredEntry[]; pairs: Set<string> } {
   const list: StoredEntry[] = [];
   const sharedArtists = (): string[] => (niche ? [pick(NICHE), pick(POP)] : [pick(POP), pick(POP)]);
+  // With `slips` the connection card is the whole card: the count of shared artists and the song as well.
+  const more = (): object => (slips ? { shared: int(3, 50), song: { title: `Song ${int(1, 400)}`, artist: pick(POP) } } : {});
+  const withMore = (card: object, extra: object): object => ({ ...card, link: { ...(card as { link: object }).link, ...extra } });
   // 1400 people whose twin has not signed up: their Wrapped describes a person who is not here.
   for (let i = 0; i < 1400; i++) {
     const self = { ...person(), artists: [pick(POP), pick(POP), pick(POP)], genres: ['pop'] };
     const ghost = person();
-    list.push(make(`solo${i}`, self, cardOf(ghost, sharedArtists())));
+    list.push(make(`solo${i}`, self, withMore(cardOf(ghost, sharedArtists()), more())));
   }
   // 50 real, mutual pairs.
   const pairs = new Set<string>();
   for (let i = 0; i < 50; i++) {
-    const shared = sharedArtists();
+    const shared = sharedArtists(), extra = more();
     const a = { ...person(), artists: [...shared, pick(POP)], genres: ['pop'] };
     const b = { ...person(), artists: [...shared, pick(POP)], genres: ['pop'] };
-    list.push(make(`a${i}`, a, cardOf(b, shared)), make(`b${i}`, b, cardOf(a, shared)));
+    // What people type from memory goes wrong: the listening time and the year they joined.
+    const typed = (p: Person): Person => (slips ? { ...p, listen: LISTEN[(LISTEN.indexOf(p.listen) + 1) % LISTEN.length] as string, joined: { ...p.joined, y: p.joined.y + 1 } } : p);
+    list.push(make(`a${i}`, typed(a), withMore(cardOf(b, shared), extra)), make(`b${i}`, typed(b), withMore(cardOf(a, shared), extra)));
     pairs.add(pairKey(`a${i}`, `b${i}`));
   }
   return { list, pairs };
 }
 
-function measure(opts: { niche: boolean }): { recall: number; wrong: number } {
+function measure(opts: { niche: boolean; slips?: boolean }): { recall: number; wrong: number } {
   const { list, pairs } = population(opts);
   const st = buildStats(list);
   const found = new Set<string>(), wrong = new Set<string>();
-  for (const u of list) {
+  // The slow runs look at every real twin and at one lonely person in eight, which is where a false match would show.
+  for (const [i, u] of list.entries()) {
+    if (opts.slips && u.id.startsWith('solo') && i % 8) continue;
     for (const l of statusFor(u, list, new Map(), st).links) (pairs.has(l.pair) ? found : wrong).add(l.pair);
   }
   return { recall: found.size / pairs.size, wrong: wrong.size };
@@ -62,6 +69,19 @@ test('dense population, only popular artists: no false match', () => {
   const r = measure({ niche: false });
   console.log(`  popular: ${Math.round(r.recall * 100)} % of the real pairs found, ${r.wrong} false connections`);
   assert.equal(r.wrong, 0);
+});
+
+test('dense population, popular artists, whole connection card, two own details typed wrong on each card: no false match', () => {
+  const r = measure({ niche: false, slips: true });
+  console.log(`  popular, two wrong own details: ${Math.round(r.recall * 100)} % of the real pairs found, ${r.wrong} false connections`);
+  assert.equal(r.wrong, 0);
+});
+
+test('dense population, one niche artist, whole connection card, two own details typed wrong: no false match, most are found', () => {
+  const r = measure({ niche: true, slips: true });
+  console.log(`  niche, two wrong own details: ${Math.round(r.recall * 100)} % of the real pairs found, ${r.wrong} false connections`);
+  assert.equal(r.wrong, 0);
+  assert.ok(r.recall >= 0.8);
 });
 
 test('dense population, one niche artist on the card: no false match, almost everyone found', () => {
@@ -105,3 +125,53 @@ test('one-screen cards with popular artists and nothing about oneself: the pair 
   for (const u of list) for (const l of statusFor(u, list, new Map(), st).links) if (!pairs.has(l.pair)) wrong.add(l.pair);
   assert.equal(wrong.size, 0, 'no false twin, even with so little to go on');
 });
+
+// Spotify says twins are "not necessarily mutual": A's card can describe B while B's card describes somebody else, so the
+// two connection cards differ. Only B can see that card as "about me", and only if B told the site about themselves.
+type Own = 'full' | 'quick' | 'none';
+const withLink = (card: object, extra: object): object => ({ ...card, link: { ...(card as { link: object }).link, ...extra } });
+function oneWayPopulation(own: Own): { list: StoredEntry[]; pairs: Set<string> } {
+  const list: StoredEntry[] = [];
+  for (let i = 0; i < 800; i++) list.push(make(`w${i}`, { ...person(), artists: [pick(POP), pick(POP), pick(POP)], genres: ['pop'] }, cardOf(person(), [pick(POP), pick(POP)])));
+  const pairs = new Set<string>();
+  for (let i = 0; i < 40; i++) {
+    const b = person();
+    // B's own top artists hold the artists on A's card: that is what the card says about them. One of them is niche.
+    const about = [pick(NICHE), pick(POP)];
+    const song = { title: `Song ${int(1, 400)}`, artist: about[0] as string };
+    const self = own === 'full' ? { ...b, artists: [...about, pick(POP)], genres: ['pop'], songs: [`${song.title} - ${song.artist}`] } : own === 'quick' ? { country: b.country, age: b.age } : {};
+    list.push(
+      make(`oa${i}`, { ...person(), artists: [pick(POP), pick(POP)], genres: ['pop'] }, withLink(cardOf(b, about), { shared: int(3, 50), song })),
+      make(`ob${i}`, self, cardOf(person(), [pick(POP), pick(POP)])),
+    );
+    pairs.add(pairKey(`oa${i}`, `ob${i}`));
+  }
+  return { list, pairs };
+}
+
+/** Share of the described people who see the card about them, and the false connections anybody sees. */
+function measureOneWay(own: Own): { seen: number; wrong: number } {
+  const { list, pairs } = oneWayPopulation(own);
+  const st = buildStats(list);
+  let seen = 0;
+  const wrong = new Set<string>();
+  for (const u of list.filter((e) => !e.id.startsWith('w') || rnd() < 0.2)) {
+    for (const l of statusFor(u, list, new Map(), st).links) {
+      if (!pairs.has(l.pair)) wrong.add(l.pair);
+      else if (u.id.startsWith('ob')) seen++;
+    }
+  }
+  return { seen: seen / pairs.size, wrong: wrong.size };
+}
+
+for (const own of ['full', 'quick', 'none'] as const) {
+  test(`one-way twins, the described person told ${own === 'none' ? 'nothing' : own === 'quick' ? 'their country and age' : 'everything'} about themselves: no false match`, () => {
+    const r = measureOneWay(own);
+    console.log(`  one-way, ${own}: ${Math.round(r.seen * 100)} % of the described people see the card about them, ${r.wrong} false connections`);
+    assert.equal(r.wrong, 0);
+    // With only the country and age (or nothing) the card's artists cannot be compared with the person's own, and a card
+    // that differs from the described person's own connection card counts against the pair. That price keeps the false
+    // connections at zero; see docs/architecture.md before changing it.
+    if (own === 'full') assert.ok(r.seen >= 0.8);
+  });
+}

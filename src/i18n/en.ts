@@ -260,6 +260,7 @@ export const en = {
   scanTitle: 'Faster with screenshots',
   scanText: 'Pick the images of your twin cards. Your browser reads them itself; the images never leave your device.',
   qTitle: 'Your twin card',
+  qYou: 'And you? So your twin can find you.',
   qPick: 'Add your twin cards',
   qPickText: 'Screenshots of the Audio Twin cards from your Wrapped. They are read on your device and never uploaded.',
   qGo: 'Find my twin',

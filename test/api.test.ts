@@ -942,3 +942,15 @@ test('the key cookie: set with a new card and on every use, cleared when the car
     await s.close();
   }
 });
+
+test('where: hands the connection\'s country back to the caller only, never cached, and nothing else', async () => {
+  const s = await startApi();
+  try {
+    const ask = async (h: Record<string, string>) => { const r = await fetch(`${s.base}/api/where`, { headers: h }); return { json: (await r.json()) as { country: string | null }, cache: r.headers.get('cache-control') }; };
+    assert.deepEqual(await ask({ 'x-vercel-ip-country': 'PE' }), { json: { country: 'PE' }, cache: 'no-store' });
+    assert.deepEqual((await ask({ 'x-vercel-ip-country': '<b>' })).json, { country: null });
+    assert.deepEqual((await ask({})).json, { country: null });
+  } finally {
+    await s.close();
+  }
+});

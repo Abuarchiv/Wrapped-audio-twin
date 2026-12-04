@@ -1,0 +1,25 @@
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A failed scheduled run sends GitHub's failure mail to whoever last touched this file.
+      - name: Health endpoint answers
+        run: |
+          body=$(curl -fsSL --max-time 20 https://wrappedaudiotwin.com/api/health/)
+          echo "$body"
+          echo "$body" | grep -q '"ok":true'

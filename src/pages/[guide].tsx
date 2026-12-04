@@ -28,7 +28,7 @@ export const getStaticProps: GetStaticProps<GuideProps> = ({ params, locale }) =
 export default function Guide({ locale, slug, origin, page }: GuideProps) {
   return (
     <>
-      <Seo locale={locale} slug={slug} origin={origin} type={isLegalSlug(slug) ? 'website' : 'article'} title={page.title} description={page.description} jsonLd={[page.jsonLd, breadcrumbs(page.crumb)]} />
+      <Seo locale={locale} slug={slug} origin={origin} type={isLegalSlug(slug) ? 'website' : 'article'} title={page.title} description={page.description} ogAlt={page.ogAlt} jsonLd={[page.jsonLd, breadcrumbs(page.crumb)]} />
       <GuideArticle html={page.html} className={page.className} />
     </>
   );

@@ -166,7 +166,8 @@ export const pl: Messages = {
   feedHiLabel: 'Cześć',
   feedHiAria: 'Przywitaj się (przytrzymaj, dotknij albo naciśnij Enter)',
   feedHiDone: 'Przywitano',
-  feedFlip: 'Szuka',
+  feedFlip: 'Ich bliźniak',
+  gateEmptyTitle: 'Chcesz zobaczyć, kto tu jest?',
   feedFlipBack: 'Odwróć',
   feedNotYou: 'To nie ty. Ale słuchacie tej samej muzyki.',
   /** The same, when you share no music. */
@@ -388,7 +389,7 @@ export const pl: Messages = {
   // People like you: shown on "my search", most of all while there is no twin.
   pplTitle: (n) => n === 1 ? 'Jeszcze bez twina. Ale 1 osoba jest do ciebie podobna.' : `Jeszcze bez twina. Ale ${plural(n, '', `${n} osoby są do ciebie podobne`, `${n} osób jest do ciebie podobnych`)}.`,
   pplTitleTwin: 'Osoby takie jak ty',
-  pplEmpty: 'Nikt jeszcze nie ma niczego wspólnego z twoją kartą. Wróć wkrótce.',
+  pplEmpty: 'Nikogo innego jeszcze tu nie ma. Wróć wkrótce.',
   pplNoHit: 'Nikt nie pasuje do tego wyszukiwania.',
   pplSwitch: 'Pokaż mnie osobom takim jak ja',
   pplNew: 'Nowe',

@@ -4,9 +4,9 @@ import { api, ApiError, errorText } from '../client/api.ts';
 import { go } from '../client/hash-route.ts';
 import { squarePhoto } from '../client/photo.ts';
 import type { PhotoData } from '../client/photo.ts';
-import { regionName } from '../client/places.ts';
+import { placeText } from '../client/places.ts';
 import type { Joined, MeResponse, PersonProfile, Song, TwinSummary } from '../domain/types.ts';
-import { listenName, signName } from '../i18n/index.ts';
+import { listenName, signName } from '../i18n/labels.ts';
 import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
@@ -42,7 +42,7 @@ const songText = (s: Song): string => (s.artist ? `${s.title} – ${s.artist}` :
 export function twinRows(w: TwinSummary, t: Messages, locale: string): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
   const add = (label: string, value: string | null | false): void => { if (value) rows.push({ label, value }); };
-  add(t.f.place, [w.place, w.country ? regionName(w.country, locale) : null].filter(Boolean).join(', '));
+  add(t.f.place, placeText(w.place, w.country, locale));
   add(t.f.age, w.age != null && String(w.age));
   add(t.f.sign, w.sign && signName(t, w.sign));
   add(t.f.listen, w.listen && listenName(t, w.listen));
@@ -85,7 +85,7 @@ export function matchSentence(p: Pick<PersonProfile, 'sharedArtists' | 'sharedGe
 export function ProfileView({ profile: p, own = false, busy = false, onHi, onChat, onHide, onReport }: ProfileViewProps) {
   const { t, locale } = useApp();
   const name = p.alias || t.pplSomeone;
-  const where = [p.age != null ? String(p.age) : '', [p.place, p.country ? regionName(p.country, locale) : null].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  const where = [p.age != null ? String(p.age) : '', placeText(p.place, p.country, locale)].filter(Boolean).join(' · ');
   // The rest of what they have in common, and a little about them, in one line.
   const rest = [p.sign ? signName(t, p.sign) : '', p.listen ? listenName(t, p.listen) : '', p.joined ? t.profSince(joinedText(p.joined, locale)) : '', p.distance != null ? t.profDistance(p.distance) : ''].filter(Boolean).join(' · ');
   const mutual = p.hi.me && p.hi.them;

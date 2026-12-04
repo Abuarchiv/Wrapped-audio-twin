@@ -4,6 +4,7 @@
 // ponytail: matching reads all cards per status request (O(N)), fine up to about 10,000. Beyond that, preselect in SQL.
 import type { Entry, StoredEntry } from '../domain/types.ts';
 import type { Verdict } from '../domain/match.ts';
+import { tidied } from '../domain/people.ts';
 import type { HelloState } from '../domain/people.ts';
 import type { PhotoReason } from './photo.ts';
 
@@ -27,6 +28,8 @@ const DDL = [
   'CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at BIGINT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS entries_updated ON entries (updated)',
+  // `allow()` prunes hits on every rate-limit check: without this index that is a full scan.
+  'CREATE INDEX IF NOT EXISTS hits_k_at ON hits (k, at)',
   // People like you: who said hi to (1) or hid (0) whom. Read per request, not part of the snapshot.
   'CREATE TABLE IF NOT EXISTS hellos (pair TEXT NOT NULL, person TEXT NOT NULL, state INTEGER NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
   // Profile photos as data URLs: outside the card and the snapshot, read only for the people who may see them.
@@ -37,8 +40,11 @@ const DDL = [
   // The chat between two connected twins. seen = when the other person read it.
   'CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, pair TEXT NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, at BIGINT NOT NULL, seen BIGINT)',
   'CREATE INDEX IF NOT EXISTS messages_pair ON messages (pair, at)',
+  // The daily purge deletes by age.
+  'CREATE INDEX IF NOT EXISTS messages_at ON messages (at)',
   // A copy of a chat, kept only when someone reported it, for review. Deleted with the retention period.
   'CREATE TABLE IF NOT EXISTS reports (pair TEXT NOT NULL, reporter TEXT NOT NULL, at BIGINT NOT NULL, copy TEXT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS reports_at ON reports (at)',
 ];
 /** How many messages of one chat are kept and returned: the newest ones. */
 const CHAT_KEEP = 200;
@@ -130,6 +136,10 @@ export interface Store {
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
   allowCandidateAnswer(person: string, max: number, windowMs: number, now: number): Promise<boolean>;
+  /** Adds one to a public counter (a funnel step). No person is attached. */
+  bump(event: string): Promise<void>;
+  /** The public counters, by event name. */
+  events(): Promise<Record<string, number>>;
   mail(id: string): Promise<MailRow | null>;
   /** The newest messages of a pair, oldest first. */
   messages(pair: string): Promise<MessageRow[]>;
@@ -161,7 +171,7 @@ export async function openStore(db: Driver): Promise<Store> {
   };
   async function pull(since: number, vsince: number): Promise<void> {
     for (const r of await db.all<{ id: string; data: string; created: number; updated: number }>('SELECT id, data, created, updated FROM entries WHERE updated >= ?', [since])) {
-      cache.entries.set(r.id, { ...(JSON.parse(r.data) as Entry), id: r.id });
+      cache.entries.set(r.id, tidied({ ...(JSON.parse(r.data) as Entry), id: r.id }));
       cache.created.set(r.id, Number(r.created)); // BIGINT arrives as a string from Postgres
       mark = Math.max(mark, r.updated);
     }
@@ -213,7 +223,7 @@ export async function openStore(db: Driver): Promise<Store> {
     idByToken: async (tokenHash) => (await db.all<{ id: string }>('SELECT id FROM entries WHERE token_hash = ?', [tokenHash]))[0]?.id ?? null,
     async insert(id, tokenHash, entry, now) {
       await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?)', [id, tokenHash, JSON.stringify(entry), now, now]);
-      cache.entries.set(id, { ...entry, id });
+      cache.entries.set(id, tidied({ ...entry, id }));
       cache.created.set(id, now);
       await bump();
     },
@@ -275,6 +285,13 @@ export async function openStore(db: Driver): Promise<Store> {
         if (reserved.length) return true;
       }
       return false;
+    },
+    async bump(event) {
+      await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1', [`ev:${event}`]);
+    },
+    async events() {
+      const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'ev:%'");
+      return Object.fromEntries(rows.map((r) => [r.k.slice('ev:'.length), Number(r.v)]));
     },
     mail: (id) => mailRow('id', id),
     messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),

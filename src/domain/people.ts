@@ -1,7 +1,7 @@
 // People like you: everyone who opted in and shares something with a card, ranked by what they share.
 // Both directions: only people who are listed themselves see the list.
 import { km, norm, pairKey, same } from './match.ts';
-import type { ClaimCard, GroupKind, PeopleGroup, PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry, TwinSummary } from './types.ts';
+import type { ClaimCard, Entry, Place, GroupKind, PeopleGroup, PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry, TwinSummary } from './types.ts';
 
 export const PAGE = 20;
 export const MAX_OFFSET = 200;
@@ -32,6 +32,9 @@ export function tidyPlace(s: string | null | undefined): string | null {
   const parts = (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   return parts.filter((x, i) => i === 0 || x.toLowerCase() !== parts[i - 1]!.toLowerCase()).join(', ') || null;
 }
+const tidyPlaced = (p: Place | null): Place | null => (p ? { ...p, label: tidyPlace(p.label) } : null);
+/** A stored card as it should always have been written: cards saved before these clean-ups still read right everywhere (chats, mails). */
+export const tidied = <E extends Entry>(e: E): E => ({ ...e, alias: tidyName(e.alias), self: { ...e.self, place: tidyPlaced(e.self.place) }, claim: { ...e.claim, place: tidyPlaced(e.claim.place) } });
 
 export function musicOf(e: Pick<StoredEntry, 'self' | 'claim'>): { artists: string[]; genres: string[] } {
   const { link } = e.claim;
@@ -75,6 +78,9 @@ function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): 
     },
   };
 }
+
+/** Whether a person has anything to show: a name or at least one fact the list displays. Otherwise the screen would say "Someone" and nothing else. */
+const shows = (p: Person): boolean => Boolean(p.alias || p.place || p.country || p.age != null || p.sign || p.listen || p.artists.length || p.sharedGenres.length);
 
 const FILTER: Record<NonNullable<PeopleQuery['by']>, (p: Person) => boolean> = {
   all: () => true,
@@ -136,19 +142,19 @@ export function peopleFor(u: StoredEntry, entries: readonly StoredEntry[], hello
   const countries = new Set<string>();
   for (const x of entries) {
     if (x.id === u.id || !listed(u, x, hellos, twinPairs, true)) continue;
-    const pair = pairKey(u.id, x.id);
+    const row = compare(u, x, pairKey(u.id, x.id), hellos);
+    if (!shows(row.person) && !row.person.hi.them) continue; // someone who said hi stays listed
     if (x.self.country) countries.add(x.self.country);
-    rows.push(compare(u, x, pair, hellos));
+    rows.push(row);
   }
   if (u.visible !== true) return { visible: false, total: rows.filter((r) => r.person.score > 0).length, hi: 0, people: [], countries: [], teaser: teaserOf(rows) };
 
-  // A search (text or country) also finds people who share nothing, and whoever said hi stays listed for the person
-  // they said it to. The text is compared as text, never as a pattern.
+  // Everyone who is listed shows, the ones who share most first. The search text is compared as text, never as a pattern.
   const q = norm(query.q), country = query.country ?? null;
   const hit = (x: StoredEntry): boolean => !q || [...musicOf(x).artists, ...musicOf(x).genres, x.self.place?.label ?? ''].some((s) => norm(s).includes(q));
   const keep = FILTER[query.by ?? 'all'];
   const found = rows
-    .filter(({ x, person }) => (q || country || person.score > 0 || person.hi.them) && keep(person) && hit(x) && (!country || x.self.country === country))
+    .filter(({ x, person }) => keep(person) && hit(x) && (!country || x.self.country === country))
     .map((r) => r.person)
     .sort((a, b) => b.score - a.score || Number(b.hi.them) - Number(a.hi.them) || (a.pair < b.pair ? -1 : 1));
   const offset = query.offset ?? 0;

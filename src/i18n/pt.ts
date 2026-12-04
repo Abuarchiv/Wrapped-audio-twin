@@ -157,7 +157,8 @@ export const pt: Messages = {
   feedHiLabel: 'Oi',
   feedHiAria: 'Dizer oi (segure, toque ou pressione Enter)',
   feedHiDone: 'Dito',
-  feedFlip: 'Procura',
+  feedFlip: 'Twin buscado',
+  gateEmptyTitle: 'Quer ver quem está aqui?',
   feedFlipBack: 'Voltar',
   feedNotYou: 'Esse não é você. Mas vocês ouvem o mesmo.',
   /** The same, when you share no music. */
@@ -380,7 +381,7 @@ export const pt: Messages = {
   notFound: 'Esta página não existe.',
   pplTitle: (n: number): string => n === 1 ? 'Ainda sem twin. Mas 1 pessoa é como você.' : `Ainda sem twin. Mas ${n} pessoas são como você.`,
   pplTitleTwin: 'Gente como você',
-  pplEmpty: 'Ninguém tem nada em comum com seu cartão ainda. Volte logo.',
+  pplEmpty: 'Ainda não há mais ninguém. Volte logo.',
   pplNoHit: 'Ninguém combina com essa busca.',
   pplSwitch: 'Me mostrar para gente como eu',
   pplNew: 'Novo',

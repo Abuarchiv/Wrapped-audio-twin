@@ -68,6 +68,28 @@ test('every page is complete HTML for search engines, in its own language', asyn
   }
 });
 
+test('a page ships the dictionary of its own language only', async ({ request }) => {
+  // One hint per language, all free of umlauts or accents so the minifier cannot escape them out of reach.
+  const hints: Record<(typeof LOCALES)[number], string> = {
+    en: 'Type it in instead', de: 'Lieber abtippen', es: 'Prefiero escribirlo', pt: 'Prefiro digitar', fr: 'Choisir des captures',
+    it: 'Scrivilo a mano', nl: 'Liever zelf intypen', pl: 'Wpisz r', tr: 'Onun yerine yaz',
+  };
+  for (const locale of LOCALES) {
+    const path = pagePath(locale);
+    const html = await (await request.get(path)).text();
+    const sources = [...new Set([...html.matchAll(/<script[^>]+src="(\/_next\/[^"]+\.js)"/g)].map((m) => m[1] ?? ''))];
+    let own = false;
+    for (const src of sources) {
+      const code = await (await request.get(src)).text();
+      if (code.includes(hints[locale])) own = true;
+      for (const [other, hint] of Object.entries(hints) as [(typeof LOCALES)[number], string][]) {
+        if (other !== locale) expect(code.includes(hint), `${path} ships ${other} text via ${src}`).toBe(false);
+      }
+    }
+    expect(own, `${path} ships its own dictionary`).toBe(true);
+  }
+});
+
 test('security and cache headers, redirects, and what must not exist', async ({ request }) => {
   const home = await request.get('/');
   const csp = home.headers()['content-security-policy'] ?? '';
@@ -590,7 +612,8 @@ test('no twin: two people who share artists find each other in the People feed, 
   await a.goto(`/#/me?k=${keyA}`);
   await expect(a.locator('.me h1')).toHaveText(en.openTitle);
   await a.click('.tabs [data-tab="people"]');
-  await expect(a.locator('[data-ppl-empty]')).toHaveText(en.pplEmpty);
+  // Not shown yet and nobody to look at: no dead end, the switch to show herself is right there.
+  await expect(a.locator('[data-ask-title]')).toHaveText(en.gateEmptyTitle);
   await expect(a.locator('[data-person]')).toHaveCount(0);
   // She shows herself from her card (the switch lives there).
   await a.click('#mine');
@@ -988,22 +1011,26 @@ test('guides open from the home page and lead back into the app', async ({ page 
   expect(problems).toEqual([]);
 });
 
-test('home supports the screenshot picker and the manual form @phone', async ({ page }) => {
+test('home supports the screenshot picker and the manual form @phone', async ({ page }, testInfo) => {
+  // Slow runners need more than the default, and a retry must not meet the card its first attempt saved (that one is
+  // then a possible twin): every attempt has artists of its own.
+  test.setTimeout(240_000);
+  const run = testInfo.retry ? ` R${testInfo.retry}` : '';
   const problems = watch(page);
   const uploads: string[] = [];
   page.on('request', (request) => { if (request.method() === 'POST') uploads.push(request.url()); });
   // Stub text recognition so the test exercises the picker-to-form handoff without downloading an OCR model.
-  await page.addInitScript(() => {
+  await page.addInitScript((run) => {
     globalThis.Tesseract = {
       createWorker: async () => ({
         // The twin card and the connection card. The artists differ per screen size, so the runs of this test on a
         // desktop and on a phone never look like each other's twin.
-        recognize: async () => ({ data: { text: `Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020\nHow you’re connected\nYou two hop from Quick ${innerWidth < 600 ? 'Phone' : 'Desk'} One to Quick ${innerWidth < 600 ? 'Phone' : 'Desk'} Two without missing a beat. 5 of your\ntop artists are the same.` } }),
+        recognize: async () => ({ data: { text: `Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020\nHow you’re connected\nYou two hop from Quick ${innerWidth < 600 ? 'Phone' : 'Desk'}${run} One to Quick ${innerWidth < 600 ? 'Phone' : 'Desk'}${run} Two without missing a beat. 5 of your\ntop artists are the same.` } }),
       }),
     };
-  });
+  }, run);
   // Someone who listens alike is already listed.
-  const tag = (page.viewportSize()?.width ?? 1280) < 600 ? 'Phone' : 'Desk';
+  const tag = `${(page.viewportSize()?.width ?? 1280) < 600 ? 'Phone' : 'Desk'}${run}`;
   const listed = await page.request.post('/api/entries/', { data: {
     alias: 'Quick Listener', contact: '', lang: 'en', consent: { adult: true, store: true }, visible: true,
     self: { country: 'PT', age: 31, artists: [`Quick ${tag} One`] }, claim: { country: 'JP', age: 70 },
@@ -1059,7 +1086,7 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await expect(page.locator('#f-claim-country')).toHaveValue('ES');
   await expect(page.locator('#f-claim-age')).toHaveValue('33');
   await page.click('[data-back]');
-  expect(uploads).toEqual([]);
+  expect(uploads.filter((url) => !new URL(url).pathname.startsWith('/api/')), 'the picked pictures stay on the device').toEqual([]);
   await page.click('[data-quick-save]');
   await expect(page).toHaveURL(/#\/saved$/);
   expect(uploads.filter((url) => !new URL(url).pathname.startsWith('/api/')), 'only the card that was read is sent, never a picture').toEqual([]);

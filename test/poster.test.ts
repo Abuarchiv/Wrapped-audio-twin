@@ -105,3 +105,9 @@ test('poster text fitting: long values shrink, then wrap, and always fit the box
   const cut = fitText(cases[0] ?? '', measure, BOX);
   assert.match(cut.lines.join(' '), /…/, 'what cannot fit even at the smallest size is cut with an ellipsis');
 });
+
+test('story poster: the listening time is written the way Spotify’s card writes it, and the place once', () => {
+  const listens = (time: ClaimCard['listen']) => posterClues(claim({ listen: time }), MESSAGES.en, 'en').rows.find((row) => row.label === 'Usually listens')?.value;
+  assert.deepEqual(['morning', 'afternoon', 'evening', 'latenight'].map((t) => listens(t as ClaimCard['listen'])), ['Morning', 'Afternoon', 'Early evening', 'Late night']);
+  assert.equal(posterClues(claim({ place: { label: 'Leipzig, Germany, Germany', lat: null, lon: null } }), MESSAGES.en, 'en').rows[0]?.value, 'Leipzig, Germany');
+});

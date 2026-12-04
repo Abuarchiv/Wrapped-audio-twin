@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { PUBLIC_INVITE_URL, shareInvitation } from '../client/invite.ts';
+import { PUBLIC_INVITE_URL, shareInvitation, xIntent } from '../client/invite.ts';
+import { posterClues } from '../client/poster-text.ts';
+import type { PosterClaim } from '../client/poster-text.ts';
 import { POSTER_FILE } from '../client/poster.ts';
 import { useApp } from './app-context.ts';
 import { useCopy } from './hooks.ts';
@@ -10,18 +12,22 @@ interface InvitationProps {
   poster?: DrawnPoster | null;
   /** Only the buttons, with posting the card as the main one: the card above already says what it is. */
   bare?: boolean;
+  /** The twin's side of the card. Its place goes into the text: a twin who reads their own city recognises themselves. */
+  claim?: PosterClaim;
 }
 
 /** Inviting the twin: a public link (and picture). Neither carries the private key or anything about the owner; the picture may describe the twin. */
-export function Invitation({ poster, bare = false }: InvitationProps) {
-  const { t } = useApp();
+export function Invitation({ poster, bare = false, claim }: InvitationProps) {
+  const { t, locale } = useApp();
   const [status, setStatus] = useState('');
   const copy = useCopy(setStatus, t.copied);
   const url = PUBLIC_INVITE_URL;
+  const place = claim ? posterClues(claim, t, locale).rows.find((r) => r.label === t.twinPlace)?.value : undefined;
+  const text = place ? t.inviteFrom(place) : t.inviteMsg;
 
   const share = async (): Promise<void> => {
     const file = poster ? new File([poster.blob], POSTER_FILE, { type: 'image/jpeg' }) : null;
-    const toCopy = await shareInvitation({ text: t.inviteMsg, url, poster: file });
+    const toCopy = await shareInvitation({ text, url, poster: file });
     if (toCopy) await copy(toCopy);
   };
   const savePoster = (): void => {
@@ -37,6 +43,7 @@ export function Invitation({ poster, bare = false }: InvitationProps) {
       <div className="row">
         <button type="button" className="btn" data-invite onClick={() => void share()}>{bare ? t.postCard : t.shareBtn}</button>
         {!bare && <button type="button" className="btn-line" data-copy={url} onClick={() => void copy(url)}>{t.copyInvite}</button>}
+        <a className="btn-line" data-post-x href={xIntent(text, url)} target="_blank" rel="noopener noreferrer">{t.postX}</a>
         {poster !== undefined && <button type="button" className="btn-line" data-poster disabled={!poster} onClick={savePoster}>{t.savePoster}</button>}
       </div>
       <p className="status-live" aria-live="polite">{status}</p>

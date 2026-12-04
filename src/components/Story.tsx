@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { coincidence, oddsText, outcomeText } from '../client/cards.ts';
+import { coincidence, oddsText } from '../client/cards.ts';
 import type { Music } from '../client/cards.ts';
 import { storySlides } from '../client/story.ts';
 import type { Entry, Link, Status } from '../domain/types.ts';
+import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
 import { prefersReducedMotion } from './hooks.ts';
 import { FoundShare } from './FoundShare.tsx';
@@ -119,9 +120,7 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat, sha
           {slide.music && <SharedMusic music={slide.music} />}
           {slide.kind === 'shared' && !shared && <FoundShare link={link} entry={entry} total={total} quiet />}
           {slide.facts && (
-            <ul className="story-facts">
-              {slide.facts.map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}
-            </ul>
+            <FactList rows={slide.facts} className="story-facts" />
           )}
         </Fragment>
       </div>

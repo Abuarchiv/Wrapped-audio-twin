@@ -1071,7 +1071,8 @@ test('right after saving, a card that might be the twin comes first, and claimin
   await page.goto('/#/saved');
   await expect(page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.candTitle);
   const card = page.locator('[data-twin-none] .link-card', { hasText: one });
-  await expect(card.locator('input'), 'the other artist of her own connection card').toHaveValue(two);
+  await expect(card, 'the other artist of her own connection card is the answer').toContainText(MESSAGES.en.candOwnAsk(one, two));
+  await expect(card.locator('input'), 'nothing to type').toHaveCount(0);
   await card.locator('[data-cand-yes]').click();
   await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
   expect(problems).toEqual([]);

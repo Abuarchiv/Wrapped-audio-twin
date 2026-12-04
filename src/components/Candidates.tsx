@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { factRows, outcomeText } from '../client/cards.ts';
+import { factRows } from '../client/cards.ts';
 import { same } from '../domain/match.ts';
 import type { Candidate, Status } from '../domain/types.ts';
+import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
 
 interface CandidatesProps {
@@ -37,10 +38,11 @@ export function ownAnswer(shown: string, own: readonly string[] | undefined): st
 export function Candidates({ candidates, busy, setBusy, onStatus, onGone, own, titled = true }: CandidatesProps) {
   const { t } = useApp();
   if (!candidates.length) return null;
+  const oneTap = candidates.some((c) => ownAnswer(c.artist, own));
   return (
     <section className="panel" aria-labelledby={titled ? 'cand' : undefined} aria-label={titled ? undefined : t.candTitle}>
       {titled && <h2 id="cand">{t.candTitle}</h2>}
-      <p className="quiet">{t.candText}</p>
+      <p className="quiet">{oneTap ? t.candOwnText : t.candText}</p>
       {candidates.map((c) => <CandidateCard key={c.pair} candidate={c} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={onGone} own={own} />)}
     </section>
   );
@@ -48,7 +50,10 @@ export function Candidates({ candidates, busy, setBusy, onStatus, onGone, own, t
 
 function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit<CandidatesProps, 'candidates'> & { candidate: Candidate }) {
   const { t, locale } = useApp();
-  const [answer, setAnswer] = useState(() => ownAnswer(candidate.artist, own));
+  const known = ownAnswer(candidate.artist, own);
+  const [answer, setAnswer] = useState(known);
+  // With the answer known the field stays out of the way; a wrong guess brings it back.
+  const [typing, setTyping] = useState(!known);
   const [noArmed, setNoArmed] = useState(false);
   const [status, setStatus] = useState('');
   const inputId = `cand-${candidate.pair}`;
@@ -68,18 +73,16 @@ function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     if (!answer.trim()) return;
-    run(() => api.answerCandidate(candidate.pair, answer.trim()), (correct) => { if (!correct) setStatus(t.candWrong); });
+    run(() => api.answerCandidate(candidate.pair, answer.trim()), (correct) => { if (!correct) { setStatus(t.candWrong); setTyping(true); } });
   };
   return (
     <article className="link-card" aria-label={t.candTitle}>
-      <ul className="facts">
-        {rows.map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}
-      </ul>
+      <FactList rows={rows} />
       <form className="notify" noValidate onSubmit={submit}>
-        <p className="quiet">{t.candAsk(candidate.artist)}</p>
+        <p className="quiet">{typing ? t.candAsk(candidate.artist) : t.candOwnAsk(candidate.artist, known)}</p>
         <div className="row">
-          <label className="sr" htmlFor={inputId}>{t.candLabel}</label>
-          <input className="input" id={inputId} type="text" autoComplete="off" maxLength={120} placeholder={t.candLabel} value={answer} disabled={busy} onChange={(e) => setAnswer(e.target.value)} />
+          {typing && <label className="sr" htmlFor={inputId}>{t.candLabel}</label>}
+          {typing && <input className="input" id={inputId} type="text" autoComplete="off" maxLength={120} placeholder={t.candLabel} value={answer} disabled={busy} onChange={(e) => setAnswer(e.target.value)} />}
           <button type="submit" className="btn" data-cand-yes disabled={busy || !answer.trim()}>{t.candYes}</button>
           {/* Saying no is final, so it takes a second click. */}
           <button type="button" className="btn-line btn-danger" data-cand-no disabled={busy} onClick={() => (noArmed ? run(() => api.rejectCandidate(candidate.pair), () => undefined) : setNoArmed(true))}>{noArmed ? t.noSure : t.no}</button>

@@ -51,7 +51,8 @@ export function SavedStory() {
     return (
       <Story
         link={twin} entry={data.entry} total={data.status.search.entries}
-        onDone={() => setPhase('feed')} onStatus={patch}
+        // Having said yes, what is left is waiting for the twin: "my search" shows that, not an empty list of people.
+        onDone={() => (twin.me.confirm === 1 ? go('#/me') : setPhase('feed'))} onStatus={patch}
         onChat={(l) => { markStorySeen(session.key(), l); go(`#/messages?c=${encodeURIComponent(l.pair)}`); }}
       />
     );

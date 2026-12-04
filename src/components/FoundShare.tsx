@@ -18,11 +18,11 @@ export function FoundShare({ link, entry, total, quiet = false }: { link: Link; 
   useEffect(() => {
     let live = true;
     const [music, odds] = JSON.parse(what) as [ReturnType<typeof sharedMusic>, string];
-    makeFoundPoster(t, music, odds).then((blob) => {
+    makeFoundPoster(t, music, odds, locale).then((blob) => {
       if (live && blob) setFile(new File([blob], FOUND_FILE, { type: 'image/jpeg' }));
     }, () => { /* no picture: the button stays hidden */ });
     return () => { live = false; };
-  }, [t, what]);
+  }, [t, locale, what]);
   if (!file) return null;
 
   const share = async (): Promise<void> => {

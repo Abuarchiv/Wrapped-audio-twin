@@ -41,11 +41,15 @@ export function HomeDrop() {
       setOver(false);
       open([...(e.dataTransfer?.files ?? [])]);
     };
+    // A screenshot from the clipboard counts as well.
+    const paste = (e: ClipboardEvent): void => { const files = [...(e.clipboardData?.files ?? [])]; if (files.length) { e.preventDefault(); open(files); } };
+    addEventListener('paste', paste);
     addEventListener('dragenter', enter);
     addEventListener('dragover', overDoc);
     addEventListener('dragleave', leave);
     addEventListener('drop', drop);
     return () => {
+      removeEventListener('paste', paste);
       removeEventListener('dragenter', enter);
       removeEventListener('dragover', overDoc);
       removeEventListener('dragleave', leave);

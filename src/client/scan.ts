@@ -56,6 +56,10 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
   const monthNumbers = monthTable(), regions = regionTable(index);
   const out: ScanResult = {};
   const rows = text.split('\n').map((line) => line.replace(/[|_~«»<>]+/g, ' ').trim()).filter(Boolean);
+  // A long city name breaks the line after the comma ("Jakarta," / "Indonesia"): one line again.
+  for (let i = rows.length - 2; i >= 0; i--) {
+    if (rows[i]?.endsWith(',') && regions.has(fold(rows[i + 1] ?? ''))) rows.splice(i, 2, `${rows[i]} ${rows[i + 1]}`);
+  }
   // "Top-" at the end of a line and "Artists" on the next are one word again.
   const flat = straightQuotes(rows.join(' ').replace(/\s+/g, ' ')).replace(/(\p{L})- (\p{L})/gu, '$1-$2');
 
@@ -71,8 +75,10 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
     out.place = city ? placeLabel(city, locale) : `${line.slice(0, comma).trim()}, ${regionName(country, locale)}`;
     const rest = rows.slice(at + 1).map(fold);
     const words = rest.join(' ').split(' ');
-    const age = words.find((w) => /^\d{2,3}$/.test(w) && Number(w) >= 18 && Number(w) <= 110);
-    if (age) out.age = age;
+    // The age is the first number after the place. Out of range, the field stays empty: a later number would be
+    // something else, like the clock of a screenshot ("19:55").
+    const age = words.find((w) => /^\d{2,3}$/.test(w));
+    if (age && Number(age) >= 18 && Number(age) <= 110) out.age = age;
     const sign = SIGNS[SCAN_SIGNS.findIndex((names) => names.some((n) => words.includes(n)))];
     if (sign) out.sign = sign;
     const listen = SCAN_LISTEN.find(([pattern]) => pattern.test(rest.join(' ')));
@@ -89,12 +95,16 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
 
   // Cards 2 and 3. The English wording is verified; for German, Spanish, Portuguese and French Spotify's exact sentences
   // are not public yet, so the fallbacks read the structure ("5 … artists", "27 … times", "from X to Y") and mark the result.
-  const hop = /hop from (.+?) to (.+?) without/i.exec(flat);
+  // Two wordings are out there: "You two hop from X to Y" and "We both jump from X to Y".
+  const hop = /(?:hop|jump) from (.+?) to (.+?) without/i.exec(flat);
   if (hop?.[1] && hop[2]) { out.a1 = hop[1].trim(); out.a2 = hop[2].trim(); }
   const shared = /(\d+) of your top artists/i.exec(flat);
   if (shared?.[1]) out.shared = shared[1];
-  const genre = /share (.+?) as a top genre/i.exec(flat);
+  const genre = /(?:share|have) (.+?) as a top genre/i.exec(flat);
   if (genre?.[1]) out.genre = genre[1].trim();
+  // "And you each played BLOOD OF THE LAMB by Barry Jhay more than 54 times", "We each played REDRED by CORTIS …"
+  const song = /each played (.+?) by (.+?) more than [\d.,]+ times/i.exec(flat);
+  if (song?.[1] && song[2]) { out.songT = song[1].trim(); out.songA = song[2].trim(); }
   const played = rows.findIndex((line) => /played it [\d.,]+ times/i.test(straightQuotes(line)));
   const plays = played >= 2 ? /played it ([\d.,]+) times/i.exec(straightQuotes(rows[played] ?? ''))?.[1] : undefined;
   if (plays) {

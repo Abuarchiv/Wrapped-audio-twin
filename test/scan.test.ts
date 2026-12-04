@@ -94,3 +94,28 @@ test('structural fallbacks stay quiet on unrelated text and never take a card he
   assert.deepEqual(parseWrapped('Wir fahren von Berlin zu Oma. 5 Kinder kommen mit.', index, 'de'), {}, 'no artist word: nothing');
   assert.deepEqual(parseWrapped('Ich war 3 Mal in Rom', index, 'de'), {}, 'fewer than two rows above: nothing');
 });
+
+// Shapes seen on cards people posted publicly on 2026-12-04 (names and numbers changed): the second wording of the
+// connection card, the song both played, and a city that wraps after its comma.
+test('screenshot import: the cards as Wrapped really shows them', () => {
+  const { index } = fileIndex();
+  assert.deepEqual(
+    parseWrapped(`How We’re Connected\n— & V N\n7 SU a\nWe both jump from ADELA to Alligatoah without missing\na beat.\nWe both have K-Pop as a top genre. We each played\nREDRED by CORTIS more than 17 times.\n=) SPOTIFY.COM/WRAPPED`, index, 'en'),
+    { a1: 'ADELA', a2: 'Alligatoah', genre: 'K-Pop', songT: 'REDRED', songA: 'CORTIS' },
+  );
+  assert.deepEqual(
+    parseWrapped(`How you’re connected\n©} ;\nYou two hop from Rema to Asake without\nmissing a beat. 36 of your top artists are the same.\nAnd you each played CALM DOWN by Rema more than 54 times. Parallel lives.\n. NN Share this story be`, index, 'en'),
+    { a1: 'Rema', a2: 'Asake', shared: '36', songT: 'CALM DOWN', songA: 'Rema' },
+  );
+  assert.deepEqual(
+    parseWrapped(`Your audio twin is close to\nJakarta,\nIndonesia\nAge Star sign\n27 Aquarius\nUsually listens Joined Spotify\nAfternoon October\n2023`, index, 'en'),
+    { country: 'ID', place: 'Jakarta, Indonesia', age: '27', sign: 'aquarius', listen: 'afternoon', jm: '10', jy: '2023' },
+  );
+});
+
+test('screenshot import: an age out of range leaves the field empty, never the clock of the screenshot', () => {
+  const { index } = fileIndex();
+  const found = parseWrapped('Your audio twin is close to\nJakarta, Indonesia\nAge Star sign\n17 Aquarius\nUsually listens Joined Spotify\nAfternoon October\n2023\n19:55 - 03/12/26 + 1 Views', index, 'en');
+  assert.equal(found.age, undefined);
+  assert.equal(found.sign, 'aquarius');
+});

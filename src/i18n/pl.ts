@@ -133,6 +133,7 @@ export const pl: Messages = {
   tabPeople: 'Ludzie',
   tabMessages: 'Wiadomości',
   msgEmpty: 'Na razie brak wiadomości. Zaczną się, gdy ty i ktoś inny oboje powiecie „cześć” albo gdy połączysz się ze swoim twinem.',
+  msgFindPeople: 'Zobacz osoby takie jak ty',
   msgYou: 'Ty: ',
   msgTwinName: 'Twój twin',
   pplRowArtist: (artist) => `Słucha tego samego artysty co ty: ${artist}`,

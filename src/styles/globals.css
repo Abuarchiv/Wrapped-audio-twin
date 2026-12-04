@@ -700,6 +700,9 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .home-tab { max-width: 46rem; margin: 0 auto; padding: 5.2rem 1.25rem 7rem; display: grid; gap: 1.1rem; }
 @media (min-width: 700px) { .home-tab { padding-top: 6rem; } }
 .home-tab.people { max-width: 64rem; }
+/* Nothing to read yet: the page is centred like the other tabs, with the one way on, instead of three dim lines in a corner. */
+.home-tab.empty { justify-items: center; padding-top: max(5.2rem, 22svh); text-align: center; }
+.home-tab.empty .quiet { max-width: 26rem; }
 .tab-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .lens { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: var(--ink); cursor: pointer; transition: background 0.3s var(--ease), color 0.3s var(--ease); }
 .lens:hover, .lens[aria-expanded='true'] { background: var(--story); color: var(--stage); }

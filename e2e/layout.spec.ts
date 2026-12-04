@@ -273,3 +273,24 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]]
     await context.close();
   });
 }
+
+test('with no messages yet, the Messages tab is centred and leads to the people', async ({ browser, request }) => {
+  // A card whose twin nobody has typed in: nobody to talk to yet.
+  const lonely = await request.post('/api/entries/', { data: { alias: 'Lonely', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 63 }, claim: { country: 'NZ', age: 77, link: { artists: [`Lone${Date.now()} One`, `Lone${Date.now()} Two`] } } } });
+  expect(lonely.status()).toBe(201);
+  const keyA = ((await lonely.json()) as { token: string }).token;
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), keyA);
+  await page.goto('/#/messages');
+  const empty = page.locator('[data-msg-empty]');
+  await expect(empty).toHaveText(MESSAGES.en.msgEmpty);
+  const box = await empty.boundingBox();
+  expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - 195), 'centred on the screen').toBeLessThan(4);
+  expect(box?.y ?? 0, 'not stuck under the header').toBeGreaterThan(844 * 0.15);
+  const find = page.locator('[data-msg-find]');
+  await expect(find).toHaveText(MESSAGES.en.msgFindPeople);
+  await find.click();
+  await expect(page).toHaveURL(/#\/people$/);
+  await context.close();
+});

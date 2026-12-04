@@ -124,6 +124,7 @@ export const es: Messages = {
   tabPeople: 'Gente',
   tabMessages: 'Mensajes',
   msgEmpty: 'Aún no hay mensajes. Empiezan cuando dos personas se saludan, o cuando conectas con tu twin.',
+  msgFindPeople: 'Ver gente como tú',
   msgYou: 'Tú: ',
   msgTwinName: 'Tu twin',
   pplRowArtist: (artist: string): string => `Escucha ${artist} como tú`,

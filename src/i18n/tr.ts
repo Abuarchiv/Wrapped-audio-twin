@@ -126,6 +126,7 @@ export const tr: Messages = {
   tabPeople: 'Kişiler',
   tabMessages: 'Mesajlar',
   msgEmpty: 'Henüz mesaj yok. Sen ve bir başkası birbirinize merhaba dediğinizde ya da ikizinle bağlandığında başlar.',
+  msgFindPeople: 'Senin gibi insanlara bak',
   msgYou: 'Sen: ',
   msgTwinName: 'İkizin',
   pplRowArtist: (artist: string): string => `${artist} dinleyicisi, tıpkı senin gibi`,

@@ -126,6 +126,7 @@ export const nl: Messages = {
   tabPeople: 'Mensen',
   tabMessages: 'Berichten',
   msgEmpty: 'Nog geen berichten. Die beginnen zodra jij en iemand anders allebei hallo zeggen, of als je contact maakt met je twin.',
+  msgFindPeople: 'Bekijk mensen zoals jij',
   msgYou: 'Jij: ',
   msgTwinName: 'Je twin',
   pplRowArtist: (artist: string): string => `Luistert net als jij naar ${artist}`,

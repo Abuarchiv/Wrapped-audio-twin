@@ -124,6 +124,7 @@ export const pt: Messages = {
   tabPeople: 'Pessoas',
   tabMessages: 'Mensagens',
   msgEmpty: 'Ainda não há mensagens. Elas começam quando duas pessoas dizem oi, ou quando você se conecta com seu twin.',
+  msgFindPeople: 'Ver pessoas como você',
   msgYou: 'Você: ',
   msgTwinName: 'Seu twin',
   pplRowArtist: (artist: string): string => `Ouve ${artist} como você`,

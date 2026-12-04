@@ -297,7 +297,7 @@ export const it: Messages = {
   sumNone: 'Nell’immagine non è stato riconosciuto nessun riepilogo di Wrapped. Scrivi la tua musica a mano.',
   scanCheck: 'Letto in automatico. Controlla.',
   scanUnclear: (list) => `Controlla bene: ${list}.`,
-  scanSkipped: (n, of) => `Non è stato possibile aprire ${n} immagini su ${of}. Gli screenshot in PNG o JPEG funzionano sempre.`,
+  scanSkipped: (n, of) => `Immagini non aperte: ${n} su ${of}. Gli screenshot in PNG o JPEG funzionano sempre.`,
   scanLimit: (n) => `Sono state lette solo le prime ${n} immagini. Aggiungi le altre dopo.`,
   scanPartial: (list) => `Letto: ${list}. Non basta ancora per trovare il twin. Aggiungi l’immagine con la città e la carta della connessione, oppure scrivi i dati.`,
   scanLoadingBytes: (loaded, total) => `Caricamento dello strumento di lettura, una sola volta: ${loaded} di ${total} MB …`,

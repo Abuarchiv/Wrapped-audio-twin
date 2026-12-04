@@ -296,7 +296,7 @@ export const fr: Messages = {
   sumNone: 'Aucun récap Wrapped reconnu dans l’image. Saisis ta musique à la main.',
   scanCheck: 'Lu automatiquement. Vérifie.',
   scanUnclear: (list) => `Vérifie bien : ${list}.`,
-  scanSkipped: (n, of) => `${n} image(s) sur ${of} n’ont pas pu être ouvertes. Les captures en PNG ou JPEG fonctionnent toujours.`,
+  scanSkipped: (n, of) => `Images non ouvertes : ${n} sur ${of}. Les captures en PNG ou JPEG fonctionnent toujours.`,
   scanLimit: (n) => `Seules les ${n} premières images ont été lues. Ajoute les autres ensuite.`,
   scanPartial: (list) => `Lu : ${list}. Ce n’est pas encore assez pour trouver le twin. Ajoute l’image avec la ville et la carte de connexion, ou saisis les indications.`,
   scanLoadingBytes: (loaded, total) => `Chargement de l’outil de lecture, une seule fois : ${loaded} sur ${total} Mo …`,

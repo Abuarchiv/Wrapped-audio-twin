@@ -402,7 +402,7 @@ export function columnTexts(lines: readonly OcrLine[], width: number, height: nu
 
 // The slice of tesseract.js this module uses. The library is a classic script that defines a global.
 interface OcrPage { text: string; blocks?: { paragraphs: { lines: OcrLine[] }[] }[] | null }
-interface OcrWorker { recognize(image: Blob, options: Record<string, unknown>, output: { text: boolean; blocks: boolean }): Promise<{ data: OcrPage }> }
+interface OcrWorker { recognize(image: Blob, options: Record<string, unknown>, output: { text: boolean; blocks: boolean }): Promise<{ data: OcrPage }>; terminate?(): Promise<unknown> }
 interface TesseractGlobal { createWorker(langs: string[], oem: number, options: Record<string, unknown>): Promise<OcrWorker> }
 declare global {
   var Tesseract: TesseractGlobal | undefined;
@@ -410,7 +410,9 @@ declare global {
 
 // The recognition model per page language: English always (Spotify often stays English), plus the page's own language.
 const OCR_LANGUAGE: Partial<Record<string, string>> = { de: 'deu', es: 'spa', pt: 'por', fr: 'fra', it: 'ita', nl: 'nld', pl: 'pol', tr: 'tur' };
-const workers = new Map<string, Promise<OcrWorker>>();
+/** A recognition engine being started or ready. `stop` ends the start-up: the downloads and, if it got that far, the engine. */
+interface Starting { worker: Promise<OcrWorker>; stop: AbortController; ready: boolean }
+const workers = new Map<string, Starting>();
 const loadScript = (src: string): Promise<void> => new Promise((resolve, reject) => {
   const script = document.createElement('script');
   script.src = src;
@@ -452,7 +454,7 @@ export function loadProgress(listener: (progress: LoadProgress) => void): () => 
  * addresses afterwards and gets them from the browser's cache (they are cached for good), so nothing travels twice.
  * A file that fails here fails again for the engine, which reports it.
  */
-async function download(base: string, langs: string[]): Promise<void> {
+async function download(base: string, langs: string[], signal: AbortSignal): Promise<void> {
   const files = [`${base}tesseract.min.js`, `${base}worker.min.js`, `${base}tesseract-core${hasSimd() ? '-simd' : ''}-lstm.wasm.js`, ...langs.map((lang) => `${base}lang/${lang}.traineddata.gz`), '/cities.txt'];
   const part = files.map(() => ({ read: 0, size: 1, wire: 1 }));
   const report = (): void => {
@@ -460,9 +462,10 @@ async function download(base: string, langs: string[]): Promise<void> {
     progressNow = { total, loaded: part.reduce((sum, p) => sum + p.wire * Math.min(1, p.read / p.size), 0) };
     for (const listener of progressListeners) listener(progressNow);
   };
-  await Promise.all(files.map(async (url, k) => {
+  const fetchFile = async (url: string, k: number): Promise<void> => {
     const mine = part[k];
-    const res = await fetch(url).catch(() => null);
+    // A failed fetch is left to the engine, which reports it; a stopped one stops here (see below).
+    const res = await fetch(url, { signal }).catch(() => null);
     if (!mine || !res?.ok || !res.body) return;
     const known = ASSET_SIZES[url.split('/').pop() ?? ''];
     const length = Number(res.headers.get('content-length')) || 0;
@@ -478,21 +481,42 @@ async function download(base: string, langs: string[]): Promise<void> {
     }
     mine.read = mine.size;
     report();
-  }));
-  progressNow = null; // done: a later reading has nothing to wait for
+  };
+  try {
+    await Promise.all(files.map(fetchFile));
+  } finally {
+    progressNow = null; // done or stopped: a later reading has nothing to wait for, and must not start from old numbers
+  }
+  // Stopped: the failed fetches above were swallowed, so say it here, or the engine would start and fetch what is missing anyway.
+  signal.throwIfAborted();
 }
 
-async function startWorker(langs: string[]): Promise<OcrWorker> {
+async function startWorker(langs: string[], signal: AbortSignal): Promise<OcrWorker> {
   const base = new URL('/vendor/tesseract/', location.href).href; // absolute: otherwise the worker resolves paths relative to itself
-  if (!globalThis.Tesseract) await Promise.all([loadScript(`${base}tesseract.min.js`), download(base, langs)]);
+  if (!globalThis.Tesseract) await Promise.all([loadScript(`${base}tesseract.min.js`), download(base, langs, signal)]);
   if (!globalThis.Tesseract) throw new Error('text recognition is unavailable');
-  return globalThis.Tesseract.createWorker(langs, 1, { workerPath: `${base}worker.min.js`, corePath: base, langPath: `${base}lang`, workerBlobURL: false });
+  const worker = await globalThis.Tesseract.createWorker(langs, 1, { workerPath: `${base}worker.min.js`, corePath: base, langPath: `${base}lang`, workerBlobURL: false });
+  if (signal.aborted) { await worker.terminate?.().catch(() => undefined); signal.throwIfAborted(); } // stopped while the engine started: do not keep it running unseen
+  return worker;
 }
 async function workerFor(locale: string): Promise<OcrWorker> {
   const own = OCR_LANGUAGE[locale], langs = own ? ['eng', own] : ['eng'], key = langs.join('+');
-  let worker = workers.get(key);
-  if (!worker) { worker = startWorker(langs); workers.set(key, worker); }
-  try { return await worker; } catch (e) { workers.delete(key); throw e; } // a failed start may succeed on the next try
+  let starting = workers.get(key);
+  if (!starting) {
+    const stop = new AbortController();
+    const entry: Starting = { worker: startWorker(langs, stop.signal), stop, ready: false };
+    entry.worker.then(() => { entry.ready = true; }, () => { if (workers.get(key) === entry) workers.delete(key); }); // a failed start may succeed on the next try
+    workers.set(key, entry);
+    starting = entry;
+  }
+  return starting.worker;
+}
+/**
+ * Stops loading the recognition (the downloads) that has not finished, so that cancelling a reading also stops paying for
+ * it. The next reading starts clean. An engine that is ready stays: it costs nothing more.
+ */
+export function stopLoading(): void {
+  for (const [key, starting] of workers) if (!starting.ready) { workers.delete(key); starting.stop.abort(); }
 }
 
 /**
@@ -523,6 +547,8 @@ export interface ScanOptions<Fields> {
   onStep?: (i: number, n: number) => void;
   /** A picture has been read: what all pictures read so far gave. */
   onRead?: (scan: Scan<Fields>) => void;
+  /** When it aborts, no further picture is read: what was read so far is returned. */
+  signal?: AbortSignal;
   /** Whatever `parse` needs besides the text (the list of cities). It is asked for once the recognition is ready: the download has fetched it by then. */
   ready?: () => Promise<unknown>;
 }
@@ -541,6 +567,7 @@ export async function scanImages<Fields extends Partial<Record<string, string>>>
   const fields = {} as Fields, unclear = new Set<string>(), failed: string[] = [];
   let i = 0;
   for (const file of files) {
+    if (options.signal?.aborted) break; // cancelled: the pictures that are left are not read
     options.onStep?.(++i, files.length);
     try {
       const { data } = await ocr.recognize(file, {}, { text: true, blocks: true });

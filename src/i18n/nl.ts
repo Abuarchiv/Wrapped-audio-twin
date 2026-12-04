@@ -296,7 +296,7 @@ export const nl: Messages = {
   sumNone: 'Er is geen Wrapped-overzicht herkend in de afbeelding. Typ je muziek zelf in.',
   scanCheck: 'Automatisch gelezen. Controleer het even.',
   scanUnclear: (list) => `Controleer deze goed: ${list}.`,
-  scanSkipped: (n, of) => `${n} van de ${of} afbeeldingen kon niet worden geopend. Screenshots als PNG of JPEG werken altijd.`,
+  scanSkipped: (n, of) => `Niet geopende afbeeldingen: ${n} van ${of}. Screenshots als PNG of JPEG werken altijd.`,
   scanLimit: (n) => `Alleen de eerste ${n} afbeeldingen zijn gelezen. Voeg de rest daarna toe.`,
   scanPartial: (list) => `Gelezen: ${list}. Dat is nog niet genoeg om de twin te vinden. Voeg de afbeelding met de stad en de verbindingskaart toe, of typ de gegevens in.`,
   scanLoadingBytes: (loaded, total) => `Het leesgereedschap wordt eenmalig geladen: ${loaded} van ${total} MB …`,

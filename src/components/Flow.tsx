@@ -9,7 +9,7 @@ import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
-import { MAX_SCAN_IMAGES, loadProgress, parseSummary, parseWrapped, scanImages, scanMegabytes, slowConnection, warmScan } from '../client/scan.ts';
+import { MAX_SCAN_IMAGES, loadProgress, parseSummary, parseWrapped, scanImages, scanMegabytes, slowConnection, stopLoading, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
@@ -57,6 +57,8 @@ export function Flow(props: FlowProps) {
   const [scanProblem, setScanProblem] = useState('');
   /** Pictures that could not be opened or were left out: told above the card, next to what was read. */
   const [scanNote, setScanNote] = useState('');
+  /** A reading is under way: it can be cancelled until it is done. */
+  const [scanning, setScanning] = useState(false);
   /** The step a person jumped from to "Save and start searching": the last step is then only consent, and Back returns there. */
   const [quickFrom, setQuickFrom] = useState<number | null>(null);
   const [birthdayStatus, setBirthdayStatus] = useState('');
@@ -217,7 +219,7 @@ export function Flow(props: FlowProps) {
   const checkNames = scanNames((Object.keys(marks) as TextPath[]).filter((path) => path.startsWith('claim.') && marks[path] === 'check').map((path) => path.slice('claim.'.length)));
   // Screenshots instead of typing: the browser reads the cards itself, after that one only checks.
   // 'claim': the twin's three cards. 'self': the person's own Wrapped summary (top artists, top songs, top genre).
-  const live = useRef({ draft, step, open: true, scans: 0 });
+  const live = useRef<{ draft: Draft; step: number; open: boolean; scans: number; stop: AbortController | null }>({ draft, step, open: true, scans: 0, stop: null });
   useEffect(() => { live.current = { ...live.current, draft, step, open: true }; return () => { live.current.open = false; }; });
   /** `fresh`: screenshots brought from the home page start a new card, whatever an earlier visit left in this tab. */
   const scan = async (who: 'claim' | 'self', files: File[], fresh = false): Promise<void> => {
@@ -226,7 +228,10 @@ export function Flow(props: FlowProps) {
     setScanNote('');
     const fail = (text: string): void => { if (full) setScanStatus(text); else { setScanStatus(''); setScanProblem(text); } };
     if (fresh) { live.current.draft = { ...live.current.draft, claim: blankDraft().claim }; setDraft(live.current.draft); }
-    const startedAt = step, mine = ++live.current.scans;
+    const startedAt = step, mine = ++live.current.scans, stop = new AbortController();
+    live.current.stop?.abort(); // an earlier reading that is still going no longer needs its remaining pictures read
+    live.current.stop = stop;
+    setScanning(true);
     // Reading takes a while. A slow scan must not write into a step the person has moved on from, or after they cancelled.
     const active = (): boolean => live.current.open && live.current.step === startedAt && live.current.scans === mine;
     const onStep = (i: number, n: number): void => { if (active()) { setScanStatus(t.scanStep(i, n)); stage.field.beat(0.7); } };
@@ -265,11 +270,13 @@ export function Flow(props: FlowProps) {
       const picked = files.slice(0, who === 'claim' ? MAX_SCAN_IMAGES : 1);
       // The cards show as soon as the first picture is read, not after the last (the story, if there is one, waits for all).
       const onRead = (read: { fields: Partial<Record<string, string>>; unclear: string[] }): void => {
-        if (active() && !tell && Object.keys(read.fields).length) apply(read.fields, read.unclear);
+        // Not in the full form: `mergeScan` only fills what is empty, so a later picture that says something else would be dropped
+        // there without a mark. The full form takes everything once, at the end, where a field the pictures disagree on is marked.
+        if (active() && !tell && !full && Object.keys(read.fields).length) apply(read.fields, read.unclear);
       };
       const { fields, unclear, failed }: { fields: Partial<Record<string, string>>; unclear: string[]; failed: string[] } = who === 'claim'
-        ? await scanImages(picked, locale, (text, guessed) => parseWrapped(text, index, locale, guessed), { onStep, onRead, ready: () => index.loadAll() })
-        : await scanImages(picked, locale, parseSummary, { onStep, onRead });
+        ? await scanImages(picked, locale, (text, guessed) => parseWrapped(text, index, locale, guessed), { onStep, onRead, ready: () => index.loadAll(), signal: stop.signal })
+        : await scanImages(picked, locale, parseSummary, { onStep, onRead, signal: stop.signal });
       offProgress();
       if (!active()) return;
       const notes = [files.length > picked.length ? t.scanLimit(picked.length) : '', failed.length ? t.scanSkipped(failed.length, picked.length) : ''].filter(Boolean).join(' ');
@@ -286,13 +293,24 @@ export function Flow(props: FlowProps) {
       setTelling(clues.length ? clues : null);
     } catch (err) {
       offProgress();
-      console.error(err);
+      // Cancelled: nothing to tell. A newer reading may be under way by now: it keeps its story.
+      if (!stop.signal.aborted) console.error(err);
       if (active()) fail(t.scanFail);
-      setTelling(null);
+      if (live.current.scans === mine) setTelling(null);
+    } finally {
+      if (live.current.scans === mine) setScanning(false);
     }
   };
-  /** Stops waiting for the pictures being read; what was read so far stays. */
-  const cancelScan = (): void => { live.current.scans++; setScanStatus(''); setTelling(null); };
+  useEffect(() => () => live.current.stop?.abort(), []); // leaving the form ends a reading that is still going
+  /** Stops the reading: no further picture is read and the download stops, so a slow connection does not pay for the rest. What was read so far stays. */
+  const cancelScan = (): void => {
+    live.current.scans++;
+    live.current.stop?.abort();
+    stopLoading();
+    setScanning(false);
+    setScanStatus('');
+    setTelling(null);
+  };
   /** The clues of a twin card, each as a picture of the story that tells them back. Only what the card carries. */
   const cluesOf = (c: Draft['claim']): Clue[] => {
     const clues: Clue[] = [];
@@ -334,6 +352,7 @@ export function Flow(props: FlowProps) {
         {who === 'self' ? t.sumBtn : t.scanBtn}
       </label>
       <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
+      {scanning && <button type="button" className="textlink" data-scan-cancel onClick={cancelScan}>{t.scanCancel}</button>}
     </div>
   );
 
@@ -419,7 +438,7 @@ export function Flow(props: FlowProps) {
             {!ready ? t.scanBtn : linked ? t.qMore : t.qAddLink}
           </label>
           <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
-          {scanStatus && !scanProblem && <button type="button" className="textlink" data-scan-cancel onClick={cancelScan}>{t.scanCancel}</button>}
+          {scanning && <button type="button" className="textlink" data-scan-cancel onClick={cancelScan}>{t.scanCancel}</button>}
           {!ready && !scanStatus && slowConnection() && <p className="hint wide" data-scan-size>{t.scanSize(String(Math.round(scanMegabytes(locale))))}</p>}
           <p className="error" role="alert">{error}</p>
           <button type="button" className="textlink" data-full onClick={() => { setError(''); setFull(true); scrollTo(0, 0); }}>{ready ? t.qEdit : t.qType}</button>

@@ -2,8 +2,9 @@
 // (Spotify's press image, 275 px wide, enlarged four times), including the noise from covers and icons.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSET_SIZES, MODEL_BYTES, columnTexts, parseSummary, parseWrapped, scanImages, scanMegabytes, unclearFields } from '../src/client/scan.ts';
+import { ASSET_SIZES, MODEL_BYTES, columnTexts, parseSummary, parseWrapped, scanImages, scanMegabytes, slowConnection, stopLoading, unclearFields } from '../src/client/scan.ts';
 import type { OcrLine } from '../src/client/scan.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
 import { fileIndex } from './helpers/places.ts';
 
 const CARD1 = `< = ®\nYou audio twin is close to\nBarcelona, Spain\nAge: Star sign: |\n33 Virgo |\nUsually listens: Joined Spotify:\nLate night June 2020\n«<>\nNext ,\nN} Add to Liked Songs`;
@@ -342,15 +343,16 @@ const SHOTS: Record<string, string> = {
   'twin-other.png': 'Your audio twin is close to\nMunich, Germany\nAge Star sign\n41 Leo\nUsually listens Joined Spotify\nMorning May 2019',
   'connection.png': 'How you’re connected\nYou two hop from Trueno to Kacey\nMusgraves without missing a beat. 5 of your\ntop artists are the same.',
 };
-globalThis.Tesseract = {
-  createWorker: async () => ({
-    recognize: async (image: Blob) => {
+const recognized: string[] = []; // every picture the fake engine was asked to read
+const fakeWorker = {
+  recognize: async (image: Blob) => {
       const name = (image as File).name;
+      recognized.push(name);
       if (name === 'broken.heic') throw new Error('Error attempting to read image');
       return { data: { text: SHOTS[name] ?? '' } };
-    },
-  }),
+  },
 };
+globalThis.Tesseract = { createWorker: async () => fakeWorker };
 const shot = (name: string): File => new File(['x'], name, { type: 'image/png' });
 const parseFor = (index: ReturnType<typeof fileIndex>['index']) => (text: string, guessed: Set<string>) => parseWrapped(text, index, 'en', guessed);
 
@@ -396,4 +398,75 @@ test('the sizes the download progress counts with stay near the real files', asy
     assert.ok(Math.abs(size - bytes) / size < 0.05, `${lang}: ${size} bytes, counted as ${bytes}`);
   }
   assert.ok(scanMegabytes('en') > 4 && scanMegabytes('en') < 8 && scanMegabytes('de') > scanMegabytes('en'), 'the notice names a size of about 6 MB, a little more with a second language');
+});
+
+test('reading pictures: once cancelled, no further picture is read', async () => {
+  const { index } = fileIndex();
+  const stop = new AbortController();
+  recognized.length = 0;
+  const scan = await scanImages([shot('twin.png'), shot('connection.png'), shot('twin-other.png'), shot('connection.png')], 'en', parseFor(index), { signal: stop.signal, onRead: () => stop.abort() });
+  assert.deepEqual(recognized, ['twin.png'], 'the engine was not asked for the pictures after the cancel');
+  assert.equal(scan.fields.age, '33', 'what was read before the cancel is returned');
+});
+
+test('loading the recognition: cancelling stops the downloads and the engine never starts; the next reading starts clean', async () => {
+  const realFetch = globalThis.fetch, realTesseract = globalThis.Tesseract, realDocument = (globalThis as { document?: unknown }).document;
+  const signals: AbortSignal[] = [];
+  let engines = 0, hang = true;
+  // The script tag "loads" at once and defines the library, as the real one does.
+  (globalThis as { document?: unknown }).document = { createElement: () => ({} as { src?: string; onload?: () => void }), head: { append: (script: { onload?: () => void }) => { globalThis.Tesseract = { createWorker: async () => { engines++; return fakeWorker; } }; script.onload?.(); } } };
+  globalThis.Tesseract = undefined;
+  globalThis.fetch = ((_url: string, init?: RequestInit) => {
+    if (init?.signal) signals.push(init.signal);
+    if (!hang) return Promise.resolve(new Response(new Uint8Array(10)));
+    return new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+  }) as typeof fetch;
+  try {
+    const { index } = fileIndex();
+    const first = scanImages([shot('twin.png')], 'de', parseFor(index));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.ok(signals.length >= 5, 'the library, the engine, two models and the cities are being fetched');
+    stopLoading();
+    const cancelled = signals.slice();
+    // A new reading started right after the cancel is not stuck behind the cancelled one.
+    hang = false;
+    globalThis.Tesseract = undefined;
+    const next = scanImages([shot('twin.png')], 'de', parseFor(index));
+    await assert.rejects(first, { name: 'AbortError' });
+    assert.ok(cancelled.every((signal) => signal.aborted), 'every download was aborted, not just left to finish');
+    const second = await next;
+    assert.equal(second.fields.age, '33');
+    assert.equal(engines, 1, 'one engine: the new reading’s, not the cancelled one’s');
+  } finally {
+    globalThis.fetch = realFetch;
+    globalThis.Tesseract = realTesseract;
+    (globalThis as { document?: unknown }).document = realDocument;
+  }
+});
+
+test('the size hint appears only on a connection where about 6 MB is a burden', () => {
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const as = (connection?: { saveData?: boolean; effectiveType?: string }): void => { Object.defineProperty(globalThis, 'navigator', { value: { connection }, configurable: true }); };
+  try {
+    as(undefined);
+    assert.equal(slowConnection(), false, 'unknown (Safari, Firefox) is not slow');
+    as({ effectiveType: '4g' });
+    assert.equal(slowConnection(), false);
+    as({ effectiveType: '3g' });
+    assert.equal(slowConnection(), true);
+    as({ saveData: true, effectiveType: '4g' });
+    assert.equal(slowConnection(), true, 'data saver on');
+  } finally {
+    if (real) Object.defineProperty(globalThis, 'navigator', real);
+  }
+});
+
+test('the note about pictures that could not be opened does not need a verb or noun that agrees with the count', () => {
+  for (const locale of Object.keys(MESSAGES) as (keyof typeof MESSAGES)[]) assert.ok(!/\(s\)/.test(MESSAGES[locale].scanSkipped(1, 2)), `${locale}: no "(s)" workaround`);
+  // Wordings that agreed with a count and were wrong for 1 (or for 3) before.
+  assert.ok(!MESSAGES.it.scanSkipped(1, 2).includes('aprire 1 immagini'));
+  assert.ok(!MESSAGES.de.scanSkipped(1, 2).includes('ließen'));
+  assert.ok(!MESSAGES.nl.scanSkipped(3, 5).includes('kon niet'));
+  assert.ok(!MESSAGES.es.scanSkipped(1, 2).includes('pudieron'));
+  assert.ok(!MESSAGES.fr.scanSkipped(1, 2).includes('pas pu'));
 });

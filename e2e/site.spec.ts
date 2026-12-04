@@ -1268,3 +1268,70 @@ test('the one screen says which fields to check, names the pictures it could not
   await expect(page.locator('[data-scan-note]')).toHaveText(MESSAGES.en.scanLimit(12));
   expect(problems).toEqual([]);
 });
+
+const PICTURE = { mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') };
+
+test('the full form marks a field that two pictures fill differently, and cannot be told the first picture was right', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // no story: each picture goes straight into the form
+  const SHOTS: Record<string, string> = {
+    'one.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n33 Virgo\nUsually listens Joined Spotify\nLate night June 2020',
+    'two.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n41 Leo\nUsually listens Joined Spotify\nMorning May 2019',
+  };
+  await page.addInitScript((shots) => {
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async (image: Blob) => ({ data: { text: shots[(image as File).name] ?? '' } }) }) };
+  }, SHOTS);
+  await page.goto('/#/add');
+  await page.click('[data-full]');
+  await page.setInputFiles('[data-scan=claim]', [{ name: 'one.png', ...PICTURE }, { name: 'two.png', ...PICTURE }]);
+  await expect(page.locator('#scan-status')).toContainText(MESSAGES.en.scanUnclear('Age, Star sign, Listening time, Joined'));
+  // Same city on both cards: sure. What the two cards say differently: not.
+  await expect(page.locator('#f-claim-place')).not.toHaveClass(/scan-check/);
+  for (const id of ['age', 'sign', 'listen']) await expect(page.locator(`#f-claim-${id}`)).toHaveClass(/scan-check/);
+});
+
+test('Cancel stops the reading in both forms: no further picture is read', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    (globalThis as unknown as { calls: string[] }).calls = calls;
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async (image: Blob) => { calls.push((image as File).name); await new Promise((resolve) => setTimeout(resolve, 400)); return { data: { text: '' } }; } }) };
+  });
+  const eight = Array.from({ length: 8 }, (_, i) => ({ name: `p${i}.png`, ...PICTURE }));
+  const readCalls = (): Promise<number> => page.evaluate(() => (globalThis as unknown as { calls: string[] }).calls.length);
+  await page.goto('/#/add');
+  for (const full of [false, true]) {
+    if (full) await page.click('[data-full]');
+    const before = await readCalls();
+    await page.setInputFiles('[data-scan=claim]', eight);
+    await page.locator('[data-scan-cancel]').click(); // the full form has the button too
+    await expect(page.locator('[data-scan-cancel]')).toHaveCount(0);
+    const atCancel = await readCalls();
+    await page.waitForTimeout(2000); // five pictures' worth
+    expect(await readCalls(), `${full ? 'full form' : 'one screen'}: nothing is read after Cancel`).toBeLessThanOrEqual(atCancel + 1 /* the picture under way */);
+    expect(await readCalls() - before).toBeLessThan(8);
+  }
+});
+
+test('Cancel stops the download of the reading tool, and the engine does not start', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const requested: string[] = [];
+  page.on('request', (request) => requested.push(new URL(request.url()).pathname));
+  // The downloads the page starts itself hang until they are aborted, so the test sees whether Cancel aborts them.
+  await page.addInitScript(() => {
+    const state = { started: 0, aborted: 0 };
+    (globalThis as unknown as { fetches: typeof state }).fetches = state;
+    const real = globalThis.fetch.bind(globalThis);
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input instanceof Request ? input.url : input).includes('/vendor/tesseract/')) return real(input, init);
+      state.started++;
+      return new Promise((_, reject) => init?.signal?.addEventListener('abort', () => { state.aborted++; reject(new DOMException('aborted', 'AbortError')); }));
+    }) as typeof fetch;
+  });
+  await page.goto('/#/add');
+  await page.setInputFiles('[data-scan=claim]', { name: 'a.png', ...PICTURE });
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { fetches: { started: number } }).fetches.started)).toBeGreaterThanOrEqual(3);
+  await page.locator('[data-scan-cancel]').click();
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { fetches: { started: number; aborted: number } }).fetches.aborted)).toBe(await page.evaluate(() => (globalThis as unknown as { fetches: { started: number } }).fetches.started));
+  await page.waitForTimeout(1500);
+  expect(requested.filter((path) => /worker\.min\.js|traineddata|wasm\.js/.test(path)), 'the engine and the models are not fetched after Cancel').toEqual([]);
+});

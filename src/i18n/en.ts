@@ -276,7 +276,7 @@ export const en = {
   askYes: 'Yes, show me',
   askNo: 'Not now',
   scanBtn: 'Choose screenshots',
-  scanLoading: 'Text recognition is loading. The first time takes a few seconds …',
+  scanLoading: 'Reading your cards …',
   scanStep: (i: number, n: number): string => `Reading image ${i} of ${n} …`,
   scanNone: 'No twin card could be recognised in the images. Please type the details in.',
   scanFail: 'Text recognition did not start. Please type the details in.',

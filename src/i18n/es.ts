@@ -275,7 +275,7 @@ export const es: Messages = {
   askYes: 'Sí, muéstrame',
   askNo: 'Ahora no',
   scanBtn: 'Elegir capturas',
-  scanLoading: 'Cargando el reconocimiento de texto. La primera vez tarda unos segundos …',
+  scanLoading: 'Leyendo tus tarjetas …',
   scanStep: (i, n) => `Leyendo imagen ${i} de ${n} …`,
   scanNone: 'No se reconoció ninguna tarjeta de twin en las imágenes. Escribe los datos, por favor.',
   scanFail: 'El reconocimiento de texto no arrancó. Escribe los datos, por favor.',

@@ -73,37 +73,45 @@ test('a story keeps the keyboard on its main button when the button changes, so 
 });
 
 test('a story that moves on by itself can be held, and goes on when asked', async ({ browser, request }) => {
-  test.setTimeout(90_000);
   const { ana } = await twins(request);
   const context = await browser.newContext({ locale: 'en-US' }), page = await context.newPage();
+  // The timers of a slide run in real time, and a slow machine can take longer to reach a button than a slide lasts.
+  await page.clock.install();
   await page.goto(`/#/me?k=${ana}`);
   const slide = page.locator('.story');
   await expect(slide).toHaveAttribute('aria-label', en.yOf(1, 5));
+  await page.clock.pauseAt(new Date(Date.now() + 1000)); // from here on only the test moves time
   const pause = page.locator('[data-story="pause"]');
   await expect(pause).toHaveText(en.yPause);
   await pause.click();
   await expect(pause).toHaveText(en.yPlay);
-  await page.waitForTimeout(7000); // a slide takes 4.8 s
+  await page.clock.fastForward(10_000); // a slide takes 4.8 s
   await expect(slide, 'held: still the first slide').toHaveAttribute('aria-label', en.yOf(1, 5));
   await pause.click();
-  await expect(slide, 'it goes on by itself again').toHaveAttribute('aria-label', en.yOf(2, 5), { timeout: 10_000 });
+  await page.clock.fastForward(5000);
+  await expect(slide, 'it goes on by itself again').toHaveAttribute('aria-label', en.yOf(2, 5));
   await context.close();
 });
 
 test('the clues told back after the screenshots and the count before the answer can be held too', async ({ browser, request }) => {
-  test.setTimeout(90_000);
   const { ana } = await twins(request);
   const context = await browser.newContext({ locale: 'en-US' }), page = await context.newPage();
+  // The timers of a slide run in real time, and a slow machine can take longer to reach a button than a slide lasts.
+  await page.clock.install();
   await page.goto(`/#/me?k=${ana}`);
   await expect(page.locator('.story')).toBeVisible();
+  await page.clock.pauseAt(new Date(Date.now() + 1000)); // from here on only the test moves time
   await page.evaluate(() => { location.hash = '#/saved'; });
-  const reveal = page.locator('.reveal');
+  const reveal = page.locator('.reveal'), pause = page.locator('[data-reveal="pause"]');
   await expect(reveal).toBeVisible();
-  await page.locator('[data-reveal="pause"]').click();
-  await page.waitForTimeout(5000); // the count takes 3.3 s
+  await expect(pause).toHaveText(en.yPause);
+  await pause.click();
+  await expect(pause).toHaveText(en.yPlay);
+  await page.clock.fastForward(10_000); // the count takes 3.3 s
   await expect(reveal, 'held: the count is still there').toBeVisible();
-  await page.locator('[data-reveal="pause"]').click();
-  await expect(reveal, 'it hands over when asked to go on').toHaveCount(0, { timeout: 10_000 });
+  await pause.click();
+  await page.clock.fastForward(3400);
+  await expect(reveal, 'it hands over when asked to go on').toHaveCount(0);
   await context.close();
 });
 
@@ -148,7 +156,10 @@ test('a chat says who wrote each line, and the cursor is in the message field wh
   const { ana, pair } = await connected(request);
   const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
   await page.goto(`/#/me?k=${ana}`);
-  await page.keyboard.press('Escape'); // the story
+  // Escape only closes a story that is there: before its key handler exists the press would go nowhere.
+  await expect(page.locator('.story')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.story')).toHaveCount(0);
   await page.evaluate((p) => { location.hash = `#/messages?c=${encodeURIComponent(p)}`; }, pair);
   const chat = page.locator('dialog.chat');
   await expect(chat).toBeVisible();
@@ -167,14 +178,19 @@ test('every view has a title of its own, and something that waits is said aloud 
   const { ana, bea, pair } = await connected(request);
   const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
   await page.goto(`/#/me?k=${ana}`);
-  await page.keyboard.press('Escape'); // the story
-  const open = async (hash: string, title: string): Promise<void> => {
+  // Escape only closes a story that is there: before its key handler exists the press would go nowhere.
+  await expect(page.locator('.story')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.story')).toHaveCount(0);
+  // The search a card belongs to shows what waits (Bea's line) in front of the title of whichever of its views is open.
+  const open = async (hash: string, title: string, waits = false): Promise<void> => {
     await page.evaluate((h) => { location.hash = h; }, hash);
-    await expect(page, hash).toHaveTitle(`${title} · Wrapped Audio Twin`);
+    await expect(page, hash).toHaveTitle(`${waits ? '(1) ' : ''}${title} · Wrapped Audio Twin`);
   };
-  await open('#/people', `${en.tabPeople} · ${en.mine}`);
-  await open('#/messages', `${en.tabMessages} · ${en.mine}`);
-  await open('#/card', en.manage);
+  await open('#/people', `${en.tabPeople} · ${en.mine}`, true);
+  await open('#/messages', `${en.tabMessages} · ${en.mine}`, true);
+  await open('#/card', en.manage, true);
+  await open('#/people', `${en.tabPeople} · ${en.mine}`, true); // switching back and forth does not lose the count
   await open('#/add', en.qPick);
   await open('#/key', en.keyTitle);
   await open('#/compare', en.cmpTitle);

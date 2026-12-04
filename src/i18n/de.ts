@@ -359,7 +359,7 @@ export const de: Messages = {
   yOf: (i, n) => `Dein Treffer, Bild ${i} von ${n}`,
   ySkip: 'Überspringen',
   yPause: 'Pause',
-  yPlay: 'Weiter',
+  yPlay: 'Fortsetzen',
   yReplay: 'Nochmal ansehen',
   y1a: 'Moment.',
   y1b: 'Jemand passt zu deiner Karte.',

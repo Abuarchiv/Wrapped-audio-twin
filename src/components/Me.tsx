@@ -136,9 +136,13 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   useEffect(() => {
     if (!unread) return;
     const bare = (): string => document.title.replace(/^\(\d+\) /, '');
-    document.title = `(${unread}) ${bare()}`;
-    // Not the title that was there when the count began: the tabs of this view each have their own now.
-    return () => { document.title = bare(); };
+    const mark = (): void => { const want = `(${unread}) ${bare()}`; if (document.title !== want) document.title = want; };
+    mark();
+    // next/head sets the plain title again whenever the shell renders (a tab changes, the header looks for news): the
+    // count is put back each time, so the title does not depend on which effect ran last.
+    const watch = new MutationObserver(mark);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => { watch.disconnect(); document.title = bare(); };
   }, [unread]);
 
   if (loaded.kind === 'loading') return <Pending />;

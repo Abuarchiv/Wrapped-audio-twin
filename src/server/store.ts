@@ -287,7 +287,7 @@ export async function openStore(db: Driver): Promise<Store> {
       return false;
     },
     async bump(event) {
-      await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1', [`ev:${event}`]);
+      await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1', [`ev:${event}`]);
     },
     async events() {
       const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'ev:%'");

@@ -26,6 +26,8 @@ const PEOPLE_PER_HOUR = 300, HELLOS_PER_HOUR = 30, PHOTOS_PER_HOUR = 20;
 const CHAT_PER_HOUR = 30;
 /** At most one "your twin wrote" mail per chat in this window. */
 const CHAT_MAIL_MS = 6 * HOUR_MS;
+/** The funnel steps the page may count. Only the name is stored, never who sent it. */
+const EVENTS = ['start', 'saved', 'match', 'chat'] as const;
 
 export interface ApiRequest {
   method: string;
@@ -107,6 +109,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
   async function handle(req: ApiRequest): Promise<ApiResponse> {
     const now = Date.now();
     const db = await store.sync();
+    // Uptime check: sync() above is a database read, so reaching this line proves the store answers.
+    if (req.method === 'GET' && req.path === '/api/health') return reply(200, { ok: true, entries: db.entries.size, rev: db.rev, events: await store.events() });
     // After the snapshot, so a cold instance answers from it first; and a purge that fails must not fail this request.
     if (now - lastPurge > DAY_MS) {
       lastPurge = now;
@@ -217,6 +221,14 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return reply(201, { token, mail });
     }
     if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), stand: standOf(db.entries.values(), db.created, db.verdicts, now), mail: send.ready }, PULSE_CACHE);
+    // Cookieless funnel: the page names a step, the server adds one to a public counter. Nothing about the caller is kept.
+    if (route === 'POST /api/count') {
+      const event = isRecord(req.body) ? req.body.event : undefined;
+      if (typeof event !== 'string' || !(EVENTS as readonly string[]).includes(event)) return error(400, 'invalid', `event (${EVENTS.join(', ')}) expected`);
+      if (!(await store.allow(`ev:${ip}`, 600, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many events. Try again in an hour.');
+      await store.bump(event);
+      return reply(200, { ok: true });
+    }
     // Confirming and unsubscribing use POST, so mail scanners that open links ahead of time trigger nothing.
     if (route === 'POST /api/mail') {
       const b = isRecord(req.body) ? req.body : {};

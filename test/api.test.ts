@@ -143,6 +143,39 @@ test('Pulse: public data is only a count and coarse 5° cells, never an entered 
   }
 });
 
+test('Health: answers only while the database answers, with public totals only', async () => {
+  const s = await startApi();
+  try {
+    const health = await s.call<{ ok: boolean; entries: number; rev: number; events: Record<string, number> }>('GET', '/api/health');
+    assert.equal(health.code, 200);
+    assert.equal(health.json.ok, true);
+    assert.equal(health.json.entries, 0);
+    assert.equal(typeof health.json.rev, 'number');
+    assert.deepEqual(health.json.events, {});
+    assert.equal(health.headers.get('cache-control'), 'no-store');
+    await s.call('POST', '/api/entries', ANA);
+    assert.equal((await s.call<{ entries: number }>('GET', '/api/health')).json.entries, 1);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Counters: only the three funnel steps, added up anonymously', async () => {
+  const s = await startApi();
+  try {
+    assert.equal((await s.call('POST', '/api/count', { event: 'start' })).code, 200);
+    assert.equal((await s.call('POST', '/api/count', { event: 'start' })).code, 200);
+    assert.equal((await s.call('POST', '/api/count', { event: 'saved' })).code, 200);
+    assert.equal((await s.call('POST', '/api/count', { event: 'match' })).code, 200);
+    assert.equal((await s.call<ErrorResponse>('POST', '/api/count', { event: 'email:ana@example.org' })).code, 400);
+    assert.equal((await s.call('GET', '/api/count')).code, 404);
+    const health = await s.call<{ events: Record<string, number> }>('GET', '/api/health');
+    assert.deepEqual(health.json.events, { start: 2, saved: 1, match: 1 });
+  } finally {
+    await s.close();
+  }
+});
+
 test('Email notifications: only after confirmation, each event once, never card data in a mail, unsubscribing deletes the address', async () => {
   const sent: Mail[] = [];
   const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });

@@ -251,9 +251,15 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .facts li, .story-facts li { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0 0.75rem; align-items: baseline; padding: 0.6rem 0 0.66rem; border-top: 1px solid #2c2c2c; counter-increment: clue; }
 .facts li::before, .story-facts li::before { content: counter(clue); grid-row: 1 / span 2; color: var(--mute); font-size: 0.8125rem; }
 .facts .k, .story-facts .k { grid-column: 2 / -1; color: var(--dim); font-size: 0.75rem; }
-.facts .v, .story-facts .v { grid-column: 2; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 118%; overflow-wrap: anywhere; }
+.facts .v, .story-facts .v { grid-column: 2; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 118%; overflow-wrap: break-word; hyphens: auto; }
 .facts .s, .story-facts .s { grid-column: 3; font-family: var(--display); font-weight: 800; font-stretch: 115%; font-size: 0.8125rem; white-space: nowrap; }
 .facts.bare li, .story-facts.bare li { grid-template-columns: 1.6rem 1fr; }
+/* On a narrow phone the verdict stands under its value instead of beside it: beside it, the value had about 80 px and country and month names broke in the middle (Poisso / ns). */
+@media (max-width: 26rem) {
+  .facts li, .story-facts li { grid-template-columns: 1.6rem minmax(0, 1fr); }
+  .facts li::before, .story-facts li::before { grid-row: 1 / span 3; }
+  .facts .s, .story-facts .s { grid-column: 2; margin-top: 0.1rem; }
+}
 .s.agree { color: var(--story); }
 .s.near { color: var(--lav); }
 .s.disagree { color: var(--coral); }

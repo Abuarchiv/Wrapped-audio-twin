@@ -13,7 +13,7 @@ async function cutWords(page: Page, selector: string, texts: string[] = []): Pro
   return page.evaluate(({ selector, texts }) => {
     const out: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-      const original = el.textContent ?? '';
+      const original = el.textContent ?? '', room = el.clientWidth; // the room as laid out: a probe must not stretch it
       for (const text of texts.length ? texts : [original]) {
         el.textContent = text;
         for (const word of text.split(/[\s/]+/).filter(Boolean)) {
@@ -22,7 +22,7 @@ async function cutWords(page: Page, selector: string, texts: string[] = []): Pro
           probe.style.cssText = 'display:inline-block;white-space:nowrap;overflow-wrap:normal';
           probe.textContent = word;
           el.append(probe);
-          if (probe.getBoundingClientRect().width > el.clientWidth + 0.5) out.push(`${word} (${Math.round(probe.getBoundingClientRect().width)} > ${el.clientWidth})`);
+          if (probe.getBoundingClientRect().width > room + 0.5) out.push(`${word} (${Math.round(probe.getBoundingClientRect().width)} > ${room})`);
         }
       }
       el.textContent = original;
@@ -38,7 +38,7 @@ let serial = 0;
 async function connectedPair(request: APIRequestContext, answered = true): Promise<{ keyA: string; keyB: string }> {
   serial += 1;
   const tag = `Lay${serial}x${Date.now() % 100_000}`;
-  const ageA = 18 + (Date.now() % 37), ageB = 20 + ((Date.now() >> 3) % 31), joined = { y: 2012 + (serial % 13), m: 1 + (Date.now() % 12) };
+  const ageA = 18 + Math.floor(Math.random() * 40), ageB = 18 + Math.floor(Math.random() * 40), joined = { y: 2005 + Math.floor(Math.random() * 20), m: 1 + Math.floor(Math.random() * 12) };
   const card = (alias: string, own: object, twin: object, artists: string[]) => ({
     alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
     self: { artists: artists.slice(0, 2), ...own }, claim: { ...twin, link: { artists, shared: 5, genre: 'latin r&b' } },
@@ -159,7 +159,8 @@ for (const locale of LOCALES) {
     const context = await browser.newContext({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce', locale });
     const page = await context.newPage();
     await page.goto(`${locale === 'en' ? '' : `/${locale}`}/#/me?k=${keyA}`);
-    await page.keyboard.press('Escape'); // the story of a new match comes first
+    await expect(page.locator('.story')).toBeVisible(); // the story of a new match comes first
+    await page.keyboard.press('Escape');
     await expect(page.locator('.link-card .facts .v').first()).toBeVisible();
     expect(await cutWords(page, '.link-card .facts .v'), `${locale}: values`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

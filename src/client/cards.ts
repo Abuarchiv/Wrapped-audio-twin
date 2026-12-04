@@ -2,6 +2,7 @@
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { Checks, ChatSummary, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
+import { LOCALES } from '../domain/locales.ts';
 import { regionName } from './places.ts';
 import type { Stage } from './scenes.ts';
 import { same } from '../domain/match.ts';
@@ -14,6 +15,18 @@ const listenName = (t: Messages, time: string): string => t.listens[(LISTEN_TIME
 /** One line of a comparison: what the field is called, what the card says, and how it fits. */
 export interface FactRow { label: string; value: string; outcome: Outcome }
 
+/**
+ * A place as the reader says it: the card keeps the country in the words of whoever put it in ("La Paz, Bolivien"),
+ * so a country it names is put in the reader's language. Anything else after the last comma (a state) stays.
+ */
+export function placeIn(place: string, country: string, locale: string): string {
+  const cut = place.lastIndexOf(',');
+  if (cut < 0) return `${place}, ${regionName(country, locale)}`;
+  const tail = place.slice(cut + 1).trim().toLowerCase();
+  const names = new Set([country.toLowerCase(), ...LOCALES.map((l) => regionName(country, l).toLowerCase())]);
+  return names.has(tail) ? `${place.slice(0, cut)}, ${regionName(country, locale)}` : place;
+}
+
 /** The facts of a card, each with the outcome of comparing it. Only fields the card actually carries. */
 export function factRows(card: PublicCard, checks: Checks | null, t: Messages, locale: string): FactRow[] {
   // A fact can be checked twice: against the other person's own data, and against their connection card. Agreement on
@@ -24,7 +37,7 @@ export function factRows(card: PublicCard, checks: Checks | null, t: Messages, l
   };
   const rows: FactRow[] = [];
   const add = (label: string, value: string | number, ...keys: string[]): void => { rows.push({ label, value: String(value), outcome: outcome(...keys) }); };
-  const place = card.place ? (card.place.includes(',') || !card.country ? card.place : `${card.place}, ${regionName(card.country, locale)}`) : card.country ? regionName(card.country, locale) : null;
+  const place = card.place ? (card.country ? placeIn(card.place, card.country, locale) : card.place) : card.country ? regionName(card.country, locale) : null;
   if (place) rows.push({ label: t.f.place, value: place, outcome: checks?.place ?? checks?.country ?? 'unknown' });
   if (card.age != null) add(t.f.age, card.age, 'age');
   if (card.sign) add(t.f.sign, signName(t, card.sign), 'sign');

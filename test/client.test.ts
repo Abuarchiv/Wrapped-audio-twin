@@ -12,6 +12,7 @@ import { PUBLIC_INVITE_URL, shareInvitation, xIntent } from '../src/client/invit
 import { shots } from '../src/client/scenes.ts';
 import { keyFromHash, keyFromLink, keyLink } from '../src/client/session.ts';
 import { storySlides } from '../src/client/story.ts';
+import { placeIn } from '../src/client/cards.ts';
 import { LOCALES } from '../src/domain/locales.ts';
 import type { Checks, Entry, Link, MeResponse, PublicCard } from '../src/domain/types.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
@@ -322,4 +323,11 @@ test('invite: the post on X carries the text, the public link and the tag, and n
   assert.deepEqual([...u.searchParams.keys()], ['text', 'url', 'hashtags']);
   assert.match(u.searchParams.get('text') ?? '', /Lima, Peru/);
   assert.equal(u.searchParams.get('url'), 'https://wrappedaudiotwin.com/#/add');
+});
+
+test('a place is read in the reader\'s language: the country it names is translated, a state is left alone', () => {
+  assert.equal(placeIn('La Paz, Bolivien', 'BO', 'pt'), 'La Paz, Bolívia');
+  assert.equal(placeIn('La Paz, Bolivia', 'BO', 'de'), 'La Paz, Bolivien');
+  assert.equal(placeIn('Austin, TX', 'US', 'de'), 'Austin, TX');
+  assert.equal(placeIn('Lyon', 'FR', 'en'), 'Lyon, France');
 });

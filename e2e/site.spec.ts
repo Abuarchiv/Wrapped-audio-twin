@@ -1050,6 +1050,8 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await expect(page.locator('.quick #poster')).toBeVisible();
   // The key at the card's corner gives it another look: another picture, the same side up.
   const firstLook = await page.locator('.quick #poster').getAttribute('src');
+  const cardBox = await page.locator('.quick .pcard-in').boundingBox(), keyBox = await page.locator('[data-poster-look]').boundingBox();
+  expect(keyBox?.x ?? 0, 'the key stands beside the card, never on what is printed there').toBeGreaterThanOrEqual((cardBox?.x ?? 0) + (cardBox?.width ?? Infinity) - 1);
   await page.click('[data-poster-look]');
   await expect(page.locator('.quick #poster'), 'another look is another picture').not.toHaveAttribute('src', firstLook ?? '');
   await expect(page.locator('.quick #poster')).toHaveAttribute('alt', MESSAGES.en.storyAlt);

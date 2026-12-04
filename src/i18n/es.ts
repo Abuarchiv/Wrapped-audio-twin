@@ -181,6 +181,7 @@ export const es: Messages = {
 
   keyTitle: 'Volver con tu enlace',
   keyText: 'Pega el enlace que recibiste al registrarte.',
+  keyNone: '¿Aún no tienes tarjeta?',
   keyOpen: 'Abrir mi búsqueda',
   keyBad: 'Eso no parece tu enlace. La clave que contiene tiene 43 caracteres.',
 

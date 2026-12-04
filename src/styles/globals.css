@@ -1028,3 +1028,7 @@ main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1r
 @media (max-height: 620px) { .flow.quick .pcard { width: min(70vw, 42svh * 9 / 16); } }
 /* The short way before a card is read: the object above the title takes the room the card will take later. */
 .flow.quick > .duo { width: 100%; margin-bottom: -0.4rem; }
+/* Under the way back: the way in, for someone who has no card yet. */
+.key-new { display: grid; justify-items: center; gap: 0.6rem; width: min(100%, 22rem); margin: 2rem auto 0; padding-top: 1.4rem; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); text-align: center; }
+.key-new .quiet { margin: 0; }
+.key-new .btn-wide { justify-content: center; }

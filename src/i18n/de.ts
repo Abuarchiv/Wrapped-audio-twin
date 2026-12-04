@@ -181,6 +181,7 @@ export const de: Messages = {
 
   keyTitle: 'Mit deinem Link zurück',
   keyText: 'Füge den Link ein, den du nach dem Eintragen bekommen hast.',
+  keyNone: 'Noch keine Karte?',
   keyOpen: 'Suche öffnen',
   keyBad: 'Das sieht nicht wie dein Link aus. Der Schlüssel darin ist 43 Zeichen lang.',
 

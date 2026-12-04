@@ -276,6 +276,7 @@ test('the bare address follows the visitor (country, then device); a prefix or a
   await page.goto('/#/key');
   await expect(page).toHaveURL(/\/fr\/#\/key$/);
   await expect(page.locator('#key-title')).toHaveText(MESSAGES.fr.keyTitle);
+  await expect(page.locator('[data-key-new]'), 'without a card: the way in is offered too').toHaveAttribute('href', '#/add');
   await page.goto('/de/#/key');
   await expect(page.locator('#key-title')).toHaveText(MESSAGES.de.keyTitle);
   await page.selectOption('#lang', 'es');

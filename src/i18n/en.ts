@@ -182,6 +182,7 @@ export const en = {
 
   keyTitle: 'Back with your link',
   keyText: 'Paste the link you received after signing up.',
+  keyNone: 'No card yet?',
   keyOpen: 'Open my search',
   keyBad: 'That does not look like your link. The key in it is 43 characters long.',
 

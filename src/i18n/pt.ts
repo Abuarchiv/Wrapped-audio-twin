@@ -181,6 +181,7 @@ export const pt: Messages = {
 
   keyTitle: 'Voltar com seu link',
   keyText: 'Cole o link que você recebeu ao se cadastrar.',
+  keyNone: 'Ainda sem cartão?',
   keyOpen: 'Abrir minha busca',
   keyBad: 'Isso não parece ser o seu link. A chave nele tem 43 caracteres.',
 

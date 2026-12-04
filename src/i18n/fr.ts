@@ -181,6 +181,7 @@ export const fr: Messages = {
 
   keyTitle: 'Revenir avec ton lien',
   keyText: 'Colle le lien reçu après ton inscription.',
+  keyNone: 'Pas encore de carte ?',
   keyOpen: 'Ouvrir ma recherche',
   keyBad: 'Cela ne ressemble pas à ton lien. La clé qu’il contient fait 43 caractères.',
 

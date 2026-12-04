@@ -25,7 +25,8 @@ const config: NextConfig = {
       { source: file('/cities/:path*'), locale: false, headers: [ONE_WEEK] },
       { source: file('/cities.txt'), locale: false, headers: [ONE_WEEK] },
       { source: file('/land.webp'), locale: false, headers: [ONE_WEEK] },
-      { source: file('/route.js'), locale: false, headers: [ONE_WEEK] },
+      // Not hashed and render-blocking: a changed rule must reach returning visitors at once, like the app's own code.
+      { source: file('/route.js'), locale: false, headers: [NO_CACHE] },
       { source: file('/sw.js'), locale: false, headers: [NO_CACHE] },
       { source: file('/manifest.webmanifest'), locale: false, headers: [NO_CACHE] },
     ];

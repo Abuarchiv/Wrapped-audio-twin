@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { APIRequestContext, Page } from '@playwright/test';
+import type { APIRequestContext, Page, Route } from '@playwright/test';
 import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
@@ -1303,6 +1303,27 @@ test('an address that has not answered can be sent its mail again or corrected o
   expect(problems).toEqual([]);
 });
 
+test('the pending address: "Wrong address?" has a way back and keeps focus, and a mail already confirmed elsewhere is not "on its way again"', async ({ page, request }) => {
+  const token = await soloCard(request, `P${Date.now().toString(36)}`);
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/me');
+  await page.fill('#notify-in', 'maybe@e2e.example');
+  await page.click('[data-notify] button');
+  const panel = page.locator('.me .notify');
+  await expect(panel).toContainText(MESSAGES.en.mailWait('maybe@e2e.example'));
+  await page.click('[data-mail-change]');
+  await expect(page.locator('#notify-in'), 'focus follows the button that went away').toBeFocused();
+  await page.click('[data-mail-back]');
+  await expect(panel).toContainText(MESSAGES.en.mailWait('maybe@e2e.example'));
+  await expect(page.locator('[data-mail-again]')).toBeFocused();
+  // Meanwhile the person clicked the link in the mail: the server answers 'ok'.
+  await page.route('**/api/me/email/', (route) => route.fulfill({ json: { mail: 'ok' } }));
+  await page.click('[data-mail-again]');
+  await expect(page.locator('.me')).toContainText(MESSAGES.en.mailOn('maybe@e2e.example'));
+  await expect(page.locator('.me')).not.toContainText(MESSAGES.en.mailSent);
+  await expect(page.locator('[data-mail-again]')).toHaveCount(0);
+});
+
 test('storage that refuses a write does not turn a saved card into an error, and "N cards waiting" still shows', async ({ page, request }) => {
   const problems = watch(page);
   const asked = { entries: 0 };
@@ -1366,7 +1387,43 @@ test('a card deleted elsewhere is gone from an open page at the next look, on "m
   expect(await page.evaluate(() => localStorage.getItem('wat.key'))).toBeNull();
 });
 
+test('a late "gone" for the card that was signed out does not sign the card now on the device out', async ({ page, request }) => {
+  await page.clock.install();
+  const tag = `S${Date.now().toString(36)}`;
+  const first = await soloCard(request, `${tag}a`);
+  const second = await soloCard(request, `${tag}b`);
+  await page.addInitScript((key) => { if (!localStorage.getItem('wat.key')) localStorage.setItem('wat.key', key); }, first);
+  let held: Route | null = null;
+  let holding = false;
+  await page.route('**/api/me/', async (route) => {
+    if (holding && !held && route.request().headers().authorization === `Bearer ${first}`) { held = route; return; }
+    await route.continue();
+  });
+  await page.goto('/#/me');
+  await expect(page.locator('.me')).toBeVisible();
+  // The quiet look of the first card is on its way ...
+  holding = true;
+  await page.clock.fastForward(61_000);
+  await expect.poll(() => held !== null).toBe(true);
+  // ... when the other card is taken on this device.
+  await page.evaluate((key) => localStorage.setItem('wat.key', key), second);
+  await (held as Route | null)?.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'unauthorized' }) });
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => localStorage.getItem('wat.key')), 'the card shown now is still signed in').toBe(second);
+  await expect(page.locator('[data-keyform]')).toHaveCount(0);
+});
+
+test('a fresh load of a view puts focus on its heading, though the page held its content back until the app was there', async ({ page }) => {
+  for (const [path, id] of [['/#/add', 'flow-title'], ['/#/key', 'key-title']] as const) {
+    await page.goto(path);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id ?? document.activeElement?.tagName), { message: path }).toBe(id);
+    await page.goto('about:blank');
+  }
+});
+
 test('a link into the app never shows the home page first: the page\'s own content waits until the app has taken over', async ({ browser, request }) => {
+  // The file has no hash in its name: a changed rule has to reach people who have visited before, so it is never kept without asking.
+  expect((await request.get('/route.js')).headers()['cache-control']).toBe('no-cache');
   const token = await soloCard(request, `R${Date.now().toString(36)}`);
   /** A browser of its own, so no script or key is left from the phase before; its scripts are held back until `release()`. */
   const visit = async (key?: string): Promise<{ page: Page; release(): Promise<void> }> => {

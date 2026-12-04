@@ -117,7 +117,9 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   const [behind, setBehind] = useState(0);
   const quiet = useEffectEvent((): void => {
     // A card that was deleted or has expired is no longer shown, whichever look finds out: private data must not stay on the page.
-    const gone = (err: unknown): void => { if (err instanceof ApiError && err.status === 401) onRejected(); /* any other problem: the next look will try again */ };
+    // An answer for a card that was signed out meanwhile (another card was pasted on this device) says nothing about the card shown now.
+    const asked = session.key();
+    const gone = (err: unknown): void => { if (err instanceof ApiError && err.status === 401 && session.key() === asked) onRejected(); /* any other problem: the next look will try again */ };
     if (document.visibilityState !== 'visible') { api.me().then((data) => setBehind(attention(data)), gone); return; }
     if (story || mutual || chat) return;
     const started = generation.current;

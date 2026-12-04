@@ -61,7 +61,7 @@ test('every language is complete: interface texts, legal texts, emails, and the 
 
 test('the way back has one name, "link", in every language, and the email field\'s placeholder fits a 320 px phone', () => {
   // "Key" is the name of the technical part inside the link. People are told about one thing: their private link.
-  const key = /\bkey\b|schlüssel|clave|chave|\bclé\b|chiave|sleutel|klucz|anahtar/i;
+  const key = /\bkey\b|schlüssel|clave|chave|(?<![\p{L}])clé(?![\p{L}])|chiave|sleutel|klucz|anahtar/iu;
   for (const locale of LOCALES) {
     const t = MESSAGES[locale];
     for (const name of ['keyText', 'keyMail', 'keyBad', 'copyKey', 'keyWarning', 'logoutWarn', 'inviteText', 'linkTitle', 'linkText'] as const) assert.doesNotMatch(t[name], key, `${locale}.${name} names the link, not a key`);

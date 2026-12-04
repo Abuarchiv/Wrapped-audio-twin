@@ -75,8 +75,9 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   }, []);
 
   // public/route.js held the page's own content back for a link into the app. Once the stage exists the views decide what shows,
-  // unless a card's home is still about to replace it: then the mark stays until it has.
-  useEffect(() => {
+  // unless a card's home is still about to replace it: then the mark stays until it has. A layout effect on purpose: it runs before
+  // the views' own effects, which move focus to their heading, and a heading inside hidden content cannot take focus.
+  useLayoutEffect(() => {
     if (stage && (view !== null || !sessionKey || !home)) document.documentElement.removeAttribute('data-app');
   }, [stage, view, sessionKey, home]);
 

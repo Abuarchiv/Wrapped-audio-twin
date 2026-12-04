@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, errorText } from '../client/api.ts';
 import { isEmail } from '../client/draft.ts';
@@ -28,9 +28,19 @@ export function Notify({ stored, pending = null, onStored, about = 'twin' }: Not
   const [sentTo, setSentTo] = useState<string | null>(null);
   /** "Wrong address?": the form comes back, with the address in it to correct. */
   const [changing, setChanging] = useState(false);
+  /** The address turned out to be confirmed already (a click in the mail, meanwhile): nothing is on its way. */
+  const [confirmed, setConfirmed] = useState<string | null>(null);
   const waiting = changing ? null : sentTo ?? pending;
+  // The button a person just pressed disappears: focus goes to what replaces it, not back to the top of the page.
+  const again = useRef<HTMLButtonElement>(null);
+  const toggled = useRef(false);
+  useEffect(() => {
+    if (!toggled.current) return;
+    (changing ? input.current : again.current)?.focus();
+  }, [changing]);
 
-  if (pulse?.mail === false || (stored && waiting === null && !changing)) return null;
+  if (pulse?.mail === false || (stored && waiting === null && !changing && confirmed === null)) return null;
+  if (confirmed !== null) return <section className="panel sheet"><p className="quiet" role="status">{t.mailOn(confirmed)}</p></section>;
   const title = about === 'chat' ? t.notifyChatTitle : about === 'answer' ? t.notifyAnswerTitle : t.notifyTitle;
   /** Stores `email` (again) and sends its confirmation mail. A typo costs one tap, not a new card. */
   const send = (email: string, done: string): void => {
@@ -40,6 +50,7 @@ export function Notify({ stored, pending = null, onStored, about = 'twin' }: Not
       setLastMail(mail);
       setBusy(false);
       if (mail !== 'asked' && mail !== 'ok') { setStatus(t.mailFailed); return; }
+      if (mail === 'ok') { setConfirmed(email.toLowerCase()); setChanging(false); onStored?.(email.toLowerCase()); return; }
       setSentTo(email.toLowerCase());
       setChanging(false);
       setStatus(done);
@@ -58,8 +69,8 @@ export function Notify({ stored, pending = null, onStored, about = 'twin' }: Not
         <div className="notify">
           <h2 id="ntf">{title}</h2><p className="quiet" role="status">{t.mailWait(waiting)}</p>
           <div className="row">
-            <button type="button" className="btn-line" data-mail-again disabled={busy} onClick={() => send(waiting, t.mailSent)}>{t.mailAgain}</button>
-            <button type="button" className="textlink" data-mail-change disabled={busy} onClick={() => { setStatus(''); setChanging(true); }}>{t.mailChange}</button>
+            <button type="button" className="btn-line" data-mail-again ref={again} disabled={busy} onClick={() => send(waiting, t.mailSent)}>{t.mailAgain}</button>
+            <button type="button" className="textlink" data-mail-change disabled={busy} onClick={() => { setStatus(''); toggled.current = true; setChanging(true); }}>{t.mailChange}</button>
           </div>
           <p className="status-live" aria-live="polite">{status}</p>
         </div>
@@ -70,6 +81,7 @@ export function Notify({ stored, pending = null, onStored, about = 'twin' }: Not
             <label className="sr" htmlFor="notify-in">{t.email}</label>
             <input className="input" id="notify-in" type="email" inputMode="email" autoComplete="email" maxLength={254} placeholder={t.emailShort} defaultValue={sentTo ?? pending ?? ''} ref={input} />
             <button className="btn" type="submit" disabled={busy}>{t.notifyBtn}</button>
+            {changing && <button type="button" className="textlink" data-mail-back disabled={busy} onClick={() => { setStatus(''); setChanging(false); }}>{t.back}</button>}
           </div>
           <p className="status-live" aria-live="polite">{status}</p>
         </form>

@@ -249,6 +249,7 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .facts .k, .story-facts .k { grid-column: 2 / -1; color: var(--dim); font-size: 0.75rem; }
 .facts .v, .story-facts .v { grid-column: 2; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 118%; overflow-wrap: anywhere; }
 .facts .s, .story-facts .s { grid-column: 3; font-family: var(--display); font-weight: 800; font-stretch: 115%; font-size: 0.8125rem; white-space: nowrap; }
+.facts.bare li, .story-facts.bare li { grid-template-columns: 1.6rem 1fr; }
 .s.agree { color: var(--story); }
 .s.near { color: var(--lav); }
 .s.disagree { color: var(--coral); }

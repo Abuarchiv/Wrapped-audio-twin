@@ -176,9 +176,7 @@ export const en = {
   keyBad: 'That does not look like your link. The key in it is 43 characters long.',
 
   openTitle: 'Your search is running.',
-  openText: 'As soon as someone types in a card that fits yours, you will see it here. Just come back.',
-  thin: 'Your card lacks a rare detail: the month they joined, an artist from the connection card or the gifted song. Without one of these we cannot recognise anyone unambiguously.',
-  addDetail: 'Add a detail',
+  openText: "Post your card, so your twin can find you.",
   count: (n: number): string => n === 1 ? 'So far only your card is here.' : `${n} cards are waiting right now.`,
   newSince: (n: number): string => n === 1 ? 'One new since your last visit.' : `${n} new since your last visit.`,
   you: 'You',
@@ -243,6 +241,8 @@ export const en = {
   qGo: 'Find my twin',
   qConsent: 'By tapping you confirm that you are 18 or older and that we store this card to find your twin.',
   qMore: 'Add more screenshots',
+  qNeedLink: "Add the “How you’re connected” card: both of you see the same one.",
+  qAddLink: "Add that card",
   qEdit: 'Something wrong? Edit the card',
   qType: 'Type it in instead',
   postCard: 'Post my card',
@@ -450,7 +450,6 @@ export const en = {
     rowTop: 'Most cards from',
     pill: { day: 'new in 24 h', twins: 'pairs found', countries: 'countries' },
   },
-  revDone: 'Now check it.',
   savedCount: 'cards are in now. Yours is one of them.',
   // Connecting with the twin, and the chat.
   cn: {

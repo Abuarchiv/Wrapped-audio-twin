@@ -416,18 +416,14 @@ test('two people type in their cards, find each other, and talk in a private cha
   await a.click('[data-story="done"]');
   await expect(a.locator('.me h1'), 'alone so far: the search is open').toHaveText(MESSAGES.en.openTitle);
   // The invitation next to the poster is public: it carries neither the key nor anything from the card.
+  // The card to post comes right after the headline. It is public: it carries neither the key nor anything about its owner.
   const invitation = a.locator('.panel.share');
-  await expect(invitation.locator('[data-copy]')).toHaveAttribute('data-copy', 'https://wrappedaudiotwin.com/#/add');
+  await expect(invitation.locator('[data-invite]')).toHaveText(MESSAGES.en.postCard);
   expect(await invitation.innerHTML()).not.toContain(keyA);
-  await expect(a.locator('#poster'), 'the poster to share is drawn').toBeVisible();
+  await expect(a.locator('#poster'), 'the card is drawn, clue side up: that is what a twin recognises').toHaveAttribute('alt', MESSAGES.en.storyAlt);
   await expect(a.locator('[data-poster]')).toBeEnabled();
-  const posterOptIn = a.locator('[data-poster-clues]');
-  await expect(posterOptIn, 'the side with the clues is up: that is what a twin recognises').toBeChecked();
-  await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.storyAlt);
-  await posterOptIn.uncheck();
-  await expect(a.locator('#poster')).toBeVisible();
-  await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.posterAlt);
-  await posterOptIn.check();
+  await expect(a.locator('[data-refresh]'), 'nothing to press: the page looks by itself').toHaveCount(0);
+  await expect(a.locator('[data-need-link]'), 'the card names one connection artist only, and the page asks for the card').toBeVisible();
   await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
   await expect(a.locator('.tabs a'), 'Twin, People, Messages').toHaveCount(3);
   await a.click('#mine');
@@ -443,8 +439,8 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(b.locator('main')).toHaveAttribute('data-view', 'me');
   await expect(b.locator('.me h1')).toHaveText(MESSAGES.de.mutualTitle);
   await expect(b.locator('.facts li').first()).toBeVisible();
-  // A never left the page: looking again brings the match, told as a story.
-  await a.click('[data-refresh]');
+  // A never left the page. It looks by itself once a minute; a reload stands in for the wait here.
+  await a.reload();
   await expect(a.locator('.story')).toBeVisible();
   await a.keyboard.press('ArrowRight');
   await a.keyboard.press('Escape');
@@ -509,8 +505,14 @@ test('two people type in their cards, find each other, and talk in a private cha
   await c.click('#mine');
   await expect(c.locator('.card-admin')).toBeVisible();
   await c.click('a[href="#/edit"]');
+  // Changing a card starts with the card and more screenshots; this one has no connection card yet, and says so.
+  await expect(c.locator('.quick #poster')).toBeVisible();
+  await expect(c.locator('[data-need-link]')).toHaveText(MESSAGES.en.qNeedLink);
+  await expect(c.locator('[data-quick-save]')).toHaveText(MESSAGES.en.saveChanges);
+  await c.click('[data-full]');
   await expect(c.locator('#f-claim-place')).toHaveValue(/Reykjav/);
   await c.click('[data-back]');
+  await expect(c.locator('.quick #poster')).toBeVisible();
   await c.click('#mine');
   await c.click('[data-delete]');
   await expect(c.locator('[data-delete]')).toHaveText(MESSAGES.en.delSure);

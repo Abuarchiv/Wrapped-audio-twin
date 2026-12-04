@@ -175,9 +175,7 @@ export const de: Messages = {
   keyBad: 'Das sieht nicht wie dein Link aus. Der Schlüssel darin ist 43 Zeichen lang.',
 
   openTitle: 'Deine Suche läuft.',
-  openText: 'Sobald jemand eine Karte abtippt, die zu deiner passt, siehst du es hier. Schau einfach wieder vorbei.',
-  thin: 'Deiner Karte fehlt ein seltenes Detail: Beitrittsmonat, ein Artist der Verbindungskarte oder der Geschenk-Song. Ohne eins davon können wir niemanden eindeutig erkennen.',
-  addDetail: 'Detail ergänzen',
+  openText: "Poste deine Karte, damit dein Twin dich findet.",
   count: (n) => n === 1 ? 'Bisher ist nur deine Karte hier.' : `Gerade warten ${n} Karten.`,
   newSince: (n) => n === 1 ? 'Eine neue seit deinem letzten Besuch.' : `${n} neue seit deinem letzten Besuch.`,
   you: 'Du',
@@ -243,6 +241,8 @@ export const de: Messages = {
   qGo: 'Twin suchen',
   qConsent: 'Mit dem Tippen bestätigst du, dass du mindestens 18 bist und wir diese Karte speichern, um deinen Twin zu finden.',
   qMore: 'Weitere Screenshots',
+  qNeedLink: "Füg die Karte „Wie ihr verbunden seid“ hinzu: Ihr seht beide dieselbe.",
+  qAddLink: "Karte hinzufügen",
   qEdit: 'Etwas falsch? Karte bearbeiten',
   qType: 'Lieber eintippen',
   postCard: 'Karte posten',
@@ -451,7 +451,6 @@ export const de: Messages = {
     rowTop: 'Die meisten Karten aus',
     pill: { day: 'neu in 24 Std.', twins: 'Paare gefunden', countries: 'Länder' },
   },
-  revDone: 'Jetzt kurz prüfen.',
   savedCount: 'Karten sind jetzt dabei. Deine ist eine davon.',
   // Verbinden mit dem Twin, und der Chat.
   cn: {

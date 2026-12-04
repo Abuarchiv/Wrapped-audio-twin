@@ -175,9 +175,7 @@ export const fr: Messages = {
   keyBad: 'Cela ne ressemble pas à ton lien. La clé qu’il contient fait 43 caractères.',
 
   openTitle: 'Ta recherche est en cours.',
-  openText: 'Dès que quelqu’un recopie une carte qui correspond à la tienne, tu le verras ici. Repasse simplement.',
-  thin: 'Il manque à ta carte un détail rare : le mois d’inscription, un artiste de la carte de connexion ou le titre offert. Sans l’un d’eux, nous ne pouvons reconnaître personne sans équivoque.',
-  addDetail: 'Ajouter un détail',
+  openText: "Publie ta carte pour que ton twin te trouve.",
   count: (n) => n === 1 ? 'Pour l’instant, il n’y a que ta carte.' : `${n} cartes attendent en ce moment.`,
   newSince: (n) => n === 1 ? 'Une nouvelle depuis ta dernière visite.' : `${n} nouvelles depuis ta dernière visite.`,
   you: 'Toi',
@@ -242,6 +240,8 @@ export const fr: Messages = {
   qGo: 'Chercher mon twin',
   qConsent: 'En appuyant, tu confirmes avoir 18 ans ou plus et que nous enregistrons cette carte pour trouver ton twin.',
   qMore: 'Ajouter des captures',
+  qNeedLink: "Ajoute la carte « Comment vous êtes connectés » : vous voyez tous les deux la même.",
+  qAddLink: "Ajouter cette carte",
   qEdit: 'Une erreur ? Modifier la carte',
   qType: 'Je préfère le saisir',
   postCard: 'Publier ma carte',
@@ -447,7 +447,6 @@ export const fr: Messages = {
     rowTop: 'Pays en tête',
     pill: { day: 'nouvelles en 24 h', twins: 'paires trouvées', countries: 'pays' },
   },
-  revDone: 'Vérifie maintenant.',
   savedCount: 'cartes sont là. La tienne en fait partie.',
   // Se connecter avec le twin, et le chat.
   cn: {

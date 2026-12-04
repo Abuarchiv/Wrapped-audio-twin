@@ -56,6 +56,20 @@ export async function sqliteDriver(file: string): Promise<Driver> {
   };
 }
 
+/**
+ * Supabase's pooler serves two modes on one host: port 5432 holds one database connection per client ("session"), at
+ * most 15 in all; port 6543 lends a connection per statement ("transaction"). Server instances that were put to sleep
+ * keep their sockets, so in session mode a few deployments in a row use up all 15 and every request fails
+ * (EMAXCONNSESSION, the outage of 2026-12-04). This driver sends single statements only, so it always takes the
+ * transaction port there. Any other address is left as it is.
+ */
+export function pooledUrl(url: string): string {
+  const u = new URL(url);
+  if (!u.hostname.endsWith('.pooler.supabase.com') || (u.port !== '5432' && u.port !== '')) return url;
+  u.port = '6543';
+  return u.toString();
+}
+
 export async function pgDriver(url: string, env: Record<string, string | undefined> = process.env): Promise<Driver> {
   const { default: pg } = await import('pg');
   pg.types.setTypeParser(20, Number); // BIGINT would arrive as text; our values are milliseconds and counters
@@ -66,7 +80,8 @@ export async function pgDriver(url: string, env: Record<string, string | undefin
     if ([...new URL(url).searchParams.keys()].some((key) => key.startsWith('ssl'))) throw new Error('Use DATABASE_URL without ssl parameters with DB_SSL_CA_B64');
     ssl = { ca: Buffer.from(ca, 'base64').toString('utf8'), rejectUnauthorized: true };
   }
-  const pool = new pg.Pool({ connectionString: url, max: 3, connectionTimeoutMillis: 6000, ...(ssl ? { ssl } : {}) });
+  // Idle connections go back after five seconds, so an instance that is about to sleep holds as few as possible.
+  const pool = new pg.Pool({ connectionString: pooledUrl(url), max: 3, connectionTimeoutMillis: 6000, idleTimeoutMillis: 5000, ...(ssl ? { ssl } : {}) });
   return {
     all: async <T extends Row>(sql: string, params: readonly Param[] = []) => { let i = 0; return (await pool.query(sql.replace(/\?/g, () => `$${++i}`), [...params])).rows as T[]; },
     close: () => pool.end(),

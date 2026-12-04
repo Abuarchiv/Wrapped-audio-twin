@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Entry } from '../src/domain/types.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
-import { openStore, pgDriver, sqliteDriver } from '../src/server/store.ts';
+import { openStore, pgDriver, pooledUrl, sqliteDriver } from '../src/server/store.ts';
 import type { Driver } from '../src/server/store.ts';
 
 const pg = process.env.TEST_DATABASE_URL;
@@ -140,6 +140,14 @@ test(`Store (${backend}): after someone else's change an instance reloads only w
 test('Postgres driver: a pinned CA must not be combined with ssl parameters in the URL', async () => {
   // pg-connection-string lets an inline ssl* parameter replace the SSL object, which would silently drop the CA.
   await assert.rejects(pgDriver('postgres://u:p@db.example/x?sslmode=require', { DB_SSL_CA_B64: 'Y2E=' }), /without ssl parameters/);
+});
+
+test('Postgres driver: on the Supabase pooler it takes the transaction port, so sleeping instances cannot use up the 15 session connections', () => {
+  assert.equal(pooledUrl('postgresql://postgres.ref:pw@aws-0-eu-central-1.pooler.supabase.com:5432/postgres'), 'postgresql://postgres.ref:pw@aws-0-eu-central-1.pooler.supabase.com:6543/postgres');
+  assert.equal(pooledUrl('postgresql://postgres.ref:p%40w@aws-0-eu-central-1.pooler.supabase.com/postgres'), 'postgresql://postgres.ref:p%40w@aws-0-eu-central-1.pooler.supabase.com:6543/postgres');
+  for (const other of ['postgresql://u:pw@aws-0-eu-central-1.pooler.supabase.com:6543/postgres', 'postgresql://u:pw@db.ref.supabase.co:5432/postgres', 'postgres://u:pw@ep-x.eu-central-1.aws.neon.tech/db?sslmode=require', 'postgres://u:pw@127.0.0.1:5432/x']) {
+    assert.equal(pooledUrl(other), other);
+  }
 });
 
 test(`Store (${backend}): hellos are set, replaced, read per person, and gone with the card`, async () => {

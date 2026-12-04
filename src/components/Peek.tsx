@@ -7,6 +7,7 @@ import { go } from '../client/hash-route.ts';
 import { COUNTRIES, regionName } from '../client/places.ts';
 import { storyScene } from '../client/scenes.ts';
 import { SIGNS } from '../domain/types.ts';
+import type { PeekResponse } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { CountUp, Words } from './CountUp.tsx';
 import { SelectField, TextField } from './fields.tsx';
@@ -22,11 +23,14 @@ export function PeekMoment() {
   const { t, locale, setNewCardStep } = useApp();
   // The fields are those of the card's own half, so the labels and the look are the ones people meet again in the form.
   const [own, setOwn] = useState({ country: '', age: '', sign: '' });
-  const [count, setCount] = useState<number | null>(null);
+  // null: not asked. `{ count: null }`: asked, and fewer than three cards fit (the server never says one or two).
+  const [answer, setAnswer] = useState<PeekResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const addRef = useRef<HTMLButtonElement>(null);
   const asked = useRef(false);
+  // One "started" per visit, however often the button is pressed (as on the home page's own button).
+  const started = useRef(false);
 
   const countries = useMemo(() => COUNTRIES.map((cc) => [cc, regionName(cc, locale)] as const).sort((a, b) => a[1].localeCompare(b[1], locale)), [locale]);
   const signs = SIGNS.map((sign, i) => [sign, t.signs[i] ?? sign] as const);
@@ -38,9 +42,9 @@ export function PeekMoment() {
   // The answer replaces the form: keyboard and screen reader users arrive at its button, and "change" returns to the form.
   useEffect(() => {
     if (!asked.current) return;
-    if (count === null) document.getElementById('f-self-country')?.focus({ preventScroll: true });
+    if (answer === null) document.getElementById('f-self-country')?.focus({ preventScroll: true });
     else addRef.current?.focus({ preventScroll: true });
-  }, [count]);
+  }, [answer]);
 
   const ask = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
@@ -48,9 +52,9 @@ export function PeekMoment() {
     if (!own.country || !own.sign || age < 18 || age > 110) { setError(t.peek.need); return; }
     setBusy(true);
     try {
-      const { count: n } = await api.peek(own.country, age, own.sign);
+      const res = await api.peek(own.country, age, own.sign);
       asked.current = true;
-      setCount(n);
+      setAnswer(res);
     } catch (problem) {
       setError(errorText(problem, t));
     } finally {
@@ -59,15 +63,18 @@ export function PeekMoment() {
   };
   // Nobody types the three facts twice: they wait in the draft of the card, where the form reads them.
   const add = (): void => {
-    void api.count('start').catch(() => { /* the way in must work even if the counter does not */ });
+    if (!started.current) {
+      started.current = true;
+      void api.count('start').catch(() => { /* the way in must work even if the counter does not */ });
+    }
     saveDraft(withOwnFacts(loadDraft(), { ...own, age: own.age.trim() }));
     setNewCardStep(0);
     go('#/add');
   };
 
   return (
-    <Moment story="you" scene={(s) => storyScene(s, 'you', 'small')} className="m-peek" id="peek" aria-labelledby="peek-title">
-      {(seen) => count === null ? (
+    <Moment story="you" scene={(s) => storyScene(s, 'you', 'small')} className="m-peek" id="peek" aria-labelledby={answer?.count != null ? 'peek-count peek-title' : 'peek-title'}>
+      {(seen) => answer === null ? (
         <>
           <Words as="h2" className="say" id="peek-title" text={t.peek.title} />
           <p className="sub">{t.peek.sub}</p>
@@ -76,17 +83,17 @@ export function PeekMoment() {
             <SelectField {...bind('self.sign')} label={t.f.sign} options={signs} empty={t.f.sign} optional={false} />
             <TextField {...bind('self.age')} label={t.myAge} numeric optional={false} input={{ placeholder: t.age }} />
             <p className="error" role="alert" data-peek-error>{error}</p>
-            <button className="btn" type="submit" disabled={busy}>{t.peek.go}</button>
+            <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? t.peek.checking : t.peek.go}</button>
           </form>
         </>
       ) : (
         <>
-          {count > 0 && <CountUp to={count} locale={locale} run={seen} />}
-          <Words as="h2" className="say" id="peek-title" text={count > 0 ? t.peek.some(count) : t.peek.none} />
-          <p className="sub">{count > 0 ? t.peek.someSub : t.peek.noneSub}</p>
-          <div className="home-action" data-peek-answer={count}>
+          {answer.count !== null && <CountUp to={answer.count} locale={locale} run={seen} id="peek-count" />}
+          <Words as="h2" className="say" id="peek-title" text={answer.count !== null ? t.peek.some(answer.count) : t.peek.none} />
+          <p className="sub">{answer.count !== null ? t.peek.someSub : t.peek.noneSub}</p>
+          <div className="home-action" data-peek-answer={answer.count ?? 'few'}>
             <button type="button" className="btn" ref={addRef} onClick={add}>{t.peek.add}</button>
-            <button type="button" className="textlink" onClick={() => setCount(null)}>{t.peek.again}</button>
+            <button type="button" className="textlink" onClick={() => setAnswer(null)}>{t.peek.again}</button>
           </div>
         </>
       )}

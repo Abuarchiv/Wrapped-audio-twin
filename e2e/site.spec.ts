@@ -1215,6 +1215,8 @@ test('pictures that show no twin card say so above the card, and never leave an 
 test('"Is a card already describing you?": one number and nothing stored, then a card with the three facts already in it', async ({ page, request }, testInfo) => {
   test.setTimeout(240_000);
   const run = testInfo.retry ? ` R${testInfo.retry}` : '';
+  // The shared server keeps the cards of a failed attempt: a retry asks about an age of its own (windows of three, six apart), so it starts from nothing.
+  const age = 100 - 6 * testInfo.retry;
   const problems = watch(page);
   // Stub text recognition: this test is about what follows the check, not about the OCR model.
   await page.addInitScript((run) => {
@@ -1227,7 +1229,7 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   const asked: { url: string; body: string }[] = [];
   page.on('request', (r) => { if (r.method() === 'POST') asked.push({ url: new URL(r.url()).pathname, body: r.postData() ?? '' }); });
 
-  // Nobody is described as a 104-year-old Capricorn from New Zealand yet: zero reads as an invitation, not as a dead end.
+  // Nobody is described as such an old Capricorn from New Zealand yet: "few or none" reads as an invitation, not as a dead end.
   await page.goto('/');
   const peek = page.locator('.drop #peek');
   await peek.scrollIntoViewIfNeeded();
@@ -1236,32 +1238,41 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   await expect(peek.locator('[data-peek-error]'), 'all three facts are needed').toHaveText(MESSAGES.en.peek.need);
   await page.selectOption('#f-self-country', 'NZ');
   await page.selectOption('#f-self-sign', 'capricorn');
-  await page.fill('#f-self-age', '104');
+  await page.fill('#f-self-age', String(age));
   await peek.locator('[data-peek] button[type="submit"]').click();
-  await expect(peek.locator('[data-peek-answer="0"]')).toBeVisible();
+  await expect(peek.locator('[data-peek-answer="few"]')).toBeVisible();
   await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.none);
   await expect(peek.locator('.sub')).toHaveText(MESSAGES.en.peek.noneSub);
-  await expect(peek.locator('.numeral'), 'zero is no big number').toHaveCount(0);
+  await expect(peek.locator('.numeral'), 'few is no big number').toHaveCount(0);
   await expect(peek.getByRole('button', { name: MESSAGES.en.peek.add }), 'the button is where the keyboard lands').toBeFocused();
-  expect(asked.filter((r) => r.url.startsWith('/api/')), 'one question, which carries the three facts and nothing else').toEqual([{ url: '/api/peek/', body: JSON.stringify({ country: 'NZ', age: 104, sign: 'capricorn' }) }]);
+  expect(asked.filter((r) => r.url.startsWith('/api/')), 'one question, which carries the three facts and nothing else').toEqual([{ url: '/api/peek/', body: JSON.stringify({ country: 'NZ', age, sign: 'capricorn' }) }]);
   expect(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k !== 'wat.pulse')), 'asking keeps nothing on the device').toEqual([]);
 
-  // Two cards then describe such a person (a year either way counts). The answer is their number and says what they are.
-  for (const age of [104, 103]) {
+  // Cards then describe such a person (a year either way counts). Two say nothing: the answer is the same as for none, so no single card can be read.
+  const describe = async (n: number, at: number): Promise<void> => {
     const saved = await request.post('/api/entries/', { data: {
       alias: '', contact: '', lang: 'en', consent: { adult: true, store: true },
-      self: { country: 'DE', age: 40, artists: [`Peek ${age}${run}`] }, claim: { country: 'NZ', age, sign: 'capricorn', link: { artists: [`Peek ${age}${run} A`, `Peek ${age}${run} B`] } },
+      self: { country: 'DE', age: 40, artists: [`Peek ${n}${run}`] }, claim: { country: 'NZ', age: at, sign: 'capricorn', link: { artists: [`Peek ${n}${run} A`, `Peek ${n}${run} B`] } },
     } });
     expect(saved.status()).toBe(201);
-  }
-  await peek.getByRole('button', { name: MESSAGES.en.peek.again }).click();
-  await expect(page.locator('#f-self-age'), 'what was typed is still there').toHaveValue('104');
-  await peek.locator('[data-peek] button[type="submit"]').click();
-  await expect(peek.locator('[data-peek-answer="2"]')).toBeVisible();
-  await expect(peek.locator('.numeral .sr')).toHaveText('2');
-  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.some(2));
+  };
+  const again = async (): Promise<void> => {
+    await peek.getByRole('button', { name: MESSAGES.en.peek.again }).click();
+    await expect(page.locator('#f-self-age'), 'what was typed is still there').toHaveValue(String(age));
+    await peek.locator('[data-peek] button[type="submit"]').click();
+  };
+  await describe(1, age); await describe(2, age - 1);
+  await again();
+  await expect(peek.locator('[data-peek-answer="few"]'), 'two cards are told as little as none').toBeVisible();
+  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.none);
+  await describe(3, age + 1);
+  await again();
+  await expect(peek.locator('[data-peek-answer="3"]')).toBeVisible();
+  await expect(peek.locator('.numeral .sr')).toHaveText('3');
+  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.some(3));
   await expect(peek.locator('.sub')).toHaveText(MESSAGES.en.peek.someSub);
-  expect(JSON.stringify(await page.evaluate(() => document.body.innerText)), 'no card, place or name is shown').not.toMatch(/Peek 10[34]/);
+  await expect(peek, 'the number is part of the section\'s name').toHaveAccessibleName(/^3 .*fit this description/);
+  expect(JSON.stringify(await page.evaluate(() => document.body.innerText)), 'no card, place or name is shown').not.toMatch(/Peek \d/);
 
   // The button leads into a card that already knows the three facts.
   await peek.getByRole('button', { name: MESSAGES.en.peek.add }).click();
@@ -1269,13 +1280,13 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   await page.locator('.drop input[type="file"], input[type="file"]').first().setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
   await expect(page.locator('#f-self-country'), 'nobody types the country twice').toHaveValue('NZ');
-  await expect(page.locator('#f-self-age'), 'nor the age').toHaveValue('104');
+  await expect(page.locator('#f-self-age'), 'nor the age').toHaveValue(String(age));
   await page.click('[data-quick-save]');
   await expect(page).toHaveURL(/#\/saved$/);
   const key = await page.evaluate(() => localStorage.getItem('wat.key'));
   const mine = await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } });
   const self = ((await mine.json()) as { entry: { self: { country: string; age: number; sign: string } } }).entry.self;
-  expect([self.country, self.age, self.sign], 'the saved card says the same about its owner, the star sign included').toEqual(['NZ', 104, 'capricorn']);
+  expect([self.country, self.age, self.sign], 'the saved card says the same about its owner, the star sign included').toEqual(['NZ', age, 'capricorn']);
 
   // The same question is a view of its own behind the #.
   await page.evaluate(() => localStorage.clear());

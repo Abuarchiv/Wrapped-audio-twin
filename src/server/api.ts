@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
 import type { CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
+import { MIN_PLACE } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, str, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
@@ -24,6 +25,22 @@ const ANSWER_TRIES = 5;
 const PEOPLE_PER_HOUR = 300, HELLOS_PER_HOUR = 30, PHOTOS_PER_HOUR = 20;
 /** "Is a card already describing you?" questions per address and hour. */
 const PEEK_PER_HOUR = 30;
+/**
+ * The part of an address that is one customer: an IPv6 network of 64 bits (a household or a phone gets a whole one, and
+ * one client can take any address out of it), an IPv4 address as it is. Without it, the hour would be per address and
+ * an IPv6 client could ask without end.
+ */
+function network(address: string): string {
+  const bare = (address.split('%')[0] ?? '').toLowerCase();
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(bare);
+  if (mapped) return mapped[1] ?? bare;
+  if (!bare.includes(':')) return bare;
+  const [head = '', tail] = bare.split('::');
+  const first = head.split(':').filter(Boolean);
+  const last = tail === undefined ? [] : tail.split(':').filter(Boolean);
+  const all = tail === undefined ? first : [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+  return all.slice(0, 4).map((hextet) => parseInt(hextet, 16).toString(16)).join(':');
+}
 /** Chat messages per person and hour. */
 const CHAT_PER_HOUR = 30;
 /** At most one "your twin wrote" mail per chat in this window. */
@@ -229,11 +246,14 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country) || typeof age !== 'number' || !Number.isInteger(age) || age < 18 || age > 110 || !SIGNS.some((x) => x === sign)) {
         return error(400, 'invalid', 'country (two letters), age (18 to 110) and sign expected');
       }
-      if (!(await store.allow(`peek:${ip}`, PEEK_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many questions from this connection. Try again in an hour.');
+      // Per network, not per address (see `network`). The limit slows one client down; it cannot stop a crowd of them, which is why the floor below exists.
+      if (!(await store.allow(`peek:${hash(`${salt}|${network(req.ip)}`).slice(0, 24)}`, PEEK_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many questions from this connection. Try again in an hour.');
       // Cards counted per country, sign and age once per generation of the snapshot; a question then adds three numbers.
       const counts = (memo().peek ??= peekCounts(all()));
       // A birthday moves the age by one, and so does the way Wrapped rounds it: a year either way counts.
-      return reply(200, { count: [age - 1, age, age + 1].reduce((sum, a) => sum + (counts.get(`${country}|${sign as string}|${a}`) ?? 0), 0) } satisfies PeekResponse);
+      const n = [age - 1, age, age + 1].reduce((sum, a) => sum + (counts.get(`${country}|${sign as string}|${a}`) ?? 0), 0);
+      // Below three the answer is the same whether it is none, one or two: asking around a card (ages 28 to 33) must not show it.
+      return reply(200, { count: n < MIN_PLACE ? null : n } satisfies PeekResponse);
     }
     if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), stand: standOf(db.entries.values(), db.created, db.verdicts, now), mail: send.ready }, PULSE_CACHE);
     // Cookieless funnel: the page names a step, the server adds one to a public counter. Nothing about the caller is kept.

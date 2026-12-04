@@ -183,7 +183,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
                         : view === 'compare' ? <Compare code={route.params.get('c')} />
                           : view === 'compare/card' ? <Flow key="compare" mode="compare" />
                             : view === 'pulse' ? <Pulse />
-                              : view === 'peek' ? <Peek />
+                            : view === 'peek' ? <Peek />
                             : <LegalPage page={view} />}
         </main>
         <footer className="legal">

@@ -438,6 +438,7 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(b.locator('[data-yes]')).toBeVisible();
   await expect(b.locator('main')).toHaveAttribute('data-view', 'me');
   await expect(b.locator('.me h1')).toHaveText(MESSAGES.de.mutualTitle);
+  await expect(b.locator('[data-notify] h2'), 'with a twin found, the mail is about the answer').toHaveText(MESSAGES.de.notifyAnswerTitle);
   await expect(b.locator('.facts li').first()).toBeVisible();
   // A never left the page. It looks by itself once a minute; a reload stands in for the wait here.
   await a.reload();

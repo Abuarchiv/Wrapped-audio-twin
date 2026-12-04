@@ -311,6 +311,7 @@ export const es: Messages = {
   notifyTitle: 'Avísame por correo cuando llegue mi twin',
   notifyText: 'Solo después de confirmarlo. Sin publicidad, nadie ve la dirección.',
   notifyBtn: 'Avisarme',
+  notifyAnswerTitle: 'Avísame por correo cuando mi twin diga que sí',
   notifyChatTitle: 'Avísame por correo cuando mi twin escriba',
   notifyChatText: 'Nunca el mensaje en sí, como mucho cada seis horas.',
   mailOkTitle: 'Activar avisos por correo',

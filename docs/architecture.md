@@ -72,7 +72,7 @@ flowchart LR
 | `src/client/` | Browser logic without React: WebGL scene, places, screenshot import, form draft, private comparison, share poster |
 | `src/server/` | API, validation of untrusted input, storage (`pg` / `node:sqlite`), email, security headers |
 | `src/domain/` | Shared by browser and server: languages, addresses, card types, matching rules |
-| `src/i18n/` | Interface texts in English, German, Spanish, Portuguese and French |
+| `src/i18n/` | Interface texts in English, German, Spanish, Portuguese, French, Italian, Dutch, Polish and Turkish |
 | `src/content/` | Guides and legal texts |
 | `src/proxy.ts` | Picks the language of the bare address `/` |
 | `scripts/` | `prebuild.ts` (city files, `robots.txt`, sitemap), `seed.ts`, `indexnow.ts`, `build-cities.py` |
@@ -125,17 +125,18 @@ Store apps would need a Trusted Web Activity (Play Store) or a native wrapper (A
 
 ## Languages
 
-English, German, Spanish, Portuguese and French. English lives at `/`, the others under `/de/`, `/es/`, `/pt/` and
-`/fr/`. Every page exists in all five and names the other four to search engines.
+English, German, Spanish, Portuguese, French, Italian, Dutch, Polish and Turkish. English lives at `/`, the others
+under `/de/`, `/es/`, `/pt/`, `/fr/`, `/it/`, `/nl/`, `/pl/` and `/tr/`. Every page exists in all nine and names the
+other eight to search engines.
 
 An address with a prefix always shows that language. Only the bare `/` follows the visitor, in this order:
 
 1. a language they picked in the footer (remembered in a cookie),
-2. the country the request comes from, where one of the five languages is clearly the everyday one,
+2. the country the request comes from, where one of the nine languages is clearly the everyday one,
 3. the language of their device (`Accept-Language`),
 4. English.
 
-Countries with several of the five languages, such as Switzerland, Belgium or Canada, skip step 2. A request
+Countries with several of the nine languages, such as Switzerland, Belgium or Canada, skip step 2. A request
 without a known country and without a language gets English. Invitation and comparison links name no language:
 they open in the language of whoever receives them. The rules are in
 [`src/domain/preferred-locale.ts`](../src/domain/preferred-locale.ts).

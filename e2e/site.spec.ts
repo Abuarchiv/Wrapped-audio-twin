@@ -14,7 +14,7 @@ function watch(page: Page): string[] {
 }
 
 test('every page is complete HTML for search engines, in its own language', async ({ request }) => {
-  expect(allPagePaths()).toHaveLength(50);
+  expect(allPagePaths()).toHaveLength(90);
   for (const { locale, slug, path } of allPagePaths()) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
@@ -85,8 +85,8 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
-  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(50);
-  for (const path of ['/og.jpg', '/og/en.jpg', '/og/de.jpg', '/og/es.jpg', '/og/pt.jpg', '/og/fr.jpg']) expect((await request.get(path)).headers()['content-type'], path).toBe('image/jpeg');
+  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(90);
+  for (const path of ['/og.jpg', '/og/en.jpg', '/og/de.jpg', '/og/es.jpg', '/og/pt.jpg', '/og/fr.jpg', '/og/it.jpg', '/og/nl.jpg', '/og/pl.jpg', '/og/tr.jpg']) expect((await request.get(path)).headers()['content-type'], path).toBe('image/jpeg');
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
   expect(slashless.headers().location).toBe('/de/');
@@ -203,7 +203,7 @@ test('the service worker keeps the shell available offline and never handles /ap
   const next = await context.newPage();
   await next.goto('/credits/');
   await next.evaluate(() => navigator.serviceWorker.ready);
-  await expect.poll(() => next.evaluate(() => caches.keys())).toEqual(['wat-v1']);
+  await expect.poll(() => next.evaluate(() => caches.keys())).toEqual(['wat-v2']);
   // Expected noise: the offline visits, and the 401 the fake key above earns.
   expect(problems.filter((message) => !/ERR_INTERNET_DISCONNECTED|status of 401/.test(message))).toEqual([]);
 });
@@ -271,7 +271,7 @@ test('the bare address follows the visitor (country, then device); a prefix or a
     headers: { 'accept-language': visitor.language ?? '', ...(visitor.country ? { 'x-vercel-ip-country': visitor.country } : {}), ...(visitor.cookie ? { cookie: visitor.cookie } : {}) },
   });
   for (const [visitor, to] of [
-    [{ country: 'DE', language: 'en-US,en;q=0.9' }, '/de/'], [{ country: 'BR', language: 'en' }, '/pt/'], [{ country: 'MX' }, '/es/'], [{ country: 'FR', language: 'de' }, '/fr/'],
+    [{ country: 'DE', language: 'en-US,en;q=0.9' }, '/de/'], [{ country: 'BR', language: 'en' }, '/pt/'], [{ country: 'MX' }, '/es/'], [{ country: 'FR', language: 'de' }, '/fr/'], [{ country: 'IT', language: 'en' }, '/it/'], [{ country: 'NL' }, '/nl/'], [{ country: 'PL', language: 'de' }, '/pl/'], [{ country: 'TR' }, '/tr/'],
     [{ country: 'CH', language: 'de-CH,de;q=0.9,fr;q=0.8' }, '/de/'], [{ language: 'pt-BR,pt;q=0.9' }, '/pt/'], [{ country: 'JP', language: 'ja,es;q=0.5' }, '/es/'],
     [{ country: 'US', language: 'en-US', cookie: 'NEXT_LOCALE=fr' }, '/fr/'],
   ] as const) {

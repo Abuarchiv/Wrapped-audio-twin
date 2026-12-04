@@ -29,7 +29,7 @@ import { initialsOf } from './Profile.tsx';
 import { ProfilePage } from './Profile.tsx';
 import { SavedStory } from './SavedStory.tsx';
 
-// The legal texts of all five languages are only fetched when someone opens them, and so is the private comparison
+// The legal texts of all nine languages are only fetched when someone opens them, and so is the private comparison
 // with the matching code it runs in the browser.
 const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });
 const Compare = dynamic(() => import('./Compare.tsx').then((m) => m.Compare), { ssr: false });

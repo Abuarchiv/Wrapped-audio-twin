@@ -11,6 +11,7 @@ test('language of "/": the choice in the footer first, then the country, then th
   assert.equal(preferredLocale({ country: 'DE', accepted: 'en-US,en;q=0.9' }), 'de', 'the country outranks the device');
   assert.equal(preferredLocale({ country: 'US', accepted: 'de-DE,de;q=0.9' }), 'en', 'also when the country speaks English');
   assert.equal(preferredLocale({ country: 'br', accepted: 'en' }), 'pt', 'the country code in any case');
+  for (const [country, locale] of [['IT', 'it'], ['NL', 'nl'], ['PL', 'pl'], ['TR', 'tr']] as const) assert.equal(preferredLocale({ country, accepted: 'en-US' }), locale, `${country}: the country decides`);
   for (const country of ['CH', 'BE', 'CA', 'JP', '', null, undefined]) {
     assert.equal(preferredLocale({ country, accepted: 'fr-CH,fr;q=0.9,de;q=0.8' }), 'fr', `${String(country)}: several languages or unknown, the device decides`);
   }
@@ -25,6 +26,8 @@ test('device language: the browser\'s order of preference, regions folded into t
   assert.equal(acceptedLocale('en;q=0.4, de;q=0.9'), 'de');
   assert.equal(acceptedLocale('de;q=0, en'), 'en', 'q=0 means "not this one"');
   assert.equal(acceptedLocale('EN-us'), 'en');
+  assert.equal(acceptedLocale('nl-BE,nl;q=0.9,en;q=0.5'), 'nl');
+  assert.equal(acceptedLocale('tr-TR,tr;q=0.9'), 'tr');
   for (const nothing of ['', '*', 'ja,zh-CN;q=0.8', ';;;', null, undefined]) assert.equal(acceptedLocale(nothing), null, String(nothing));
 });
 

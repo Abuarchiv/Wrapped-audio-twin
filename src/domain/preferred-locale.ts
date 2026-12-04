@@ -7,7 +7,7 @@ import type { Locale } from './locales.ts';
 /** The cookie that remembers a language picked in the footer. It holds nothing but the language. */
 export const LOCALE_COOKIE = 'NEXT_LOCALE';
 
-// Only countries where one of the five languages is clearly the one people read every day. Countries with
+// Only countries where one of our languages is clearly the one people read every day. Countries with
 // several (Switzerland, Belgium, Luxembourg, Canada) and every country not listed leave it to the device.
 const COUNTRIES: Record<Locale, string> = {
   en: 'US GB IE AU NZ',
@@ -15,6 +15,10 @@ const COUNTRIES: Record<Locale, string> = {
   es: 'ES MX AR CO CL PE VE EC GT CU BO DO HN PY SV NI CR PA UY PR',
   pt: 'BR PT AO MZ CV GW ST',
   fr: 'FR MC RE GP MQ GF YT NC PF SN CI ML BF NE TG BJ GA CG CD GN',
+  it: 'IT SM VA',
+  nl: 'NL SR',
+  pl: 'PL',
+  tr: 'TR',
 };
 /** ISO 3166-1 alpha-2 country code -> the language of that country. */
 export const COUNTRY_LOCALE: ReadonlyMap<string, Locale> = new Map(

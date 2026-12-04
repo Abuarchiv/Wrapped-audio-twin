@@ -168,4 +168,132 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
       ['Que deviennent tes données ?', `<p>Nous n’enregistrons que ce que tu saisis. Personne ne peut parcourir les cartes. Il n’y a ni comptes, ni cookies, ni publicité, ni pistage. <a class="textlink" href="{home}#/privacy">Lire les détails</a>.</p>`],
     ],
   },
+  it: {
+    title: 'Come trovare il tuo Audio Twin di Spotify Wrapped (2026)',
+    desc: 'Come trovare il tuo Audio Twin (gemello musicale) di Spotify Wrapped 2026: niente nome e niente pulsante per salutare. Cosa dicono le schede e come ritrovarvi.',
+    h1: 'Come trovare il tuo Audio Twin di Spotify Wrapped',
+    lede: 'Wrapped 2026 ti abbina a un ascoltatore da qualche altra parte nel mondo: il tuo gemello musicale. Ti dice qualcosa su di lui. Non ti dice chi è, e non c’è nessun pulsante per salutarlo. Ecco cosa puoi fare con le tue schede.',
+    sections: [
+      ['Cos’è l’Audio Twin in Spotify Wrapped?', `<p>È una novità di Spotify Wrapped 2026, annunciata nella ${official}. Spotify sceglie un altro ascoltatore il cui anno suona come il tuo, in un altro paese, e ti mostra un breve profilo. Partecipano solo gli ascoltatori dai 18 anni in su.</p>
+      <p>Vedi il tuo Audio Twin nel tuo Wrapped personale, nell’app Spotify sul telefono. Il Wrapped completo non è disponibile su desktop né nel web player.</p>
+      <p>Non trovi ancora il tuo riepilogo? <a class="textlink" href="{home}spotify-wrapped-2026/">Apri Spotify Wrapped 2026 sul telefono</a>.</p>`],
+      ['Cosa dicono le schede dell’Audio Twin?', `<ul>
+        <li><strong>Dove:</strong> un luogo vicino a cui si trova il tuo twin, per esempio «vicino a Barcellona, Spagna». È una zona approssimativa, non per forza la sua città.</li>
+        <li><strong>Chi:</strong> la sua età, il segno zodiacale, il momento della giornata in cui ascolta di solito e il mese in cui si è iscritto a Spotify.</li>
+        <li><strong>Come siete collegati:</strong> due artisti che vi collegano, il numero di artisti top in comune, un genere in comune e a volte una canzone in comune.</li>
+        <li><strong>Una canzone dalla sua libreria:</strong> titolo, artista e quante volte il tuo twin l’ha ascoltata.</li>
+      </ul>
+      <p>Non tutte le schede mostrano ogni dettaglio, e le parole dipendono dalla lingua della tua app.</p>`],
+      ['Puoi contattare il tuo Audio Twin su Spotify?', `<p>No. Spotify non mostra né un nome né un profilo, e nell’app non puoi metterti in contatto. Spotify ha detto a ${press} che la funzione è fatta così per proteggere la privacy degli utenti.</p>`],
+      ['Come trovi comunque il tuo Audio Twin?', `<p>Anche il tuo twin ha ricevuto il suo Wrapped. Se inserite entrambi le vostre schede del twin, le due possono essere confrontate.</p>
+      <ol>
+        <li>Apri il tuo Wrapped e fai gli screenshot delle schede del twin.</li>
+        <li>Scegli gli screenshot: la scheda con il luogo e la scheda di collegamento con i due artisti. Il tuo browser li legge da solo e le immagini non lasciano mai il tuo dispositivo.</li>
+        <li>Controlla la scheda che ne esce e tocca un pulsante. Su di te non viene chiesto nulla. Se preferisci, puoi ancora scriverla a mano.</li>
+        <li>Conserva il link che ricevi. Non c’è nessun account e nessuna password.</li>
+        <li>Quando qualcuno inserisce una scheda che corrisponde alla tua, la vedete entrambi e ognuno dice sì o no. Una chat privata si apre solo dopo due sì.</li>
+      </ol>`],
+      ['Come capisci che è davvero il tuo twin?', `<p>Gusti simili non bastano: molte persone hanno 27 anni e amano gli stessi artisti. Per questo confrontiamo i fatti in entrambe le direzioni. Quello che dice la tua scheda sul tuo twin deve corrispondere all’altra persona, e quello che dice la sua scheda sul suo twin deve corrispondere a te.</p>
+      <p>I dettagli rari contano di più: il mese di iscrizione, i due artisti della scheda di collegamento, la canzone regalata. Vedi campo per campo cosa coincide, cosa quasi coincide e cosa no. Poi decidi tu. Se il risultato non è chiaro, non mostriamo nessuno.</p>
+      <p>Spotify non ha detto se tu sei anche il twin del tuo twin. Se corrisponde una sola direzione, te lo diciamo.</p>`],
+      ['E se il tuo twin non è ancora qui?', `<p>Allora la tua scheda aspetta. Non dovete esserci nello stesso momento: il tuo twin può inserire la sua scheda la settimana prossima e potete comunque abbinarvi, se gli indizi coincidono. Questo sito è nuovo, quindi ci sono ancora poche schede. Condividi l’immagine della tua ricerca dove il tuo twin potrebbe vederla. La tua scheda viene eliminata al più tardi 180 giorni dopo l’ultima modifica, oppure appena la elimini tu.</p>`],
+      ['Che fine fanno i tuoi dati?', `<p>Salviamo solo ciò che scrivi tu. Nessuno può sfogliare le schede. Non ci sono account, cookie, pubblicità né tracciamento. <a class="textlink" href="{home}#/privacy">Leggi i dettagli</a>.</p>`],
+    ],
+  },
+  nl: {
+    title: 'Audio Twin vinden: zo vind je je Spotify-twin (2026)',
+    desc: 'Zo vind je je Audio Twin (muzikale tweeling) uit Spotify Wrapped 2026: geen naam, geen manier om hallo te zeggen. Wat de kaarten tonen en hoe je elkaar toch vindt.',
+    h1: 'Zo vind je je Spotify Wrapped Audio Twin',
+    lede: 'Wrapped 2026 koppelt je aan een luisteraar ergens anders ter wereld, je muzikale tweeling. Je krijgt een paar dingen over die persoon te zien. Wie het is, hoor je niet, en er is geen knop om hallo te zeggen. Dit kun je met je kaarten doen.',
+    sections: [
+      ['Wat is de Audio Twin in Spotify Wrapped?', `<p>Het is een nieuw onderdeel van Spotify Wrapped 2026, aangekondigd in de ${official}. Spotify kiest één andere luisteraar in een ander land wiens jaar klonk als het jouwe, en laat je een kort profiel van die persoon zien. Alleen luisteraars van 18 jaar en ouder doen mee.</p>
+      <p>Je ziet je Audio Twin in je persoonlijke Wrapped in de Spotify-app op je telefoon. De volledige Wrapped is er niet op desktop of in de webspeler.</p>
+      <p>Zoek je je overzicht nog? <a class="textlink" href="{home}spotify-wrapped-2026/">Open Spotify Wrapped 2026 op je telefoon</a>.</p>`],
+      ['Wat vertellen de Audio Twin-kaarten je?', `<ul>
+        <li><strong>Waar:</strong> een plek in de buurt van je twin, bijvoorbeeld “in de buurt van Barcelona, Spanje”. Dat is een ruim gebied, niet per se de woonplaats.</li>
+        <li><strong>Wie:</strong> leeftijd, sterrenbeeld, het moment van de dag waarop je twin meestal luistert en de maand waarin die persoon zich bij Spotify aanmeldde.</li>
+        <li><strong>Hoe jullie verbonden zijn:</strong> twee artiesten die jullie verbinden, het aantal topartiesten dat jullie delen, een gedeeld genre en soms een gedeeld nummer.</li>
+        <li><strong>Een nummer uit hun bibliotheek:</strong> titel, artiest en hoe vaak je twin het draaide.</li>
+      </ul>
+      <p>Niet elke kaart toont alle details, en de formulering hangt af van de taal van je app.</p>`],
+      ['Kun je contact opnemen met je Audio Twin op Spotify?', `<p>Nee. Spotify toont geen naam en geen profiel, en je kunt in de app geen contact leggen. Spotify vertelde ${press} dat de functie zo is gebouwd om de privacy van gebruikers te beschermen.</p>`],
+      ['Hoe vind je je Audio Twin dan toch?', `<p>Je twin heeft ook een Wrapped gekregen. Voeren jullie allebei jullie twinkaarten in, dan kunnen de twee worden vergeleken.</p>
+      <ol>
+        <li>Open je Wrapped en maak screenshots van de twinkaarten.</li>
+        <li>Kies de screenshots: de kaart met de plaats en de verbindingskaart met de twee artiesten. Je browser leest ze zelf en de afbeeldingen verlaten je apparaat nooit.</li>
+        <li>Controleer de kaart die eruit komt en tik op één knop. Over jezelf wordt niets gevraagd. Intypen kan nog steeds, als je dat liever doet.</li>
+        <li>Bewaar de link die je krijgt. Er is geen account en geen wachtwoord.</li>
+        <li>Vult iemand een kaart in die bij de jouwe past, dan zien jullie dat allebei en zegt ieder ja of nee. Pas na twee keer ja gaat er een privéchat open.</li>
+      </ol>`],
+      ['Hoe weet je dat het echt je twin is?', `<p>Een vergelijkbare smaak is niet genoeg: veel mensen zijn 27 en houden van dezelfde artiesten. Daarom vergelijken we feiten in beide richtingen. Wat jouw kaart over je twin zegt, moet bij de ander passen, en wat hun kaart over hun twin zegt, moet bij jou passen.</p>
+      <p>Zeldzame details tellen het zwaarst: de maand van aanmelden, de twee artiesten op de verbindingskaart, het cadeaunummer. Je ziet per veld wat klopt, wat bijna klopt en wat verschilt. Daarna beslis jij. Is de uitkomst niet duidelijk, dan tonen we niemand.</p>
+      <p>Spotify heeft niet gezegd of jij ook de twin van je twin bent. Past maar één richting, dan laten we dat weten.</p>`],
+      ['Wat als je twin er nog niet is?', `<p>Dan wacht je kaart. Jullie hoeven niet tegelijk hier te zijn: je twin kan volgende week de kaart invullen en jullie kunnen nog steeds matchen als de aanwijzingen kloppen. Deze site is nieuw, dus er staan nog weinig kaarten in. Deel je zoekafbeelding op een plek waar je twin hem kan zien. Je kaart wordt uiterlijk 180 dagen na de laatste wijziging verwijderd, of zodra je hem zelf verwijdert.</p>`],
+      ['Wat gebeurt er met je gegevens?', `<p>We slaan alleen op wat je zelf invult. Niemand kan door de kaarten bladeren. Er zijn geen accounts, geen cookies, geen advertenties en geen tracking. <a class="textlink" href="{home}#/privacy">Lees de details</a>.</p>`],
+    ],
+  },
+  pl: {
+    title: 'Jak znaleźć swojego Audio Twin ze Spotify Wrapped (2026)',
+    desc: 'Jak znaleźć Audio Twin (muzyczny bliźniak) ze Spotify Wrapped 2026: bez imienia i bez możliwości napisania „cześć”. Co mówią karty i jak się odnaleźć.',
+    h1: 'Jak znaleźć swojego Audio Twin ze Spotify Wrapped',
+    lede: 'Wrapped 2026 łączy cię z jedną osobą, która słucha muzyki gdzieś indziej na świecie. Podpowiada kilka rzeczy na jej temat. Nie mówi, kim jest, i nie ma przycisku, żeby napisać „cześć”. Oto, co możesz zrobić ze swoimi kartami.',
+    sections: [
+      ['Czym jest Audio Twin w Spotify Wrapped?', `<p>To nowość w Spotify Wrapped 2026, ogłoszona w ${official}. Spotify wybiera inną osobę z innego kraju, której rok brzmiał podobnie do twojego, i pokazuje ci jej krótki profil. W zabawie biorą udział tylko osoby, które skończyły 18 lat.</p>
+      <p>Swojego Audio Twin zobaczysz we własnym Wrapped, w aplikacji Spotify na telefonie. Pełny Wrapped nie jest dostępny na komputerze ani w odtwarzaczu internetowym.</p>
+      <p>Wciąż szukasz swojego podsumowania? <a class="textlink" href="{home}spotify-wrapped-2026/">Otwórz Spotify Wrapped 2026 na telefonie</a>.</p>`],
+      ['Co mówią karty Audio Twin?', `<ul>
+        <li><strong>Gdzie:</strong> miejsce, w pobliżu którego jest twój twin, na przykład „w pobliżu Barcelony, Hiszpania”. To przybliżony obszar, niekoniecznie jego miasto.</li>
+        <li><strong>Kto:</strong> wiek, znak zodiaku, pora dnia, o której zwykle słucha, i miesiąc, w którym dołączył do Spotify.</li>
+        <li><strong>Co was łączy:</strong> dwóch artystów, którzy was łączą, liczba wspólnych topowych artystów, wspólny gatunek, a czasem wspólny utwór.</li>
+        <li><strong>Utwór z jego biblioteki:</strong> tytuł, wykonawca i to, ile razy twój twin go odtworzył.</li>
+      </ul>
+      <p>Nie każda karta pokazuje wszystkie szczegóły, a sformułowania zależą od języka twojej aplikacji.</p>`],
+      ['Czy w Spotify można skontaktować się ze swoim Audio Twin?', `<p>Nie. Spotify nie pokazuje ani imienia, ani profilu i w aplikacji nie da się nawiązać kontaktu. Spotify przekazało serwisowi ${press}, że funkcja jest tak zbudowana, by chronić prywatność użytkowników.</p>`],
+      ['Jak mimo to znaleźć swojego Audio Twin?', `<p>Twój twin też dostał swój Wrapped. Jeśli oboje dodacie swoje karty twina, można je porównać.</p>
+      <ol>
+        <li>Otwórz swój Wrapped i zrób zrzuty ekranu kart twina.</li>
+        <li>Wybierz zrzuty ekranu: kartę z miejscem i kartę połączenia z dwoma artystami. Przeglądarka odczyta je sama, a obrazy nie opuszczą twojego urządzenia.</li>
+        <li>Sprawdź powstałą kartę i stuknij jeden przycisk. O tobie nic się nie pyta. Wpisanie ręcznie nadal jest możliwe, jeśli wolisz.</li>
+        <li>Zachowaj otrzymany link. Nie ma konta ani hasła.</li>
+        <li>Gdy ktoś doda kartę, która pasuje do twojej, oboje to zobaczycie i każde z was odpowie „tak” albo „nie”. Prywatny czat otwiera się dopiero po dwóch „tak”.</li>
+      </ol>`],
+      ['Skąd wiadomo, że to naprawdę twój twin?', `<p>Podobny gust to za mało: mnóstwo osób ma 27 lat i uwielbia tych samych artystów. Dlatego porównujemy fakty w obu kierunkach. To, co twoja karta mówi o twoim twinie, musi pasować do tej drugiej osoby, a to, co jej karta mówi o jej twinie, musi pasować do ciebie.</p>
+      <p>Największe znaczenie mają rzadkie szczegóły: miesiąc dołączenia, dwaj artyści z karty połączenia, podarowany utwór. Widzisz pole po polu, co pasuje, co prawie pasuje, a co się różni. Potem to ty decydujesz. Jeśli wynik nie jest jednoznaczny, nikogo nie pokazujemy.</p>
+      <p>Spotify nie powiedziało, czy ty też jesteś twinem swojego twina. Jeśli pasuje tylko jeden kierunek, mówimy ci o tym.</p>`],
+      ['Co, jeśli twojego twina jeszcze tu nie ma?', `<p>Wtedy twoja karta czeka. Nie musicie być tu w tym samym czasie: twój twin może wpisać swoją kartę w przyszłym tygodniu i nadal możecie się dopasować, jeśli wskazówki się zgadzają. Strona jest nowa, więc kart jest na razie niewiele. Udostępnij swój obraz wyszukiwania tam, gdzie twój twin może go zobaczyć. Twoja karta zostaje usunięta najpóźniej 180 dni po ostatniej zmianie albo od razu, gdy ją usuniesz.</p>`],
+      ['Co dzieje się z twoimi danymi?', `<p>Zapisujemy tylko to, co wpiszesz. Nikt nie może przeglądać kart. Nie ma kont, plików cookie, reklam ani śledzenia. <a class="textlink" href="{home}#/privacy">Przeczytaj szczegóły</a>.</p>`],
+    ],
+  },
+  tr: {
+    title: 'Spotify Wrapped Audio Twin (ses ikizi) nasıl bulunur? (2026)',
+    desc: 'Spotify Wrapped 2026 Audio Twin’ini, yani ses ikizini nasıl bulursun? İsim de yok, merhaba demenin yolu da. Kartlar ne söylüyor ve birbirinizi nasıl bulabilirsiniz?',
+    h1: 'Spotify Wrapped Audio Twin (ses ikizi) nasıl bulunur?',
+    lede: 'Wrapped 2026 seni dünyanın başka bir yerindeki bir dinleyiciyle, yani ses ikizinle eşleştiriyor. Onunla ilgili birkaç şey söylüyor. Kim olduğunu söylemiyor ve merhaba demek için bir düğme de yok. Kartlarınla neler yapabileceğini anlatıyoruz.',
+    sections: [
+      ['Spotify Wrapped’daki Audio Twin nedir?', `<p>Spotify Wrapped 2026’nın yeni bir parçası, ${official} üzerinden duyuruldu. Spotify, yılı seninkine benzer geçen, başka bir ülkeden bir dinleyici seçiyor ve sana onun kısa bir profilini gösteriyor. Yalnızca 18 yaşında ve daha büyük dinleyiciler katılıyor.</p>
+      <p>Audio Twin’ini telefonundaki Spotify uygulamasında, kişisel Wrapped’ında görürsün. Wrapped’ın tamamı masaüstünde ya da web oynatıcıda yok.</p>
+      <p>Özetini hâlâ bulamadın mı? <a class="textlink" href="{home}spotify-wrapped-2026/">Spotify Wrapped 2026’yı telefonunda aç</a>.</p>`],
+      ['Audio Twin kartları ne söylüyor?', `<ul>
+        <li><strong>Nerede:</strong> ikizinin yakınında olduğu bir yer, örneğin “Barselona, İspanya yakınında”. Bu yaklaşık bir bölge, mutlaka yaşadığı şehir değil.</li>
+        <li><strong>Kim:</strong> yaşı, burcu, günün hangi saatinde en çok dinlediği ve Spotify’a katıldığı ay.</li>
+        <li><strong>Nasıl bağlısınız:</strong> sizi birbirine bağlayan iki sanatçı, ortak en çok dinlenen sanatçıların sayısı, ortak bir tür ve bazen ortak bir şarkı.</li>
+        <li><strong>Kitaplığından bir şarkı:</strong> ikizinin şarkısı, sanatçısı ve kaç kez dinlediği.</li>
+      </ul>
+      <p>Her kart her ayrıntıyı göstermez ve ifadeler uygulamanın diline göre değişir.</p>`],
+      ['Spotify’da Audio Twin’inle iletişime geçebilir misin?', `<p>Hayır. Spotify ne isim ne de profil gösteriyor ve uygulamanın içinde bağlanamıyorsun. Spotify, ${press} sitesine özelliğin gizliliği korumak için böyle tasarlandığını söyledi.</p>`],
+      ['Peki Audio Twin’ini yine de nasıl bulursun?', `<p>İkizin de bir Wrapped aldı. İkiniz de ikiz kartlarınızı eklerseniz ikisi karşılaştırılabilir.</p>
+      <ol>
+        <li>Wrapped’ını aç ve ikiz kartlarının ekran görüntüsünü al.</li>
+        <li>Ekran görüntülerini seç: yerin yazdığı kart ve iki sanatçının olduğu bağlantı kartı. Tarayıcın bunları kendisi okur ve görseller cihazından çıkmaz.</li>
+        <li>Ortaya çıkan kartı kontrol et ve tek bir düğmeye dokun. Senin hakkında hiçbir şey sorulmaz. İstersen yine de elle yazabilirsin.</li>
+        <li>Aldığın bağlantıyı sakla. Hesap da şifre de yok.</li>
+        <li>Biri seninkine uyan bir kart eklediğinde ikiniz de görürsünüz ve her biriniz evet ya da hayır dersiniz. Özel sohbet ancak iki evetten sonra açılır.</li>
+      </ol>`],
+      ['Gerçekten ikizin olduğunu nasıl anlarsın?', `<p>Benzer müzik zevki yetmez: pek çok kişi 27 yaşında ve aynı sanatçıları seviyor. O yüzden gerçekleri iki yönde karşılaştırıyoruz. Kartının ikizin hakkında söylediği karşı kişiye uymalı, onun kartının kendi ikizi hakkında söylediği de sana.</p>
+      <p>En çok nadir ayrıntılar sayılır: katıldığı ay, bağlantı kartındaki iki sanatçı, hediye şarkı. Alan alan neyin uyduğunu, neyin neredeyse uyduğunu ve neyin farklı olduğunu görürsün. Sonra karar sen verirsin. Sonuç net değilse kimseyi göstermeyiz.</p>
+      <p>Spotify, senin de ikizinin ikizi olup olmadığını söylemedi. Yalnızca bir yön uyuyorsa bunu sana söyleriz.</p>`],
+      ['İkizin henüz burada değilse ne olur?', `<p>O zaman kartın bekler. Aynı anda burada olmanız gerekmiyor: ikizin kartını gelecek hafta da girebilir ve ipuçları uyuyorsa yine eşleşebilirsiniz. Bu site yeni, o yüzden henüz az kart var. Arama görselini ikizinin görebileceği yerlerde paylaş. Kartın en geç son değişiklikten 180 gün sonra ya da sen sildiğin anda silinir.</p>`],
+      ['Verilerine ne olur?', `<p>Yalnızca yazdıklarını saklarız. Kartlara kimse göz atamaz. Hesap, çerez, reklam ve takip yok. <a class="textlink" href="{home}#/privacy">Ayrıntıları oku</a>.</p>`],
+    ],
+  },
 };

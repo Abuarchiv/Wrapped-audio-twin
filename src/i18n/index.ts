@@ -7,10 +7,14 @@ import { en } from './en.ts';
 import type { Messages } from './en.ts';
 import { es } from './es.ts';
 import { fr } from './fr.ts';
+import { it } from './it.ts';
+import { nl } from './nl.ts';
+import { pl } from './pl.ts';
 import { pt } from './pt.ts';
+import { tr } from './tr.ts';
 
 export type { Messages };
-export const MESSAGES: Record<Locale, Messages> = { en, de, es, pt, fr };
+export const MESSAGES: Record<Locale, Messages> = { en, de, es, pt, fr, it, nl, pl, tr };
 
 export const signName = (t: Messages, sign: Sign): string => t.signs[SIGNS.indexOf(sign)] ?? sign;
 export const listenName = (t: Messages, time: ListenTime): string => t.listens[LISTEN_TIMES.indexOf(time)] ?? time;

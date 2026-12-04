@@ -134,7 +134,7 @@ Luanda|AO|-8.84|13.23
 Baotou|CN|40.65|109.84
 Osaka|JP|34.69|135.50|Ōsaka|
 Linyi|CN|35.06|118.34
-Baoding|CN|38.87|115.46|Prefettura di Baoding|it1
+Baoding|CN|38.87|115.46|Prefettura di Baoding|
 Kaohsiung|TW|22.63|120.30|Kaohsiung City;Gaoxiong|
 Brooklyn|US|40.65|-73.95|Borough of Brooklyn|
 Guayaquil|EC|-2.17|-79.92|Guaiaquil|pt1
@@ -165,7 +165,7 @@ Nanchang|CN|28.68|115.85
 Baku|AZ|40.41|49.87|Bakú;Bacu;Bakou;Bakoe;Bakü|es1,fr3,nl4,tr5
 Nagoya|JP|35.18|136.91|Nagoya City;Nagoia;Nagoja|pt2,pl3
 Rom;Rome;Roma|IT|41.90|12.50|Rzym|es2,pt2,it2,pl3,tr2
-Queens|US|40.68|-73.84|Borough of Queens;Queens County;Condado de Queens;Comté de Queens|en1
+Queens|US|40.68|-73.84|Borough of Queens;Queens County;Condado de Queens;Comté de Queens|
 Mashhad|IR|36.30|59.61|Mashad;Maschhad;Mexed;Meszhed;Meşhed|pt3,pl4,tr5
 Shaoxing|CN|30.00|120.58
 Nantong|CN|32.03|120.87
@@ -213,7 +213,7 @@ Tangerang|ID|-6.18|106.63
 Hyderabad|PK|25.40|68.38|Hyderābād;Hyderâbâd;Hajdarabad;Haydarabad|en1,fr2,pl3,tr4
 Beirut|LB|33.89|35.50|Beirute;Beyrouth;Beiroet;Bejrut;Beyrut|pt1,fr2,nl3,pl4,tr5
 Jieyang|CN|23.54|116.37
-Jilin|CN|43.85|126.56|Jilin City;Ciudad de Jilin|en1,es2
+Jilin|CN|43.85|126.56|Jilin City;Ciudad de Jilin|es2
 Jiading|CN|31.39|121.24
 Bukarest;Bucharest;București|RO|44.43|26.10|Bucarest;Bucareste;Boekarest;Bukareszt;Bükreş|es3,pt4,fr3,it3,nl5,pl6,tr7
 Camayenne|GN|9.54|-13.69
@@ -224,7 +224,7 @@ Tainan|TW|22.99|120.21|Tainan City|
 Kaduna|NG|10.53|7.44
 Omdurman|SD|15.64|32.48|Omdurmán;Omdourman|es1,fr2
 Thāne;Thane|IN|19.20|72.96||de1
-Iztapalapa|MX|19.36|-99.06|Delegación Iztapalapa;Delegazione Iztapalapa|es1,it2
+Iztapalapa|MX|19.36|-99.06|Delegación Iztapalapa;Delegazione Iztapalapa|it2
 Diyarbakır;Diyarbakir|TR|37.91|40.22|Amida|en0,es0,fr0,nl0,pl2,tr0
 Santa Cruz de la Sierra|BO|-17.78|-63.18|Santa Cruz da Serra;Santa Cruz|pl2
 Vadodara|IN|22.30|73.21
@@ -232,7 +232,7 @@ Adana|TR|36.99|35.33
 Nanyang|CN|33.01|112.55
 Abu Dhabi|AE|24.45|54.38|Abu Dhabi Island and Internal Islands City;Abu Dabi;Abou Dabi;Abu Zabi|es2,pt2,fr3,pl4,tr2
 Palembang|ID|-2.92|104.75|Palimbão|pt1
-Sharjah|AE|25.33|55.41|Sharjah city;Schardscha;Sarja;Charjah;Sharja;Szardża;Şarika|en1,de2,es3,fr4,it5,pl6,tr7
+Sharjah|AE|25.33|55.41|Sharjah city;Schardscha;Sarja;Charjah;Sharja;Szardża;Şarika|de2,es3,fr4,it5,pl6,tr7
 Bhopal|IN|23.25|77.40
 Jiangmen|CN|22.58|113.08|Kongmoon|
 Benin City|NG|6.34|5.63|Benin-Stadt;Ciudad de Benín;Benim;Benin|de1,es2,pt3,pl4
@@ -360,7 +360,7 @@ Basrah|IQ|30.51|47.78|Basra;Basora;Baçorá;Bassora;Bassorah;Bàssora;Al-Basra|e
 Saitama|JP|35.91|139.66
 Niamey|NE|13.51|2.11
 Liupanshui|CN|26.59|104.83
-Taguig|PH|14.52|121.08|City of Taguig|en1
+Taguig|PH|14.52|121.08|City of Taguig|
 Maoming|CN|21.67|110.91
 Tripoli|LY|32.89|13.19|Tripolis;Trípoli;Trypolis;Trablus|de1,es2,pt2,pl3,tr4
 Madinah|SA|24.47|39.61|Al-Madinah al-Munawwarah;Medina;Médine;Medyna;Medine|en1,de2,es2,pt2,fr3,it2,nl2,pl4,tr5
@@ -446,7 +446,7 @@ Jerewan;Yerevan|AM|40.18|44.51|Ereván;Erevan;Jerevan;Erywań;Erivan|es2,pt3,fr3
 Luohu District|CN|22.55|114.13
 Vijayawada|IN|16.51|80.65|Widźajawada|pl1
 Fengxiang|CN|30.86|121.47
-Bijie|CN|27.30|105.29|Préfecture de Bijie|fr1
+Bijie|CN|27.30|105.29|Préfecture de Bijie|
 Monterrey|MX|25.69|-100.32|Monterrey City;Monterrei|pt2
 Rostov-on-Don|RU|47.22|39.71|Rostow am Don;Rostov del Don;Rostov do Don;Rostov-sur-le-Don;Rostov sul Don;Rostov aan de Don;Rostów nad Donem;Rostov-na-Donu|de1,es2,pt3,fr4,it5,nl6,pl7,tr8
 Zhuzhou|CN|27.83|113.15
@@ -493,7 +493,7 @@ Pointe-Noire|CG|-4.78|11.86
 Maceió;Maceio|BR|-9.67|-35.74|Macelo|es0,pt0,fr0,it0,nl0,pl0
 Campinas|BR|-22.91|-47.06|Campinas e Região;Região de Campinas|
 Sanya|CN|18.25|109.51
-Rangpur|BD|25.75|89.25|Rangpur City;Rongpur|en1,pl2
+Rangpur|BD|25.75|89.25|Rangpur City;Rongpur|pl2
 Kirkuk|IQ|35.47|44.39|Kirkouk;Kirkoek;Kerkük|fr1,tr3
 Ashgabat|TM|37.95|58.38|Ashkhabad;Ashkabad;Aşgabat;Aschgabat;Asjabad;Asgabate;Achgabat;Asjchabad;Aszchabad;Aşkabat|de4,es5,pt3,fr7,it3,nl8,pl9,tr10
 Shaoguan|CN|24.80|113.58
@@ -506,7 +506,7 @@ Dublin|IE|53.35|-6.26|Dublin city;Dublín;Dublino|es2,it3
 Tiruchirappalli|IN|10.82|78.70|Tiruchchirappalli;Tiruchirapalli|pl2
 Yongzhou|CN|26.42|111.61|Lingling|
 Brüssel;Brussels;Bruxelles|BE|50.85|4.35|City of Brussels;Bruselas;Bruxelas;Città di Bruxelles;Brussel;Bruksela;Brüksel|es4,pt5,fr2,it2,nl7,pl8,tr9
-Zamboanga|PH|6.91|122.07|Zamboanga City|en1
+Zamboanga|PH|6.91|122.07|Zamboanga City|
 Ottawa|CA|45.42|-75.70|Otava|pt1
 Huzhou|CN|30.87|120.09
 Volgograd|RU|48.71|44.50|Wolgograd;Volgogrado;Wołgograd|de1,es2,pt2,nl1,pl3
@@ -561,7 +561,7 @@ Hubballi|IN|15.35|75.13
 Padang|ID|-0.95|100.35
 Kitakyushu|JP|33.85|130.85|Kitakyūshū|de1,es1,fr1,pl1
 Taiz|YE|13.58|44.02|Taëz|fr1
-Setagaya|JP|35.64|139.65|Setagaya City|en1
+Setagaya|JP|35.64|139.65|Setagaya City|
 Chihuahua|MX|28.63|-106.07|Chihuahua City|
 Nay Pyi Taw|MM|19.75|96.13|Naypyitaw;Naypyidaw;Naipidau|de2,pt3,fr2
 Eskişehir;Eskisehir|TR|39.78|30.52||en0,es0,pt0,fr0,tr0
@@ -571,7 +571,7 @@ Salem|IN|11.65|78.16|Selam|de1
 São Luís;Sao Luis|BR|-2.53|-44.30||es0,pt0,fr0,it0,nl0,pl0
 Seongnam-si|KR|37.44|127.14|Seongnam|
 Cartagena|CO|10.39|-75.48|Cartagena de Indias;Cartagena das Índias;Carthagène des Indes;Carthagène|es1,pt2,fr4,it1,pl1
-Antipolo|PH|14.63|121.12|Antipolo City|en1
+Antipolo|PH|14.63|121.12|Antipolo City|
 Sialkot|PK|32.49|74.53|Sijalkot|pl1
 Laibin|CN|23.75|109.22
 Warri|NG|5.52|5.75
@@ -638,7 +638,7 @@ Shangyu|CN|30.02|120.87
 Xinyu|CN|27.80|114.93
 Pietermaritzburg|ZA|-29.62|30.39
 Yibin|CN|28.76|104.64
-Naucalpan de Juárez;Naucalpan de Juarez|MX|19.48|-99.24|Naucalpan;Municipio Naucalpan de Juárez|en2,de3,es0,nl0
+Naucalpan de Juárez;Naucalpan de Juarez|MX|19.48|-99.24|Naucalpan;Municipio Naucalpan de Juárez|en2,es0,nl0
 Kampung Baru Subang|MY|3.15|101.53
 Bouaké;Bouake|CI|7.69|-5.03||en0,es0,pt0,fr0
 Taicang|CN|31.45|121.09
@@ -756,7 +756,7 @@ Agadir|MA|30.42|-9.60|Ağadir|tr1
 Edogawe|JP|35.69|139.87|Edogawa City|en1
 Sarajevo|BA|43.86|18.41|Sarajewo;Saraybosna|pl1,tr2
 Balikpapan|ID|-1.27|116.83
-Adachi|JP|35.76|139.81|Adachi City|en1
+Adachi|JP|35.76|139.81|Adachi City|
 Bauchi|NG|10.31|9.84|Bauczi|pl1
 Shizuoka|JP|34.98|138.38
 Tunis|TN|36.81|10.18|Tunez;Túnez;Tunes;Tunisi;Tunus|es2,pt3,it4,tr5
@@ -771,7 +771,7 @@ Beira|MZ|-19.84|34.84
 Hongkou|CN|31.25|121.49
 Saragossa;Zaragoza|ES|41.65|-0.88|Zaragosa;Saragoça;Saragosse;Saragozza|pt3,fr4,it5,pl0
 Sevilla;Seville|ES|37.39|-5.99|Sevilha;Séville;Siviglia;Sewilla|es0,pt2,fr3,it4,nl0,pl5,tr0
-Baise|CN|23.89|106.63|Baise City|en1
+Baise|CN|23.89|106.63|Baise City|
 Pontianak|ID|-0.03|109.33
 Situbondo|ID|-7.71|114.01
 Agege|NG|6.62|3.33
@@ -818,7 +818,7 @@ Jājmau;Jajmau|IN|26.43|80.41
 Calumbo|AO|-9.15|13.42
 Tlaquepaque|MX|20.64|-103.29|San Pedro Tlaquepaque|nl1
 Frankfurt am Main;Frankfurt|DE|50.11|8.68|Fráncfort;Fráncfort del Meno;Francfort-sur-le-Main;Francoforte;Francoforte sul Meno;Frankfurt nad Menem|es3,pt0,fr4,it6,nl0,pl7
-Macau|MO|22.20|113.54|Macao;Cidade do Santo Nome de Deus de Macau;Makau;Makao|es1,pt2,fr1,it1,pl3,tr4
+Macau|MO|22.20|113.54|Macao;Cidade do Santo Nome de Deus de Macau;Makau;Makao|es1,fr1,it1,pl3,tr4
 Palermo|IT|38.12|13.36|Palerme;Palermu|fr1
 Izhevsk|RU|56.85|53.20|Ischewsk;Ijevsk;Iževsk;Izjevsk;Iżewsk;İjevsk|de1,pt2,fr2,it3,nl4,pl5,tr6
 Colombo|LK|6.93|79.86|Kolombo|pl1,tr1
@@ -915,9 +915,9 @@ Yingkou|CN|40.66|122.23|Newchwang|en1
 Zhangzhou|CN|24.51|117.66
 Reynosa|MX|26.08|-98.28
 Thuận An;Thuan An|VN|10.92|106.71
-Suginami|JP|36.20|140.28|Suginami City|en1
+Suginami|JP|36.20|140.28|Suginami City|
 Baltimore|US|39.29|-76.61|Baltimora|it1
-Itabashi|JP|35.75|139.71|tabashi City|en1
+Itabashi|JP|35.75|139.71|tabashi City|
 New Kingston|JM|18.01|-76.78
 Pelentong|MY|1.52|103.82
 Cimahi|ID|-6.87|107.54
@@ -932,8 +932,8 @@ Bahçelievler;Bahcelievler|TR|41.00|28.86
 Tanta|EG|30.79|31.00
 Jammu|IN|32.74|74.86
 Iskandar Puteri|MY|1.39|103.62
-Calamba|PH|14.21|121.17|Calamba City;Calambá|de1,es2
-Tlalpan|MX|19.30|-99.16|Delegación Tlalpan|es1
+Calamba|PH|14.21|121.17|Calamba City;Calambá|es2
+Tlalpan|MX|19.30|-99.16|Delegación Tlalpan|
 Herāt;Herat|AF|34.35|62.20|Hérat|de1,es0,fr2
 Dongsheng|CN|39.82|109.98
 Gujrat|PK|32.57|74.08
@@ -972,10 +972,10 @@ Chuxiong|CN|25.04|101.55
 Balbala|DJ|11.56|43.11
 Huaihua|CN|27.56|110.00
 Sishui|CN|35.65|117.28
-Muntinlupa|PH|14.39|121.05|City of Muntinlupa|en1
+Muntinlupa|PH|14.39|121.05|City of Muntinlupa|
 Bình Thạnh;Binh Thanh|VN|10.81|106.71
 Zahedan|IR|29.50|60.86|Zahedán|es1
-Banqiao|TW|25.01|121.47|Banqiao District;Banciao District|en1
+Banqiao|TW|25.01|121.47|Banqiao District;Banciao District|en2
 Nanded|IN|19.16|77.31
 Kozhikode|IN|11.25|75.78|City of Spices|
 Ulanqab|CN|40.99|113.13
@@ -997,7 +997,7 @@ Wanning|CN|18.80|110.38
 Owerri|NG|5.48|7.03
 Kota Kuala Muda|MY|5.59|100.37
 Sungai Petani|MY|5.65|100.49
-Kotō;Koto|JP|32.78|130.75|Kōtō City|en2
+Kotō;Koto|JP|32.78|130.75|Kōtō City|
 Kalaburagi|IN|17.34|76.84|Kalaburgi;Gulbarga|de2
 Selayang Baru Utara|MY|3.25|101.67
 Vilnius|LT|54.69|25.28|Vilna;Wilno;Vilnüs|es1,pl2,tr3
@@ -1177,7 +1177,7 @@ Vereeniging|ZA|-26.67|27.93
 Den Haag;The Hague|NL|52.08|4.30|Hague;La Haya;A Haia;La Haye;L'Aia;Haga;Lahey|es3,pt4,fr5,it6,nl0,pl7,tr8
 Long Beach|US|33.77|-118.19
 Gaya|IN|24.80|85.00
-Iloilo|PH|10.70|122.56|Iloilo City|en1,de1
+Iloilo|PH|10.70|122.56|Iloilo City|
 Shouguang|CN|36.88|118.74
 Jingdezhen|CN|29.29|117.21
 Murcia|ES|37.99|-1.13|Múrcia;Murcie;Murcja|pt1,fr2,pl3
@@ -1209,7 +1209,7 @@ Heyuan|CN|23.73|114.68
 Dĩ An;Di An|VN|10.91|106.77
 Kira|UG|0.40|32.63
 Esna|EG|25.29|32.55
-Huangshan|CN|29.71|118.31|Huangshan City|en1
+Huangshan|CN|29.71|118.31|Huangshan City|
 Ḩamāh;Hamah|SY|35.13|36.76|Hama|en2,de2,es2,pt2,fr2,it2,nl2,pl2,tr2
 Jalgaon|IN|21.00|75.57
 Kurnool|IN|15.83|78.04|Karnulu|pl1
@@ -1235,7 +1235,7 @@ Wafangdian|CN|39.62|122.01
 Mansilingan|PH|10.63|122.98
 Kahama|TZ|-3.83|32.60
 Hsinchu|TW|24.80|120.97|Xinzhu|pl1
-Katsushika|JP|35.73|139.85|Katsushika-ku;Katsushika City|en1
+Katsushika|JP|35.73|139.85|Katsushika-ku;Katsushika City|
 Bornova|TR|38.48|27.24
 Rāmgundam;Ramgundam|IN|18.80|79.45
 Batman|TR|37.89|41.13
@@ -1260,7 +1260,7 @@ Campina Grande|BR|-7.23|-35.88
 Ensenada|MX|31.87|-116.60
 Elazığ;Elazig|TR|38.67|39.22|Elâzığ;Elaziğ|en2,es0,pt0,fr0,it2,nl3,pl0,tr2
 Jundiaí;Jundiai|BR|-23.19|-46.88||en0,pt0
-Xochimilco|MX|19.25|-99.10|Delegación Xochimilco|es1
+Xochimilco|MX|19.25|-99.10|Delegación Xochimilco|
 Shyamnagar|IN|22.83|88.37
 Dasmariñas;Dasmarinas|PH|14.33|120.94
 Zhangjiajie|CN|29.13|110.48
@@ -1319,7 +1319,7 @@ Xalapa de Enríquez;Xalapa de Enriquez|MX|19.53|-96.92|Xalapa;Jalapa;Jalapa Enr�
 Rajpur Sonarpur|IN|22.44|88.43|Sonarpur;Sonarpur Rajpur|
 Bratislava|SK|48.15|17.11|Preßburg;Presbourg;Bratysława|pl3
 Taman Petaling|MY|3.20|101.65
-Shinagawa|JP|33.64|133.01|Shinagawa City|en1
+Shinagawa|JP|33.64|133.01|Shinagawa City|
 Al Ḩasakah;Al Hasakah|SY|36.50|40.75|Al-Hasakah;Hasakah;Al-Hasaka;Hasaka;Hassaké;Haseke|en2,de4,es5,pt5,fr6,tr7
 Luxor|EG|25.70|32.64|Lúxor;Louxor;Luksor;El-Uksur|es1,fr2,pl3,tr4
 London|CA|42.98|-81.23
@@ -1436,7 +1436,7 @@ Gauriganj|IN|26.21|81.69
 Makurdi|NG|7.73|8.52
 Palu|ID|-0.91|119.87
 Takoradi|GH|4.90|-1.76|Takoradze|en1
-Samut Prakan|TH|13.60|100.60|Mueang Samut Prakan|en1
+Samut Prakan|TH|13.60|100.60|Mueang Samut Prakan|
 Khamis Mushait|SA|18.30|42.73|Chamis Muschait;Chamis Muszajt;Hamis Muşayt|de1,pl2,tr3
 Ambato|EC|-1.25|-78.62
 Carapicuíba;Carapicuiba|BR|-23.52|-46.84
@@ -1454,7 +1454,7 @@ Iztacalco|MX|19.40|-99.10
 Kākināda;Kakinada|IN|16.96|82.24
 Betim|BR|-19.97|-44.20
 Las Palmas de Gran Canaria;Las Palmas|ES|28.12|-15.44|Palmas de Gran Canaria;Las Palmas de G.C.|es0,fr0,it0,nl0,pl0
-Cotabato|PH|7.22|124.25|Cotabato City|en1,nl1
+Cotabato|PH|7.22|124.25|Cotabato City|
 Bawshar|OM|23.58|58.40
 Latur|IN|18.40|76.57
 Tanzhou|CN|22.26|113.47
@@ -1493,7 +1493,7 @@ Bafoussam|CM|5.48|10.42|Befoussam;Bafusam;Bafousam|
 Thủ Dầu Một;Thu Dau Mot|VN|10.98|106.65||de1
 Takasaki|JP|36.33|139.02
 Seremban|MY|2.73|101.94
-Miguel Hidalgo|MX|19.43|-99.20|Delegación Miguel Hidalgo|es1
+Miguel Hidalgo|MX|19.43|-99.20|Delegación Miguel Hidalgo|
 Nagano|JP|36.65|138.18
 Tawau|MY|4.24|117.89
 Dachang|CN|31.31|121.42
@@ -1558,7 +1558,7 @@ Sultanbeyli|TR|40.96|29.27
 Taraz|KZ|42.90|71.37|Taras|de1
 Yangsan|KR|35.34|129.03
 Dniprovskyi|UA|50.45|30.60
-San Jose del Monte|PH|14.81|121.05|San Jose del Monte City;San José del Monte|de1,es2
+San Jose del Monte|PH|14.81|121.05|San Jose del Monte City;San José del Monte|es2
 Abū al-Kahṣīb;Abu al-Kahsib|IQ|30.44|47.88
 Gwangmyeong|KR|37.48|126.87
 Zanjan|IR|36.68|48.50|Zandschan|de1
@@ -1615,7 +1615,7 @@ Belfast|GB|54.60|-5.93|Belfast City|
 Long Bien|VN|21.03|105.90
 Camagüey;Camagueey|CU|21.38|-77.92||en0,es0,pt0,fr0,it0,nl0,pl0,tr0
 Bilbao|ES|43.26|-2.93|El Bocho;Bilbau|pt2
-Ambon|ID|-3.70|128.18|Ambon City|en1
+Ambon|ID|-3.70|128.18|Ambon City|
 Brest|BY|52.11|23.72|Brėst;Brześć|it1,pl2
 Ribeirão das Neves;Ribeirao das Neves|BR|-19.77|-44.09||en0,pt0
 Chifeng|CN|42.27|118.96|Tschiföng|de1
@@ -1682,7 +1682,7 @@ Quận Mười Một;Quan Muoi Mot|VN|10.76|106.64
 Nukus|UZ|42.46|59.61|Noukous|fr1
 Konak|TR|38.40|27.10
 Maebashi|JP|36.40|139.08
-Kita|JP|35.75|139.73|Kita-ku|en1
+Kita|JP|35.75|139.73|Kita-ku|
 Ciudad Victoria|MX|23.74|-99.14
 Soledad de Graciano Sánchez;Soledad de Graciano Sanchez|MX|22.19|-100.94||es0
 Kochi|JP|33.55|133.53
@@ -1704,7 +1704,7 @@ Guédiawaye;Guediawaye|SN|14.77|-17.40
 Plowdiw;Plovdiv|BG|42.14|24.75|Filippopoli;Płowdiw;Filibe|it2,pl3,tr4
 Ciudad Obregón;Ciudad Obregon|MX|27.49|-109.94||en0,es0,fr0,nl0,pl0
 Wŏnsan;Wonsan|KP|39.15|127.44
-Brent|GB|51.55|-0.30|London Borough of Brent|de1
+Brent|GB|51.55|-0.30|London Borough of Brent|
 Pavlodar|KZ|52.28|76.97|Pawlodar;Pawłodar|de1,pl2
 Chānda;Chanda|IN|19.95|79.30|Chandrapur;Ćandrapur|en2,de2,es2,pt2,fr2,it2,nl2,pl3,tr2
 Canoas|BR|-29.92|-51.18
@@ -1748,7 +1748,7 @@ Suzano|BR|-23.54|-46.31
 Anápolis;Anapolis|BR|-16.33|-48.95||en0,es0,pt0
 Kaech’ŏn;Kaech'on|KP|39.70|125.89
 Jūnāgadh;Junagadh|IN|21.52|70.46
-Islington|GB|51.54|-0.10|District londonien d'Islington|fr1
+Islington|GB|51.54|-0.10|District londonien d'Islington|
 Hoa Lư;Hoa Lu|VN|20.26|105.98|Ninh Binh|en0,de2,es2,pt2,fr2,tr2
 Holguín;Holguin|CU|20.89|-76.26||en0,es0,pt0,fr0,pl0,tr0
 Öskemen;OEskemen|KZ|49.97|82.61|Oskemen;Ust-Kamenogorsk;Ust-Kamienogorsk|en2,es3,pt3,fr0,pl4,tr0
@@ -1775,7 +1775,7 @@ Corpus Christi|US|27.80|-97.40
 Thrissur|IN|10.52|76.22|Trichur|
 Cherepovets|RU|59.13|37.90|Tscherepowez;Cherepovéts;Tcherepovets;Čerepovec;Tsjerepovets;Czerepowiec;Çerepovets|de1,es2,fr3,it4,nl5,pl6,tr7
 Eloy Alfaro|EC|-2.17|-79.84|Durán|en1,de1,pl1
-Hamburg-Nord|DE|53.59|9.98|Bezirk Hamburg-Nord;Arrondissement de Hambourg-Nord;Distretto di Hamburg-Nord|de1,fr2,it3
+Hamburg-Nord|DE|53.59|9.98|Bezirk Hamburg-Nord;Arrondissement de Hambourg-Nord;Distretto di Hamburg-Nord|de1
 Al-Kut|IQ|32.51|45.82|Kut;Al Koet|en1,de1,es1,fr1,nl2,tr1
 Muar|MY|2.04|102.57|Muar town|en1
 Şişli;Sisli|TR|41.06|28.99
@@ -1800,14 +1800,14 @@ Coatzacoalcos|MX|18.15|-94.44|Puerto Mexico|es1
 Santa Ana|US|33.75|-117.87
 Sariwŏn-si;Sariwon-si|KP|38.51|125.76|Sariwon;Sariwŏn|en2,de3,es2,pt2,fr2,tr2
 Botshabelo|ZA|-29.27|26.73
-Butuan|PH|8.95|125.54|City of Butuan;Butuan City|de2
+Butuan|PH|8.95|125.54|City of Butuan;Butuan City|
 Shahrīār;Shahriar|IR|35.66|51.06
 Qods|IR|35.72|51.11
 Gia Lâm;Gia Lam|VN|21.02|105.94
 Kurgan|RU|55.45|65.34|Kurgán;Kourgan;Koergan|es1,fr2,nl3
 Tampico|MX|22.29|-97.88
 Akowonjo|NG|6.61|3.31
-Cabuyao|PH|14.27|121.13|Cabuyao City;Cabúyao|de1,es2
+Cabuyao|PH|14.27|121.13|Cabuyao City;Cabúyao|es2
 Tabora|TZ|-5.02|32.83
 Kasugai|JP|35.25|136.97
 An Nhơn;An Nhon|VN|13.89|109.11
@@ -1849,12 +1849,12 @@ Changyi|CN|36.85|119.39
 Ciudad del Este|PY|-25.50|-54.65
 Rosetta|EG|31.40|30.42|Rosette;Roseta;Reşid|de1,pt2,fr1,tr3
 Barddhamān;Barddhaman|IN|23.26|87.86|Bardhaman|en2
-Toshima|JP|35.76|139.74|Toshima City|en1
+Toshima|JP|35.76|139.74|Toshima City|
 Kediri|ID|-7.82|112.02
 Solwezi|ZM|-12.17|26.39
-Hamburg-Mitte|DE|53.55|10.02|Bezirk Hamburg-Mitte;Arrondissement de Hambourg-Mitte;Distretto di Hamburg-Mitte|de1,fr2,it3
+Hamburg-Mitte|DE|53.55|10.02|Bezirk Hamburg-Mitte;Arrondissement de Hambourg-Mitte;Distretto di Hamburg-Mitte|de1
 Augsburg|DE|48.37|10.90|Augsburg-Innenstadt;Augsburgo;Augsbourg;Augusta|es2,pt2,fr3,it4
-South Dublin|IE|53.29|-6.34|Dublin South;Condado de Dublín Sur;Condado de South Dublin;Comté de Dublin Sud;Contea di South Dublin;Dublin Południowy|en1,es2,pt3,fr4,it5,pl6
+South Dublin|IE|53.29|-6.34|Dublin South;Condado de Dublín Sur;Condado de South Dublin;Comté de Dublin Sud;Contea di South Dublin;Dublin Południowy|en1,pl6
 Valladolid|ES|41.65|-4.72|Pucela;Pincia|
 Miri|MY|4.40|113.99
 Mardan|PK|34.20|72.05|Mardān|
@@ -1866,7 +1866,7 @@ Gundupālaiyam;Gundupalaiyam|IN|11.94|79.80
 Várzea Grande;Varzea Grande|BR|-15.65|-56.13||en0,pt0
 Gatineau|CA|45.48|-75.70
 Yangshuo|CN|24.78|110.49
-Biñan;Binan|PH|14.34|121.08|Biñan City|de2
+Biñan;Binan|PH|14.34|121.08|Biñan City|
 Malir Cantonment|PK|24.94|67.21
 Winejok|SS|9.01|27.57
 Batikent|TR|39.97|32.73|Batıkent|tr1
@@ -1933,16 +1933,16 @@ San Cristóbal;San Cristobal|VE|7.77|-72.24||en0,es0,pt0,fr0,it0,nl0,pl0
 Cileungsir|ID|-6.39|106.96
 Karīmnagar;Karimnagar|IN|18.44|79.13
 Dewas|IN|22.97|76.06
-Batna|DZ|35.56|6.17|Batna City;Batina|en1,pl2
+Batna|DZ|35.56|6.17|Batna City;Batina|pl2
 Kaunas|LT|54.90|23.90|Kowno|pl1
 Sonīpat;Sonipat|IN|28.99|77.02
 Machala|EC|-3.26|-79.96
 Meads|US|38.41|-82.71
 Kabwe|ZM|-14.45|28.45
 Sinŭiju;Sinuiju|KP|40.10|124.40
-Meguro|JP|35.63|139.70|Meguro City|en1
+Meguro|JP|35.63|139.70|Meguro City|
 Sector 4|RO|44.38|26.12
-Sumida|JP|35.73|139.82|Sumida City|en1
+Sumida|JP|35.73|139.82|Sumida City|
 Ibaraki|JP|34.82|135.57
 Bắc Ninh;Bac Ninh|VN|21.19|106.08||de1
 Ichalkaranji|IN|16.69|74.46
@@ -2010,7 +2010,7 @@ Petrozavodsk|RU|61.78|34.35|Petrosawodsk;Petrozawodzk;Pietrozawodsk|de1,pl2
 Enshi|CN|30.30|109.48
 Taganrog|RU|47.24|38.91
 Santa Teresa del Tuy|VE|10.23|-66.66
-Quảng Ngãi;Quang Ngai|VN|15.12|108.79|Thành phố Quảng Ngãi|en0,de2,pl0
+Quảng Ngãi;Quang Ngai|VN|15.12|108.79|Thành phố Quảng Ngãi|en0,pl0
 Qarshi|UZ|38.86|65.79|Karchi;Karszy;Karşi|fr1,pl2,tr3
 Tanghe|CN|32.69|112.83
 Demra|BD|23.71|90.48
@@ -2034,7 +2034,7 @@ Yamoussoukro|CI|6.82|-5.28|Yamusukro;Jamusukro|es1,pl2
 Bab Ezzouar|DZ|36.73|3.18
 Straßburg;Strasbourg|FR|48.57|7.75|Estrasburgo;Strasburgo;Straatsburg;Strasburg;Strazburg|es2,pt2,it3,nl4,pl5,tr6
 Saugor|IN|23.84|78.74
-Neihu|TW|25.08|121.59|Neihu District;District de Neihu;Distretto di Neihu|en1,fr2,it3
+Neihu|TW|25.08|121.59|Neihu District;District de Neihu;Distretto di Neihu|
 Tsu|JP|34.73|136.52
 Xingning|CN|24.15|115.72
 Linxia Chengguanzhen|CN|35.60|103.21|Linxia|en1
@@ -2054,7 +2054,7 @@ Banī Suwayf;Bani Suwayf|EG|29.07|31.10
 Imperatriz|BR|-5.53|-47.49
 Nagar Naluākot;Nagar Naluakot|BD|24.16|90.77|Nogor Noluakot|en2
 Guantánamo;Guantanamo|CU|20.14|-75.21||en0,es0,pt0,nl0,pl0
-Baguio|PH|16.42|120.59|Baguio City|en1,nl1
+Baguio|PH|16.42|120.59|Baguio City|
 Ar Rayyān;Ar Rayyan|QA|25.29|51.42|Al Rayyan;ar-Rayyan|en2,de3,fr2
 Polokwane|ZA|-23.90|29.47
 Ljubljana|SI|46.06|14.51|Liubliana;Lubiana;Lublana|es1,pt1,it2,pl3
@@ -2076,11 +2076,11 @@ Hạ Long;Ha Long|VN|20.95|107.07||es0,fr0,it0,nl0
 Gelsenkirchen|DE|51.51|7.10
 Longling County|CN|24.59|98.69
 Cherkasy|UA|49.44|32.06|Tscherkassy;Tcherkássi;Tcherkassy;Čerkasy;Tsjerkasy;Czerkasy;Çerkassi|de1,pt2,fr3,it4,nl5,pl6,tr7
-Malolos|PH|14.84|120.81|Malolos City|de1
+Malolos|PH|14.84|120.81|Malolos City|
 Kapar|MY|3.13|101.38
 Çorum;Corum|TR|40.55|34.95||en0,es0,pt0,fr0,pl0,tr0
 Ghulja|CN|43.92|81.32|Yining|en1
-Eimsbüttel;Eimsbuettel|DE|53.57|9.96|Hamburg-Eimsbüttel;Bezirk Eimsbüttel;Hambourg-Eimsbüttel;Distretto di Eimsbüttel|de2,fr4,it5,nl2
+Eimsbüttel;Eimsbuettel|DE|53.57|9.96|Hamburg-Eimsbüttel;Bezirk Eimsbüttel;Hambourg-Eimsbüttel;Distretto di Eimsbüttel|de2,fr4,nl2
 Merlo|AR|-34.67|-58.73
 Yeosu|KR|34.76|127.66
 Durg|IN|21.19|81.28
@@ -2103,7 +2103,7 @@ Nagaoka|JP|37.45|138.85
 Sapopemba|BR|-23.60|-46.52
 Saint-Marc|HT|19.11|-72.70
 Governador Valadares|BR|-18.85|-41.95|Valadares;Gov. Valadares|
-Eixample|ES|41.39|2.16|Distrito del Ensanche|es1
+Eixample|ES|41.39|2.16|Distrito del Ensanche|
 São Carlos;Sao Carlos|BR|-22.02|-47.89||en0,es0,pt0,fr0,it0,nl0,pl0
 Bagerhat|BD|22.66|89.79
 Az-Zuhūr;Az-Zuhur|EG|31.27|32.26|Al Zohur|en2
@@ -2175,7 +2175,7 @@ Tampines New Town|SG|1.35|103.95
 Embu das Artes|BR|-23.65|-46.85|Embu Arte|
 Qo‘qon;Qo'qon|UZ|40.53|70.94|Kokand;Qoʻqon|en2,de3,fr2,it2,pl2
 Jardim Sao Luis|BR|-23.68|-46.74
-Tacloban|PH|11.24|125.00|Tacloban City|en1,nl1
+Tacloban|PH|11.24|125.00|Tacloban City|
 Rishon LeTsiyyon|IL|31.97|34.79|Rishon le Ziyon;Rishon le Siyon;Rishon Letsiyon;Rishon Lsiyon;Rishon Le Zion;Rishon LeZion;Rishon LeZiyyon;Rischon LeZion;Risjon Letsion;Riszon le-Cijjon|en7,de8,es6,fr6,nl9,pl10
 São José de Ribamar;Sao Jose de Ribamar|BR|-2.56|-44.06
 Gajuwaka|IN|17.70|83.22
@@ -2270,7 +2270,7 @@ Santa Clara|CU|22.41|-79.97
 Iwo|NG|7.64|4.18
 A Coruña;La Coruña|ES|43.36|-8.41|Coruña;Corunha;La Corogne|pt3,fr4,it0,nl0
 Libertad|PH|8.94|125.50
-Altona|DE|53.55|9.93|Bezirk Altona;Hamburgo-Altona;Arrondissement dAltona;Distretto di Altona|de1,es2,fr3,it4
+Altona|DE|53.55|9.93|Bezirk Altona;Hamburgo-Altona;Arrondissement dAltona;Distretto di Altona|de1,es2
 La Paz|MX|24.14|-110.31
 Kelar|IQ|34.63|45.32
 Colonia del Valle|MX|19.39|-99.16|Col. del Valle;Col del valle;del Valle|es1
@@ -2329,7 +2329,7 @@ Valera|VE|9.32|-70.60
 Sīkar;Sikar|IN|27.61|75.14
 Bago|MM|17.34|96.48|Pégou;Pegu|fr1,it2
 Magdeburg|DE|52.13|11.62|Magdeburgo;Magdebourg;Maagdenburg|es1,pt1,fr2,it1,nl3
-Baruta|VE|10.43|-66.88|Nuestra Señora del Rosario de Baruta|es1
+Baruta|VE|10.43|-66.88|Nuestra Señora del Rosario de Baruta|
 Puente de Vallecas|ES|40.39|-3.66
 Magé;Mage|BR|-22.65|-43.04
 Trabzon|TR|41.01|39.73|Trebisonda;Trapisonda;Trebizonda|es1,pt3,it1
@@ -2341,7 +2341,7 @@ Rivne|UA|50.62|26.24|Riwne;Równe|de1,pl2
 Padangsidempuan|ID|1.38|99.27
 Probolinggo|ID|-7.75|113.22
 Sabzevar|IR|36.21|57.68|Sabzawār;Sabzewar;Sebzevar|en1,pl2,tr3
-Musaffah|AE|24.36|54.48|Musaffah City|en1
+Musaffah|AE|24.36|54.48|Musaffah City|
 Brasilandia|BR|-23.45|-46.69
 Sasebo|JP|33.17|129.73
 Angarsk|RU|52.56|103.91
@@ -2371,8 +2371,8 @@ Katihar|IN|25.54|87.57
 Ciudad Ojeda|VE|10.20|-71.31
 Gucun|CN|31.35|121.39
 Xiulin|CN|29.72|112.40
-Navegantes|AO|-12.59|13.39|Administração Municipal dos Navegantes|pt1
-Bunkyo|JP|35.53|139.42|Bunkyō City|en1
+Navegantes|AO|-12.59|13.39|Administração Municipal dos Navegantes|
+Bunkyo|JP|35.53|139.42|Bunkyō City|
 Itaboraí;Itaborai|BR|-22.74|-42.86
 Klang|MY|3.04|101.44|Kelang|fr1,pl1
 Almendares|CU|23.11|-82.42
@@ -2390,7 +2390,7 @@ Osan|KR|37.15|127.07
 Fuencarral|ES|40.50|-3.68
 Lille|FR|50.63|3.06|Lila;Lilla;Rijsel|it2,nl3
 Neyagawa|JP|34.77|135.63
-Ormoc|PH|11.01|124.61|Ormoc City|en1,nl1
+Ormoc|PH|11.01|124.61|Ormoc City|
 Cabo Frio|BR|-22.89|-42.03|Cabo Frío|es1
 Magdalena Contreras|MX|19.33|-99.21
 Nāgarpur;Nagarpur|BD|24.06|89.88
@@ -2426,7 +2426,7 @@ Pākdasht;Pakdasht|IR|35.48|51.68
 Kajang|MY|2.99|101.79
 Campo Limpo|BR|-23.64|-46.77
 Yuci|CN|37.68|112.73
-Sant Martí;Sant Marti|ES|41.42|2.20|Distrito de Sant Martí|es2
+Sant Martí;Sant Marti|ES|41.42|2.20|Distrito de Sant Martí|
 Batumi|GE|41.64|41.63|Bat'umi;Batum;Batoumi;Batoemi|es2,fr3,nl4,tr2
 Rewa|IN|24.53|81.29
 Yakutsk|RU|62.03|129.72|Jakutsk;Iakoutsk|de1,fr2
@@ -2437,7 +2437,7 @@ Uluberiya|IN|22.48|88.10
 Ipatinga|BR|-19.47|-42.54
 Dali|CN|25.58|100.21
 Najafābād;Najafabad|IR|32.63|51.37
-Thành Phố Bà Rịa;Thanh Pho Ba Ria|VN|10.50|107.17||de1
+Thành Phố Bà Rịa;Thanh Pho Ba Ria|VN|10.50|107.17
 Georgetown|GY|6.80|-58.16
 Xiangxiang|CN|27.73|112.53
 Kismayo|SO|-0.36|42.55|Chisimayu;Kismaayo|de2,es2,fr2
@@ -2454,7 +2454,7 @@ Craiova|RO|44.32|23.80|Krajowa|pl1
 Rāichūr;Raichur|IN|16.21|77.36
 Pallāvaram;Pallavaram|IN|12.97|80.15
 Danlí;Danli|HN|14.03|-86.58
-Yongkang|TW|23.02|120.26|Yongkang District|en1
+Yongkang|TW|23.02|120.26|Yongkang District|
 Bo|SL|7.96|-11.74
 Granada|ES|37.18|-3.60|Grenade;Grenada;Gırnata|fr1,pl2
 Ooty|IN|11.41|76.70|Udhagamandalam;Ootacamund;Udagamandalam;Utakamand|en1,de3,pl4
@@ -2476,7 +2476,7 @@ Phổ Yên;Pho Yen|VN|21.42|105.89
 Neuquén;Neuquen|AR|-38.95|-68.06|Ciudad de Neuquén|es2,pt0,fr0,nl0,pl0,tr0
 Divinópolis;Divinopolis|BR|-20.14|-44.89||en0,pt0
 Türkmenabat;Tuerkmenabat|TM|39.07|63.58|Turkmenabat;Charjou|en2,es0,pt2,fr0,pl0,tr0
-Shibuya|JP|35.66|139.71|Shibuya City|en1
+Shibuya|JP|35.66|139.71|Shibuya City|
 Sơn Tây;Son Tay|VN|21.14|105.51
 Ninh Hòa;Ninh Hoa|VN|12.49|109.12
 Pasir Mas|MY|6.05|102.14
@@ -2500,7 +2500,7 @@ Longueuil|CA|45.52|-73.47
 Ordu|TR|40.98|37.89
 San Fernando de Apure|VE|7.89|-67.47|San Fernando|
 Croix-des-Bouquets|HT|18.58|-72.23
-Lucena|PH|13.93|121.62|Lucena City|en1,nl1
+Lucena|PH|13.93|121.62|Lucena City|
 Yishun New Town|SG|1.43|103.83
 Vizianagaram|IN|18.12|83.41
 Ashdod|IL|31.79|34.65|Ashdod Yam;Aschdod;Asdod;Asdode;Asjdod;Aszdod;Aşdod|de2,es3,pt4,nl5,pl6,tr7
@@ -2509,7 +2509,7 @@ Phan Thiết;Phan Thiet|VN|10.93|108.10||en0,de1
 Şabyā;Sabya|SA|17.15|42.63
 Netanya|IL|32.33|34.86|Netanja|de1,pl1
 Ciudad Lineal|ES|40.45|-3.65
-Meycauayan|PH|14.74|120.96|Meycauayan City|de1
+Meycauayan|PH|14.74|120.96|Meycauayan City|
 Bexley|GB|51.44|0.15|London Borough of Bexley|
 Aliayabiagba|NG|6.45|3.33
 Nassau|BS|25.06|-77.34|Nasáu|es1
@@ -2578,7 +2578,7 @@ Tacoma|US|47.25|-122.44
 Mainz|DE|50.00|8.27|Maguncia;Mogúncia;Mayence;Magonza;Moguncja|es1,pt2,fr3,it4,pl5
 Velikiy Novgorod|RU|58.52|31.27|Veliky Novgorod;Weliki Nowgorod;Veliki Nóvgorod;Novgorod;Velikij Novgorod;Veliki Novgorod;Nowogród Wielki|en1,de2,es3,pt4,fr4,it4,nl6,pl7,tr6
 Sungai Buloh|MY|3.21|101.56
-Puerto Princesa|PH|9.74|118.74|Puerto Princesa City|en1,nl1
+Puerto Princesa|PH|9.74|118.74|Puerto Princesa City|
 Palhoça;Palhoca|BR|-27.65|-48.67
 Xintai|CN|35.90|117.75
 El Tigre|VE|8.89|-64.25
@@ -2600,7 +2600,7 @@ Kankan|GN|10.39|-9.31
 Shakhty|RU|47.72|40.22|Schachty;Shajty;Chakhty;Šachty;Sjachty;Szachty;Şahti|de1,es2,fr3,it4,nl5,pl6,tr7
 Mbarara|UG|-0.60|30.65
 Luziânia;Luziania|BR|-16.25|-47.95
-Olongapo|PH|14.83|120.28|Olongapo City;Olóngapo|en1,es2,nl1
+Olongapo|PH|14.83|120.28|Olongapo City;Olóngapo|es2
 Ibarra|EC|0.35|-78.12
 Banja Luka|BA|44.78|17.21|Bania Luka;Banya Luka|es1,tr2
 Rufisque est|SN|14.72|-17.27
@@ -2643,12 +2643,12 @@ Taiping|MY|4.85|100.73
 Yintai|CN|35.12|109.10
 Yamuna Nagar|IN|30.13|77.28|Yamunanagar|en1
 Cabo de Santo Agostinho|BR|-8.29|-35.03
-Arakawa|JP|35.74|139.78|Arakawa City|en1
+Arakawa|JP|35.74|139.78|Arakawa City|
 Jamaica|US|40.69|-73.81
 Buenavista|MX|19.61|-99.17
 Gilgit|PK|35.92|74.31
 Rybinsk|RU|58.05|38.84|Rýbinsk;Rybińsk;Rıbinsk|es1,pl2,tr3
-Santa Rosa|PH|14.31|121.11|Santa Rosa City|de1
+Santa Rosa|PH|14.31|121.11|Santa Rosa City|
 Sobral|BR|-3.69|-40.35
 Raurkela Industrial Township|IN|22.20|84.86
 Porlamar|VE|10.96|-63.87
@@ -2711,13 +2711,13 @@ Maricá;Marica|BR|-22.92|-42.82
 Cao Lãnh;Cao Lanh|VN|10.46|105.63||de1
 Isesaki|JP|36.32|139.20
 Sabadell|ES|41.54|2.11
-Taito|JP|35.71|139.78|Taitō City|en1
+Taito|JP|35.71|139.78|Taitō City|
 Nandyāl;Nandyal|IN|15.48|78.48
 Santa Cruz de Tenerife|ES|28.46|-16.25|Santa Cruz de Ténérife|fr1
 Panchkula|IN|30.69|76.85|Panchkula Urban Estate|pt1
 Modesto|US|37.64|-121.00
-Panabo|PH|7.31|125.68|Panabo City|de1
-Lijiang|CN|26.87|100.22|Cidade Antiga de Lijiang|pt1
+Panabo|PH|7.31|125.68|Panabo City|
+Lijiang|CN|26.87|100.22|Cidade Antiga de Lijiang|
 Konibodom|TJ|40.29|70.43
 Hailar|CN|49.20|119.70
 Itaquera|BR|-23.53|-46.44
@@ -2742,7 +2742,7 @@ Kanggye|KP|40.97|126.59
 Chungju|KR|36.98|127.93|Çungcu|tr1
 Anand|IN|22.55|72.96
 São Leopoldo;Sao Leopoldo|BR|-29.76|-51.15||en0,es0,pt0
-Bade|TW|24.93|121.28|Bade District|en1
+Bade|TW|24.93|121.28|Bade District|
 Oruro|BO|-17.97|-67.09
 Bachuan|CN|29.85|106.05
 La Romana|DO|18.42|-68.97
@@ -2768,14 +2768,14 @@ Hurghada|EG|27.26|33.81|Hurgada|es1,tr1
 Móstoles;Mostoles|ES|40.32|-3.86
 Mantilla|CU|23.07|-82.34
 Dosquebradas|CO|4.84|-75.67|Dos Quebradas|es1
-Toledo|PH|10.38|123.64|Toledo City|en1,nl1
+Toledo|PH|10.38|123.64|Toledo City|
 Worcester|US|42.26|-71.80
 Pagadian|PH|7.83|123.44
 Epworth|ZW|-17.89|31.15
 San Felipe|VE|10.34|-68.74
 Dinajpur|BD|25.63|88.64
 Hosapete|IN|15.27|76.39
-Việt Yên;Viet Yen|VN|21.27|106.13|Việt Yên District;Distretto di Viet Yen|en2,it3
+Việt Yên;Viet Yen|VN|21.27|106.13|Việt Yên District;Distretto di Viet Yen|
 Ifakara|TZ|-8.13|36.68
 Sumbe|AO|-11.21|13.84
 Ségou;Segou|ML|13.44|-6.26|Segú|en0,es2,fr0
@@ -2796,7 +2796,7 @@ Nanchuan|CN|29.15|107.10
 Córdoba;Cordoba|MX|18.88|-96.93||en0,es0,fr0,nl0
 Bishan|CN|29.59|106.22
 Biskra|DZ|34.85|5.73|Biskira|pl1
-Xizhi|TW|25.07|121.66|Xizhi District;Hsichih|en1,es2,nl1
+Xizhi|TW|25.07|121.66|Xizhi District;Hsichih|es2
 Yanghang|CN|31.37|121.44
 Gaoping|CN|30.78|106.10
 Mpanda|TZ|-6.34|31.07
@@ -2818,7 +2818,7 @@ Deoghar|IN|24.49|86.70
 Fianarantsoa|MG|-21.45|47.09
 Vasyl'evsky Ostrov|RU|59.94|30.25
 Atsiaman|GH|5.70|-0.33|Achiaman|en1,nl1
-Bandundu Province|CD|-3.32|17.38|Provinz Bandundu;Provincia de Bandundu;Província de Bandundu;Bandundu;Provincia di Bandundu;Bandundu Bölgesi|de1,es2,pt3,fr4,it5,nl4,tr6
+Bandundu Province|CD|-3.32|17.38|Provinz Bandundu;Provincia de Bandundu;Província de Bandundu;Bandundu;Provincia di Bandundu;Bandundu Bölgesi|de1,pt3,fr4,nl4,tr6
 Osmaniye|TR|37.07|36.25
 Bābol;Babol|IR|36.55|52.68||de1
 Cabo San Lucas|MX|22.89|-109.91
@@ -2834,7 +2834,7 @@ Richmond Hill|CA|43.87|-79.44
 Al Khums|LY|32.65|14.26|Qabilat al Khums;Al-Chums;Al Jums;El Hums|de2,es3,pl2,tr4
 Huntington Beach|US|33.66|-118.00
 Favoriten|AT|48.16|16.38
-Koronadal|PH|6.50|124.85|Koronadal City|de1
+Koronadal|PH|6.50|124.85|Koronadal City|
 Genf;Geneva;Genève|CH|46.20|6.14|Ginebra;Genebra;Ginevra;Genewa;Cenevre|es3,pt4,fr2,it5,nl2,pl6,tr7
 Tallahassee|US|30.44|-84.28
 Swindon|GB|51.56|-1.78
@@ -2945,7 +2945,7 @@ Laayoune|EH|27.14|-13.19|El Aaiún;Aaiún;Laâyoune;El Ayun;Al-Ajoen;Al-Ujun|de1
 Khammam|IN|17.25|80.14
 Icheon-si|KR|37.28|127.44|Icheon|
 Khirdalan|AZ|40.45|49.76|Xirdalan;Hırdalan|en1,tr2
-Phra Pradaeng|TH|13.66|100.53|Amphoe Phra Pradaeng|en1,nl1
+Phra Pradaeng|TH|13.66|100.53|Amphoe Phra Pradaeng|
 Moundou|TD|8.57|16.08
 Sambhal|IN|28.58|78.57
 Bhiwāni;Bhiwani|IN|28.79|76.14
@@ -3070,9 +3070,9 @@ Riohacha|CO|11.54|-72.91|Rio de la Hacha|
 Laizhou|CN|37.18|119.94
 Pilsen;Plzeň|CZ|49.74|13.38|Pilzno|es0,fr0,it0,nl0,pl2,tr0
 Grand Prairie|US|32.75|-97.00
-Sorsogon|PH|12.97|123.99|Sorsogon City|en1
+Sorsogon|PH|12.97|123.99|Sorsogon City|
 Ait Melloul|MA|30.34|-9.50
-Sutton|GB|51.35|-0.20|London Borough of Sutton|de1
+Sutton|GB|51.35|-0.20|London Borough of Sutton|
 Shreveport|US|32.53|-93.75
 Choa Chu Kang New Town|SG|1.38|103.75
 Getafe|ES|40.31|-3.73
@@ -3142,7 +3142,7 @@ St Helens|GB|53.45|-2.73|St. Helens|es1,nl1
 Fort Lauderdale|US|26.12|-80.14
 Lembang|ID|-6.81|107.62
 Paris 18 Buttes-Montmartre|FR|48.89|2.34
-Sants-Montjuïc;Sants-Montjuic|ES|41.37|2.15|Distrito de Sants-Montjuïc;District de Sants-Montjuïc|es2,fr3
+Sants-Montjuïc;Sants-Montjuic|ES|41.37|2.15|Distrito de Sants-Montjuïc;District de Sants-Montjuïc|
 Oradea|RO|47.05|21.92|Großwardein;Gran Varadino|de1
 Araguaína;Araguaina|BR|-7.19|-48.21||en0,fr0
 Saarbrücken|DE|49.24|6.99|Sarrebruck|es1,fr1
@@ -3192,7 +3192,7 @@ Berazategui|AR|-34.77|-58.21
 Shahuwadi|IN|16.91|73.95
 Madanapalle|IN|13.55|78.50
 Tangail|BD|24.25|89.92
-Shulin|TW|24.99|121.42|Shulin District;Şulin|en1,tr2
+Shulin|TW|24.99|121.42|Shulin District;Şulin|tr2
 Edirne|TR|41.68|26.56|Édirne;Adrianopoli|fr1,it2
 Nepean|CA|45.34|-75.72
 Pingwu County|CN|32.41|104.53
@@ -3204,7 +3204,7 @@ Yangju|KR|37.83|127.06
 Borshchahivka|UA|50.43|30.39
 Praga Południe;Praga Poludnie|PL|52.24|21.09
 Pirituba|BR|-23.49|-46.73
-Kasama|ZM|-10.21|31.18|Arcidiocesi di Kasama|it1
+Kasama|ZM|-10.21|31.18|Arcidiocesi di Kasama|
 Surendranagar|IN|22.73|71.65
 Alexandra|ZA|-26.11|28.10
 Obuase|GH|6.20|-1.67|Obuasi|en1,de1
@@ -3212,7 +3212,7 @@ Desnyanskyi|UA|51.51|31.32
 Novozavodskyi|UA|51.49|31.26
 Ibirité;Ibirite|BR|-20.02|-44.06
 Tsentralnyi|UA|47.10|37.55
-Legaspi|PH|13.14|123.74|Legaspi City;Legazpi City|en1
+Legaspi|PH|13.14|123.74|Legaspi City;Legazpi City|en2
 Podolsk|RU|55.42|37.55
 Purwakarta|ID|-6.56|107.44
 Jizzax|UZ|40.13|67.83|Jizzakh;Dschizak;Djizaks;Jizzak;Djizak;Dżyzak;Cizzak|en1,de2,es3,pt4,fr5,pl6,tr7
@@ -3292,7 +3292,7 @@ Khānaqīn;Khanaqin|IQ|34.35|45.39
 Tomakomai|JP|42.64|141.60
 Tambaram|IN|12.92|80.13
 San Miguel de Allende|MX|20.92|-100.74
-Cianjur|ID|-6.82|107.14|Kabupaten de Cianjur|fr1
+Cianjur|ID|-6.82|107.14|Kabupaten de Cianjur|
 Pamulang|ID|-6.34|106.74
 Hitachi|JP|36.60|140.65
 Timon|BR|-5.09|-42.84
@@ -3380,7 +3380,7 @@ Kipushi|CD|-11.76|27.25
 Yuen Long Kau Hui|HK|22.45|114.03
 Jaunpur|IN|25.75|82.69|Jawnpur|fr1
 Khlong Sam Wa|TH|13.87|100.74
-Harburg|DE|53.46|9.98|Hamburg-Harburg;Bezirk Harburg;Hamburgo-Harburgo;Hambourg-Harburg;Distretto di Harburg|de1,es3,fr4,it5,nl1
+Harburg|DE|53.46|9.98|Hamburg-Harburg;Bezirk Harburg;Hamburgo-Harburgo;Hambourg-Harburg;Distretto di Harburg|de1,es3,fr4,nl1
 Mufulira|ZM|-12.55|28.24
 Jaffna|LK|9.67|80.01|Dżafna|pl1
 Arad|RO|46.18|21.32
@@ -3407,12 +3407,12 @@ Angers|FR|47.47|-0.55
 Ilford|GB|51.56|0.07
 Hasilpur|PK|29.69|72.55
 Rio das Ostras|BR|-22.53|-41.95
-Horta-Guinardó;Horta-Guinardo|ES|41.42|2.17|Distrito de Horta-Guinardó|es2
+Horta-Guinardó;Horta-Guinardo|ES|41.42|2.17|Distrito de Horta-Guinardó|
 Pátra;Patra|GR|38.25|21.74|Pátrai;Patrasso|en2,it3
 Rutchenkivskyi|UA|47.98|37.70
 Đồng Xoài;GJong Xoai|VN|11.53|106.88|Dong Xoai;Gjong Xoai|en2,de3,es3,pt3,fr3,tr3
 Jamālpur;Jamalpur|BD|24.92|89.95||de1
-Kushiro|JP|42.98|144.37|Kushiro-shi|de1
+Kushiro|JP|42.98|144.37|Kushiro-shi|
 Berezniki|RU|59.41|56.82|Beresniki;Bereznikí;Bieriezniki|de1,es2,pl3
 Awka|NG|6.21|7.07|Avka|de1,es1,pt1,fr1,tr1
 Volgodonsk|RU|47.51|42.15|Wolgodonsk;Wołgodońsk|de1,pl2
@@ -3420,7 +3420,7 @@ Ijero-Ekiti|NG|7.82|5.07
 Jīnd;Jind|IN|29.32|76.32
 Miass|RU|55.05|60.11
 Fortechnyi|UA|48.50|32.25
-Tuguegarao|PH|17.62|121.72|Tuguegarao City|en1,nl1
+Tuguegarao|PH|17.62|121.72|Tuguegarao City|
 Carúpano;Carupano|VE|10.67|-63.25||en0,es0,pt0,fr0
 Kumbakonam|IN|10.96|79.39
 Plumbon|ID|-6.71|108.47
@@ -3439,7 +3439,7 @@ Pembroke Pines|US|26.00|-80.22
 Maicao|CO|11.38|-72.24
 Obihiro|JP|42.92|143.20
 Calama|CL|-22.46|-68.92
-Nou Barris|ES|41.44|2.18|Distrito Nou Barris;Distrito de Nou Barris|es1
+Nou Barris|ES|41.44|2.18|Distrito Nou Barris;Distrito de Nou Barris|
 Nepalgunj|NP|28.05|81.62
 Comitán;Comitan|MX|16.24|-92.14|Comitán de Domínguez|en2,es0,nl2
 Ocumare del Tuy|VE|10.12|-66.78
@@ -3564,7 +3564,7 @@ Hebron|PS|31.53|35.09|Hebrón;Hebrom;Hébron;El Halil|es1,pt2,fr3,tr4
 Camaragibe|BR|-8.02|-34.98
 Mogi Guaçu;Mogi Guacu|BR|-22.37|-46.95|Mogi-Guaçu|nl2
 Mejicanos|SV|13.72|-89.19
-Trà Vinh;Tra Vinh|VN|9.95|106.34|Thanh pho Tra Vinh|en2,de2,es2,pt2,fr2,tr2
+Trà Vinh;Tra Vinh|VN|9.95|106.34|Thanh pho Tra Vinh|
 Parepare|ID|-4.01|119.63
 Jāmuria;Jamuria|IN|23.70|87.08
 Koudougou|BF|12.25|-2.37
@@ -3712,7 +3712,7 @@ Katabi|UG|0.08|32.47
 Gwangyang|KR|34.94|127.70
 Kovrov|RU|56.36|41.32|Kowrow|de1,pl1
 Viranşehir;Viransehir|TR|37.22|39.76||en0,pl0
-Noda|JP|35.95|139.87|Noda-Shi|fr1
+Noda|JP|35.95|139.87|Noda-Shi|
 San Cristóbal;San Cristobal|DO|18.42|-70.11||de1,es0,pt0
 East Chattanooga|US|35.07|-85.25
 Limassol|CY|34.68|33.04|Limisso;Limasol|it1,nl2,tr2
@@ -3878,7 +3878,7 @@ Hòa Thành;Hoa Thanh|VN|11.29|106.13
 Mestre|IT|45.49|12.25|Mestre bei Venedig|de1
 As Sālimīyah;As Salimiyah|KW|29.33|48.08
 Shevchenko|UA|49.56|34.54
-Kuntsevo|RU|55.74|37.40|Kuntsevo District;Kuncevo;Kuncewo|en1,it2,pl3
+Kuntsevo|RU|55.74|37.40|Kuntsevo District;Kuncevo;Kuncewo|it2,pl3
 Kragujevac|RS|44.02|20.92
 Aktau|KZ|43.66|51.17|Aqtau;Aktaou;Aktav|de1,fr2,it1,nl1,tr3
 Nusantara|ID|-0.97|116.71|Nusantara Capital City|en1
@@ -3903,7 +3903,7 @@ Matanzas|CU|23.04|-81.58
 Beed|IN|18.99|75.76
 Khasnahzān;Khasnahzan|IQ|36.20|44.14
 Taozhou|CN|30.91|119.41
-Saint-Quentin-en-Yvelines|FR|48.77|2.02|Communauté d’agglomération de Saint-Quentin-en-Yvelines|de1
+Saint-Quentin-en-Yvelines|FR|48.77|2.02|Communauté d’agglomération de Saint-Quentin-en-Yvelines|
 Bandar Bukit Raja|MY|3.09|101.43
 Blackburn|GB|53.75|-2.48
 Rosemont–La Petite-Patrie;Rosemont-La Petite-Patrie|CA|45.54|-73.61
@@ -4005,7 +4005,7 @@ Middlesbrough|GB|54.58|-1.23
 Shahrisabz|UZ|39.06|66.83|Chakhrisabz;Sachrisabz;Şehr-i-Sebz|fr1,nl2,tr3
 Moro|PK|26.66|68.00
 Ch’ŏngdan-ŭp;Ch'ongdan-up|KP|37.97|125.94
-Sant Andreu|ES|41.44|2.19|Distrito Sant Andreu|es1
+Sant Andreu|ES|41.44|2.19|Distrito Sant Andreu|
 Rybnik|PL|50.10|18.54
 Saïda;Saida|DZ|34.83|0.15|Sa’ida|de1,fr0,pl2
 Metairie Terrace|US|29.98|-90.16
@@ -4114,7 +4114,7 @@ Irewe|NG|6.42|3.14
 Batang|ID|-6.48|110.71
 Gbongan|NG|7.48|4.35
 Gama|BR|-16.03|-48.07
-Siem Reap|KH|13.36|103.86|Ciudad de Siem Riep;Khett Siem Reab;Siĕm Réab|es1,nl2,pl3
+Siem Reap|KH|13.36|103.86|Ciudad de Siem Riep;Khett Siem Reab;Siĕm Réab|es1,pl3
 Anaco|VE|9.43|-64.46
 Purwodadi|ID|-7.09|110.92|Purwodadi Grobogan|en1
 Yuepu|CN|31.43|121.42
@@ -4263,7 +4263,7 @@ Mīāndoāb;Miandoab|IR|36.97|46.11
 Laghouat|DZ|33.80|2.87|Lagouat;Al-Aghwat|es1,pl2
 Nevinnomyssk|RU|44.63|41.94|Newinnomyssk;Niewinnomyssk|de1,pl2
 Ţahţā;Tahta|EG|26.77|31.50
-San Juan|PH|14.60|121.03|San Juan City|en1
+San Juan|PH|14.60|121.03|San Juan City|
 Sibiu|RO|45.80|24.15|Hermannstadt;Härmeschtat;Sybin|de1,pl3
 Olathe|US|38.88|-94.82
 El Geneina Fort|SD|13.47|22.46
@@ -4308,7 +4308,7 @@ High Wycombe|GB|51.63|-0.75
 Gao|ML|16.27|-0.04
 Dhaulpur|IN|26.69|77.88
 Tarime|TZ|-1.35|34.37
-Kentron|AM|40.18|44.51|Kentron District|en1
+Kentron|AM|40.18|44.51|Kentron District|
 Milton|CA|43.52|-79.88
 M'Sila|DZ|35.71|4.54
 Narita|JP|35.78|140.32
@@ -4435,7 +4435,7 @@ Santo António;Santo Antonio|CN|22.20|113.54
 Lugazi|UG|0.37|32.94
 Salford|GB|53.49|-2.29
 Mandi Bahauddin|PK|32.59|73.49
-Tokat|TR|40.31|36.55|Tokat Province;Provincia de Tokat|en1,es2
+Tokat|TR|40.31|36.55|Tokat Province;Provincia de Tokat|en1
 Erebuni|AM|40.13|44.53|Erebouni|fr1
 Ô Môn;O Mon|VN|10.11|105.62
 Gapan|PH|15.31|120.95
@@ -4466,7 +4466,7 @@ Leiyang|CN|26.40|112.86
 Białołeka;Bialoleka|PL|52.32|20.97
 Cadiz|PH|10.95|123.29
 Carnot|CF|4.94|15.88
-Zacatecas|MX|22.77|-102.58|Zacatecas City|en1
+Zacatecas|MX|22.77|-102.58|Zacatecas City|
 Elizabeth|US|40.66|-74.21
 Zyablikovo|RU|55.62|37.77
 Daur|PK|26.46|68.32
@@ -4782,7 +4782,7 @@ Uruguaiana|BR|-29.75|-57.09
 Ikoma|JP|34.68|135.70
 Heilbronn|DE|49.14|9.22
 El Mourouj|TN|36.71|10.21
-Ţūz Khūrmātū;Tuz Khurmatu|IQ|34.89|44.63|Tuz Khurmatu District|en2
+Ţūz Khūrmātū;Tuz Khurmatu|IQ|34.89|44.63|Tuz Khurmatu District|
 Trento|IT|46.07|11.12|Trient;Trente;Trydent|de1,fr2,nl2,pl3
 Shahdad Kot|PK|27.85|67.91
 Catchiungo|AO|-12.57|16.23|Cachiungo|pt1
@@ -4829,7 +4829,7 @@ Ann|MM|19.80|94.05|Ann Town|en1
 Leiden|NL|52.16|4.49|Leida;Leyde;Lejda|pt1,fr2,it1,pl3
 Thon Buri|TH|13.72|100.49
 Ajax|CA|43.85|-79.03
-Bergedorf|DE|53.48|10.23|Hamburg-Bergedorf;Bezirk Bergedorf;Hambourg-Bergedorf;Distretto di Bergedorf|de1,fr3,it4,nl1
+Bergedorf|DE|53.48|10.23|Hamburg-Bergedorf;Bezirk Bergedorf;Hambourg-Bergedorf;Distretto di Bergedorf|de1,fr3,nl1
 Sambrial|PK|32.48|74.35
 Pescara|IT|42.46|14.20
 Modakeke|NG|7.38|4.26
@@ -4851,7 +4851,7 @@ Port Dickson|MY|2.52|101.80
 Berkane|MA|34.92|-2.32|Berkan|es1
 Catanduva|BR|-21.14|-48.97
 Dordrecht|NL|51.81|4.67|Dordreque|pt1
-Battambang|KH|13.10|103.20|Ciudad de Battambang;Khett Batdambang|es1,nl2
+Battambang|KH|13.10|103.20|Ciudad de Battambang;Khett Batdambang|es1
 Offenbach|DE|50.10|8.77|Offenbach am Main;Frankfurt-Offenbach|de1
 Kitami|JP|43.80|143.89
 Vĩnh Yên;Vinh Yen|VN|21.31|105.60
@@ -4965,7 +4965,7 @@ Cadiz|ES|36.53|-6.29|Cádiz;La tacita de plata;Cai;Cádis;Cadix;Cádice;Cadice;K
 Dąbrowa Górnicza;Dabrowa Gornicza|PL|50.33|19.20||en0,es0,fr0,nl0,pl0
 Passos|BR|-20.72|-46.61
 Fāqūs;Faqus|EG|30.73|31.80
-Tacurong|PH|6.69|124.68|Tacurong City|de1
+Tacurong|PH|6.69|124.68|Tacurong City|
 Hōfu;Hofu|JP|34.05|131.57
 Gabela|AO|-10.85|14.38
 Serangoon|SG|1.36|103.90
@@ -5005,7 +5005,7 @@ Ipiranga|BR|-23.60|-46.62
 Makumbako|TZ|-8.85|34.83
 Khargone|IN|21.82|75.61
 Mariara|VE|10.30|-67.72
-Digos|PH|6.75|125.36|Digos City|de1
+Digos|PH|6.75|125.36|Digos City|
 Tshilenge|CD|-10.97|22.90
 Aïn Beïda;Ain Beida|DZ|35.80|7.39
 Shahre Jadide Andisheh|IR|35.68|51.02
@@ -5051,12 +5051,12 @@ Iriga City|PH|13.43|123.41
 Thornhill|CA|43.81|-79.42
 Vacoas|MU|-20.30|57.48
 Vlorë;Vlore|AL|40.47|19.48|Vlora;Valona;Wlora|en0,de2,pt0,fr2,it3,nl0,pl4,tr2
-Sanxia|TW|24.93|121.37|Sanxia District|en1,nl1
+Sanxia|TW|24.93|121.37|Sanxia District|
 Provo|US|40.23|-111.66
 Tucuruí;Tucurui|BR|-3.77|-49.68
 Bastī;Basti|IN|26.79|82.72
 Ezeiza|AR|-34.85|-58.52|José María Ezeiza|es1
-Lasnamäe;Lasnamaee|EE|59.43|24.86|Arrondissement de Lasnamäe|fr2
+Lasnamäe;Lasnamaee|EE|59.43|24.86|Arrondissement de Lasnamäe|
 Xiva|UZ|41.39|60.36|Khiva;Jiva;Chiwa|en1,es2,fr1,pl3
 Amasya|TR|40.65|35.83|Amásia|pt1
 Mendoza|AR|-32.89|-68.83|Ciudad de Mendoza|
@@ -5121,7 +5121,7 @@ Maba|CN|24.68|113.60
 Fujimino|JP|35.90|139.52
 Doncaster|GB|53.52|-1.13
 Bình Thủy;Binh Thuy|VN|10.07|105.74
-Dumaguete|PH|9.31|123.31|Dumaguete City|de1
+Dumaguete|PH|9.31|123.31|Dumaguete City|
 Budapest XIII. kerület;Budapest XIII. keruelet|HU|47.53|19.08
 Nippes|DE|50.97|6.95
 Jaén;Jaen|ES|37.77|-3.79||en0,es0,pt0,fr0,it0,nl0,pl0,tr0
@@ -5380,7 +5380,7 @@ Hadera|IL|32.44|34.90|Hedora;Hudeira;Khederah;Haderah;Hadeyra;Chadera|de6,pl6
 Rijeka|HR|45.33|14.44|Fiume|it1
 Douliu|TW|23.71|120.54|Dǒuliù|nl1
 Luis Eduardo Magalhães;Luis Eduardo Magalhaes|BR|-12.09|-45.79
-Catbalogan|PH|11.78|124.89|Catbalogan City|de1
+Catbalogan|PH|11.78|124.89|Catbalogan City|
 College Station|US|30.63|-96.33
 As Salţ;As Salt|JO|32.04|35.73|Salt|en2
 Mishima|JP|35.12|138.92
@@ -5468,7 +5468,7 @@ Sydney|CA|46.14|-60.18
 Derbent|RU|42.07|48.29|Derbente|pt1
 Xinghua|CN|32.94|119.83
 Khurja|IN|28.25|77.86
-Mati|PH|6.96|126.22|Mati City|de1
+Mati|PH|6.96|126.22|Mati City|
 Arjawinangun|ID|-6.65|108.41
 Le Plateau-Mont-Royal|CA|45.53|-73.58
 Kishanganj|IN|26.10|87.96
@@ -5476,7 +5476,7 @@ Yautepec|MX|18.88|-99.07|Yautepec de Zaragoza|es1
 Jataí;Jatai|BR|-17.88|-51.72
 Sergeli|UZ|41.20|69.22
 Azare|NG|11.67|10.19
-Nantou|TW|23.92|120.66|Nantou City|en1
+Nantou|TW|23.92|120.66|Nantou City|
 Ipojuca|BR|-8.40|-35.06
 Lahad Datu|MY|5.02|118.33
 Vila Prudente|BR|-23.59|-46.57
@@ -5662,7 +5662,7 @@ La Vega|DO|19.22|-70.53|Concepción de la Vega;Concepción de La Vega|en1,de1,es
 Shāhzādpur;Shahzadpur|BD|24.18|89.60
 Tulancingo|MX|20.08|-98.37|Tulancingo de Bravo|es1
 Apatzingán;Apatzingan|MX|19.09|-102.36||en0
-Ciutat Vella|ES|41.38|2.17|Distrito de Ciutat Vella;Vieille ville de Barcelone|es1,fr2
+Ciutat Vella|ES|41.38|2.17|Distrito de Ciutat Vella;Vieille ville de Barcelone|
 Hillsboro|US|45.52|-122.99
 Mormugao|IN|15.39|73.81
 Seoni|IN|22.09|79.55
@@ -32166,7 +32166,7 @@ Ciudad de la Paz|GQ|1.59|10.82|Cidade da Paz|pt1
 Philipsburg|SX|18.03|-63.05|Filipsburg|
 Flying Fish Cove|CX|-10.42|105.68|The Settlement|
 Mata-Utu|WF|-13.28|-176.17|Matâutu;Mata Utu|nl1,pl2
-Yaren|NR|-0.55|166.93|Yaren District|en1
+Yaren|NR|-0.55|166.93|Yaren District|
 Hagåtña;Hagatna|GU|13.48|144.75|Agaña|en0,es2,pt0,fr0,it0,nl0,pl0
 Brades|MS|16.79|-62.21
 Hamilton|BM|32.29|-64.78

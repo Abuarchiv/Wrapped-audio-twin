@@ -64,7 +64,25 @@ for line in open(sys.argv[2], encoding='utf-8'):
 # Where GeoNames lacks what people write or has something clumsy, by GeoNames id.
 MANUAL = {
     '5128581': {'aliases': ['Nova York'], 'shown': {'tr': 'New York'}},  # New York: Brazilians write Nova York; GeoNames' Turkish name is "New York kenti"
+    '1861321': {'shown': {'en': 'Itabashi'}},  # Itabashi: GeoNames' English name lacks its first letter ("tabashi City")
 }
+
+# GeoNames' preferred name in a language is sometimes the name of the municipality as an office writes it ("Setagaya City",
+# "Delegación Miguel Hidalgo", "District londonien d'Islington"). The name is stored on cards and read by other people, so
+# it is never shown (it still finds the city, like any other alias). A suffix such as "City" is only dropped where what
+# stays is a name the city already has: "Mexico City" and "Kansas City" are real names, "Iloilo City" is Iloilo.
+OFFICE_PREFIX = re.compile(
+    r'^(Delegación|Municipio|Distrito|District|Distretto|Borough|City of|London Borough|Arrondissement|Préfecture|Prefettura|'
+    r'Provincia|Province|Condado|Comté|Contea|Communauté|Administração|Cidade do Santo Nome|Cidade Antiga|Nuestra Señora|'
+    r'Mueang|Amphoe|Khett|Thanh phố|Thanh pho|Thành phố|Kabupaten|Vieille ville|Arcidiocesi)\b', re.I)
+OFFICE_SUFFIX = re.compile(r'(\s+(city|district|shi|ku)|-(shi|ku))$', re.I)
+
+
+def is_office_name(name, base):
+    if OFFICE_PREFIX.match(name):
+        return True
+    m = OFFICE_SUFFIX.search(name)
+    return bool(m) and fold(name[:m.start()]) in {fold(b) for b in base}
 
 
 def is_big(g):
@@ -129,7 +147,7 @@ def with_names(base, g, me, hand):
     chosen = {}
     for lang in locales:
         # The one marked as preferred, else the first that is not slang ("Peterburg"); slang still finds the city.
-        found = sorted((c for c in mine.get(lang, []) if not c[1]), key=lambda c: not c[0])
+        found = sorted((c for c in mine.get(lang, []) if not c[1] and not is_office_name(c[2], base)), key=lambda c: not c[0])
         if found and not (hand and lang in ('de', 'en')):
             chosen[lang] = found[0][2]
     chosen.update(manual.get('shown', {}))

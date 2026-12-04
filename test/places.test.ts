@@ -147,6 +147,18 @@ test('a city is shown in the language of the reader, not half in English', async
   }
   assert.equal(cityName(named('Berlin', 'DE')!, 'pl'), 'Berlin', 'a city that is spelled the same keeps its name');
   assert.equal(cityName(named('Berlin', 'DE')!, 'es'), 'Berlín');
+  // GeoNames' preferred entry is sometimes an office's name; a label is stored on a card and read by other people.
+  const plain: ReadonlyArray<readonly [string, string, string, string]> = [
+    ['en', 'Setagaya', 'JP', 'Setagaya, Japan'], ['en', 'Itabashi', 'JP', 'Itabashi, Japan'], ['de', 'Iloilo', 'PH', 'Iloilo, Philippinen'],
+    ['es', 'Miguel Hidalgo', 'MX', 'Miguel Hidalgo, México'], ['pt', 'Macau', 'MO', 'Macau, Macau, RAE da China'], ['fr', 'Islington', 'GB', 'Islington, Royaume-Uni'],
+    ['en', 'Mexiko-Stadt', 'MX', 'Mexico City, Mexico'], ['en', 'Jilin', 'CN', 'Jilin, China'],
+  ];
+  for (const [locale, german, cc, label] of plain) {
+    const city = named(german, cc);
+    assert.ok(city, `${german} is in the list`);
+    assert.equal(placeLabel(city, locale), label);
+  }
+  assert.equal(index.resolve('Setagaya City')?.names[0], 'Setagaya', 'the office name still finds the city');
 });
 
 test('the hand-kept cities get their names in the other languages from the files, without becoming a second city', async () => {
@@ -176,6 +188,12 @@ test('a country that is given always decides: a city of another country never an
   assert.equal(index.resolve('Lahr', 'FR'), null, 'there is no Lahr in France: no coordinates rather than those of Lahr in Germany');
   assert.equal(index.resolve('Lahr, Frankreich'), null);
   assert.equal(index.resolve('Lahr', 'DE')?.cc, 'DE');
+  // "City, Region, Country": the last part is the country, and a city that is not in it does not answer.
+  assert.equal(index.resolve('Hamburg, New York, USA'), null, 'not Hamburg in Germany');
+  assert.equal(index.resolve('Lahr, Ontario, Canada'), null, 'not Lahr in Germany');
+  assert.equal(index.resolve('Wien, Texas, United States'), null, 'not Vienna in Austria');
+  assert.equal(index.resolve('Barcelona, Catalunya, Spain')?.cc, 'ES', 'a region in between does not hide the country');
+  assert.equal(index.resolve('Hong Kong, Hong Kong, RAE da China')?.cc, 'HK', 'a comma inside the name of the country');
   // Without a country the same name is a question, never a guess.
   assert.equal(index.resolve('Vienne'), null, 'Vienne is Vienna in Austria and a town in France');
   assert.equal(index.resolve('Mexico'), null, 'Mexico City and a town in the Philippines');

@@ -182,11 +182,18 @@ export class PlaceIndex {
     if (!text) return null;
     let city = text, hits = this.#byName.get(fold(text)) ?? [], country = cc || '';
     // The country is what follows the last comma that leaves a known city before it. "Hong Kong, Hong Kong, RAE da China"
-    // has a comma inside the country's name, so the last comma alone would not do.
-    for (let comma = text.lastIndexOf(','); !hits.length && comma > 0; comma = text.lastIndexOf(',', comma - 1)) {
+    // has a comma inside the country's name, so the last comma alone would not do. "Lahr, Ontario, Canada" has a region
+    // in between, so the whole tail alone would not do either: then the last part names the country.
+    const last = text.lastIndexOf(',');
+    for (let comma = last; !hits.length && comma > 0; comma = text.lastIndexOf(',', comma - 1)) {
       city = text.slice(0, comma);
       hits = this.#byName.get(fold(city)) ?? [];
-      if (hits.length) country = this.regionCodes.get(fold(text.slice(comma + 1))) ?? country;
+      if (!hits.length) continue;
+      const named = this.regionCodes.get(fold(text.slice(comma + 1))) ?? this.regionCodes.get(fold(text.slice(last + 1)));
+      // After a region we cannot read, a country we do not know could be any: "Hamburg, New York, USA" is not
+      // Hamburg in Germany. Only a single ", something" may still fall back to the country that is given.
+      if (!named && comma < last) return null;
+      country = named ?? country;
     }
     // A city of another country is not the one meant: "Vienne, Autriche" is not Vienne in France, and a village
     // called Colonia in New Jersey is not Cologne. Better no coordinates than the wrong ones.

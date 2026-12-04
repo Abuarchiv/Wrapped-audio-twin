@@ -170,3 +170,12 @@ test('a card made from the twin screenshots alone still finds people: its first 
   // One's own profile, as others see it, shares nothing with itself.
   assert.deepEqual(profileFor(me, me, none, new Set())?.sharedArtists, []);
 });
+
+test('names and places are shown without what they were copied with', async () => {
+  const { tidyName, tidyPlace } = await import('../src/domain/people.ts');
+  assert.equal(tidyName('Ross,'), 'Ross');
+  assert.equal(tidyName(' , '), null);
+  assert.equal(tidyPlace('Leipzig, Germany, Germany'), 'Leipzig, Germany');
+  assert.equal(tidyPlace('Leipzig, Germany,'), 'Leipzig, Germany');
+  assert.equal(tidyPlace('Georgia, United States'), 'Georgia, United States');
+});

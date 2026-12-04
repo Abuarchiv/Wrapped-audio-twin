@@ -130,6 +130,8 @@ export const pt: Messages = {
   pplRowAge: 'Sua idade',
   pplRowSign: 'Seu signo',
   pplRowListen: 'Ouve quando você ouve',
+  /** A person who shares nothing with you yet, found by a search. */
+  pplRowNew: 'Chegou agora',
   profMatchArtists: (list: string): string => `Vocês dois amam ${list}.`,
   profMatchGenres: (list: string): string => `Vocês dois ouvem ${list}.`,
   profMatchPlace: (place: string): string => `Vocês dois estão em ${place}.`,
@@ -152,6 +154,8 @@ export const pt: Messages = {
   feedFlip: 'Procura',
   feedFlipBack: 'Voltar',
   feedNotYou: 'Esse não é você. Mas vocês ouvem o mesmo.',
+  /** The same, when you share no music. */
+  feedNotYouPlain: 'Esse não é você.',
   feedMutual: 'Vocês dois disseram oi.',
   feedMutualText: 'O chat de vocês está aberto. Só vocês dois o veem.',
   feedWrite: 'Escrever',
@@ -348,7 +352,7 @@ export const pt: Messages = {
   installHint: 'Toque em Compartilhar e depois em Adicionar à Tela de Início',
   f: { country: 'País', place: 'Lugar', age: 'Idade', sign: 'Signo', listen: 'Horário de escuta', joined: 'Entrou em', linkArtist0: 'Artista de conexão', linkArtist1: 'Artista de conexão', linkGenre: 'Gênero em comum', linkSong: 'Música em comum', giftSong: 'Música de presente', giftArtist: 'Artista da música de presente', cardPair: 'Artistas de conexão', cardArtist: 'Artista de conexão', cardShared: 'Artistas principais em comum', cardGenre: 'Gênero em comum', cardSong: 'Música em comum', sameCountry: 'País do gêmeo' },
   signs: ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'],
-  listens: ['De manhã', 'Durante o dia', 'À noite', 'De madrugada'],
+  listens: ['De manhã', 'À tarde', 'À noite', 'De madrugada'],
   notFound: 'Esta página não existe.',
   pplTitle: (n: number): string => n === 1 ? 'Ainda sem twin. Mas 1 pessoa é como você.' : `Ainda sem twin. Mas ${n} pessoas são como você.`,
   pplTitleTwin: 'Gente como você',

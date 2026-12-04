@@ -4,7 +4,7 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, fromBirthday, fromEntry, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
@@ -195,8 +195,10 @@ export function Flow(props: FlowProps) {
   // 'claim': the twin's three cards. 'self': the person's own Wrapped summary (top artists, top songs, top genre).
   const live = useRef({ draft, step, open: true });
   useEffect(() => { live.current = { draft, step, open: true }; return () => { live.current.open = false; }; });
-  const scan = async (who: 'claim' | 'self', files: File[]): Promise<void> => {
+  /** `fresh`: screenshots brought from the home page start a new card, whatever an earlier visit left in this tab. */
+  const scan = async (who: 'claim' | 'self', files: File[], fresh = false): Promise<void> => {
     if (!files.length) return;
+    if (fresh) { live.current.draft = { ...live.current.draft, claim: blankDraft().claim }; setDraft(live.current.draft); }
     const startedAt = step;
     // Reading takes a while. A slow scan must not write into a step the person has moved on from.
     const active = (): boolean => live.current.open && live.current.step === startedAt;
@@ -214,7 +216,7 @@ export function Flow(props: FlowProps) {
       if (!Object.keys(fields).length) { setScanStatus(who === 'self' ? t.sumNone : t.scanNone); setTelling(null); return; }
       // Typed details win over the screenshot; in the music lists the screenshot adds what is new.
       const before = live.current.draft;
-      const next: Draft = who === 'claim' ? { ...before, claim: mergeScan(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
+      const next: Draft = who === 'claim' ? { ...before, claim: (full ? mergeScan : replaceScan)(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
       const changed = (field: string): boolean => (next[who] as unknown as Record<string, unknown>)[field] !== (before[who] as unknown as Record<string, unknown>)[field];
       const filled = Object.keys(fields).filter(changed);
       const fresh: Partial<Record<TextPath, ScanMark>> = {};
@@ -254,7 +256,7 @@ export function Flow(props: FlowProps) {
   useEffect(() => {
     const files = mode === 'new' ? takeScreenshots() : null;
     // Started after this effect, so the scan's first status update is not a state change inside the effect itself.
-    if (files) queueMicrotask(() => { void scan('claim', files); });
+    if (files) queueMicrotask(() => { void scan('claim', files, true); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
   const scanBox = (who: 'claim' | 'self') => (
     <div className="scan wide">

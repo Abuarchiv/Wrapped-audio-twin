@@ -17,15 +17,21 @@ export interface PosterOffer {
   setClues(on: boolean): void;
   /** The claim carries clues, so the card has a second side. */
   flippable: boolean;
+  /** Gives the card its next look; `drawing` while that one is on its way. */
+  shuffle(): void;
+  drawing: boolean;
 }
 
-const PREF_KEY = 'wat.posterClues';
+const PREF_KEY = 'wat.posterClues', LOOK_KEY = 'wat.posterLook';
+const readLook = (): number => {
+  try { return Number(localStorage.getItem(LOOK_KEY)) || 0; } catch { return 0; }
+};
 const readPref = (): boolean => {
   // The card is made to be posted so the twin recognises it: the clue side is up unless its owner turned it down.
   try { return localStorage.getItem(PREF_KEY) !== 'off'; } catch { return true; }
 };
 type Side = 'plain' | 'story';
-interface Sides { claim: PosterClaim | null; locale: Locale; plain: DrawnPoster | null; story: DrawnPoster | null }
+interface Sides { claim: PosterClaim | null; locale: Locale; look: number; plain: DrawnPoster | null; story: DrawnPoster | null }
 
 /**
  * The search poster is drawn in the browser, as a card with two sides: one that is the same for everyone, and one
@@ -36,6 +42,11 @@ export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOff
   const { t, locale } = useApp();
   const [wanted, setWanted] = useState(readPref);
   const [sides, setSides] = useState<Sides | null>(null);
+  const [look, setLook] = useState(readLook);
+  const shuffle = (): void => {
+    setLook(look + 1);
+    try { localStorage.setItem(LOOK_KEY, String(look + 1)); } catch { /* the look just does not stick */ }
+  };
   const setClues = (on: boolean): void => {
     setWanted(on);
     try { localStorage.setItem(PREF_KEY, on ? 'on' : 'off'); } catch { /* the choice just does not stick */ }
@@ -52,20 +63,21 @@ export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOff
       for (const side of order) {
         if (side !== order[0]) await new Promise((resolve) => setTimeout(resolve, 1400));
         if (!live) return;
-        const blob = await makePoster(t, { claim: side === 'story' ? claim : null, locale });
+        const blob = await makePoster(t, { claim: side === 'story' ? claim : null, locale, look });
         if (!live) return;
         if (!blob) continue;
         const url = URL.createObjectURL(blob);
         urls.push(url);
-        setSides((before) => ({ ...(before && before.claim === claim && before.locale === locale ? before : { claim, locale, plain: null, story: null }), [side]: { blob, url } }));
+        setSides((before) => ({ ...(before && before.claim === claim && before.locale === locale && before.look === look ? before : { claim, locale, look, plain: null, story: null }), [side]: { blob, url } }));
       }
     };
     draw().catch(() => { /* no picture, the public link still works */ });
     return () => { live = false; urls.forEach((url) => URL.revokeObjectURL(url)); };
-  }, [t, locale, claim, flippable]);
+  }, [t, locale, claim, flippable, look]);
+  // A card in its old look stays up until the new one is drawn: an empty frame in between would look like a fault.
   const current = sides && sides.claim === claim && sides.locale === locale ? sides : null;
   const clues = wanted && flippable, plain = current?.plain ?? null, story = current?.story ?? null;
-  return { poster: clues ? story : plain, plain, story, clues, setClues, flippable };
+  return { poster: clues ? story : plain, plain, story, clues, setClues, flippable, shuffle, drawing: current !== null && current.look !== look };
 }
 
 /**
@@ -74,7 +86,7 @@ export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOff
  */
 export function PosterCard({ offer, bare = false }: { offer: PosterOffer; /** Only the card: a tap still turns it, the switch and its note stay away. */ bare?: boolean }) {
   const { t, stage } = useApp();
-  const { plain, story, clues, setClues, flippable } = offer;
+  const { plain, story, clues, setClues, flippable, shuffle, drawing } = offer;
   const lean = (e: ReactPointerEvent<HTMLDivElement>): void => {
     const el = e.currentTarget, box = el.getBoundingClientRect();
     el.style.setProperty('--px', ((e.clientX - box.left) / box.width).toFixed(3));
@@ -89,7 +101,7 @@ export function PosterCard({ offer, bare = false }: { offer: PosterOffer; /** On
   };
   return (
     <div className="pcard-wrap">
-      <div className={clues ? 'pcard flipped' : 'pcard'} data-flippable={flippable || undefined} onPointerMove={lean} onPointerLeave={rest} onClick={turn}>
+      <div className={`pcard${clues ? ' flipped' : ''}${drawing ? ' drawing' : ''}`} data-flippable={flippable || undefined} onPointerMove={lean} onPointerLeave={rest} onClick={turn}>
         <div className="pcard-in">
           {/* Pictures generated in the browser (blob URLs): nothing for the image optimiser to do. The side turned up is "the poster". */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -97,6 +109,15 @@ export function PosterCard({ offer, bare = false }: { offer: PosterOffer; /** On
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {flippable && <img className="pface back" id={clues ? 'poster' : undefined} alt={t.storyAlt} width={POSTER_SIZE.width} height={POSTER_SIZE.height} hidden={!story} src={story?.url} />}
         </div>
+        {/* Not part of the card that turns: it stays put at the corner, and a tap on it must not turn the card. */}
+        {(plain || story) && (
+          <button
+            type="button" className={drawing ? 'plook busy' : 'plook'} data-poster-look aria-label={t.posterLook} title={t.posterLook} disabled={drawing}
+            onClick={(e) => { e.stopPropagation(); shuffle(); stage.field.beat(0.9); navigator.vibrate?.(8); }}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 1.5Q12 12 19 12Q12 12 12 22.5Q12 12 5 12Q12 12 12 1.5Z" fill="currentColor" /><path d="M19.5 2.5Q19.5 6 22 6Q19.5 6 19.5 9.5Q19.5 6 17 6Q19.5 6 19.5 2.5Z" fill="currentColor" /></svg>
+          </button>
+        )}
       </div>
       {flippable && !bare && (
         <div className="poster-opt">

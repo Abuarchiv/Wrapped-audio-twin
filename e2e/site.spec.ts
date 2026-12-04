@@ -1099,3 +1099,46 @@ test('right after saving, a card that might be the twin comes first, and claimin
   await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('pictures that show no twin card say so above the card, and never leave an old card behind @phone', async ({ page }) => {
+  const problems = watch(page);
+  const BARCELONA = 'Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020';
+  const OTHER = 'Your audio twin is close to\nLisbon, Portugal\nAge: Star sign:\n41 Leo\nUsually listens: Joined Spotify:\nMorning May 2019';
+  const SUMMARY = 'a iE 2\nTop Artists Top Songs\n1 Lana Del Rey 1 Loser\n2 Tame Impala 2 Fameisa Gun\n3 A$AP Rocky 3 Rendezvous\n4 Tyler,The Creator 4 E85\n5 Don Toliver 5 Brooklyn Baby\nMinutes Listened Top Genre\n46,187 Pop Rap';
+  await page.addInitScript(() => {
+    (globalThis as unknown as { shot: string }).shot = '';
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async () => ({ data: { text: (globalThis as unknown as { shot: string }).shot } }) }) };
+  });
+  const png = { name: 'card.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') };
+  const read = async (text: string, via: string): Promise<void> => {
+    await page.evaluate((shot) => { (globalThis as unknown as { shot: string }).shot = shot; }, text);
+    await page.setInputFiles(via, png);
+  };
+  const place = (): Promise<string> => page.evaluate(() => (JSON.parse(sessionStorage.getItem('wat.draft') ?? '{"claim":{}}') as { claim: { place?: string } }).claim.place ?? '');
+  await page.goto('/#/add');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
+  await read(BARCELONA, '[data-scan=claim]');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
+  await expect(page.locator('[data-quick-save]')).toBeVisible();
+
+  // Another kind of Wrapped card: the message stands above the card, not as a line under the buttons.
+  await read(SUMMARY, '[data-scan=claim]');
+  await expect(page.locator('[data-scan-problem]')).toHaveText(MESSAGES.en.scanNone);
+  // Another twin card replaces the old twin instead of leaving it in place, and clears the message.
+  await read(OTHER, '[data-scan=claim]');
+  await expect.poll(place).toContain('Lisbon');
+  await expect(page.locator('[data-scan-problem]')).toHaveCount(0);
+
+  // Pictures dropped on the home page are a new card: unreadable ones leave no old card, also after a reload.
+  await page.goto('/');
+  await read(SUMMARY, '.drop input[type="file"]');
+  await expect(page.locator('[data-scan-problem]')).toHaveText(MESSAGES.en.scanNone, { timeout: 60_000 });
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
+  await expect(page.locator('[data-quick-save]'), 'no card, no button').toHaveCount(0);
+  await expect(page.locator('[data-full]')).toHaveText(MESSAGES.en.qType);
+  expect(await place()).toBe('');
+  await page.reload();
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
+  await expect(page.locator('[data-quick-save]')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});

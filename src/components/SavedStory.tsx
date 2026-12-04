@@ -106,7 +106,7 @@ function NoTwinYet({ claim, people, mailStored, onPeople }: NoTwinYetProps) {
     <section className="flow solo notwin" data-twin-none>
       <h1 className="say big">{t.revTwinNone}</h1>
       <PosterCard offer={offer} bare />
-      <Invitation poster={offer.poster} bare />
+      <Invitation poster={offer.poster} bare claim={claim} />
       {people > 0 ? (
         <div className="ask" data-ask-people>
           <h2 className="say">{t.askPeople}</h2>

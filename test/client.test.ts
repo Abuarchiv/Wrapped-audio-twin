@@ -8,7 +8,7 @@ import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
-import { PUBLIC_INVITE_URL, shareInvitation } from '../src/client/invite.ts';
+import { PUBLIC_INVITE_URL, shareInvitation, xIntent } from '../src/client/invite.ts';
 import { shots } from '../src/client/scenes.ts';
 import { keyFromHash, keyFromLink, keyLink } from '../src/client/session.ts';
 import { storySlides } from '../src/client/story.ts';
@@ -303,4 +303,12 @@ test('the home dot counts unanswered connections, hellos and unread messages in 
   const chat = (pair: string, kind: 'twin' | 'person', unread: number) => ({ pair, kind, alias: null, photo: null, unread, shared: [], last: null });
   assert.equal(attention({ status: { links } as unknown as MeResponse['status'], chats: [chat('a:e', 'twin', 3), chat('f:g', 'person', 1)], people: { visible: true, total: 5, hi: 2 } }), 7, 'one unanswered, four new messages (twin and person), two hellos');
   assert.equal(attention({ status: { links: [] } as unknown as MeResponse['status'], chats: [], people: { visible: false, total: 0, hi: 0 } }), 0);
+});
+
+test('invite: the post on X carries the text, the public link and the tag, and nothing else', () => {
+  const u = new URL(xIntent(MESSAGES.de.inviteFrom('Lima, Peru'), PUBLIC_INVITE_URL));
+  assert.equal(u.origin + u.pathname, 'https://x.com/intent/post');
+  assert.deepEqual([...u.searchParams.keys()], ['text', 'url', 'hashtags']);
+  assert.match(u.searchParams.get('text') ?? '', /Lima, Peru/);
+  assert.equal(u.searchParams.get('url'), 'https://wrappedaudiotwin.com/#/add');
 });

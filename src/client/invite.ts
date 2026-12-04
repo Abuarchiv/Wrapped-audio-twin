@@ -24,3 +24,6 @@ export async function shareInvitation({ text, url, poster }: Invitation): Promis
   }
   return `${text} ${url}`;
 }
+
+/** A prepared post on X: the searchable text, the public link and the tag people use for it. Nothing is sent until the person posts. */
+export const xIntent = (text: string, url: string): string => `https://x.com/intent/post?${new URLSearchParams({ text, url, hashtags: 'AudioTwin' })}`;

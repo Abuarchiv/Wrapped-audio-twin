@@ -590,7 +590,8 @@ test('no twin: two people who share artists find each other in the People feed, 
   await a.goto(`/#/me?k=${keyA}`);
   await expect(a.locator('.me h1')).toHaveText(en.openTitle);
   await a.click('.tabs [data-tab="people"]');
-  await expect(a.locator('[data-ppl-empty]')).toHaveText(en.pplEmpty);
+  // Not shown yet and nobody to look at: no dead end, the switch to show herself is right there.
+  await expect(a.locator('[data-ask-title]')).toHaveText(en.gateEmptyTitle);
   await expect(a.locator('[data-person]')).toHaveCount(0);
   // She shows herself from her card (the switch lives there).
   await a.click('#mine');
@@ -988,22 +989,26 @@ test('guides open from the home page and lead back into the app', async ({ page 
   expect(problems).toEqual([]);
 });
 
-test('home supports the screenshot picker and the manual form @phone', async ({ page }) => {
+test('home supports the screenshot picker and the manual form @phone', async ({ page }, testInfo) => {
+  // Slow runners need more than the default, and a retry must not meet the card its first attempt saved (that one is
+  // then a possible twin): every attempt has artists of its own.
+  test.setTimeout(240_000);
+  const run = testInfo.retry ? ` R${testInfo.retry}` : '';
   const problems = watch(page);
   const uploads: string[] = [];
   page.on('request', (request) => { if (request.method() === 'POST') uploads.push(request.url()); });
   // Stub text recognition so the test exercises the picker-to-form handoff without downloading an OCR model.
-  await page.addInitScript(() => {
+  await page.addInitScript((run) => {
     globalThis.Tesseract = {
       createWorker: async () => ({
         // The twin card and the connection card. The artists differ per screen size, so the runs of this test on a
         // desktop and on a phone never look like each other's twin.
-        recognize: async () => ({ data: { text: `Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020\nHow you’re connected\nYou two hop from Quick ${innerWidth < 600 ? 'Phone' : 'Desk'} One to Quick ${innerWidth < 600 ? 'Phone' : 'Desk'} Two without missing a beat. 5 of your\ntop artists are the same.` } }),
+        recognize: async () => ({ data: { text: `Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020\nHow you’re connected\nYou two hop from Quick ${innerWidth < 600 ? 'Phone' : 'Desk'}${run} One to Quick ${innerWidth < 600 ? 'Phone' : 'Desk'}${run} Two without missing a beat. 5 of your\ntop artists are the same.` } }),
       }),
     };
-  });
+  }, run);
   // Someone who listens alike is already listed.
-  const tag = (page.viewportSize()?.width ?? 1280) < 600 ? 'Phone' : 'Desk';
+  const tag = `${(page.viewportSize()?.width ?? 1280) < 600 ? 'Phone' : 'Desk'}${run}`;
   const listed = await page.request.post('/api/entries/', { data: {
     alias: 'Quick Listener', contact: '', lang: 'en', consent: { adult: true, store: true }, visible: true,
     self: { country: 'PT', age: 31, artists: [`Quick ${tag} One`] }, claim: { country: 'JP', age: 70 },

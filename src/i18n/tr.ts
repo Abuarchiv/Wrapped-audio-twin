@@ -158,7 +158,8 @@ export const tr: Messages = {
   feedHiLabel: 'Merhaba',
   feedHiAria: 'Merhaba de (basılı tut, dokun ya da Enter’a bas)',
   feedHiDone: 'Dendi',
-  feedFlip: 'Kimi arıyor?',
+  feedFlip: 'İkizi',
+  gateEmptyTitle: 'Burada kimlerin olduğunu görmek ister misin?',
   feedFlipBack: 'Geri çevir',
   feedNotYou: 'Bu sen değilsin. Ama aynı müziği dinliyorsunuz.',
   /** The same, when you share no music. */
@@ -377,7 +378,7 @@ export const tr: Messages = {
   notFound: 'Bu sayfa yok.',
   pplTitle: (n: number): string => n === 1 ? 'Henüz ikiz yok. Ama 1 kişi senin gibi.' : `Henüz ikiz yok. Ama ${n} kişi senin gibi.`,
   pplTitleTwin: 'Senin gibi olanlar',
-  pplEmpty: 'Henüz kimse kartınla bir şey paylaşmıyor. Yakında tekrar bak.',
+  pplEmpty: 'Henüz başka kimse yok. Yakında tekrar bak.',
   pplNoHit: 'Bu aramaya uyan kimse yok.',
   pplSwitch: 'Beni benim gibilere göster',
   pplNew: 'Yeni',

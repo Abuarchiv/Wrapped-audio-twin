@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
 import { personLink } from '../client/cards.ts';
+import { placeText } from '../client/places.ts';
 import { session } from '../client/session.ts';
 import { auraOf, textOf } from '../client/scenes.ts';
 import { markStorySeen } from '../client/story.ts';
@@ -17,7 +18,7 @@ export const firstName = (alias: string | null, fallback: string): string => (al
 
 /** Why this person is on the screen, in one line: the strongest thing you share (that they said hi has its own note). */
 export function reasonLine(p: Person, t: Messages): string {
-  const first = p.sharedArtists[0];
+  const first = p.sharedArtists[0] ?? p.sharedGenres[0];
   if (first) return t.pplRowArtist(first);
   switch (p.reasons[0]) {
     case 'city': return t.pplRowCity;
@@ -34,6 +35,8 @@ export function reasonLine(p: Person, t: Messages): string {
 const sayers = (people: readonly Person[]): Person[] => [...people.filter((p) => p.hi.them && !p.hi.me), ...people.filter((p) => !(p.hi.them && !p.hi.me))];
 /** The ranking: who shares most with you, as the server orders them. A list needs three people to be one. */
 const TOP = 5, TOP_FROM = 3;
+/** The furthest offset the server answers (`MAX_OFFSET` in domain/people.ts). */
+const MAX_PAGED = 200;
 /** The gate comes after the second person. */
 const GATE_AFTER = 2;
 /** How long the ring takes to fill while pressing. */
@@ -87,8 +90,12 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   const [copied, setCopied] = useState('');
   const feed = useRef<HTMLDivElement>(null);
 
+  const [more, setMore] = useState<Person[]>([]);
+  const [moreDone, setMoreDone] = useState(false);
   const arrived = useEffectEvent((next: PeopleResponse): void => {
     setData(next);
+    setMore([]);
+    setMoreDone(false);
     if (!q && onArtists) {
       const count = new Map<string, number>();
       for (const p of next.people) for (const name of p.sharedArtists) count.set(name, (count.get(name) ?? 0) + 1);
@@ -105,10 +112,27 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   useEffect(() => { feed.current?.focus({ preventScroll: true }); }, []);
 
   const listed = data?.visible === true;
-  const people = useMemo(() => (data ? (listed ? sayers(data.people) : (data.teaser ?? [])) : []), [data, listed]);
+  const people = useMemo(() => (data ? (listed ? [...sayers(data.people), ...more] : (data.teaser ?? [])) : []), [data, listed, more]);
   // The top of the list, in the server's order (most shared first), whatever order the screens come in.
   const top = useMemo(() => (listed && !q && data ? data.people.filter((p) => p.score > 0).slice(0, TOP) : []), [data, listed, q]);
   const ranked = top.length >= TOP_FROM ? top : [];
+  // The server sends the people a page at a time: the next page is fetched when the last one comes near.
+  const hasMore = listed && !moreDone && data.total > people.length && people.length <= MAX_PAGED;
+  const sentinel = useRef<HTMLDivElement>(null);
+  const loadMore = useEffectEvent((): void => {
+    api.people({ ...(q ? { q } : {}), offset: people.length }).then((next) => {
+      const have = new Set(people.map((p) => p.pair)), fresh = next.people.filter((p) => !have.has(p.pair));
+      if (fresh.length === 0) setMoreDone(true);
+      else setMore((m) => [...m, ...fresh]);
+    }, () => setMoreDone(true));
+  });
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver((hits) => { if (hits.some((h) => h.isIntersecting)) loadMore(); }, { root: feed.current, rootMargin: '0px 0px 100% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, people.length]);
   const gateAt = Math.min(GATE_AFTER, people.length);
   // Once shown, the gate stays as the "now they see you" screen until the feed is left.
   const [gateSeen, setGateSeen] = useState(false);
@@ -184,9 +208,11 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   return (
     <div className={tabs ? 'feed with-tabs' : 'feed'} ref={feed} tabIndex={0} role="region" aria-label={t.tabPeople} data-people data-feed onKeyDown={onKey}>
       {lead?.(people)}
-      {data !== null && people.length === 0 && <section className="screen" style={auraStyle('empty')}><div className="aura" /><div className="plain"><p className="say" data-ppl-empty>{q ? t.pplNoHit : t.pplEmpty}</p></div></section>}
+      {data !== null && people.length === 0 && !listed && !q && <GateScreen listed={false} busy={busy} people={people} title={t.gateEmptyTitle} onShow={show} />}
+      {data !== null && people.length === 0 && (listed || q !== '') && <section className="screen" style={auraStyle('empty')}><div className="aura" /><div className="plain"><p className="say" data-ppl-empty>{q ? t.pplNoHit : t.pplEmpty}</p></div></section>}
       {ranked.length > 0 && <TopScreen people={ranked} onPick={(pair) => screenOf(`[data-person="${pair}"]`)} />}
       {screens}
+      {hasMore && <div ref={sentinel} data-more aria-hidden="true" />}
       {data !== null && people.length > 0 && (
         <section className="screen end" data-feed-end style={auraStyle('end', ['#b4ccfc', '#ccfcfc'])}>
           <div className="aura" />
@@ -267,7 +293,8 @@ function PersonScreen({ person: p, rank, listed, locked, busy, moment, onHi, onC
   const waved = p.hi.them && !p.hi.me;
   const mutual = p.hi.me && p.hi.them;
   const notYou = p.sharedArtists.length || p.sharedGenres.length ? t.feedNotYou : t.feedNotYouPlain;
-  const place = [p.place, p.sign ? signName(t, p.sign) : null].filter(Boolean).join(' · ');
+  const place = [placeText(p.place, p.country, locale), p.sign ? signName(t, p.sign) : null].filter(Boolean).join(' · ');
+  const both = [...p.sharedArtists, ...p.sharedGenres].slice(0, 5);
   if (locked) {
     return (
       <section className="screen locked" aria-label={t.gateTitle} style={auraStyle(p.pair)}>
@@ -297,10 +324,10 @@ function PersonScreen({ person: p, rank, listed, locked, busy, moment, onHi, onC
             {p.age != null && <small>{p.age}</small>}
           </h2>
           {place && <p className="place">{place}</p>}
-          {p.sharedArtists.length > 0 && (
+          {both.length > 0 && (
             <p className="fshared" data-shared>
               <span className="with">{t.feedBoth}</span>
-              {p.sharedArtists.slice(0, 5).map((n) => <span key={n}>{n}</span>)}
+              {both.map((n) => <span key={n}>{n}</span>)}
             </p>
           )}
         </div>
@@ -388,7 +415,7 @@ function HiButton({ done, busy, onHi }: { done: boolean; busy: boolean; onHi(): 
 }
 
 /** "You see them. Should they see you?": being seen is the price of seeing. A slide switch, also by click and keys. */
-function GateScreen({ listed, busy, people, onShow }: { listed: boolean; busy: boolean; people: readonly Person[]; onShow(): void }) {
+function GateScreen({ listed, busy, people, title, onShow }: { listed: boolean; busy: boolean; people: readonly Person[]; title?: string; onShow(): void }) {
   const { t } = useApp();
   return (
     <section className={listed ? 'screen gatescreen shown' : 'screen gatescreen'} data-ask style={auraStyle('gate', ['#a1a2f7', '#b4ccfc'])}>
@@ -398,7 +425,7 @@ function GateScreen({ listed, busy, people, onShow }: { listed: boolean; busy: b
           <Cell letter="" size={96} a="#a1a2f7" />
           {people.slice(0, 4).map((x) => <Cell key={x.pair} letter={[...firstName(x.alias, '?')][0]?.toLocaleUpperCase() ?? '?'} size={38} a={auraOf(x.pair)[0]} />)}
         </div>
-        <h2 className="say" data-ask-title>{listed ? t.gateOn : t.gateTitle}</h2>
+        <h2 className="say" data-ask-title>{listed ? t.gateOn : title ?? t.gateTitle}</h2>
         <p className="lede">{listed ? t.gateOnText : t.gateText}</p>
         <button type="button" className="switch" role="switch" aria-checked={listed} data-show-me disabled={busy || listed} onClick={onShow}>
           <span className="label">{listed ? t.gateVisible : t.gateSwitch}</span>
@@ -410,6 +437,6 @@ function GateScreen({ listed, busy, people, onShow }: { listed: boolean; busy: b
 }
 
 const ChatIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M4 5h16v11H9l-5 4z" /></svg>;
-const FlipIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" /></svg>;
+const FlipIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="3" /><circle cx="12" cy="10" r="2.6" /><path d="M7.5 17c.8-2 2.4-3 4.5-3s3.7 1 4.5 3" /></svg>;
 const CheckIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>;
 const HandIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M7 12V6a1.5 1.5 0 0 1 3 0v5M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V13M16 9a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-12.5 4.3L4 15a1.6 1.6 0 0 1 2.4-2L7 13.6" /></svg>;

@@ -2,7 +2,7 @@
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { Checks, ChatSummary, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
-import { regionName } from './places.ts';
+import { placeText } from './places.ts';
 import type { Stage } from './scenes.ts';
 import { same } from '../domain/match.ts';
 
@@ -24,7 +24,7 @@ export function factRows(card: PublicCard, checks: Checks | null, t: Messages, l
   };
   const rows: FactRow[] = [];
   const add = (label: string, value: string | number, ...keys: string[]): void => { rows.push({ label, value: String(value), outcome: outcome(...keys) }); };
-  const place = card.place ? (card.place.includes(',') || !card.country ? card.place : `${card.place}, ${regionName(card.country, locale)}`) : card.country ? regionName(card.country, locale) : null;
+  const place = placeText(card.place, card.country, locale);
   if (place) rows.push({ label: t.f.place, value: place, outcome: checks?.place ?? checks?.country ?? 'unknown' });
   if (card.age != null) add(t.f.age, card.age, 'age');
   if (card.sign) add(t.f.sign, signName(t, card.sign), 'sign');

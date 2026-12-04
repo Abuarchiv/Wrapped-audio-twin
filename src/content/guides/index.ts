@@ -42,6 +42,10 @@ const SEARCH_GUIDES: Record<Locale, Record<SearchGuideSlug, SearchGuide>> = {
   es: { ...SEARCH_INTERNATIONAL.es, 'spotify-wrapped-2026': WRAPPED_2026.es, 'what-is-audio-twin': WHAT_IS.es },
   pt: { ...SEARCH_INTERNATIONAL.pt, 'spotify-wrapped-2026': WRAPPED_2026.pt, 'what-is-audio-twin': WHAT_IS.pt },
   fr: { ...SEARCH_INTERNATIONAL.fr, 'spotify-wrapped-2026': WRAPPED_2026.fr, 'what-is-audio-twin': WHAT_IS.fr },
+  it: { ...SEARCH_INTERNATIONAL.it, 'spotify-wrapped-2026': WRAPPED_2026.it, 'what-is-audio-twin': WHAT_IS.it },
+  nl: { ...SEARCH_INTERNATIONAL.nl, 'spotify-wrapped-2026': WRAPPED_2026.nl, 'what-is-audio-twin': WHAT_IS.nl },
+  pl: { ...SEARCH_INTERNATIONAL.pl, 'spotify-wrapped-2026': WRAPPED_2026.pl, 'what-is-audio-twin': WHAT_IS.pl },
+  tr: { ...SEARCH_INTERNATIONAL.tr, 'spotify-wrapped-2026': WRAPPED_2026.tr, 'what-is-audio-twin': WHAT_IS.tr },
 };
 export const searchGuide = (locale: Locale, slug: SearchGuideSlug): SearchGuide => SEARCH_GUIDES[locale][slug];
 

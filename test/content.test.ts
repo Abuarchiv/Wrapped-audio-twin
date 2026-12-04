@@ -64,8 +64,8 @@ test('addresses: English at the root, every other language under its prefix', ()
   assert.equal(homePath('de'), '/de/');
   assert.equal(pagePath('fr', 'audio-twin-match'), '/fr/audio-twin-match/');
   assert.equal(pagePath('en', 'audio-twin'), '/audio-twin/');
-  assert.equal(allPagePaths().length, 50, 'ten pages, each in five languages');
-  assert.equal(new Set(allPagePaths().map((p) => p.path)).size, 50);
+  assert.equal(allPagePaths().length, 90, 'ten pages, each in nine languages');
+  assert.equal(new Set(allPagePaths().map((p) => p.path)).size, 90);
   assert.equal(pagePath('en', 'imprint'), '/imprint/');
   assert.equal(pagePath('de', 'privacy'), '/de/privacy/');
   assert.equal(pagePath('fr', 'contact-audio-twin'), '/fr/contact-audio-twin/');
@@ -73,7 +73,7 @@ test('addresses: English at the root, every other language under its prefix', ()
   assert.ok(isSearchGuideSlug('contact-audio-twin') && !isSearchGuideSlug('audio-twin'));
   assert.deepEqual(Object.keys(LOCALE_NAMES).sort(), [...LOCALES].sort());
   assert.deepEqual(Object.keys(OG_LOCALES).sort(), [...LOCALES].sort());
-  assert.ok(isLocale('pt') && !isLocale('it') && !isLocale(undefined));
+  assert.ok(isLocale('pt') && !isLocale('ja') && !isLocale(undefined));
   assert.ok(isGuideSlug('audio-twin') && !isGuideSlug('api') && !isGuideSlug(''));
 });
 
@@ -87,14 +87,14 @@ test('the public address comes only from PUBLIC_URL or a production build', () =
 
 test('robots.txt and sitemap: every page, each with all its translations', () => {
   const origin = 'https://twin.example', sitemap = sitemapXml(origin, '2026-12-04');
-  assert.equal(sitemap.match(/<lastmod>2026-12-04<\/lastmod>/g)?.length, 50, 'every page says when it was last built');
+  assert.equal(sitemap.match(/<lastmod>2026-12-04<\/lastmod>/g)?.length, 90, 'every page says when it was last built');
   assert.match(sitemapXml(origin), /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, 'by default, today');
   assert.match(robotsTxt(origin), /Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
   assert.doesNotMatch(robotsTxt(''), /Sitemap/);
-  assert.equal(sitemap.match(/<loc>/g)?.length, 50);
+  assert.equal(sitemap.match(/<loc>/g)?.length, 90);
   for (const { path } of allPagePaths()) assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), path);
-  for (const locale of LOCALES) assert.equal(sitemap.match(new RegExp(`hreflang="${locale}"`, 'g'))?.length, 50, `${locale}: listed with every address`);
-  assert.equal(sitemap.match(/hreflang="x-default"/g)?.length, 50);
+  for (const locale of LOCALES) assert.equal(sitemap.match(new RegExp(`hreflang="${locale}"`, 'g'))?.length, 90, `${locale}: listed with every address`);
+  assert.equal(sitemap.match(/hreflang="x-default"/g)?.length, 90);
   assert.ok(sitemap.includes(`<xhtml:link rel="alternate" hreflang="x-default" href="${origin}/audio-twin/"/>`));
 });
 
@@ -169,7 +169,7 @@ test('guides: every language has its own readable page with links and structured
   }
 });
 
-test('search guides: answers for search engines, written in each of the five languages', () => {
+test('search guides: answers for search engines, written in each of the nine languages', () => {
   const titles = new Set<string>();
   for (const locale of LOCALES) {
     for (const slug of SEARCH_GUIDE_SLUGS) {
@@ -216,7 +216,7 @@ test('search guides: answers for search engines, written in each of the five lan
     assert.match(readFileSync(new URL(`../public${src}`, import.meta.url), 'utf8'), /FICTIONAL EXAMPLE/);
     assert.ok(sitemap.includes(`<image:image><image:loc>https://twin.example${src}</image:loc></image:image>`));
   }
-  assert.equal(sitemap.match(/<image:image>/g)?.length, 15, 'three pictures, on the checklist in each of its five languages');
+  assert.equal(sitemap.match(/<image:image>/g)?.length, 27, 'three pictures, on the checklist in each of its nine languages');
 
   // Three kinds of link are easy to confuse: the guide keeps them apart.
   const contact = guidePage('en', 'contact-audio-twin').html;
@@ -229,11 +229,11 @@ test('search wording: the pages use the words people type, in each language', ()
   // From the autocomplete research: "audio twin not showing up", "how to find your audio twin", "audio twin meaning", "audio zwilling", "gemelo musical".
   assert.match(guidePage('en', 'audio-twin-not-showing').title, /Not Showing Up/);
   assert.match(guidePage('en', 'audio-twin').description, /find your Audio Twin/);
-  for (const [locale, word] of [['de', 'Audio-Zwilling'], ['es', 'gemelo musical'], ['pt', 'gêmeo musical'], ['fr', 'jumeau musical']] as const) {
+  for (const [locale, word] of [['de', 'Audio-Zwilling'], ['es', 'gemelo musical'], ['pt', 'gêmeo musical'], ['fr', 'jumeau musical'], ['it', 'gemello musicale'], ['nl', 'muzikale tweeling'], ['pl', 'muzyczny bliźniak'], ['tr', 'ses ikizi']] as const) {
     assert.ok(guidePage(locale, 'audio-twin').description.includes(word), `${locale}: the main guide says "${word}"`);
     assert.ok(guidePage(locale, 'what-is-audio-twin').description.includes(word) || guidePage(locale, 'what-is-audio-twin').html.includes(word), `${locale}: the explainer says "${word}"`);
   }
-  for (const locale of ['es', 'pt', 'fr'] as const) assert.match(MESSAGES[locale].metaDesc, /gemelo musical|gêmeo musical|jumeau musical/, `${locale}: the home page says the local word`);
+  for (const locale of ['es', 'pt', 'fr', 'it', 'nl', 'pl', 'tr'] as const) assert.match(MESSAGES[locale].metaDesc, /gemelo musical|gêmeo musical|jumeau musical|gemello musicale|muzikale tweeling|muzyczny bliźniak|ses ikizi/, `${locale}: the home page says the local word`);
   // The explainer cites Spotify's announcement, names the age rule and says it is not Spotify's.
   for (const locale of LOCALES) {
     const page = guidePage(locale, 'what-is-audio-twin');

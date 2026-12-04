@@ -283,7 +283,7 @@ declare global {
 }
 
 // The recognition model per page language: English always (Spotify often stays English), plus the page's own language.
-const OCR_LANGUAGE: Partial<Record<string, string>> = { de: 'deu', es: 'spa', pt: 'por', fr: 'fra' };
+const OCR_LANGUAGE: Partial<Record<string, string>> = { de: 'deu', es: 'spa', pt: 'por', fr: 'fra', it: 'ita', nl: 'nld', pl: 'pol', tr: 'tur' };
 const workers = new Map<string, Promise<OcrWorker>>();
 const loadScript = (src: string): Promise<void> => new Promise((resolve, reject) => {
   const script = document.createElement('script');

@@ -1,14 +1,14 @@
 // The languages the site speaks. English is the default and lives at "/"; every other language has its own prefix.
 // The same list drives Next.js i18n routing (next.config.ts), the UI texts, the legal texts and the emails.
-export const LOCALES = ['en', 'de', 'es', 'pt', 'fr'] as const;
+export const LOCALES = ['en', 'de', 'es', 'pt', 'fr', 'it', 'nl', 'pl', 'tr'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'en';
 
 export const isLocale = (value: unknown): value is Locale => typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 
 /** Each language in its own spelling, for the language picker. */
-export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français' };
-export const OG_LOCALES: Record<Locale, string> = { en: 'en_US', de: 'de_DE', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR' };
+export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', tr: 'Türkçe' };
+export const OG_LOCALES: Record<Locale, string> = { en: 'en_US', de: 'de_DE', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR', it: 'it_IT', nl: 'nl_NL', pl: 'pl_PL', tr: 'tr_TR' };
 
 /** Root path of a language: "/" for the default, "/de/" and so on for the others. */
 export const homePath = (locale: Locale): string => (locale === DEFAULT_LOCALE ? '/' : `/${locale}/`);

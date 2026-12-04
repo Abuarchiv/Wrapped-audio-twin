@@ -467,6 +467,8 @@ export function Flow(props: FlowProps) {
     },
   ];
   const quickOffered = mode === 'new' && (step === 1 || step === LAST_TWIN_STEP);
+  // The last twin card needs a clue to go on, so "Skip" and "Save and start searching" wait for one instead of failing on click.
+  const blocked = step === LAST_TWIN_STEP && stepError(step, draft, t) !== null;
   const current = steps[step] ?? steps[0];
   if (!current) return null;
   const nextLabel = step === stepCount - 1 ? (mode === 'compare' ? t.cmpUse : mode === 'edit' ? t.saveChanges : t.save) : stepIsEmpty(step, draft) ? t.skipStep : t.next;
@@ -485,12 +487,13 @@ export function Flow(props: FlowProps) {
       <form className="form" noValidate data-flow key={`form-${step}`} onSubmit={(e) => void submit(e)}>
         {current.body}
         <p className="error" role="alert">{error}</p>
+        {blocked && !error && <p className="hint wide" data-need-clue>{t.errWhere}</p>}
         <div className="flow-nav">
           <button type="button" className="btn-line" data-back onClick={back}>{t.back}</button>
           <div className="go">
             {/* After the twin's cards, saving is the main way on; the steps about the person stay one click away. */}
-            {quickOffered && <button type="button" className="btn" data-save-now disabled={busy} onClick={saveNow}>{t.saveAndSearch}</button>}
-            <button className={quickOffered ? 'btn-line' : 'btn'} type="submit" id="next" disabled={busy}>{nextLabel}</button>
+            {quickOffered && <button type="button" className="btn" data-save-now disabled={busy || blocked} onClick={saveNow}>{t.saveAndSearch}</button>}
+            <button className={quickOffered ? 'btn-line' : 'btn'} type="submit" id="next" disabled={busy || blocked}>{nextLabel}</button>
           </div>
         </div>
       </form>

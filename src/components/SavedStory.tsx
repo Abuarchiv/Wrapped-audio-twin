@@ -130,6 +130,7 @@ function NoTwinYet({ claim, people, mailStored, onPeople, candidates, onStatus }
       <h1 className="say big">{candidates.length ? t.candTitle : t.revTwinNone}</h1>
       {/* "Not here yet" would be wrong while a card here might be the twin's: claiming it is the one thing to do. */}
       <Candidates candidates={candidates} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={() => go('#/me')} own={claim.link.artists} titled={false} />
+      {!candidates.length && <p className="quiet need-both" data-need-both>{t.revTwinNoneText}</p>}
       <PosterCard offer={offer} bare />
       <Invitation poster={offer.poster} bare claim={claim} />
       {people > 0 ? (

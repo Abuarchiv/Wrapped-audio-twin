@@ -285,6 +285,8 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .share .invite > .row { order: 2; justify-content: center; }
 .share .invite > .status-live { order: 3; }
 .invite { display: grid; gap: 1rem; }
+/* What posting or saving the card did, readable at a glance. */
+.invite .status-live { font-size: 1rem; font-weight: 600; text-align: center; }
 .draft-poster { margin-top: 1.4rem; }
 .draft-poster .pcard-wrap { margin: 1.6rem 0; }
 .pcard-wrap { display: grid; justify-items: center; gap: 1.5rem; }
@@ -346,22 +348,21 @@ main[data-view='home'] ~ .legal:has(:focus-visible) .legal-guides { opacity: 1; 
 @media (hover: hover) { main[data-view='home'] ~ .legal:hover .legal-guides { opacity: 1; pointer-events: auto; } }
 main:not([data-view='home'], [data-view='guide']) ~ .legal .legal-guides { display: none; }
 .flow.solo > .row { margin-top: 1.5rem; }
-.legal a { padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; }
+.legal a { display: inline-flex; align-items: center; padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; }
+/* Every footer link is a 44 px target. On the home page the pill stays as low as before: the targets reach out of it. */
+.legal a, .legal select { min-height: 2.75rem; }
 .legal a:hover, .legal select:hover, .legal button:hover { color: var(--story); }
 .legal .source { display: inline-flex; align-items: center; gap: 0.35em; }
 .legal .source svg { flex: none; }
 @media (max-width: 30rem) { .legal .source-text { display: none; } } /* on phones the mark alone keeps the footer on one line */
-/* "Install app" and its hint (the one-line hint is shown on iPhone and iPad): a line of their own just above the footer, which has no room left for them. */
-.legal button, .legal #install-hint { position: absolute; inset-inline: 0; bottom: 100%; width: max-content; max-width: calc(100% - 2 * var(--gut)); margin: 0 auto; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-align: center; white-space: normal; text-shadow: 0 0 0.6rem var(--bg), 0 0 0.2rem var(--bg); }
-.legal button { text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
-/* On the home page the footer is a pill in the picture. With room, "Install app" and its hint are items of the pill. */
-main[data-view='home'] ~ .legal button, main[data-view='home'] ~ .legal #install-hint { position: static; width: auto; max-width: none; margin: 0; padding: 0; text-shadow: none; }
-/* On phones the pill is full: the button is a round one above its right end, as "Next" is on the left, and the hint appears under the top row. */
-@media (max-width: 40rem) {
-  main[data-view='home'] ~ .legal button { position: absolute; inset: auto 0.2rem calc(100% + 1.1rem) auto; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: var(--ink); font-size: 0; text-decoration: none; }
-  main[data-view='home'] ~ .legal button::before { content: '+'; font-size: 1.1rem; }
-  main[data-view='home'] ~ .legal #install-hint { position: fixed; inset: 4rem 0 auto; width: max-content; max-width: calc(100% - 2rem); margin: 0 auto; padding: 0.55rem 0.9rem; border-radius: 18px; background: rgb(31 31 31 / 0.94); color: var(--ink); white-space: normal; text-align: center; }
-}
+/* "Install app" and its hint (the one-line hint is shown on iPhone and iPad): one labelled pill, the same on every page, just above the footer. */
+.legal button, .legal #install-hint { position: absolute; inset-inline: 0; bottom: calc(100% + 0.6rem); display: inline-flex; align-items: center; justify-content: center; width: max-content; max-width: calc(100% - 2 * var(--gut)); min-height: 2.75rem; margin: 0 auto; padding: 0 1.2rem; border: 0; border-radius: 999px; background: rgb(31 31 31 / 0.94); box-shadow: inset 0 0 0 1.5px var(--story); color: var(--story); font: inherit; text-align: center; white-space: normal; transition: background 0.32s var(--ease), color 0.32s var(--ease); }
+.legal button { cursor: pointer; }
+.legal button::before { content: '+'; margin-right: 0.55em; }
+.legal button:hover { background: var(--story); color: var(--stage); }
+.legal #install-hint { color: var(--ink); }
+/* On the home page the guides open above the footer too: with an install pill there, they open above that. */
+main[data-view='home'] ~ .legal:has(#install, #install-hint) .legal-guides { bottom: calc(100% + 3.8rem); }
 /* The language select looks like the links next to it; the list itself is drawn by the device. */
 .legal select { appearance: none; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .legal select option { background: var(--raise); color: var(--ink); }
@@ -486,7 +487,7 @@ main > :not(.static) { animation: scene-in 0.9s var(--ease) 0.28s both; }
 
 /* The footer on the home page: one stage pill at the bottom of the frame. */
 main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1rem); height: 2.3rem; margin: -2.9rem auto 0.6rem; padding: 0 1.1rem; border-radius: 999px; background: rgb(31 31 31 / 0.86); align-items: center; }
-.legal a, .legal select, .legal button { font: 500 0.6875rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+.legal a, .legal select, .legal button { font: 500 0.75rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
 .legal { align-items: center; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -499,8 +500,8 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
   .bar { gap: 0.4rem; padding-inline: 0.75rem; }
   .bar-link { min-height: 2rem; padding: 0 0.7rem; font-size: 0.75rem; }
   .nowp { padding: 0.4rem 0.7rem 0.4rem 0.6rem; }
-  main[data-view='home'] ~ .legal { gap: 0.7rem; padding: 0 0.85rem; }
-  .legal a, .legal select { letter-spacing: 0.03em; font-size: 0.625rem; }
+  main[data-view='home'] ~ .legal { gap: 0.6rem; padding: 0 0.7rem; }
+  .legal a, .legal select { letter-spacing: 0; }
   .frame-foot { bottom: 3.6rem; }
 }
 /* Small phones: on one line, the way back and a long live fact ("1.020 neu in 24 Std.") pushed the mark off a 320 px
@@ -1070,3 +1071,30 @@ main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1r
 .pcard:not(.drawing) .pface { animation: pface-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes pface-in { from { scale: 0.94; } }
 @media (prefers-reduced-motion: reduce) { .plook, .plook.busy svg, .pcard:not(.drawing) .pface { animation: none; transition: none; } }
+
+/* ---------- Short screens: 320 x 568 phones and phones on their side. Nothing covers a title, the main button stays in view. ---------- */
+/* The first screen of the home page: the line under its title gives way to the buttons, as the last screen's already does. */
+@media (max-height: 640px) { .scrolly > .frame:first-child .plate > .sub { display: none; } }
+/* The footer pill wraps instead of overflowing on the narrowest phones. */
+@media (max-width: 26rem) { main[data-view='home'] ~ .legal { height: auto; min-height: 2.3rem; row-gap: 0; border-radius: 1.4rem; justify-content: center; } }
+@media (max-height: 500px) and (min-width: 560px) {
+  /* On their side, the buttons of the home page stand side by side under the title. */
+  .frame-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4rem 1.4rem; }
+  .home-action { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4rem 0.9rem; }
+  /* Adding and the result: the card on the left, the title and the one button on the right. */
+  .flow.quick, .flow.solo.notwin { padding-top: 3.6rem; gap: 0.5rem; }
+  .flow.quick:has(.pcard-wrap), .flow.notwin { grid-template-columns: auto minmax(0, 24rem); justify-content: center; align-items: center; column-gap: 2rem; text-align: left; }
+  .flow.quick:has(.pcard-wrap) > .pcard-wrap, .flow.notwin > .pcard-wrap { grid-column: 1; grid-row: 1 / span 6; }
+  .flow.quick:has(.pcard-wrap) > :not(.pcard-wrap), .flow.notwin > :not(.pcard-wrap) { grid-column: 2; justify-self: stretch; text-align: left; }
+  .flow.notwin > .pcard-wrap { align-self: start; }
+  .flow.quick .pcard, .flow.notwin .pcard { width: min(30vw, 62svh * 9 / 16); }
+  .flow.notwin .say.big, .flow.quick .title { font-size: 1.5rem; text-align: left; }
+  .flow.notwin .quiet { margin-inline: 0; }
+  .flow.notwin .invite > .row, .flow.notwin .ask .row { justify-content: flex-start; }
+  .flow.notwin .ask { justify-items: start; margin-top: 0.2rem; padding-top: 0.6rem; }
+  .quick-form { justify-items: stretch; width: 100%; }
+}
+/* The footer's one line on a phone: 12 px type with 44 px targets needs the gaps a little tighter. */
+@media (max-width: 30rem) { .legal { column-gap: 0.7rem; } }
+/* Between phone and desktop the tab bar in the middle of the top row would lie over the name next to the mark: the mark alone is enough there. */
+@media (max-width: 60rem) { body:has(.tabs) .mark { padding-left: 0.35rem; } body:has(.tabs) .mark span { display: none; } }

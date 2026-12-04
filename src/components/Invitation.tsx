@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PUBLIC_INVITE_URL, shareInvitation, xIntent } from '../client/invite.ts';
+import { PUBLIC_INVITE_URL, copyPosterImage, shareInvitation, xIntent } from '../client/invite.ts';
 import { posterClues } from '../client/poster-text.ts';
 import type { PosterClaim } from '../client/poster-text.ts';
 import { POSTER_FILE } from '../client/poster.ts';
@@ -28,15 +28,20 @@ export function Invitation({ poster, bare = false, claim }: InvitationProps) {
   const share = async (): Promise<void> => {
     const file = poster ? new File([poster.blob], POSTER_FILE, { type: 'image/jpeg' }) : null;
     const toCopy = await shareInvitation({ text, url, poster: file });
-    if (toCopy) await copy(toCopy);
+    if (!toCopy) return;
+    // No share sheet (a desktop): the picture is what gets posted, so it goes on the clipboard with the text, or into a file.
+    if (poster && await copyPosterImage(poster.blob, toCopy)) { setStatus(t.posterCopied); return; }
+    if (poster) { savePoster(); await navigator.clipboard?.writeText(toCopy).catch(() => { /* the file is the point */ }); return; }
+    await copy(toCopy);
   };
-  const savePoster = (): void => {
+  function savePoster(): void {
     if (!poster) return;
     const a = document.createElement('a');
     a.href = poster.url;
     a.download = POSTER_FILE;
     a.click();
-  };
+    setStatus(t.posterSaved);
+  }
   return (
     <div className="invite">
       {!bare && <><h2 id="inv">{t.invite}</h2><p className="quiet">{t.inviteText}</p></>}

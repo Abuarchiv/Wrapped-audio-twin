@@ -27,3 +27,29 @@ export async function shareInvitation({ text, url, poster }: Invitation): Promis
 
 /** A prepared post on X: the searchable text, the public link and the tag people use for it. Nothing is sent until the person posts. */
 export const xIntent = (text: string, url: string): string => `https://x.com/intent/post?${new URLSearchParams({ text, url, hashtags: 'AudioTwin' })}`;
+
+/** The poster as a PNG: browsers only let images of this type onto the clipboard. */
+const asPng = async (jpeg: Blob): Promise<Blob> => {
+  const bitmap = await createImageBitmap(jpeg);
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return new Promise((resolve, reject) => canvas.toBlob((png) => (png ? resolve(png) : reject(new Error('no png'))), 'image/png'));
+};
+
+/**
+ * Puts the poster image (and the invitation text next to it) on the clipboard, for a desktop without a share sheet.
+ * False where the browser cannot copy images, so the caller can offer the file instead.
+ */
+export async function copyPosterImage(poster: Blob, text: string): Promise<boolean> {
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return false;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'image/png': asPng(poster), // a promise: the copy keeps the click's permission while the picture is converted
+      'text/plain': new Blob([text], { type: 'text/plain' }),
+    })]);
+    return true;
+  } catch { return false; }
+}

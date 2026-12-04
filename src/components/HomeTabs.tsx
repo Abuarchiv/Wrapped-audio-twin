@@ -1,8 +1,12 @@
+import { createPortal } from 'react-dom';
 import type { HomeView } from '../client/hash-route.ts';
 import type { MeResponse } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 
-/** Twin, People, Messages: at the bottom on a phone, as in an app, and at the top on a wide screen. */
+/**
+ * Twin, People, Messages: at the bottom on a phone, as in an app, and at the top on a wide screen. The bar sits on
+ * the document, not inside <main>: there it would lie under the top row's veil and the footer.
+ */
 export function HomeTabs({ tab, data }: { tab: HomeView; data: MeResponse }) {
   const { t } = useApp();
   const unread = data.chats.reduce((n, c) => n + c.unread, 0);
@@ -12,7 +16,7 @@ export function HomeTabs({ tab, data }: { tab: HomeView; data: MeResponse }) {
     { view: 'people', label: t.tabPeople, waiting: data.people.hi },
     { view: 'messages', label: t.tabMessages, waiting: unread },
   ] as const;
-  return (
+  return createPortal(
     <nav className="tabs" aria-label={t.tabsLabel}>
       {items.map((item) => (
         <a key={item.view} href={`#/${item.view}`} data-tab={item.view} aria-current={tab === item.view ? 'page' : undefined}>
@@ -22,6 +26,7 @@ export function HomeTabs({ tab, data }: { tab: HomeView; data: MeResponse }) {
           </span>
         </a>
       ))}
-    </nav>
+    </nav>,
+    document.body,
   );
 }

@@ -117,7 +117,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 
 The site is a Progressive Web App: Chrome, Edge and Android install it from the footer's “Install app” button
 ([`src/client/install.ts`](../src/client/install.ts)); Safari on iPhone and iPad has no prompt, so the button names
-Share, then Add to Home Screen. `public/manifest.webmanifest` and the icons (made from `public/favicon.svg`) describe it.
+Share, then Add to Home Screen. `public/manifest.webmanifest` and the icons (the chrome mark rendered from the stage shader, `src/client/field-shader.ts`) describe it.
 `public/sw.js` runs in production builds only: pages come from the network first with `public/offline.html` as the
 fallback, and it never handles `/api/*` or requests with an `Authorization` header. The bare `/` bypasses it while
 online, so the server still picks the language (the worker would make the request look like a click inside the site).

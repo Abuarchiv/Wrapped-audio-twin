@@ -106,7 +106,7 @@ body:has(.legal-page) .bar::before, body:has(.home-tab) .bar::before, body:has(.
 .eq i:nth-child(1) { height: 40%; } .eq i:nth-child(2) { height: 100%; animation-delay: -0.4s; } .eq i:nth-child(3) { height: 65%; animation-delay: -0.8s; }
 @keyframes eq { to { transform: scaleY(0.35); } }
 .mark { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: 0.65rem; min-height: 2.25rem; padding: 0 0.35rem 0 0.9rem; border-radius: 999px; background: rgb(31 31 31 / 0.8); color: var(--story); text-decoration: none; transition: color 0.6s var(--ease); }
-.mark svg { width: 30px; height: 25px; }
+.mark img { display: block; width: 30px; height: 25px; }
 .mark span { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 0.8125rem; }
 @media (max-width: 640px) { .mark { padding-left: 0.35rem; } .mark span { display: none; } }
 
@@ -981,3 +981,5 @@ main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1r
 .me-head:has(+ .share.first) { gap: 0.4rem; margin: 0.6rem 0 1rem; }
 .me-head:has(+ .share.first) .status-live:empty { display: none; }
 @media (max-height: 620px) { .me .share.first .pcard { width: min(62vw, 27svh * 9 / 16); } }
+/* The short way before a card is read: the object above the title takes the room the card will take later. */
+.flow.quick > .duo { width: 100%; margin-bottom: -0.4rem; }

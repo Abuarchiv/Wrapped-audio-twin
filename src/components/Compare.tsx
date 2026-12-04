@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from '../client/api.ts';
-import { factRows, outcomeText } from '../client/cards.ts';
+import { factRows } from '../client/cards.ts';
 import { cleanCard, compareCards, compareLink, readCompareCode, theirCard } from '../client/compare.ts';
 import type { CompareCard, Direction } from '../client/compare.ts';
 import { hasTwinClue, loadDraft, toPayload } from '../client/draft.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { ClaimCard } from '../domain/types.ts';
+import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
 import { Emblem } from './Emblem.tsx';
 import { useCopy, usePlaces, useTitleFocus } from './hooks.ts';
@@ -87,9 +88,7 @@ export function Compare({ code }: { code: string | null }) {
     <article className="link-card">
       <h2>{title}</h2>
       {direction.empty ? <p className="quiet">{t.cmpEmpty}</p> : (
-        <ul className="facts">
-          {factRows({ ...claim, place: claim.place?.label ?? null }, direction.checks, t, locale).map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}
-        </ul>
+        <FactList rows={factRows({ ...claim, place: claim.place?.label ?? null }, direction.checks, t, locale)} />
       )}
     </article>
   );

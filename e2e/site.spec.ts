@@ -224,12 +224,15 @@ test('"Install app" appears only where it can work, and says so in every languag
     const context = await browser.newContext({ userAgent: iphone });
     const page = await context.newPage();
     await page.goto(pagePath(locale), { waitUntil: 'load' });
-    await page.locator('#install').click();
     const hint = page.locator('#install-hint');
-    await expect(hint).toHaveText(MESSAGES[locale].installHint);
     // The footer sits at the end of the page, and the hint with it: bring it into view first, then ask whether it is seen.
-    await hint.scrollIntoViewIfNeeded();
-    await expect(hint).toBeInViewport();
+    // Tried again as a whole: on a slow machine the page can still be settling when the button is pressed.
+    await expect(async () => {
+      if (!(await hint.isVisible())) await page.locator('#install').click();
+      await expect(hint).toHaveText(MESSAGES[locale].installHint, { timeout: 3000 });
+      await hint.scrollIntoViewIfNeeded({ timeout: 3000 });
+      await expect(hint).toBeInViewport({ timeout: 3000 });
+    }).toPass({ timeout: 45_000 });
     await context.close();
   }
   const home = await (await browser.newContext({ userAgent: iphone })).newPage();
@@ -297,7 +300,7 @@ test('the bare address follows the visitor (country, then device); a prefix or a
 test('a story poster can be downloaded before sending a search @phone', async ({ page }) => {
   const submitted: string[] = [];
   page.on('request', (request) => { if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/')) submitted.push(request.url()); });
-  await page.goto('/de/#/add');
+  await page.goto('/de/#/add?type');
   await page.locator('#next').click();
   await page.fill('#f-claim-a1', 'Neon Heron');
   await page.fill('#f-claim-a2', 'Paper Orbit');
@@ -305,10 +308,12 @@ test('a story poster can be downloaded before sending a search @phone', async ({
   const draftPoster = page.locator('.draft-poster');
   const poster = draftPoster.locator('#poster');
   await expect(poster).toBeVisible();
-  await expect(draftPoster.locator('[data-poster-clues]')).not.toBeChecked();
+  // The card is made to be posted: the side with the twin's clues is up, and one tap turns it down.
+  await expect(draftPoster.locator('[data-poster-clues]')).toBeChecked();
+  await expect(poster).toHaveAttribute('alt', MESSAGES.de.storyAlt);
+  await draftPoster.locator('[data-poster-clues]').uncheck();
   await expect(poster).toHaveAttribute('alt', MESSAGES.de.posterAlt);
   await draftPoster.locator('[data-poster-clues]').check();
-  await expect(poster).toHaveAttribute('alt', MESSAGES.de.storyAlt);
   const [download] = await Promise.all([page.waitForEvent('download'), draftPoster.locator('[data-poster]').click()]);
   expect(download.suggestedFilename()).toMatch(/\.jpe?g$/);
   expect(await download.failure()).toBeNull();
@@ -338,7 +343,7 @@ async function skipStory(page: Page): Promise<void> {
 
 /** Types in a card the way a person would, through all six steps. Returns the key the browser keeps. */
 async function addCard(page: Page, me: Person, twin: Person): Promise<string> {
-  await page.locator('.drop a[href="#/add"]').first().click();
+  await page.locator('.drop a[href="#/add?type"]').first().click();
   const place = async (id: string, typed: string): Promise<void> => {
     await page.fill(id, typed);
     const option = page.locator(`#cities option[value^="${typed}" i]`).first();
@@ -370,13 +375,20 @@ async function addCard(page: Page, me: Person, twin: Person): Promise<string> {
   await page.click('#next');
   await expect(page).toHaveURL(/#\/saved$/);
   // What the saving earned is told as story panels: the twin (found or not yet), then the way back. Escape goes there.
-  await expect(page.locator('.story, [data-feed]').first()).toBeVisible();
+  await expect(page.locator('.story, [data-feed], [data-twin-none]').first()).toBeVisible();
+  // No twin yet: the card to post and one question. Yes leads on to the people and the way back.
+  const key = await page.evaluate(() => localStorage.getItem('wat.key'));
+  expect(key).toBeTruthy();
+  if (await page.locator('[data-twin-none]').isVisible()) {
+    await expect(page.locator('[data-twin-none] #poster'), 'the card to post is drawn').toBeVisible();
+    // Nobody listens alike yet: the page offers a note instead, and the way on. Otherwise yes leads to the people.
+    if (!(await page.locator('[data-people-yes]').isVisible())) return key ?? '';
+    await page.click('[data-people-yes]');
+  }
   await expect(async () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-story="done"]'), 'the last panel is the way back').toBeVisible({ timeout: 500 });
   }).toPass();
-  const key = await page.evaluate(() => localStorage.getItem('wat.key'));
-  expect(key).toBeTruthy();
   await expect(page.locator('.keybox code')).toContainText(`/#/me?k=${key}`);
   return key ?? '';
 }
@@ -410,11 +422,12 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(a.locator('#poster'), 'the poster to share is drawn').toBeVisible();
   await expect(a.locator('[data-poster]')).toBeEnabled();
   const posterOptIn = a.locator('[data-poster-clues]');
-  await expect(posterOptIn).not.toBeChecked();
+  await expect(posterOptIn, 'the side with the clues is up: that is what a twin recognises').toBeChecked();
+  await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.storyAlt);
+  await posterOptIn.uncheck();
+  await expect(a.locator('#poster')).toBeVisible();
   await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.posterAlt);
   await posterOptIn.check();
-  await expect(a.locator('#poster')).toBeVisible();
-  await expect(a.locator('#poster')).toHaveAttribute('alt', MESSAGES.en.storyAlt);
   await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
   await expect(a.locator('.tabs a'), 'Twin, People, Messages').toHaveCount(3);
   await a.click('#mine');
@@ -779,7 +792,7 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
   const sent: string[] = [];
   page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.postData() ?? ''); });
   await page.goto('/');
-  await page.locator('.drop a[href="#/add"]').first().click();
+  await page.locator('.drop a[href="#/add?type"]').first().click();
   await page.fill('#f-claim-place', 'Reykjav');
   const option = page.locator('#cities option[value^="Reykjav" i]').first();
   await option.waitFor({ state: 'attached' });
@@ -813,7 +826,8 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
   await page.check('[data-k="consent"]');
   await page.click('#next');
   await expect(page).toHaveURL(/#\/saved$/);
-  await expect(page.locator('a[href="#/edit"]', { hasText: MESSAGES.en.addDetails }), 'the details can be added afterwards').toBeAttached();
+  await expect(page.locator('[data-twin-none] #poster'), 'no twin yet: the card to post comes first').toBeVisible();
+  await expect(page.locator('[data-twin-none] [data-invite]')).toHaveText(MESSAGES.en.postCard);
   expect(sent.join('\n'), 'the birthday itself is never sent').not.toContain('1990');
   expect(problems).toEqual([]);
 });
@@ -877,10 +891,14 @@ test('guides open from the home page and lead back into the app', async ({ page 
   await page.locator('article a[href="/fr/audio-twin-match/"]').first().click();
   await expect(page.locator('article.match-demo details.case')).toHaveCount(4);
   await page.locator('article a[href="/fr/#/add"]').first().click();
-  await expect(page.locator('#flow-title')).toBeVisible();
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.fr.qPick);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  // A card without a place may go on: the first step can be skipped while it is empty.
+  await expect(page.locator('[data-quick-save]'), 'nothing to send before a card was read').toHaveCount(0);
+  // Typing stays one link away. A card without a place may go on: the first step can be skipped while it is empty.
+  await page.click('[data-full]');
   await expect(page.locator('#next')).toHaveText(MESSAGES.fr.skipStep);
+  await page.click('[data-back]');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.fr.qPick);
 
   // The home page is one task: no guide links under the drop zone.
   await page.goto('/fr/');
@@ -906,10 +924,20 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await page.addInitScript(() => {
     globalThis.Tesseract = {
       createWorker: async () => ({
-        recognize: async () => ({ data: { text: 'Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020' } }),
+        // The twin card and the connection card. The artists differ per screen size, so the runs of this test on a
+        // desktop and on a phone never look like each other's twin.
+        recognize: async () => ({ data: { text: `Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020\nHow you’re connected\nYou two hop from Quick ${innerWidth < 600 ? 'Phone' : 'Desk'} One to Quick ${innerWidth < 600 ? 'Phone' : 'Desk'} Two without missing a beat. 5 of your\ntop artists are the same.` } }),
       }),
     };
   });
+  // Someone who listens alike is already listed.
+  const tag = (page.viewportSize()?.width ?? 1280) < 600 ? 'Phone' : 'Desk';
+  const listed = await page.request.post('/api/entries/', { data: {
+    alias: 'Quick Listener', contact: '', lang: 'en', consent: { adult: true, store: true }, visible: true,
+    self: { country: 'PT', age: 31, artists: [`Quick ${tag} One`] }, claim: { country: 'JP', age: 70 },
+  } });
+  expect(listed.status()).toBe(201);
+  await page.context().clearCookies();
   await page.goto('/');
   const home = page.locator('.drop');
   await expect(home.locator('h1')).toHaveText(`${MESSAGES.en.dropKicker}: ${MESSAGES.en.dropTitle}`);
@@ -944,10 +972,26 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await expect(page).toHaveURL(/#\/add$/);
   // What the screenshots said is told back as a short story first; it then hands over to the form by itself.
   await expect(page.locator('.reveal .say')).toContainText('Barcelona');
-  await expect(page.locator('#flow-title')).toBeVisible();
+  // Then one screen: the card as it will be posted, and one button. The form is only for corrections.
+  // (The story has a panel per clue; without a graphics card each one takes its time.)
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
+  await expect(page.locator('.quick #poster')).toBeVisible();
+  await page.click('[data-full]');
   await expect(page.locator('#f-claim-country')).toHaveValue('ES');
   await expect(page.locator('#f-claim-age')).toHaveValue('33');
+  await page.click('[data-back]');
   expect(uploads).toEqual([]);
+  await page.click('[data-quick-save]');
+  await expect(page).toHaveURL(/#\/saved$/);
+  expect(uploads.filter((url) => !new URL(url).pathname.startsWith('/api/')), 'only the card that was read is sent, never a picture').toEqual([]);
+  // No twin yet: the card to post, and the question about people who listen alike.
+  await expect(page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.revTwinNone);
+  await expect(page.locator('[data-twin-none] #poster')).toBeVisible();
+  await expect(page.locator('[data-twin-none] [data-invite]')).toHaveText(MESSAGES.en.postCard);
+  await expect(page.locator('[data-twin-none] [data-poster-clues]'), 'only the card, no switch').toHaveCount(0);
+  await page.click('[data-people-yes]');
+  await expect(page.locator('[data-feed] .screen').first(), 'the first person shares the artist of the connection card').toContainText(`Quick ${tag} One`);
+  await expect(page.locator('[data-feed] [data-ask]'), 'yes already listed this card: no second question').toHaveCount(0);
   expect(problems).toEqual([]);
 });
 

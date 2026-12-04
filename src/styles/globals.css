@@ -949,3 +949,21 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 }
 /* Under the state of the search the heat reaches the bottom of the page: the footer gets a ground to stand on. */
 main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1rem); margin: 0 auto 0.6rem; padding: 0.35rem 1.1rem; border-radius: 999px; background: rgb(31 31 31 / 0.86); }
+
+/* A new card as one screen: the card read from the screenshots, one button. Both fit a phone without scrolling. */
+.flow.quick { display: grid; justify-items: center; gap: 1rem; padding-top: clamp(4.6rem, 10svh, 6.5rem); text-align: center; }
+.flow.quick .step { margin: 0; }
+.flow.quick .title { margin: 0; }
+.flow.quick .pcard, .flow.notwin .pcard { width: min(62vw, 40svh * 9 / 16, 15.5rem); }
+.quick-form { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 0.7rem; width: min(100%, 22rem); }
+.quick-form .hint { margin: 0; font-size: 0.8rem; text-align: center; }
+.quick-form .btn-wide { justify-content: center; text-align: center; }
+.quick-form .status-live:empty, .quick-form .error:empty { display: none; }
+/* No twin yet: the card to post, then the one question. */
+.flow.notwin { gap: 1rem; padding-top: clamp(4.6rem, 10svh, 6.5rem); }
+.flow.notwin .say.big { margin: 0; max-width: none; font-size: clamp(1.25rem, 0.9rem + 2.2vw, 2.4rem); }
+.flow.notwin .invite > .row { justify-content: center; margin: 0; }
+.flow.notwin .ask { display: grid; justify-items: center; gap: 0.5rem; width: 100%; margin-top: 0.8rem; padding-top: 1.2rem; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.flow.notwin .ask .row { justify-content: center; margin-top: 0.4rem; }
+.flow.notwin .ask .say { margin: 0; font-size: clamp(1.1rem, 0.9rem + 1.4vw, 1.7rem); }
+.flow.notwin .ask .hint { margin: 0; }

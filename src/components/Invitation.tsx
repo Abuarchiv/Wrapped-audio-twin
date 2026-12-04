@@ -8,10 +8,12 @@ import type { DrawnPoster } from './PosterPreview.tsx';
 interface InvitationProps {
   /** The search poster, once it has been drawn. `undefined`: this place offers no poster. */
   poster?: DrawnPoster | null;
+  /** Only the buttons, with posting the card as the main one: the card above already says what it is. */
+  bare?: boolean;
 }
 
 /** Inviting the twin: a public link (and picture). Neither carries the private key or anything about the owner; the picture may describe the twin. */
-export function Invitation({ poster }: InvitationProps) {
+export function Invitation({ poster, bare = false }: InvitationProps) {
   const { t } = useApp();
   const [status, setStatus] = useState('');
   const copy = useCopy(setStatus, t.copied);
@@ -31,10 +33,10 @@ export function Invitation({ poster }: InvitationProps) {
   };
   return (
     <div className="invite">
-      <h2 id="inv">{t.invite}</h2><p className="quiet">{t.inviteText}</p>
+      {!bare && <><h2 id="inv">{t.invite}</h2><p className="quiet">{t.inviteText}</p></>}
       <div className="row">
-        <button type="button" className="btn" data-invite onClick={() => void share()}>{t.shareBtn}</button>
-        <button type="button" className="btn-line" data-copy={url} onClick={() => void copy(url)}>{t.copyInvite}</button>
+        <button type="button" className="btn" data-invite onClick={() => void share()}>{bare ? t.postCard : t.shareBtn}</button>
+        {!bare && <button type="button" className="btn-line" data-copy={url} onClick={() => void copy(url)}>{t.copyInvite}</button>}
         {poster !== undefined && <button type="button" className="btn-line" data-poster disabled={!poster} onClick={savePoster}>{t.savePoster}</button>}
       </div>
       <p className="status-live" aria-live="polite">{status}</p>

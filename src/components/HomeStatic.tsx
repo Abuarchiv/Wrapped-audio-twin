@@ -45,6 +45,10 @@ export function HomeStatic({ links }: { links: HomeLinks }) {
           {' · '}<Link className="textlink" href="/audio-twin-match/" locale={locale}>{links.match}</Link>
         </p>
         <p>{links.searchGuides.filter((guide) => guide.slug !== 'audio-twin-card-checklist').map((guide, i) => <Fragment key={guide.slug}>{i > 0 && ' · '}<Link className="textlink" href={`/${guide.slug}/`} locale={locale}>{guide.text}</Link></Fragment>)}</p>
+        <p>
+          <Link className="textlink" href="/imprint/" locale={locale}>{t.imprint}</Link>
+          {' · '}<Link className="textlink" href="/privacy/" locale={locale}>{t.privacy}</Link>
+        </p>
         <p>{t.noscript}</p>
         <p>{t.builtBy} <a className="textlink" href={AUTHOR_URL}>Abuarchiv</a>.</p>
       </div>

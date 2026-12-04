@@ -51,6 +51,8 @@ export function Seo({ locale, slug, title, description, origin, type, jsonLd }: 
       <meta property="og:image:height" content="630" />
       <meta property="og:image:alt" content={MESSAGES[locale].ogAlt} />
       <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:image" content={`${origin}/og/${locale}.jpg`} />
+      <meta name="twitter:image:alt" content={MESSAGES[locale].ogAlt} />
       {/* JSON-LD is data, not script: the Content Security Policy does not apply to it. "<" is escaped so the text
           can never close the element early. */}
       {jsonLd.map((data, i) => (

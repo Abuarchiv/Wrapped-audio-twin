@@ -8,7 +8,7 @@ import { HOW_TO } from '../src/content/guides/how-to.ts';
 import { assertMatchDemo, runMatchDemo } from '../src/content/guides/match-demo.ts';
 import { NEWSROOM } from '../src/content/guides/not-showing.ts';
 import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
-import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, buildDate, homePath, isGuideSlug, isLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
+import { DEFAULT_LOCALE, GUIDE_SLUGS, LEGAL_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, buildDate, homePath, isGuideSlug, isLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 import { IMMUTABLE, securityHeaders } from '../src/server/headers.ts';
@@ -64,8 +64,10 @@ test('addresses: English at the root, every other language under its prefix', ()
   assert.equal(homePath('de'), '/de/');
   assert.equal(pagePath('fr', 'audio-twin-match'), '/fr/audio-twin-match/');
   assert.equal(pagePath('en', 'audio-twin'), '/audio-twin/');
-  assert.equal(allPagePaths().length, 40, 'eight pages, each in five languages');
-  assert.equal(new Set(allPagePaths().map((p) => p.path)).size, 40);
+  assert.equal(allPagePaths().length, 50, 'ten pages, each in five languages');
+  assert.equal(new Set(allPagePaths().map((p) => p.path)).size, 50);
+  assert.equal(pagePath('en', 'imprint'), '/imprint/');
+  assert.equal(pagePath('de', 'privacy'), '/de/privacy/');
   assert.equal(pagePath('fr', 'contact-audio-twin'), '/fr/contact-audio-twin/');
   assert.equal(pagePath('en', 'spotify-wrapped-2026'), '/spotify-wrapped-2026/');
   assert.ok(isSearchGuideSlug('contact-audio-twin') && !isSearchGuideSlug('audio-twin'));
@@ -85,15 +87,30 @@ test('the public address comes only from PUBLIC_URL or a production build', () =
 
 test('robots.txt and sitemap: every page, each with all its translations', () => {
   const origin = 'https://twin.example', sitemap = sitemapXml(origin, '2026-12-04');
-  assert.equal(sitemap.match(/<lastmod>2026-12-04<\/lastmod>/g)?.length, 40, 'every page says when it was last built');
+  assert.equal(sitemap.match(/<lastmod>2026-12-04<\/lastmod>/g)?.length, 50, 'every page says when it was last built');
   assert.match(sitemapXml(origin), /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, 'by default, today');
   assert.match(robotsTxt(origin), /Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
   assert.doesNotMatch(robotsTxt(''), /Sitemap/);
-  assert.equal(sitemap.match(/<loc>/g)?.length, 40);
+  assert.equal(sitemap.match(/<loc>/g)?.length, 50);
   for (const { path } of allPagePaths()) assert.ok(sitemap.includes(`<loc>${origin}${path}</loc>`), path);
-  for (const locale of LOCALES) assert.equal(sitemap.match(new RegExp(`hreflang="${locale}"`, 'g'))?.length, 40, `${locale}: listed with every address`);
-  assert.equal(sitemap.match(/hreflang="x-default"/g)?.length, 40);
+  for (const locale of LOCALES) assert.equal(sitemap.match(new RegExp(`hreflang="${locale}"`, 'g'))?.length, 50, `${locale}: listed with every address`);
+  assert.equal(sitemap.match(/hreflang="x-default"/g)?.length, 50);
   assert.ok(sitemap.includes(`<xhtml:link rel="alternate" hreflang="x-default" href="${origin}/audio-twin/"/>`));
+});
+
+test('legal pages: the notice and the policy are pages of their own, with the same text as the view behind the "#"', () => {
+  for (const locale of LOCALES) {
+    for (const slug of LEGAL_SLUGS) {
+      const page = guidePage(locale, slug), [title, body] = LEGAL[locale][slug], where = `${locale}/${slug}`;
+      assert.ok(page.html.includes(body(legalOperator(locale))), `${where}: the same text`);
+      assert.ok(page.html.startsWith(`<h1 class="title">${title}</h1>`), `${where}: one heading, the title`);
+      assert.ok(page.title.startsWith(title) && !page.title.includes('<'), `${where}: title`);
+      assert.ok(page.description.length >= 120 && page.description.length <= 185, `${where}: description has ${page.description.length} characters`);
+      const other = slug === 'imprint' ? 'privacy' : 'imprint';
+      assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`) && page.html.includes(`href="${homePath(locale)}"`), `${where}: leads to the other text and home`);
+      assert.equal(page.jsonLd['@type'], 'WebPage');
+    }
+  }
 });
 
 test('guides: every language has its own readable page with links and structured data', () => {

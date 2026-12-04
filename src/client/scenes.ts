@@ -13,6 +13,15 @@ const rgb = (hex: string): Rgb => [0, 2, 4].map((i) => parseInt(hex.slice(i + 1,
 // type or for the mark it reads as neon.
 export const STORY_HEX: Record<Story, string> = { you: '#a1a2f7', twin: '#f7948b', proof: '#b4ccfc', match: '#ccfcfc' };
 export const STORY_INK: Record<Story, Rgb> = { you: rgb(STORY_HEX.you), twin: rgb(STORY_HEX.twin), proof: rgb(STORY_HEX.proof), match: rgb(STORY_HEX.match) };
+/** The role colours, in pairs: each person, and each card, gets one pair as their own aura. */
+const AURAS: readonly (readonly [string, string])[] = [['#f7948b', '#a1a2f7'], ['#a1a2f7', '#cded74'], ['#ccfcfc', '#f7948b'], ['#b4ccfc', '#f7948b'], ['#cded74', '#a1a2f7']];
+/** A number from a text, the same on every device: what a card's own look is picked with. */
+export const seedOf = (text: string): number => [...text].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7);
+export const auraOf = (seed: string): readonly [string, string] => AURAS[seedOf(seed) % AURAS.length] ?? AURAS[0] as readonly [string, string];
+export const LIME = '#cded74';
+/** Lime is never a text colour: text takes the first colour of a pair that is not lime. */
+export const textOf = (pair: readonly [string, string]): string => (pair[0].toLowerCase() === LIME ? pair[1] : pair[0]);
+export const inkOf = (hex: string): Rgb => rgb(hex);
 /** The stage itself, as ink: what the cells are made of while they stand on the aura. */
 export const STAGE_INK: Rgb = rgb('#1f1f1f');
 

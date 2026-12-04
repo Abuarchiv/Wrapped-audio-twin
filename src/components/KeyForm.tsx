@@ -30,6 +30,8 @@ export function KeyForm({ error = '' }: { error?: string }) {
         <p className="error" role="alert">{problem}</p>
         <div className="flow-nav"><a className="btn-line" href="#/">{t.back}</a><button className="btn" type="submit">{t.keyOpen}</button></div>
       </form>
+      {/* Whoever lands here without a card (a shared link to People, say) needs the way in, not the way back. */}
+      <div className="key-new"><p className="quiet">{t.keyNone}</p><a className="btn-line btn-wide" href="#/add" data-key-new>{t.scanBtn}</a></div>
     </section>
   );
 }

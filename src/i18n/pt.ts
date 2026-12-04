@@ -275,7 +275,7 @@ export const pt: Messages = {
   askYes: 'Sim, mostrar',
   askNo: 'Agora não',
   scanBtn: 'Escolher capturas',
-  scanLoading: 'O reconhecimento de texto está carregando. A primeira vez leva alguns segundos …',
+  scanLoading: 'Lendo seus cartões …',
   scanStep: (i, n) => `Lendo imagem ${i} de ${n} …`,
   scanNone: 'Nenhum cartão de twin foi reconhecido nas imagens. Digite os dados, por favor.',
   scanFail: 'O reconhecimento de texto não iniciou. Digite os dados, por favor.',

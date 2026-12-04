@@ -35,7 +35,8 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Check the card that comes out and tap one button. Nothing is asked about you. Typing it in is still possible, if you prefer.</li>
         <li>Keep the link you get. There is no account and no password.</li>
         <li>When someone puts in a card that fits yours, you both see it and each say yes or no. A private chat opens only after two yeses.</li>
-      </ol>`],
+      </ol>
+      <p>No twin yet? The People tab lists others who listen like you. Switch on “Show me to people like me” to see everyone and to be seen yourself. Say hi: if they say hi back, a private chat opens.</p>`],
       ['How do you know it is really your twin?', `<p>Similar taste is not enough: a lot of people are 27 and love the same artists. So we compare facts in both directions. What your card says about your twin has to fit the other person, and what their card says about their twin has to fit you.</p>
       <p>Rare details count most: the month they joined, the two artists on the connection card, the gifted song. You see field by field what fits, what nearly fits and what differs. Then you decide. If the result is not clear, we show nobody.</p>
       <p>Spotify has not said whether you are also your twin’s twin. If only one direction fits, we tell you so.</p>`],
@@ -67,7 +68,8 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Prüf die Karte, die dabei herauskommt, und tipp auf einen Knopf. Über dich wird nichts gefragt. Abtippen geht weiterhin, wenn dir das lieber ist.</li>
         <li>Heb den Link auf, den du bekommst. Es gibt kein Konto und kein Passwort.</li>
         <li>Trägt jemand eine Karte ein, die zu deiner passt, seht ihr sie beide und sagt jeweils Ja oder Nein. Ein privater Chat öffnet sich erst nach zwei Ja.</li>
-      </ol>`],
+      </ol>
+      <p>Noch kein Twin? Im Reiter „Leute“ siehst du andere, die ähnlich hören wie du. Schalt „Zeig mich Menschen wie mir“ ein, um alle zu sehen und selbst gesehen zu werden. Sag Hallo: Sagt die Person Hallo zurück, öffnet sich ein privater Chat.</p>`],
       ['Woher weißt du, dass es wirklich dein Twin ist?', `<p>Ein ähnlicher Geschmack reicht nicht: Viele Menschen sind 27 und lieben dieselben Artists. Deshalb vergleichen wir Fakten in beide Richtungen. Was deine Karte über deinen Twin sagt, muss zu der anderen Person passen, und was deren Karte über ihren Twin sagt, muss zu dir passen.</p>
       <p>Seltene Details zählen am meisten: der Beitrittsmonat, die zwei Artists der Verbindungskarte, der geschenkte Song. Du siehst Feld für Feld, was passt, was fast passt und was abweicht. Dann entscheidest du. Ist das Ergebnis nicht eindeutig, zeigen wir niemanden.</p>
       <p>Spotify hat nicht gesagt, ob du auch der Twin deines Twins bist. Passt nur eine Richtung, sagen wir dir das.</p>`],
@@ -97,8 +99,9 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Elige las capturas: la tarjeta con el lugar y la tarjeta de conexión con los dos artistas. Tu navegador las lee por sí mismo y las imágenes no salen de tu dispositivo.</li>
         <li>Revisa la tarjeta que sale y toca un botón. No se te pregunta nada sobre ti. Si lo prefieres, también puedes escribirla.</li>
         <li>Guarda el enlace que recibes. No hay cuenta ni contraseña.</li>
-        <li>Cuando alguien suba una tarjeta que encaje con la tuya, ambos la ven y cada uno dice sí o no. El chat privado solo se abre después de dos síes.</li>
-      </ol>`],
+        <li>Cuando alguien añada una tarjeta que encaje con la tuya, ambos la ven y cada uno dice sí o no. El chat privado solo se abre después de dos síes.</li>
+      </ol>
+      <p>¿Todavía sin twin? La pestaña «Gente» muestra a otras personas que escuchan como tú. Activa «Mostrarme a gente como yo» para verlas a todas y para que te vean. Saluda: si te devuelven el saludo, se abre un chat privado.</p>`],
       ['¿Cómo sabes que de verdad es tu twin?', `<p>Un gusto parecido no basta: mucha gente tiene 27 años y ama a los mismos artistas. Por eso comparamos datos en ambas direcciones. Lo que tu tarjeta dice de tu twin tiene que encajar con la otra persona, y lo que su tarjeta dice de su twin tiene que encajar contigo.</p>
       <p>Los detalles poco comunes pesan más: el mes en que se unió, los dos artistas de la tarjeta de conexión, la canción regalada. Ves campo por campo qué coincide, qué casi coincide y qué no. Luego decides tú. Si el resultado no es claro, no mostramos a nadie.</p>
       <p>Spotify no ha dicho si tú también eres el twin de tu twin. Si solo encaja una dirección, te lo decimos.</p>`],
@@ -128,8 +131,9 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Escolha as capturas: o cartão com o lugar e o cartão de conexão com os dois artistas. Seu navegador lê tudo sozinho e as imagens não saem do seu aparelho.</li>
         <li>Confira o cartão que aparece e toque em um botão. Nada é perguntado sobre você. Se preferir, ainda dá para digitar.</li>
         <li>Guarde o link que você recebe. Não há conta nem senha.</li>
-        <li>Quando alguém enviar um cartão que combine com o seu, vocês dois veem e cada um diz sim ou não. O chat privado só abre depois de dois sins.</li>
-      </ol>`],
+        <li>Quando alguém adicionar um cartão que combine com o seu, vocês dois veem e cada um diz sim ou não. O chat privado só abre depois de dois sins.</li>
+      </ol>
+      <p>Ainda sem twin? A aba “Pessoas” mostra quem ouve música como você. Ative “Me mostrar para gente como eu” para ver todo mundo e ser visto também. Diga oi: se a pessoa responder com um oi, um chat privado se abre.</p>`],
       ['Como saber se é mesmo o seu twin?', `<p>Gosto parecido não basta: muita gente tem 27 anos e ama os mesmos artistas. Por isso comparamos dados nas duas direções. O que seu cartão diz sobre seu twin precisa combinar com a outra pessoa, e o que o cartão dela diz sobre o twin dela precisa combinar com você.</p>
       <p>Detalhes raros pesam mais: o mês em que entrou, os dois artistas do cartão de conexão, a música de presente. Você vê campo por campo o que combina, o que quase combina e o que difere. Depois, você decide. Se o resultado não for claro, não mostramos ninguém.</p>
       <p>O Spotify não disse se você também é o twin do seu twin. Se só uma direção combinar, avisamos.</p>`],
@@ -139,9 +143,9 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
   },
   fr: {
     title: 'Comment trouver ton Audio Twin Spotify Wrapped (2026)',
-    desc: 'Comment trouver ton Audio Twin (jumeau musical) de Spotify Wrapped 2026 : ni nom ni moyen de dire bonjour. Ce que disent les cartes, et comment vous retrouver.',
+    desc: 'Comment trouver ton Audio Twin (jumeau musical) de Spotify Wrapped 2026\u00a0: ni nom ni moyen de dire bonjour. Ce que disent les cartes, et comment vous retrouver.',
     h1: 'Comment trouver ton Audio Twin Spotify Wrapped',
-    lede: 'Wrapped 2026 te présente ton Audio Twin, un jumeau musical : une personne qui écoute comme toi, ailleurs dans le monde. Il te dit quelques petites choses sur elle. Il ne dit pas qui c’est, et il n’y a aucun bouton pour dire bonjour. Voici ce que tu peux faire de tes cartes.',
+    lede: 'Wrapped 2026 te présente ton Audio Twin, un jumeau musical\u00a0: une personne qui écoute comme toi, ailleurs dans le monde. Il te dit quelques petites choses sur elle. Il ne dit pas qui c’est, et il n’y a aucun bouton pour dire bonjour. Voici ce que tu peux faire de tes cartes.',
     sections: [
       ['Qu’est-ce que l’Audio Twin de Spotify Wrapped ?', `<p>C’est une nouveauté de Spotify Wrapped 2026, annoncée dans le ${official}. Spotify choisit une autre personne dont l’année a sonné comme la tienne, dans un autre pays, et t’en montre un court profil. Seules les personnes de 18 ans et plus participent.</p>
       <p>Tu vois ton Audio Twin dans ton Wrapped personnel, dans l’appli Spotify sur ton téléphone. Le Wrapped complet n’existe ni sur ordinateur ni dans le lecteur web.</p>`],
@@ -160,7 +164,8 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Vérifie la carte obtenue et touche un seul bouton. On ne te demande rien sur toi. Tu peux toujours la recopier, si tu préfères.</li>
         <li>Garde le lien que tu reçois. Il n’y a ni compte ni mot de passe.</li>
         <li>Quand quelqu’un ajoute une carte qui correspond à la tienne, vous la voyez tous les deux et chacun dit oui ou non. Le chat privé ne s’ouvre qu’après deux oui.</li>
-      </ol>`],
+      </ol>
+      <p>Pas encore de twin ? L’onglet « Personnes » montre d’autres gens qui écoutent comme toi. Active « Me montrer aux gens comme moi » pour voir tout le monde et pour être vu. Dis salut : si l’on te répond salut, un chat privé s’ouvre.</p>`],
       ['Comment savoir si c’est vraiment ton twin ?', `<p>Des goûts proches ne suffisent pas : beaucoup de gens ont 27 ans et adorent les mêmes artistes. Nous comparons donc des faits dans les deux sens. Ce que ta carte dit de ton twin doit correspondre à l’autre personne, et ce que sa carte dit de son twin doit te correspondre.</p>
       <p>Les détails rares comptent le plus : le mois d’inscription, les deux artistes de la carte de connexion, le titre offert. Tu vois champ par champ ce qui correspond, ce qui correspond presque et ce qui diffère. Ensuite, c’est toi qui décides. Si le résultat n’est pas clair, nous ne montrons personne.</p>
       <p>Spotify n’a pas dit si tu es aussi le twin de ton twin. Si un seul sens correspond, nous te le disons.</p>`],
@@ -192,7 +197,8 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Controlla la scheda che ne esce e tocca un pulsante. Su di te non viene chiesto nulla. Se preferisci, puoi ancora scriverla a mano.</li>
         <li>Conserva il link che ricevi. Non c’è nessun account e nessuna password.</li>
         <li>Quando qualcuno inserisce una scheda che corrisponde alla tua, la vedete entrambi e ognuno dice sì o no. Una chat privata si apre solo dopo due sì.</li>
-      </ol>`],
+      </ol>
+      <p>Ancora nessun twin? Nella sezione «Persone» vedi altre persone che ascoltano come te. Attiva «Mostrami alle persone come me» per vederle tutte e per essere visibile a tua volta. Saluta: se ti salutano a loro volta, si apre una chat privata.</p>`],
       ['Come capisci che è davvero il tuo twin?', `<p>Gusti simili non bastano: molte persone hanno 27 anni e amano gli stessi artisti. Per questo confrontiamo i fatti in entrambe le direzioni. Quello che dice la tua scheda sul tuo twin deve corrispondere all’altra persona, e quello che dice la sua scheda sul suo twin deve corrispondere a te.</p>
       <p>I dettagli rari contano di più: il mese di iscrizione, i due artisti della scheda di collegamento, la canzone regalata. Vedi campo per campo cosa coincide, cosa quasi coincide e cosa no. Poi decidi tu. Se il risultato non è chiaro, non mostriamo nessuno.</p>
       <p>Spotify non ha detto se tu sei anche il twin del tuo twin. Se corrisponde una sola direzione, te lo diciamo.</p>`],
@@ -224,7 +230,8 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Controleer de kaart die eruit komt en tik op één knop. Over jezelf wordt niets gevraagd. Intypen kan nog steeds, als je dat liever doet.</li>
         <li>Bewaar de link die je krijgt. Er is geen account en geen wachtwoord.</li>
         <li>Vult iemand een kaart in die bij de jouwe past, dan zien jullie dat allebei en zegt ieder ja of nee. Pas na twee keer ja gaat er een privéchat open.</li>
-      </ol>`],
+      </ol>
+      <p>Nog geen twin? Op het tabblad “Mensen” zie je anderen die net als jij luisteren. Zet “Toon mij aan mensen zoals ik” aan om iedereen te zien en zelf gezien te worden. Zeg hallo: zegt die persoon hallo terug, dan gaat er een privéchat open.</p>`],
       ['Hoe weet je dat het echt je twin is?', `<p>Een vergelijkbare smaak is niet genoeg: veel mensen zijn 27 en houden van dezelfde artiesten. Daarom vergelijken we feiten in beide richtingen. Wat jouw kaart over je twin zegt, moet bij de ander passen, en wat hun kaart over hun twin zegt, moet bij jou passen.</p>
       <p>Zeldzame details tellen het zwaarst: de maand van aanmelden, de twee artiesten op de verbindingskaart, het cadeaunummer. Je ziet per veld wat klopt, wat bijna klopt en wat verschilt. Daarna beslis jij. Is de uitkomst niet duidelijk, dan tonen we niemand.</p>
       <p>Spotify heeft niet gezegd of jij ook de twin van je twin bent. Past maar één richting, dan laten we dat weten.</p>`],
@@ -256,7 +263,8 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Sprawdź powstałą kartę i stuknij jeden przycisk. O tobie nic się nie pyta. Wpisanie ręcznie nadal jest możliwe, jeśli wolisz.</li>
         <li>Zachowaj otrzymany link. Nie ma konta ani hasła.</li>
         <li>Gdy ktoś doda kartę, która pasuje do twojej, oboje to zobaczycie i każde z was odpowie „tak” albo „nie”. Prywatny czat otwiera się dopiero po dwóch „tak”.</li>
-      </ol>`],
+      </ol>
+      <p>Jeszcze bez twina? W zakładce „Ludzie” zobaczysz innych, którzy słuchają podobnie jak ty. Włącz „Pokaż mnie osobom takim jak ja”, żeby widzieć wszystkich i samemu być widocznym. Przywitaj się: jeśli ktoś odpowie „cześć”, otworzy się prywatny czat.</p>`],
       ['Skąd wiadomo, że to naprawdę twój twin?', `<p>Podobny gust to za mało: mnóstwo osób ma 27 lat i uwielbia tych samych artystów. Dlatego porównujemy fakty w obu kierunkach. To, co twoja karta mówi o twoim twinie, musi pasować do tej drugiej osoby, a to, co jej karta mówi o jej twinie, musi pasować do ciebie.</p>
       <p>Największe znaczenie mają rzadkie szczegóły: miesiąc dołączenia, dwaj artyści z karty połączenia, podarowany utwór. Widzisz pole po polu, co pasuje, co prawie pasuje, a co się różni. Potem to ty decydujesz. Jeśli wynik nie jest jednoznaczny, nikogo nie pokazujemy.</p>
       <p>Spotify nie powiedziało, czy ty też jesteś twinem swojego twina. Jeśli pasuje tylko jeden kierunek, mówimy ci o tym.</p>`],
@@ -288,7 +296,8 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
         <li>Ortaya çıkan kartı kontrol et ve tek bir düğmeye dokun. Senin hakkında hiçbir şey sorulmaz. İstersen yine de elle yazabilirsin.</li>
         <li>Aldığın bağlantıyı sakla. Hesap da şifre de yok.</li>
         <li>Biri seninkine uyan bir kart eklediğinde ikiniz de görürsünüz ve her biriniz evet ya da hayır dersiniz. Özel sohbet ancak iki evetten sonra açılır.</li>
-      </ol>`],
+      </ol>
+      <p>Henüz ikizin yok mu? “Kişiler” sekmesi senin gibi dinleyen diğer insanları gösterir. Herkesi görmek ve görünür olmak için “Beni benim gibilere göster” seçeneğini aç. Merhaba de: karşındaki de merhaba derse özel bir sohbet açılır.</p>`],
       ['Gerçekten ikizin olduğunu nasıl anlarsın?', `<p>Benzer müzik zevki yetmez: pek çok kişi 27 yaşında ve aynı sanatçıları seviyor. O yüzden gerçekleri iki yönde karşılaştırıyoruz. Kartının ikizin hakkında söylediği karşı kişiye uymalı, onun kartının kendi ikizi hakkında söylediği de sana.</p>
       <p>En çok nadir ayrıntılar sayılır: katıldığı ay, bağlantı kartındaki iki sanatçı, hediye şarkı. Alan alan neyin uyduğunu, neyin neredeyse uyduğunu ve neyin farklı olduğunu görürsün. Sonra karar sen verirsin. Sonuç net değilse kimseyi göstermeyiz.</p>
       <p>Spotify, senin de ikizinin ikizi olup olmadığını söylemedi. Yalnızca bir yön uyuyorsa bunu sana söyleriz.</p>`],

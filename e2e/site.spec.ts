@@ -1021,6 +1021,11 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   // The first screen is the task. The page goes on below it, and its last screen offers the task again.
   const first = home.locator('.moment').first();
   await expect(first.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();
+  // Before the first tap opens the gallery, the first screen says which pictures to choose and that they stay on the device.
+  const hint = first.getByText(MESSAGES.en.dropPromise);
+  await expect(hint).toBeInViewport();
+  const [hintBox, buttonBox] = [await hint.boundingBox(), await first.getByRole('button', { name: MESSAGES.en.dropPick }).boundingBox()];
+  expect((hintBox?.y ?? 1e9) + (hintBox?.height ?? 0), 'the line sits right above the button').toBeLessThanOrEqual(buttonBox?.y ?? 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await first.locator('[data-next]').click();
   await expect(home.locator('.moment').nth(1), 'the way down leads to the next moment, which arrives').toHaveClass(/\bin\b/);

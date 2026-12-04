@@ -294,8 +294,10 @@ test('connected twins: shared music, honest odds, and first lines from what they
   const music = sharedMusic(entry, { ...base, connected: true, together: ['trueno', 'Rosalía'] });
   assert.deepEqual(music.artists, ['Trueno', 'Kacey Musgraves', 'Rosalía'], 'no artist twice, whatever the spelling');
   assert.equal(coincidence(30, 1000), 1073741.824);
-  assert.equal(oddsText(coincidence(30, 1000), 'en'), '1.1 million');
-  assert.equal(oddsText(1e40, 'de'), '1 Billion+', 'capped at a trillion, and says so');
+  assert.equal(oddsText(coincidence(25, 1000), 'en'), '34 thousand');
+  // The chances behind the number are assumptions, so it never claims more than a million: "1 in 6.7 billion" was precision nobody had.
+  assert.equal(oddsText(coincidence(30, 1000), 'en'), '1 million+', 'capped at a million, and says so');
+  assert.equal(oddsText(1e40, 'de'), '1 Million+');
   const lines = icebreakers(music, MESSAGES.en);
   assert.equal(lines.length, 3);
   assert.match(lines[0] ?? '', /Bby Wow/);

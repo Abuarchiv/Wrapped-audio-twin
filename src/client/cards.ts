@@ -65,9 +65,14 @@ export function sharedMusic(entry: { claim: ClaimCard }, link: Link): Music {
 
 /** How unlikely it is that this pair is a coincidence among `n` cards: the evidence as odds, "1 in …". */
 export const coincidence = (bits: number, n: number): number => 2 ** bits / Math.max(n, 2);
-/** The odds as a short number in the reader's language, e.g. "4.2 million". Beyond a trillion: "1 trillion+". */
+/**
+ * Beyond this the number would claim more than the evidence can carry: the chances behind the bits are assumptions,
+ * not values fitted to real pairs (docs/architecture.md), so "1 in 6.7 billion" was precision nobody had.
+ */
+const ODDS_CAP = 1e6;
+/** The odds as a short number in the reader's language, e.g. "34 thousand". Beyond a million: "1 million+". */
 export const oddsText = (odds: number, locale: string): string =>
-  new Intl.NumberFormat(locale, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 2 }).format(Math.max(2, Math.min(odds, 1e12))) + (odds > 1e12 ? '+' : '');
+  new Intl.NumberFormat(locale, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 2 }).format(Math.max(2, Math.min(odds, ODDS_CAP))) + (odds > ODDS_CAP ? '+' : '');
 
 /** A chat with someone who said hi back, shaped like a connected link so the "It's mutual" story can tell it. */
 export const personLink = (c: Pick<ChatSummary, 'pair' | 'alias' | 'shared'>): Link => ({

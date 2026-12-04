@@ -57,6 +57,8 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
             <p className="sub">{t.r2s}</p>
           </div>
           <div className="frame-foot">
+            {/* Which pictures to choose, and that they stay here, before the first tap opens the gallery. */}
+            <p className="drop-hint">{t.dropPromise}</p>
             {/* The note only says something when a pick went wrong. */}
             {action(<p className="drop-note" role="status">{note}</p>)}
             <button type="button" className="nextb" data-next onClick={down}><span aria-hidden="true">↓</span>{t.state.title}</button>

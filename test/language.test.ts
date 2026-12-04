@@ -36,3 +36,11 @@ test('country table: valid codes, one language each, every language covered', ()
   assert.deepEqual([...new Set(COUNTRY_LOCALE.values())].sort(), [...LOCALES].sort());
   for (const mixed of ['CH', 'BE', 'LU', 'CA']) assert.equal(COUNTRY_LOCALE.has(mixed), false, `${mixed} has several languages`);
 });
+
+test('crawlers are told apart from people, so "/" never redirects a search engine', async () => {
+  const { isCrawler } = await import('../src/domain/preferred-locale.ts');
+  assert.equal(isCrawler('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'), true);
+  assert.equal(isCrawler('Mozilla/5.0 (compatible; bingbot/2.0)'), true);
+  assert.equal(isCrawler('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1'), false);
+  assert.equal(isCrawler(null), false);
+});

@@ -26,7 +26,12 @@ export default function Home({ origin, links }: HomeProps) {
     inLanguage: locale, dateModified: buildDate(), isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
   };
   // The site as a whole is described once, on the page search engines treat as its front door.
-  const site = origin && locale === DEFAULT_LOCALE ? [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wrapped Audio Twin' }] : [];
+  // The names and profiles let search engines tie the brand to this address, so a search for the name finds it.
+  const site = origin && locale === DEFAULT_LOCALE ? [
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wrapped Audio Twin', alternateName: ['WrappedAudioTwin', 'wrappedaudiotwin.com', 'Wrapped Audio Twin Finder'] },
+    { '@context': 'https://schema.org', '@type': 'Organization', name: 'Wrapped Audio Twin', url: `${origin}/`, logo: `${origin}/icon-512.png`,
+      sameAs: ['https://github.com/Abuarchiv/Wrapped-audio-twin', 'https://x.com/Abuarchiv'] },
+  ] : [];
   return (
     <>
       <Seo locale={locale} slug="" origin={origin} type="website" title={t.metaTitle} description={t.metaDesc} jsonLd={[app, ...site]} />

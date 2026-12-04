@@ -158,7 +158,8 @@ export const nl: Messages = {
   feedHiLabel: 'Hallo',
   feedHiAria: 'Zeg hallo (houd ingedrukt, tik of druk op Enter)',
   feedHiDone: 'Gezegd',
-  feedFlip: 'Zoekt',
+  feedFlip: 'Hun twin',
+  gateEmptyTitle: 'Wil je zien wie er is?',
   feedFlipBack: 'Terugdraaien',
   feedNotYou: 'Dat ben jij niet. Maar jullie luisteren naar dezelfde muziek.',
   /** The same, when you share no music. */
@@ -375,7 +376,7 @@ export const nl: Messages = {
   notFound: 'Deze pagina bestaat niet.',
   pplTitle: (n: number): string => n === 1 ? 'Nog geen twin. Maar 1 persoon is zoals jij.' : `Nog geen twin. Maar ${n} mensen zijn zoals jij.`,
   pplTitleTwin: 'Mensen zoals jij',
-  pplEmpty: 'Nog niemand deelt iets met je kaart. Kom snel terug.',
+  pplEmpty: 'Er is nog niemand anders. Kom snel terug.',
   pplNoHit: 'Niemand past bij deze zoekopdracht.',
   pplSwitch: 'Toon mij aan mensen zoals ik',
   pplNew: 'Nieuw',

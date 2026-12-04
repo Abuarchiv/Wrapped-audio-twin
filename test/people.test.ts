@@ -19,14 +19,14 @@ test('ranks by what two people share and names the reasons, strongest first', ()
   const nobody = card('c', { country: 'JP', age: 60, artists: ['Fishmans'] });
   const all = [me, music, local, nobody];
   const r = peopleFor(me, all, none, new Set(), {});
-  assert.deepEqual(r.people.map((p) => p.pair), ['a:m', 'b:m']);
+  assert.deepEqual(r.people.map((p) => p.pair), ['a:m', 'b:m', 'c:m'], 'everyone listed shows, the one who shares nothing last');
   assert.equal(r.people[0]?.score, 11);
   assert.deepEqual(r.people[0]?.reasons, ['artists', 'genres']);
   assert.equal(r.people[1]?.score, 9);
   assert.deepEqual(r.people[1]?.reasons, ['city', 'country', 'age', 'sign', 'listen', 'joined']);
-  assert.equal(r.total, 2);
+  assert.equal(r.total, 3);
   assert.deepEqual(r.countries, ['DE', 'JP', 'PT']);
-  // A search also finds someone who shares nothing.
+  assert.deepEqual(r.people[2]?.reasons, [], 'and says no reason');
   const hit = peopleFor(me, all, none, new Set(), { q: 'fishmans' }).people;
   assert.deepEqual([hit.length, hit[0]?.pair, hit[0]?.reasons], [1, 'c:m', []]);
 });
@@ -178,4 +178,25 @@ test('names and places are shown without what they were copied with', async () =
   assert.equal(tidyPlace('Leipzig, Germany, Germany'), 'Leipzig, Germany');
   assert.equal(tidyPlace('Leipzig, Germany,'), 'Leipzig, Germany');
   assert.equal(tidyPlace('Georgia, United States'), 'Georgia, United States');
+});
+
+test('a card made from the twin screenshots only: the one who shares a genre comes first and says so, the other has no reason', () => {
+  const link = (artists: string[], genre: string | null) => ({ link: { artists, shared: null, genre, song: null } });
+  const claim = (artists: string[], genre: string | null): StoredEntry['claim'] => ({ ...card('z', {}).claim, ...link(artists, genre) });
+  const me = card('m', {}, { claim: claim(['Durand Jones & The Indications', 'Other'], 'Dance Pop') });
+  const peaches = card('a', {}, { alias: 'Ross', claim: claim(['Peaches', 'Else'], 'Rock') });
+  const pop = card('b', {}, { alias: 'Kim', claim: claim(['Peaches', 'Else'], 'dance pop') });
+  const r = peopleFor(me, [me, peaches, pop], none, new Set(), {});
+  assert.deepEqual(r.people.map((p) => [p.alias, p.reasons]), [['Kim', ['genres']], ['Ross', []]], 'Ross shares nothing with this card');
+  assert.equal(peopleFor({ ...me, visible: false }, [me, peaches, pop], none, new Set(), {}).total, 1, 'the count before listing counts overlap only');
+  assert.deepEqual([r.people[0]?.sharedArtists, r.people[0]?.sharedGenres], [[], ['Dance Pop']]);
+});
+
+test('a person with nothing to show is not listed, unless they said hi', () => {
+  const me = card('m', { joined: { y: 2019, m: 1 } });
+  const blank = card('x', { joined: { y: 2019, m: 5 } }, { alias: null });
+  const named = card('y', { joined: { y: 2019, m: 5 } }, { alias: 'Yan' });
+  assert.deepEqual(peopleFor(me, [me, blank, named], none, new Set(), {}).people.map((p) => p.alias), ['Yan']);
+  const hi = new Map<string, HelloState>([['m:x|x', 1]]);
+  assert.equal(peopleFor(me, [me, blank], hi, new Set(), {}).people.length, 1);
 });

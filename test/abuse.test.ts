@@ -4,9 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { CandidateResponse, CreateEntryResponse, ErrorResponse, MailActionResponse, MeResponse, PeopleResponse, PersonProfile } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
-import { network } from '../src/server/api.ts';
+import { createApi, mailbox, network } from '../src/server/api.ts';
 import { photoData } from '../src/server/photo.ts';
-import { REPORTER_AGE_MS } from '../src/server/store.ts';
+import { openStore, REPORTER_AGE_MS, sqliteDriver } from '../src/server/store.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA } from './helpers/cards.ts';
 
@@ -77,6 +77,90 @@ test('mail: a person who is said hi to by many new cards gets three hello mails 
   }
 });
 
+test('mail: a flood of hellos does not use up the mails that matter: a refused hello costs no slot of the all-mails cap', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const vic = await add(s, 'Vic', { email: 'vic@example.org' }), real = await add(s, 'Real');
+    const pairOf = async (token: string, alias: string) => (await listOf(s, token)).json.people.find((p) => p.alias === alias)?.pair;
+    assert.equal((await s.call('POST', '/api/me/hello', { pair: await pairOf(vic, 'Real') }, vic)).code, 200);
+    await s.call('POST', '/api/mail', { code: codeOf(sent[0]), action: 'ok' });
+    sent.length = 0;
+    for (let i = 0; i < 12; i++) {
+      const t = await add(s, `Spam${i}`);
+      await s.call('POST', '/api/me/hello', { pair: await pairOf(t, 'Vic') }, t);
+    }
+    assert.equal(sent.length, 3, 'only three hello mails go out');
+    sent.length = 0;
+    assert.equal((await s.call('POST', '/api/me/hello', { pair: await pairOf(real, 'Vic') }, real)).code, 200);
+    assert.equal(sent.length, 1, 'the mutual hello still reaches Vic');
+    assert.equal(sent[0]?.to, 'vic@example.org');
+  } finally {
+    await s.close();
+  }
+});
+
+test('mail: asks that the receiver\'s cap refuses do not use up the five an hour of the asking connection', async () => {
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async () => {} });
+  try {
+    const ask = async (i: number, address: string) => (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...person(`Ask${i}`), email: address })).json.mail;
+    const states: (string | null)[] = [];
+    for (let i = 0; i < 10; i++) states.push(await ask(i, 'busy@example.org'));
+    for (let i = 10; i < 13; i++) states.push(await ask(i, `own${i}@example.org`));
+    assert.deepEqual(states, ['asked', 'asked', 'asked', ...Array<string>(7).fill('limit'), 'asked', 'asked', 'limit']);
+  } finally {
+    await s.close();
+  }
+});
+
+test('mail: sub-addresses and dots of one mailbox count as one address', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const states: (string | null)[] = [];
+    for (const [i, address] of ['victim+1@gmail.com', 'victim+2@gmail.com', 'v.ictim@gmail.com', 'victim@googlemail.com', 'v.i.c.t.i.m+x@GMAIL.com'].entries()) {
+      states.push((await s.call<CreateEntryResponse>('POST', '/api/entries', { ...person(`Sub${i}`), email: address })).json.mail);
+    }
+    assert.deepEqual(states, ['asked', 'asked', 'asked', 'limit', 'limit']);
+  } finally {
+    await s.close();
+  }
+});
+
+test('mail: a confirmation that was limited or never went out is not reported as waiting for a click', async () => {
+  let broken = true;
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async () => { if (broken) throw new Error('down'); } });
+  try {
+    const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...person('Mia'), email: 'mia@example.org' })).json.token;
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.mail, null, 'no mail went out');
+    broken = false;
+    assert.equal((await s.call<{ mail: string }>('PUT', '/api/me/email', { email: 'mia@example.org' }, token)).json.mail, 'asked');
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.mail, 'asked');
+  } finally {
+    await s.close();
+  }
+});
+
+test('network: the per-connection limits count a whole IPv6 /64 as one connection', async () => {
+  const store = await openStore(await sqliteDriver(':memory:'));
+  try {
+    const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'https://twin.example', cardsPerHour: 1 });
+    const post = (ip: string, alias: string) => api({ method: 'POST', path: '/api/entries', ip, body: person(alias) });
+    assert.equal((await post('2001:db8:1:2::1', 'A')).status, 201);
+    assert.equal((await post('2001:db8:1:2:ffff::9', 'B')).status, 429, 'another address of the same /64');
+    assert.equal((await post('2001:db8:1:3::1', 'C')).status, 201, 'another /64');
+  } finally {
+    await store.close();
+  }
+});
+
+test('mailbox: the +tag goes everywhere, dots and googlemail only at Gmail', () => {
+  assert.equal(mailbox('Bea.Smith+news@Example.org'), 'bea.smith@example.org');
+  assert.notEqual(mailbox('a.b@example.org'), mailbox('ab@example.org'));
+  assert.equal(mailbox('b.e.a@gmail.com'), mailbox('bea+x@googlemail.com'));
+  assert.equal(mailbox('not an address'), 'not an address');
+});
+
 test('network: a connection counts by its IPv4 address or its IPv6 /64', () => {
   assert.equal(network('203.0.113.7'), '203.0.113.7');
   assert.equal(network('::ffff:203.0.113.7'), '203.0.113.7');
@@ -113,6 +197,7 @@ test('candidates: free throw-away cards cannot run a list of names through one c
     assert.deepEqual(codes, [200, 200, 200, 200, 200, 200, 200, 200, 200, 200]);
     const late = await guess(2, 'Wrong again');
     assert.deepEqual([late.code, late.json.code], [429, 'rate_limited'], 'ten tries at one card a day, whoever asks');
+    assert.doesNotMatch(JSON.stringify(late.json), /this card/i, 'the reply does not tell the asker that others have been trying that card');
     const right = await guess(3, 'Neon Heron');
     assert.equal(right.code, 429, 'a right answer does not get through once the day is used up');
     assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, askers[3]?.token)).json.status.links.length, 0);
@@ -174,6 +259,12 @@ test('photo: only a whole JPEG or WebP is kept, and location data inside it is c
   assert.equal(photoData(url('jpeg', good), 22_000), url('jpeg', good), 'a clean photo stays as it is');
   const dirty = photoData(url('jpeg', jpeg(100, seg(0xe1, GPS), seg(0xfe, Buffer.from('comment')))), 22_000);
   assert.equal(dirty, url('jpeg', good), 'EXIF and comments are removed');
+  // Only the segments a decoder needs stay: any other application segment could carry up to 22 KB of anything.
+  const payload = Buffer.from('smuggled bytes');
+  assert.equal(photoData(url('jpeg', jpeg(100, seg(0xe2, Buffer.concat([Buffer.from('ICC_PROFILE\0'), payload])), seg(0xeb, payload), seg(0xe5, payload), seg(0xe0, Buffer.concat([Buffer.from('JFXX\0'), payload])))), 22_000), url('jpeg', good), 'APP2, APP11, APP5 and a JFXX thumbnail are removed');
+  const adobe = seg(0xee, Buffer.from('Adobe\0\x64\0\0\0\0\0'));
+  assert.equal(photoData(url('jpeg', jpeg(100, adobe)), 22_000), url('jpeg', jpeg(100, adobe)), 'the Adobe colour segment stays: without it CMYK decodes wrongly');
+  assert.equal(photoData(url('jpeg', jpeg(100, seg(0xf5, payload))), 22_000), null, 'a reserved marker is no JPEG segment');
   for (const bad of [
     Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('<script>alert(1)</script>GPS')]), // the old check passed this
     Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(16_000)]),

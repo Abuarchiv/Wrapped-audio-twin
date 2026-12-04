@@ -1231,6 +1231,8 @@ test('a link with the key of a card this device does not know asks before it swa
   await expect.poll(stored).toBe(mine);
   await page.goto(`/#/me?k=${theirs}`);
   await expect(page.locator('[data-switch]')).toContainText(MESSAGES.en.switchTitle);
+  await expect(page.locator('[data-switch-no]'), 'a dialog takes the focus, on the answer that changes nothing').toBeFocused();
+  await expect(page.locator('main'), 'and the page behind it waits').toHaveAttribute('inert', '');
   await expect(page).toHaveURL(/#\/me$/);
   await page.click('[data-switch-no]');
   await expect(page.locator('[data-switch]')).toHaveCount(0);
@@ -1239,4 +1241,27 @@ test('a link with the key of a card this device does not know asks before it swa
   await page.goto(`/#/me?k=${theirs}`);
   await page.click('[data-switch-yes]');
   await expect.poll(stored).toBe(theirs);
+});
+
+test('an address that has used up its mail limit says so on the first screen of a new card, and the form stays', async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  // The connection allows five confirmation mails an hour for the whole run, so this test spends exactly three and one refusal that costs none.
+  const address = `limited-${Date.now()}@e2e.example`;
+  for (let i = 0; i < 3; i++) {
+    const made = await request.post('/api/entries/', { data: {
+      alias: `E2E Limit ${i}`, contact: '', lang: 'en', consent: { adult: true, store: true }, email: address,
+      self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [`E2E Limit ${i} Own`], genres: ['e2e folk'] },
+      claim: { country: 'JP', age: 70, link: { artists: [`E2E Limit ${i} One`, `E2E Limit ${i} Two`] } },
+    } });
+    expect(((await made.json()) as { mail: string }).mail).toBe('asked');
+  }
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await addCard(page, { city: 'Wellington', cc: 'NZ', age: 52, sign: 'pisces' }, { city: 'Reykjav', cc: 'IS', age: 47, sign: 'virgo' });
+  await page.fill('#notify-in', address);
+  await page.click('[data-notify] button');
+  await expect(page.locator('[data-notify] .status-live'), 'the limit is named, not "try again in a moment"').toHaveText(MESSAGES.en.mailLimit);
+  await expect(page.locator('#notify-in'), 'and the form is still there, so another address can be tried').toBeVisible();
+  await context.close();
 });

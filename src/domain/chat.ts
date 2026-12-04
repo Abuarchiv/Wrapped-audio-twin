@@ -7,7 +7,8 @@ export const MAX_MESSAGE = 500;
 // Control characters (but not line breaks or tabs): invisible, and PostgreSQL refuses a NUL in text.
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 // Dates and times look like numbers but are fine: they are taken out before looking for phone numbers.
-const DATE_TIME = /\b\d{1,4}[-./]\d{1,2}[-./]\d{1,4}\b|\b\d{1,2}:\d{2}\b/g;
+// So are year ranges ("2016-2020", "2016–20"): eight digits that nobody reads as a number to call.
+const DATE_TIME = /\b\d{1,4}[-./]\d{1,2}[-./]\d{1,4}\b|\b\d{1,2}:\d{2}\b|\b(?:19|20)\d{2}\s?[-\u2013\u2014/]\s?(?:19|20)?\d{2}\b/g;
 
 // Invisible characters that split a word without showing: zero-width spaces and joiners, the word joiner, the BOM, soft hyphens.
 const INVISIBLE = /[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g;
@@ -17,8 +18,8 @@ const STOPS = /[\u3002\uff61]/g;
 const ELSEWHERE = [
   /https?:|www\./i, // links
   /@/, // handles and email addresses, also "bea @ gmail"
-  /\b(?:dot|punkt)\s+(?:com|net|org|io|me|de|at|ch|nl|be|it|app|gg|ly|co|dev|xyz|tv|uk|fr|es|br|pt|info)\b/i, // "bea at gmail dot com"
-  /\b(?:insta(?:gram)?|snap(?:chat)?|discord|telegram|whatsapp|wechat|tiktok|signal|kik)\b[^\n]{0,15}?\b[\w-]+[_.#][\w-]+/i, // "my insta is bea_listens", "discord: bea#1234"
+  /\b(?:dot|punkt)\s+(?:com|net|org|io|de|ch|nl|be|app|gg|ly|co|dev|xyz|tv|uk|fr|es|br|pt|info)\b/i, // "bea at gmail dot com"; not "dot at" or "dot it", which are plain English
+  /\b(?:insta(?:gram)?|snap(?:chat)?|discord|telegram|whatsapp|wechat|tiktok|signal|kik)\b[^\n]{0,15}?\b[a-z_][\w-]*[_.#][\w-]+/i, // "my insta is bea_listens", "discord: bea#1234"
   /\b[\w-]+\.[a-z]{2,}\//i, // any domain with a path: youtu.be/…, linktr.ee/…
   /\b[\w-]+\.(?:com|net|org|io|me|de|at|ch|nl|be|it|se|no|dk|pl|ru|jp|app|gg|ly|co|dev|xyz|link|page|site|tv|uk|fr|es|br|pt|info|ee|fm|to)\b/i, // bare domains
 ];

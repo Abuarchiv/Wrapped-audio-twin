@@ -228,7 +228,7 @@ export const pl: Messages = {
   candLabel: 'Drugi artysta',
   candYes: 'To ja',
   candWrong: 'To nie jest drugi artysta z tej karty. Spójrz na swoją kartę połączenia i spróbuj jeszcze raz.',
-  candLimit: 'Za dużo prób na teraz. Spróbuj ponownie za godzinę.',
+  candLimit: 'Za dużo prób na teraz. Spróbuj ponownie później.',
   foundTitle: 'Jesteście połączeni.',
   foundText: 'Odnaleźliście się. Czat jest otwarty.',
   invite: 'Pomóż twinowi cię znaleźć',

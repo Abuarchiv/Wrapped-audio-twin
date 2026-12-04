@@ -58,6 +58,9 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   const [lastMail, setLastMail] = useState<MailState>(null);
   const [newCardStep, setNewCardStep] = useState(0);
   const offered = useOfferedKey();
+  const keepRef = useRef<HTMLButtonElement>(null);
+  // The question is a dialog: focus goes to the safe answer, and the page under it waits (see `inert` on main).
+  useEffect(() => { if (offered) keepRef.current?.focus(); }, [offered]);
   const [stage, setStage] = useState<Stage | null>(null);
   const [storyOpen, setStoryOpen] = useState(false);
   const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number }>({ data: null, fresh: 0 });
@@ -177,11 +180,11 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
             <p id="switch-text">{t.switchText}</p>
             <div className="row">
               <button type="button" className="btn" data-switch-yes onClick={() => session.accept()}>{t.switchYes}</button>
-              <button type="button" className="btn-line" data-switch-no onClick={() => session.decline()}>{t.switchNo}</button>
+              <button type="button" className="btn-line" ref={keepRef} data-switch-no onClick={() => session.decline()}>{t.switchNo}</button>
             </div>
           </section>
         )}
-        <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
+        <main id="main" tabIndex={-1} inert={offered ? true : undefined} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
           {view === null ? children
             : view === 'add' ? <Flow key="new" mode="new" />
               : view === 'edit' ? <EditFlow />

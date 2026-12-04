@@ -21,7 +21,8 @@ test('chat messages: the ways around the filter that were found are closed', () 
     '0176.3456.7890', '٠١٧٦٣٤٥٦٧٨٩', '０１７６３４５６７８９０', 'example。com/a', 'bea ＠ gmail', 'bea @ gmail', 'ex\u200bample.com', 'wh\u00adatsapp: bea_99',
     'call me on 0151 / 12 34 567', '+49 (151) 234.567.89',
   ]) assert.equal(checkMessage(bad), null, bad);
-  for (const ok of ['I found you on Discord, how funny', 'Signal boost for that band', 'since 2016. 2020 was the year', 'version 1.2, top 5', 'family \u{1F468}\u200D\u{1F469}\u200D\u{1F467} night', 'room 12 at 9:30']) assert.equal(checkMessage(ok), ok, ok);
+  for (const ok of ['I found you on Discord, how funny', 'Signal boost for that band', 'since 2016. 2020 was the year', 'version 1.2, top 5', 'family \u{1F468}\u200D\u{1F469}\u200D\u{1F467} night', 'room 12 at 9:30',
+    'Put a dot at the end', 'snap 3.5 mix', 'Since 2016-2020', 'Class of 2016\u20132020 and 1999/2003']) assert.equal(checkMessage(ok), ok, ok);
   assert.equal(pointsElsewhere('Dreampop since 2016, 3-hour drives'), false);
   assert.equal(pointsElsewhere('add me @bea'), true);
 });

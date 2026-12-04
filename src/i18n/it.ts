@@ -222,7 +222,7 @@ export const it: Messages = {
   candLabel: 'Secondo artista',
   candYes: 'Sono io',
   candWrong: 'Non è il secondo artista di questa scheda. Guarda la tua scheda di collegamento e riprova.',
-  candLimit: 'Troppi tentativi per ora. Riprova tra un’ora.',
+  candLimit: 'Troppi tentativi per ora. Riprova più tardi.',
   foundTitle: 'Siete collegati.',
   foundText: 'Vi siete trovati. La chat è aperta.',
   invite: 'Aiuta il tuo twin a trovarti',

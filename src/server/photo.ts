@@ -8,7 +8,15 @@ export type PhotoReason = 'photo' | 'profile';
 
 const DATA_URL = /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/;
 
-/** A JPEG without its metadata segments (APP1 EXIF and XMP, APP13, comments), or null when it is not a whole JPEG. */
+/** The application segments a decoder may need and that cannot hold more than a few bytes: JFIF without a thumbnail, and Adobe's colour flag. */
+const keepApp = (marker: number, b: Buffer, at: number, size: number): boolean =>
+  (marker === 0xe0 && size === 16 && b.toString('latin1', at + 4, at + 9) === 'JFIF\0') || (marker === 0xee && size === 14 && b.toString('latin1', at + 4, at + 9) === 'Adobe');
+
+/**
+ * A JPEG with only the segments that make up the picture, or null when it is not a whole JPEG. Every application segment
+ * other than the two in `keepApp` (EXIF, XMP, ICC, vendor data) and every comment is cut out: each could carry up to 22 KB
+ * of anything. A list of what stays is sturdier than a list of what goes.
+ */
 function cleanJpeg(b: Buffer): Buffer | null {
   if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
   const kept: Buffer[] = [b.subarray(0, 2)];
@@ -26,7 +34,11 @@ function cleanJpeg(b: Buffer): Buffer | null {
       if (size < 8 || b.readUInt16BE(at + 5) === 0 || b.readUInt16BE(at + 7) === 0) return null;
       frame = true;
     }
-    const metadata = marker === 0xe1 || marker === 0xed || marker === 0xfe;
+    // Tables, the frame and the scan are the picture. Anything else is either an application segment or a comment (cut out
+    // unless it is one of the two small ones) or a marker no encoder writes (refused).
+    const picture = isFrame || marker === 0xc4 || marker === 0xcc || marker === 0xdb || marker === 0xdc || marker === 0xdd || marker === 0xde || marker === 0xdf || marker === 0xda;
+    const app = marker >= 0xe0 && marker <= 0xef, metadata = (app && !keepApp(marker, b, at, size)) || marker === 0xfe;
+    if (!picture && !app && marker !== 0xfe) return null;
     if (marker === 0xda) {
       // The scan: entropy-coded data up to the end marker, which must be the last two bytes.
       if (!frame || b[b.length - 2] !== 0xff || b[b.length - 1] !== 0xd9 || end >= b.length - 2) return null;

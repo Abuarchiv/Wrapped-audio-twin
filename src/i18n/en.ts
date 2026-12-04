@@ -220,7 +220,7 @@ export const en = {
   candLabel: 'Second artist',
   candYes: 'That’s me',
   candWrong: 'That is not the second artist on this card. Look at your own connection card and try again.',
-  candLimit: 'Too many tries for now. Try again in an hour.',
+  candLimit: 'Too many tries for now. Try again later.',
   foundTitle: 'You’re connected.',
   foundText: 'You found each other. The chat is open.',
   invite: 'Help your twin find you',

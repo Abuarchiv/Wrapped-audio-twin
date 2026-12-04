@@ -221,7 +221,7 @@ export const tr: Messages = {
   candLabel: 'İkinci sanatçı',
   candYes: 'Bu benim',
   candWrong: 'Bu, kartın ikinci sanatçısı değil. Kendi bağlantı kartına bak ve tekrar dene.',
-  candLimit: 'Şimdilik çok fazla deneme. Bir saat sonra tekrar dene.',
+  candLimit: 'Şimdilik çok fazla deneme. Daha sonra tekrar dene.',
   foundTitle: 'Bağlandınız.',
   foundText: 'Birbirinizi buldunuz. Sohbet açık.',
   invite: 'İkizinin seni bulmasına yardım et',

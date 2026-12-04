@@ -36,6 +36,8 @@ export function SavedStory() {
   }, []);
   useEffect(() => { setStoryOpen(true); return () => setStoryOpen(false); }, [setStoryOpen]);
 
+  // A mail that was limited or did not go out leaves the form in place, so another address can be tried and the reason shows.
+  const mailGoing = lastMail === 'asked' || lastMail === 'ok';
   const twin = data?.status.links[0] ?? null;
   const inFeed = phase === 'feed' || failed;
   // The moment before the answer: every card the search went through, counted up. With next to none there is nothing to count.
@@ -65,7 +67,7 @@ export function SavedStory() {
   if (none && data) {
     return (
       <NoTwinYet
-        claim={data.entry.claim} people={data.people.total} mailStored={lastMail != null} onPeople={() => { scrollTo(0, 0); setPhase('feed'); }}
+        claim={data.entry.claim} people={data.people.total} mailStored={mailGoing} onPeople={() => { scrollTo(0, 0); setPhase('feed'); }}
         candidates={data.status.candidates} onStatus={(status) => setData({ ...data, status })}
       />
     );
@@ -90,7 +92,7 @@ export function SavedStory() {
               <p className="hint">{t.keyWarning}</p>
               <p className="status-live" aria-live="polite">{copied}</p>
             </details>
-            <Notify stored={lastMail != null} />
+            <Notify stored={mailGoing} />
             <p className="hint">{t.addDetailsHint} <a className="textlink" href="#/edit">{t.addDetails}</a></p>
             <a className="btn btn-wide" href="#/me" data-story="done">{t.toMine}</a>
           </div>

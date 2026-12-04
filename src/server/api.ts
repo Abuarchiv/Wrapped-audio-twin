@@ -80,6 +80,19 @@ export function network(ip: string): string {
   const groups = tail === undefined ? first : [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
   return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
 }
+/**
+ * The mailbox an address delivers to, so that a limit per receiver cannot be walked around with "+tags" or, at Gmail, dots:
+ * victim+1@gmail.com, v.ictim@gmail.com and victim@googlemail.com are one mailbox. Other providers keep their dots.
+ */
+export function mailbox(address: string): string {
+  const at = address.lastIndexOf('@');
+  if (at < 0) return address.toLowerCase();
+  let name = address.slice(0, at).toLowerCase(), host = address.slice(at + 1).toLowerCase();
+  name = name.replace(/\+.*$/, '');
+  if (host === 'googlemail.com') host = 'gmail.com';
+  if (host === 'gmail.com') name = name.replaceAll('.', '');
+  return `${name}@${host}`;
+}
 const other = (pair: string, id: string): string | undefined => pair.split(':').find((x) => x !== id);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -157,8 +170,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       try { await send(mail); return true; } catch (e) { console.error(e instanceof Error ? e.message : e); return false; }
     };
 
-    // The hash of an address, for limits that count what one receiver gets. Salted like the connection hash and never stored in the clear.
-    const receiver = (address: string): string => hash(`${salt}|to|${address}`).slice(0, 24);
+    // The hash of a mailbox, for limits that count what one receiver gets. Salted like the connection hash and never stored in the clear.
+    const receiver = (address: string): string => hash(`${salt}|to|${mailbox(address)}`).slice(0, 24);
     // New or changed address: send a confirmation link. Without a click on it no further mail ever goes out.
     async function syncMail(u: StoredEntry): Promise<MailState> {
       const row = await store.mail(u.id);
@@ -168,7 +181,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (row?.email === u.email && row.asked > 0 && now - row.asked < HOUR_MS) return 'asked';
       const m = { id: u.id, email: u.email, code: row?.email === u.email ? row.code : randomBytes(24).toString('base64url'), ok: 0, asked: 0, told: '' };
       await store.setMail(m);
-      if (!(await store.allow(`m:${ip}`, 5, HOUR_MS, now)) || !(await store.allow(`mr:${receiver(u.email)}`, CONFIRM_MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return 'limit';
+      // The receiver's cap comes first: a mail that is refused there must not use up the sender's five an hour.
+      if (!(await store.allow(`mr:${receiver(u.email)}`, CONFIRM_MAILS_PER_ADDRESS_DAY, DAY_MS, now)) || !(await store.allow(`m:${ip}`, 5, HOUR_MS, now))) return 'limit';
       if (!(await trySend(mailText(u.lang, 'confirm', publicUrl, m.code, m.email)))) return 'failed';
       await store.setMail({ ...m, asked: now }); // only a mail that went out keeps the next ask waiting
       return 'asked';
@@ -187,8 +201,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
         if (link ? (kind === 'open' || kind === 'message') && !link.connected : kind !== 'message' || !(await connected(u, pair))) return;
       }
       // The receiver's own limits: the per-pair mark above cannot stop a stranger who says hi from many cards.
-      if (!(await store.allow(`mt:${receiver(row.email)}`, MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return;
+      // The narrow cap comes first: a hello that is refused must not use a slot of the cap for all mails, or a flood of hellos
+      // would silence the mails that complete a twin ("yes", "mutual", "message").
       if (kind === 'hello' && !(await store.allow(`mh:${receiver(row.email)}`, HELLO_MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return;
+      if (!(await store.allow(`mt:${receiver(row.email)}`, MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return;
       const kept = kind === 'message' ? row.told.split(' ').filter((x) => !x.startsWith(`${pair}:message:`)).join(' ') : row.told;
       if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${kept} ${mark}`.trim() });
     }
@@ -289,7 +305,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (route === 'GET /api/me') {
       const { id, ...own } = u, row = await store.mail(id);
       const p = await people(u, {});
-      return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null, people: { visible: p.visible, total: p.total, hi: p.hi }, unread: await store.unread(id), chats: await chats(u) });
+      return reply(200, { entry: own, status: status(u), mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, people: { visible: p.visible, total: p.total, hi: p.hi }, unread: await store.unread(id), chats: await chats(u) });
     }
     if (route === 'PUT /api/me') {
       const entry = normalizeEntry(req.body);
@@ -368,9 +384,9 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (!status(u).candidates.some((c) => c.pair === pair)) return error(404, 'link_gone', 'This card is not offered (any more).');
       if (notMe === true) return reply(200, { correct: false, status: await decide(u, pair, false, false) } satisfies CandidateResponse);
       // The limit comes before the comparison, so the artist cannot be found by trying names.
-      if (!(await store.allowCandidateAnswer(u.id, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again in an hour.');
+      if (!(await store.allowCandidateAnswer(u.id, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
       const x = db.entries.get(other(pair, u.id) ?? '');
-      if (x && !(await store.allow(`cand:${x.id}`, ANSWER_TRIES_PER_CARD_DAY, DAY_MS, now))) return error(429, 'rate_limited', 'Too many tries at this card. Try again tomorrow.');
+      if (x && !(await store.allow(`cand:${x.id}`, ANSWER_TRIES_PER_CARD_DAY, DAY_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
       if (!x || !answersCandidate(x, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
       return reply(200, { correct: true, status: await decide(u, pair, true, false) } satisfies CandidateResponse);
     }

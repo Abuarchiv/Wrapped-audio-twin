@@ -221,7 +221,7 @@ export const nl: Messages = {
   candLabel: 'Tweede artiest',
   candYes: 'Dat ben ik',
   candWrong: 'Dat is niet de tweede artiest op deze kaart. Kijk naar je eigen verbindingskaart en probeer het opnieuw.',
-  candLimit: 'Te veel pogingen voor nu. Probeer het over een uur opnieuw.',
+  candLimit: 'Te veel pogingen voor nu. Probeer het later opnieuw.',
   foundTitle: 'Jullie zijn verbonden.',
   foundText: 'Jullie hebben elkaar gevonden. De chat is open.',
   invite: 'Help je twin je te vinden',

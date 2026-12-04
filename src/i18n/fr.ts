@@ -219,7 +219,7 @@ export const fr: Messages = {
   candLabel: 'Deuxième artiste',
   candYes: 'C’est moi',
   candWrong: 'Ce n’est pas le deuxième artiste de cette carte. Regarde ta propre carte de connexion et réessaie.',
-  candLimit: 'Trop d’essais pour le moment. Réessaie dans une heure.',
+  candLimit: 'Trop d’essais pour le moment. Réessaie plus tard.',
   foundTitle: 'Vous êtes connectés.',
   foundText: 'Vous vous êtes trouvés. Le chat est ouvert.',
   invite: 'Aide ton twin à te trouver',

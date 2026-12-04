@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
+import { attention, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
 import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
@@ -112,8 +112,11 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   const alone = loaded.kind === 'ready' && loaded.data.status.links.length === 0;
   // Bumped by every decision on this page: an answer to a look that started earlier is older than what is shown.
   const generation = useRef(0);
+  // In a tab left in the background the page only counts what waits, for the tab's title: the story waits for the person.
+  const [behind, setBehind] = useState(0);
   const quiet = useEffectEvent((): void => {
-    if (document.visibilityState !== 'visible' || story || mutual || chat) return;
+    if (document.visibilityState !== 'visible') { api.me().then((data) => setBehind(attention(data)), () => undefined); return; }
+    if (story || mutual || chat) return;
     const started = generation.current;
     api.me().then((data) => { if (started === generation.current) arrived(data); }, () => { /* the next look will try again */ });
   });
@@ -123,8 +126,13 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
     return () => clearInterval(timer);
   }, [waitingOnTwin, alone]);
 
-  // New messages show in the tab's title too, for a search left open in the background.
-  const unread = loaded.kind === 'ready' ? loaded.data.chats.reduce((n, c) => n + c.unread, 0) : 0;
+  // What waits shows in the tab's title too, for a search left open in the background: a twin, a possible twin, a message.
+  const unread = Math.max(behind, loaded.kind === 'ready' ? loaded.data.chats.reduce((n, c) => n + c.unread, 0) : 0);
+  useEffect(() => {
+    const back = (): void => { if (document.visibilityState === 'visible' && behind) { setBehind(0); quiet(); } };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [behind]);
   useEffect(() => {
     if (!unread) return;
     const base = document.title.replace(/^\(\d+\) /, '');
@@ -252,7 +260,9 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
     if (!searching) stage.field.beat(0.5);
   }, [stage, layout, searchStage, searching]);
 
-  const lede = searchStage === 0 ? t.openText : '';
+  // A possible twin is the question of the page: it takes the heading, and "post your card" waits below it.
+  const asking = !first && searchStage < 3 && status.candidates.length > 0;
+  const lede = searchStage === 0 && !asking ? t.openText : '';
   // The connection card is the one both twins see alike. A card without it is hard to recognise, and finds no people.
   const needsLink = searchStage === 0 && entry.claim.link.artists.length < 2;
   const share = wantsPoster && (
@@ -265,12 +275,12 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
     <section className="me">
       <div className="duo" aria-hidden="true" ref={duo} />
       <header className="me-head">
-        <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : t.openTitle}</h1>
+        <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : asking ? t.candTitle : t.openTitle}</h1>
         {lede && <p className="lede">{lede}</p>}
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
       {/* Someone who might be the twin comes before everything else: one tap claims it. */}
-      {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} own={entry.claim.link.artists} />}
+      {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} own={entry.claim.link.artists} titled={!asking} />}
       {/* While nobody is found, the card to post is the one thing to do here. */}
       {!first && share}
       {needsLink && <div className="callout" data-need-link><p>{t.qNeedLink}</p><a className="textlink" href="#/edit">{t.qAddLink}</a></div>}

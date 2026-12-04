@@ -1,5 +1,8 @@
 import type { Messages } from './en.ts';
 
+/** Thousands grouped the way this language writes them: 1.020, not 1020. */
+const num = new Intl.NumberFormat('pt').format;
+
 export const pt: Messages = {
   skip: 'Ir para o conteúdo',
   language: 'Idioma',
@@ -28,7 +31,7 @@ export const pt: Messages = {
   v3k: 'Seu chat', v3: 'Privado, só texto',
   v4k: 'Apagar', v4: 'Quando quiser',
   start: 'Começar minha busca',
-  haveKey: 'Já estive aqui',
+  haveKey: 'Já tenho um cartão',
   pulse: (n) => n === 0 ? 'Ninguém está esperando ainda. Seja o primeiro cartão.' : n === 1 ? 'cartão espera pelo seu twin agora.' : 'cartões esperam pelo seu twin agora.',
   exNear: 'Seu Audio Twin está perto de',
   builtBy: 'Criado por',
@@ -127,6 +130,8 @@ export const pt: Messages = {
   pplRowAge: 'Sua idade',
   pplRowSign: 'Seu signo',
   pplRowListen: 'Ouve quando você ouve',
+  /** A person who shares nothing with you yet, found by a search. */
+  pplRowNew: 'Chegou agora',
   profMatchArtists: (list: string): string => `Vocês dois amam ${list}.`,
   profMatchGenres: (list: string): string => `Vocês dois ouvem ${list}.`,
   profMatchPlace: (place: string): string => `Vocês dois estão em ${place}.`,
@@ -152,6 +157,8 @@ export const pt: Messages = {
   feedFlip: 'Procura',
   feedFlipBack: 'Voltar',
   feedNotYou: 'Esse não é você. Mas vocês ouvem o mesmo.',
+  /** The same, when you share no music. */
+  feedNotYouPlain: 'Esse não é você.',
   feedMutual: 'Vocês dois disseram oi.',
   feedMutualText: 'O chat de vocês está aberto. Só vocês dois o veem.',
   feedWrite: 'Escrever',
@@ -179,7 +186,7 @@ export const pt: Messages = {
 
   openTitle: 'Sua busca está rodando.',
   openText: "Poste seu cartão para que seu twin encontre você.",
-  count: (n) => n === 1 ? 'Por enquanto só o seu cartão está aqui.' : `${n} cartões estão esperando agora.`,
+  count: (n) => n === 1 ? 'Por enquanto só o seu cartão está aqui.' : `${num(n)} cartões estão esperando agora.`,
   newSince: (n) => n === 1 ? 'Um novo desde sua última visita.' : `${n} novos desde sua última visita.`,
   you: 'Você',
   twin: 'Twin',
@@ -338,7 +345,7 @@ export const pt: Messages = {
   y2c: 'Alguém se reconheceu no seu cartão.',
   y2d: 'E disse: sou eu.',
   y3: 'Seu cartão aponta bem para lá.',
-  y4in: 'Era isso que o cartão dizia:',
+  y4in: 'Assim o cartão do seu twin descreve você:',
   y4out: 'Como seu cartão combina:',
   y5: 'Olhe bem. Depois, você decide.',
   yGo: 'Dar uma olhada',
@@ -350,7 +357,7 @@ export const pt: Messages = {
   installHint: 'Toque em Compartilhar e depois em Adicionar à Tela de Início',
   f: { country: 'País', place: 'Lugar', age: 'Idade', sign: 'Signo', listen: 'Horário de escuta', joined: 'Entrou em', linkArtist0: 'Artista de conexão', linkArtist1: 'Artista de conexão', linkGenre: 'Gênero em comum', linkSong: 'Música em comum', giftSong: 'Música de presente', giftArtist: 'Artista da música de presente', cardPair: 'Artistas de conexão', cardArtist: 'Artista de conexão', cardShared: 'Artistas principais em comum', cardGenre: 'Gênero em comum', cardSong: 'Música em comum', sameCountry: 'País do gêmeo' },
   signs: ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'],
-  listens: ['De manhã', 'Durante o dia', 'À noite', 'De madrugada'],
+  listens: ['De manhã', 'À tarde', 'À noite', 'De madrugada'],
   notFound: 'Esta página não existe.',
   pplTitle: (n: number): string => n === 1 ? 'Ainda sem twin. Mas 1 pessoa é como você.' : `Ainda sem twin. Mas ${n} pessoas são como você.`,
   pplTitleTwin: 'Gente como você',
@@ -436,12 +443,12 @@ export const pt: Messages = {
     title: 'Como vai a busca',
     all: 'Ver tudo',
     waiting: (n) => (n === 1 ? 'cartão procura seu twin agora.' : 'cartões procuram seu twin agora.'),
-    newDay: (n) => (n === 1 ? '1 cartão novo nas últimas 24 horas.' : `${n} cartões novos nas últimas 24 horas.`),
+    newDay: (n) => (n === 1 ? '1 cartão novo nas últimas 24 horas.' : `${num(n)} cartões novos nas últimas 24 horas.`),
     latest: (when) => `O mais recente chegou ${when}.`,
     found: (n) => (n === 1 ? 'par já se encontrou.' : 'pares já se encontraram.'),
     where: (n) => `Cartões de ${n} países`,
     inPlaces: 'países participam.',
-    cards: (n) => (n === 1 ? '1 cartão' : `${n} cartões`),
+    cards: (n) => (n === 1 ? '1 cartão' : `${num(n)} cartões`),
     artists: 'Artistas em mais cartões',
     genres: 'Gêneros em mais cartões',
     typical: 'O cartão típico aqui',
@@ -459,7 +466,6 @@ export const pt: Messages = {
     title: 'Seu twin está a fim de conversar',
     text: 'Seu twin já disse sim e está aberto a contato. Quer se conectar também?',
     first: 'Diga sim e você fica aberto a um chat. Nada acontece até seu twin dizer sim também.',
-    waitingYou: 'Esperando você',
     open: 'Aberto a contato',
     notYet: 'Ainda não',
     yes: 'Sim, conecte a gente',

@@ -48,8 +48,15 @@ const TALL: Style = { family: 'Anybody', weight: 800, stretch: 'extra-condensed'
 /** Small capitals, set wide: the labels above the figures. */
 const CAPS: Style = { family: 'Anybody', weight: 700, stretch: 'expanded', caps: true };
 
-/** The mark as a picture, in one colour: the same drawing as the one in the page's top row. */
-async function markImage(color: string): Promise<HTMLImageElement | null> {
+/** The chrome mark as a picture: the same file family as the one in the page's top row (public/brand/). */
+async function markImage(): Promise<HTMLImageElement | null> {
+  const img = new Image();
+  img.src = '/brand/mark-badge.png';
+  try { await img.decode(); return img; } catch { return null; }
+}
+
+/** The mark in one flat colour: how it is stamped on the foil strip. */
+async function stampImage(color: string): Promise<HTMLImageElement | null> {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 416 346" width="416" height="346"><defs>`
     + `<filter id="g" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="19"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 26 -11"/></filter>`
     + `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="416" height="346"><g filter="url(#g)" fill="white">`
@@ -173,7 +180,7 @@ async function drawCard(seed: string, cells: Pick<FieldTarget, 'cells' | 'hole' 
   g.arc(DISC.x, DISC.y, DISC.r, 0, Math.PI * 2);
   g.stroke();
 
-  const [badge, stamp] = await Promise.all([markImage(color), markImage(STAGE), document.fonts.load('800 64px Anybody'), document.fonts.load('700 30px Anybody'), document.fonts.load('500 30px Figtree')]);
+  const [badge, stamp] = await Promise.all([markImage(), stampImage(STAGE), document.fonts.load('800 64px Anybody'), document.fonts.load('700 30px Anybody'), document.fonts.load('500 30px Figtree')]);
   const setFont = (style: Style, size: number): void => {
     g.font = `${style.slant ? 'oblique ' : ''}${style.weight} ${size}px ${style.family}, sans-serif`;
     g.fontStretch = style.stretch;
@@ -302,9 +309,9 @@ function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setF
   // Everything is laid out first; when it does not fit between the disc and the call, all sizes shrink together.
   interface Slot { label: string; value: Fitted; x: number }
   const layout = (scale: number) => {
-    const labelSize = Math.round(22 * scale), half = (BODY - GAP) / 2;
+    const labelSize = Math.round(26 * scale), half = (BODY - GAP) / 2;
     const head = lead ? fit(lead.value, TALL, BODY, Math.round(184 * scale), Math.round(84 * scale), 2) : null;
-    const headHeight = head ? 30 * scale * 1.7 + head.lines.length * head.size * 0.9 + 26 * scale : 0;
+    const headHeight = head ? 34 * scale * 1.7 + head.lines.length * head.size * 0.9 + 26 * scale : 0;
     const rows = lines.map((line) => {
       const slots: Slot[] = line.map((row, i) => ({ label: row.label, x: M + i * (half + GAP), value: fit(row.value, TALL, half, Math.round(88 * scale), Math.round(44 * scale), 1) }));
       return { slots, height: labelSize * 1.9 + Math.max(...slots.map((slot) => slot.value.size)) * 0.92 + 30 * scale };
@@ -319,11 +326,11 @@ function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setF
 
   let y = BODY_TOP + Math.max(0, (CLUES_BOTTOM - BODY_TOP - laid.height) / 2);
   if (lead && laid.head) {
-    setFont(LABEL, Math.round(30 * scale));
+    setFont(LABEL, Math.round(34 * scale));
     g.fillStyle = DIM;
     g.textAlign = 'left';
-    g.fillText(lead.label, M, y + 30 * scale);
-    paint(laid.head, TALL, color, M, y + 30 * scale * 1.7 + laid.head.size * 0.78, 0.9);
+    g.fillText(lead.label, M, y + 34 * scale);
+    paint(laid.head, TALL, color, M, y + 34 * scale * 1.7 + laid.head.size * 0.78, 0.9);
     y += laid.headHeight;
   }
   if (laid.rows.length) {

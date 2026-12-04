@@ -25,6 +25,14 @@ const geo = (p: StoredEntry['self']['place']) => (p?.lat != null && p.lon != nul
  * A person's music for this list. A card made from the twin screenshots alone says nothing about the person's own lists,
  * but its connection card does: those artists and that genre are what the two twins share, so they are the person's too.
  */
+/** A name as people type it, without the comma or dot it was copied with ("Ross," → "Ross"). */
+export const tidyName = (s: string | null): string | null => (s ?? '').replace(/[\s,;:.·–-]+$/u, '').trim() || null;
+/** A place label without a part said twice in a row ("Leipzig, Germany, Germany" → "Leipzig, Germany"). */
+export function tidyPlace(s: string | null | undefined): string | null {
+  const parts = (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  return parts.filter((x, i) => i === 0 || x.toLowerCase() !== parts[i - 1]!.toLowerCase()).join(', ') || null;
+}
+
 export function musicOf(e: Pick<StoredEntry, 'self' | 'claim'>): { artists: string[]; genres: string[] } {
   const { link } = e.claim;
   return {
@@ -58,7 +66,7 @@ function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): 
   return {
     x, ordered, shared: theirs.filter(isShared).length,
     person: {
-      pair, alias: x.alias, age: b.age, country: b.country, place: b.place?.label ?? null, sign: b.sign, listen: b.listen,
+      pair, alias: tidyName(x.alias), age: b.age, country: b.country, place: tidyPlace(b.place?.label), sign: b.sign, listen: b.listen,
       artists: ordered.slice(0, 5), artistsShared: Math.min(theirs.filter(isShared).length, 5),
       sharedArtists, sharedGenres, reasons,
       score: ORDER.reduce((sum, r) => sum + why[r], 0),
@@ -97,7 +105,7 @@ export function roundKm(d: number): number {
 /** The twin card for a profile: never the second connection artist. Null when the card says none of this. */
 export function twinSummary(c: ClaimCard): TwinSummary | null {
   const t: TwinSummary = {
-    country: c.country, place: c.place?.label ?? null, age: c.age, sign: c.sign, listen: c.listen, joined: c.joined,
+    country: c.country, place: tidyPlace(c.place?.label), age: c.age, sign: c.sign, listen: c.listen, joined: c.joined,
     artist: c.link.artists[0] ?? null, shared: c.link.shared, genre: c.link.genre, song: c.link.song,
     gift: c.gift.title ? { title: c.gift.title, artist: c.gift.artist, plays: c.gift.plays } : null,
   };

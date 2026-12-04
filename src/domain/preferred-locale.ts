@@ -44,3 +44,9 @@ export function preferredLocale({ chosen, country, accepted }: Visitor): Locale 
   if (chosen && isLocale(chosen)) return chosen;
   return COUNTRY_LOCALE.get((country ?? '').toUpperCase()) ?? acceptedLocale(accepted) ?? DEFAULT_LOCALE;
 }
+
+/** Search engines crawl from the US and must always find the English home page at "/", not a redirect
+ *  chosen by the crawler's IP address. */
+export function isCrawler(userAgent: string | null | undefined): boolean {
+  return /bot|crawler|spider|slurp|facebookexternalhit|embedly|preview/i.test(userAgent ?? '');
+}

@@ -4,13 +4,13 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, fromBirthday, fromEntry, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
 import { parseSummary, parseWrapped, scanImages } from '../client/scan.ts';
-import { flowCellsHeight, flowScene, readingCardsScene } from '../client/scenes.ts';
+import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
@@ -62,6 +62,8 @@ export function Flow(props: FlowProps) {
   const [telling, setTelling] = useState<Clue[] | 'reading' | null>(null);
   const titleRef = useTitleFocus(`${step}-${telling === null}`);
   const object = useRef<HTMLDivElement>(null);
+  /** The short way before any card is read: an object stands above its title. */
+  const picking = !full && !hasTwinClue(draft.claim);
 
   useEffect(() => { if (mode !== 'edit') saveDraft(draft); }, [draft, mode]);
   // A remembered draft or a person's own card: the coordinates of smaller cities arrive once their file has loaded.
@@ -75,13 +77,15 @@ export function Flow(props: FlowProps) {
   useEffect(() => {
     if (telling !== null) { if (telling === 'reading') { stage.story('twin'); stage.show(readingCardsScene(stage.shots())); } return; }
     const el = object.current, s = stage.shots(), height = flowCellsHeight(s);
-    el?.style.setProperty('--duo-h', `${height}px`);
+    // The short way with the card already read shows the card itself: no object above it, only the rings.
+    if (!el) { stage.story(who); stage.show(workScene(who)); return; }
+    el.style.setProperty('--duo-h', `${height}px`);
     // Measured in the layout, not on screen: while the view arrives it is still scaled.
     let top = 0;
     for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
     stage.story(who);
     stage.show(flowScene(s, step, top + height / 2), { tied: true });
-  }, [stage, layout, who, step, telling]);
+  }, [stage, layout, who, step, telling, full, picking]);
   // Moving on to another part of the card (the twin, you, both of you) is a scene change: the aura floods the picture
   // and the name of the part crosses it. Within a part, the rings only swell.
   const seen = useRef({ step, who });
@@ -191,8 +195,10 @@ export function Flow(props: FlowProps) {
   // 'claim': the twin's three cards. 'self': the person's own Wrapped summary (top artists, top songs, top genre).
   const live = useRef({ draft, step, open: true });
   useEffect(() => { live.current = { draft, step, open: true }; return () => { live.current.open = false; }; });
-  const scan = async (who: 'claim' | 'self', files: File[]): Promise<void> => {
+  /** `fresh`: screenshots brought from the home page start a new card, whatever an earlier visit left in this tab. */
+  const scan = async (who: 'claim' | 'self', files: File[], fresh = false): Promise<void> => {
     if (!files.length) return;
+    if (fresh) { live.current.draft = { ...live.current.draft, claim: blankDraft().claim }; setDraft(live.current.draft); }
     const startedAt = step;
     // Reading takes a while. A slow scan must not write into a step the person has moved on from.
     const active = (): boolean => live.current.open && live.current.step === startedAt;
@@ -210,7 +216,7 @@ export function Flow(props: FlowProps) {
       if (!Object.keys(fields).length) { setScanStatus(who === 'self' ? t.sumNone : t.scanNone); setTelling(null); return; }
       // Typed details win over the screenshot; in the music lists the screenshot adds what is new.
       const before = live.current.draft;
-      const next: Draft = who === 'claim' ? { ...before, claim: mergeScan(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
+      const next: Draft = who === 'claim' ? { ...before, claim: (full ? mergeScan : replaceScan)(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
       const changed = (field: string): boolean => (next[who] as unknown as Record<string, unknown>)[field] !== (before[who] as unknown as Record<string, unknown>)[field];
       const filled = Object.keys(fields).filter(changed);
       const fresh: Partial<Record<TextPath, ScanMark>> = {};
@@ -258,7 +264,7 @@ export function Flow(props: FlowProps) {
   useEffect(() => {
     const files = mode === 'new' ? takeScreenshots() : null;
     // Started after this effect, so the scan's first status update is not a state change inside the effect itself.
-    if (files) queueMicrotask(() => { void scan('claim', files); });
+    if (files) queueMicrotask(() => { void scan('claim', files, true); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
   const scanBox = (who: 'claim' | 'self') => (
     <div className="scan wide">
@@ -315,11 +321,12 @@ export function Flow(props: FlowProps) {
   if (telling) return <Reveal clues={telling} onDone={() => setTelling(null)} />;
 
   if (!full) {
-    const ready = hasTwinClue(draft.claim);
+    const ready = !picking;
     // The connection card is the one both twins see alike: the surest clue, and what finds people who listen alike.
     const linked = Boolean(draft.claim.a1.trim() && draft.claim.a2.trim());
     return (
       <section className="flow quick" aria-labelledby="flow-title" data-who="twin">
+        {!ready && <div className="duo" aria-hidden="true" ref={object} />}
         <div className="step">
           <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{ready ? t.qTitle : t.qPick}</h1>
           {!ready && <p className="quiet">{t.qPickText}</p>}

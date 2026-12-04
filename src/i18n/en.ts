@@ -1,12 +1,15 @@
 // English texts. This file is the reference: its shape is the `Messages` type every other language must satisfy,
 // so a missing or misspelled key in a translation fails the type check.
+/** Thousands grouped the way this language writes them: 1.020, not 1020. */
+const num = new Intl.NumberFormat('en').format;
+
 export const en = {
   skip: 'Skip to content',
   language: 'Language',
   guide: 'How it works',
   guidesLabel: 'Guides',
   guideNav: { 'what-is-audio-twin': 'What is Audio Twin?', 'audio-twin-match': 'Audio Twin match', 'audio-twin-card-checklist': 'Card checklist', 'audio-twin-not-showing': 'Twin not showing?', 'contact-audio-twin': 'Contact your twin', 'spotify-wrapped-2026': 'Wrapped 2026' },
-  metaTitle: 'Audio Twin Finder: Find Your Spotify Twin (Wrapped 2026)',
+  metaTitle: 'Find My Wrapped Twin: Spotify Audio Twin Finder 2026',
   metaDesc: 'Find the real person behind your Spotify Wrapped 2026 Audio Twin, your Spotify twin. Add your screenshots; a chat opens only when you both say yes.',
   noscript: 'Wrapped Audio Twin needs JavaScript to save your card and find your twin.',
   mine: 'My search',
@@ -28,7 +31,7 @@ export const en = {
   v3k: 'Your chat', v3: 'Private, text only',
   v4k: 'Deleting', v4: 'Any time',
   start: 'Start my search',
-  haveKey: 'I’ve been here before',
+  haveKey: 'I already have a card',
   pulse: (n: number): string => n === 0 ? 'Nobody is waiting yet. Be the first card.' : n === 1 ? 'card is waiting for its twin right now.' : 'cards are waiting for their twin right now.',
   exNear: 'Your audio twin is close to',
   builtBy: 'Built by',
@@ -128,6 +131,8 @@ export const en = {
   pplRowAge: 'Your age',
   pplRowSign: 'Your star sign',
   pplRowListen: 'Listens when you do',
+  /** A person who shares nothing with you yet, found by a search. */
+  pplRowNew: 'New here',
   profMatchArtists: (list: string): string => `You both love ${list}.`,
   profMatchGenres: (list: string): string => `You both listen to ${list}.`,
   profMatchPlace: (place: string): string => `You are both in ${place}.`,
@@ -153,6 +158,8 @@ export const en = {
   feedFlip: 'Looking for',
   feedFlipBack: 'Turn back',
   feedNotYou: 'That is not you. But you listen to the same music.',
+  /** The same, when you share no music. */
+  feedNotYouPlain: 'That is not you.',
   feedMutual: 'You both said hi.',
   feedMutualText: 'Your chat is open. Only you two see it.',
   feedWrite: 'Write',
@@ -180,7 +187,7 @@ export const en = {
 
   openTitle: 'Your search is running.',
   openText: "Post your card, so your twin can find you.",
-  count: (n: number): string => n === 1 ? 'So far only your card is here.' : `${n} cards are waiting right now.`,
+  count: (n: number): string => n === 1 ? 'So far only your card is here.' : `${num(n)} cards are waiting right now.`,
   newSince: (n: number): string => n === 1 ? 'One new since your last visit.' : `${n} new since your last visit.`,
   you: 'You',
   twin: 'Twin',
@@ -339,7 +346,7 @@ export const en = {
   y2c: 'Someone recognised themselves in your card.',
   y2d: 'And said: that is me.',
   y3: 'Your card points right there.',
-  y4in: 'This was on the card:',
+  y4in: 'How your twin’s card describes you:',
   y4out: 'How your card fits:',
   y5: 'Look closely. Then you decide.',
   yGo: 'Have a look',
@@ -351,7 +358,7 @@ export const en = {
   installHint: 'Tap Share, then Add to Home Screen',
   f: { country: 'Country', place: 'Place', age: 'Age', sign: 'Star sign', listen: 'Listening time', joined: 'Joined', linkArtist0: 'Connection artist', linkArtist1: 'Connection artist', linkGenre: 'Shared genre', linkSong: 'Shared song', giftSong: 'Gifted song', giftArtist: 'Gifted song artist', cardPair: 'Connection artists', cardArtist: 'Connection artist', cardShared: 'Shared top artists', cardGenre: 'Shared genre', cardSong: 'Shared song', sameCountry: 'Country of the twin' },
   signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
-  listens: ['Morning', 'Daytime', 'Evening', 'Late night'],
+  listens: ['Morning', 'Afternoon', 'Evening', 'Late night'],
   notFound: 'This page does not exist.',
   // People like you: shown on "my search", most of all while there is no twin.
   pplTitle: (n: number): string => n === 1 ? 'No twin yet. But 1 person is like you.' : `No twin yet. But ${n} people are like you.`,
@@ -439,12 +446,12 @@ export const en = {
     title: 'How the search is going',
     all: 'See everything',
     waiting: (n: number): string => (n === 1 ? 'card is looking for its twin right now.' : 'cards are looking for their twin right now.'),
-    newDay: (n: number): string => (n === 1 ? '1 new card in the last 24 hours.' : `${n} new cards in the last 24 hours.`),
+    newDay: (n: number): string => (n === 1 ? '1 new card in the last 24 hours.' : `${num(n)} new cards in the last 24 hours.`),
     latest: (when: string) => `The newest came ${when}.`,
     found: (n: number): string => (n === 1 ? 'pair has found each other.' : 'pairs have found each other.'),
     where: (n: number) => `Cards from ${n} countries`,
     inPlaces: 'countries are in.',
-    cards: (n: number): string => (n === 1 ? '1 card' : `${n} cards`),
+    cards: (n: number): string => (n === 1 ? '1 card' : `${num(n)} cards`),
     artists: 'Artists on the most cards',
     genres: 'Genres on the most cards',
     typical: 'The typical card here',
@@ -462,7 +469,6 @@ export const en = {
     title: 'Your twin is up for a chat',
     text: 'Your twin already said yes and is open to be contacted. Want to connect too?',
     first: 'Say yes and you are open to a chat. Nothing happens until your twin says yes too.',
-    waitingYou: 'Waiting on you',
     open: 'Open to be contacted',
     notYet: 'Not yet',
     yes: 'Yes, connect us',

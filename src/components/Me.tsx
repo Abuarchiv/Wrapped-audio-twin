@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { coincidence, introOf, linkRows, oddsText, outcomeText, personLink, stageOf, titleOf } from '../client/cards.ts';
+import { coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
 import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
@@ -8,6 +8,7 @@ import type { Stage as SearchStage, Story as StoryName } from '../client/scenes.
 import { session } from '../client/session.ts';
 import { markStorySeen, storyDue } from '../client/story.ts';
 import type { ChatSummary, ClaimCard, Entry, Link, MeResponse, Status } from '../domain/types.ts';
+import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
 import { CardAdmin } from './CardAdmin.tsx';
@@ -43,14 +44,15 @@ export function Me({ tab, params }: { tab: HomeView; params: URLSearchParams }) 
   const { t, sessionKey } = useApp();
   const [gone, setGone] = useState<'deleted' | 'rejected' | null>(null);
   if (gone === 'deleted') return <Notice title={t.deleted} />;
-  if (!sessionKey) return <KeyForm error={gone === 'rejected' ? t.keyBad : ''} />;
+  // A well-formed key nobody knows is a card that no longer exists. A "?k=" that is no key at all was cut off or mistyped.
+  if (!sessionKey) return <KeyForm gone={gone === 'rejected'} error={params.has('k') ? t.keyBad : ''} />;
   // Keyed by the key: another card on this device starts from nothing, and a late answer for the old one is dropped.
   return (
     <Search
       key={sessionKey}
       tab={tab}
       open={params.get('c')}
-      onRejected={() => { setGone('rejected'); session.clear(); }} // the key is no good any more: the card was deleted or the link mistyped
+      onRejected={() => { setGone('rejected'); const key = session.key(); if (key) session.refuse(key); }} // the key opens nothing: the card was deleted or has expired
       onDeleted={() => setGone('deleted')}
     />
   );
@@ -341,11 +343,14 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
   return (
     <article className="link-card" aria-label={title}>
       {showTitle && <h2>{title}</h2>}
-      <p className="quiet">{introOf(link, t)}</p>
-      <ul className="facts">
-        {linkRows(link, ownClaim, t, locale).map((row) => <li key={row.label + row.value}><span className="k">{row.label}</span><span className="v">{row.value}</span><span className={`s ${row.outcome}`}>{outcomeText(t, row.outcome)}</span></li>)}
-      </ul>
-      {link.kind === 'mutual' && <p className="note">{t.myCardFits}</p>}
+      {/* Checking the facts is for deciding. Once this person said yes, only the wait is left; the story still replays them. */}
+      {link.me.confirm !== 1 && (
+        <>
+          <p className="quiet">{introOf(link, t)}</p>
+          <FactList rows={linkRows(link, ownClaim, t, locale)} />
+          {link.kind === 'mutual' && <p className="note">{t.myCardFits}</p>}
+        </>
+      )}
       {link.me.confirm == null ? (
         <>
           {link.contradictions > 0 && <p className="callout">{t.contradiction}</p>}

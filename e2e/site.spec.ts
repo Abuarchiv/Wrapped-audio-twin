@@ -521,6 +521,7 @@ test('two people type in their cards, find each other, and talk in a private cha
   await c.click('#mine');
   await c.click('[data-delete]');
   await expect(c.locator('[data-delete]')).toHaveText(MESSAGES.en.delSure);
+  await expect(c.locator('[data-delete-warning]')).toHaveText(MESSAGES.en.delWarn);
   await c.click('[data-delete]');
   await expect(c.locator('h1')).toHaveText(MESSAGES.en.deleted);
   // With a twin on the page there is no "look again" button: the page looks by itself, here sped up by a reload.
@@ -868,8 +869,24 @@ test('"my search" says when it cannot be loaded, lets you try again, and forgets
   await page.unroute('**/api/me/');
   await page.click('[data-refresh]');
   await expect(page.locator('[data-keyform]')).toBeVisible();
-  await expect(page.locator('main')).toContainText(MESSAGES.en.keyBad);
+  await expect(page.locator('main')).toContainText(MESSAGES.en.keyGone);
+  await expect(page.locator('[data-new-card]'), 'a card that is gone offers a new one').toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('wat.key'))).toBeNull();
+});
+
+test('a link whose key is unknown says the card is gone, asks once, and a cut-off link says what is wrong with it', async ({ page }) => {
+  const looks: string[] = [];
+  page.on('request', (req) => { if (req.url().includes('/api/me/')) looks.push(req.method()); });
+  await page.goto(`/#/me?k=${'Q'.repeat(43)}`);
+  await expect(page.locator('[data-keyform]')).toBeVisible();
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.keyGone);
+  await page.waitForTimeout(1500); // Next.js puts the opened address back into the bar: that must not ask again
+  expect(looks, 'one request, not four').toHaveLength(1);
+  await expect(page).toHaveURL(/#\/me$/);
+
+  await page.goto('/#/me?k=wrongkey123');
+  await page.reload();
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.keyBad);
 });
 
 test('views behind the "#": legal texts, mail links, the old German addresses', async ({ page }) => {
@@ -1060,6 +1077,11 @@ test('this device keeps every card it made, and a wiped browser storage gets the
 
   // Signing out of one card shows the other one that this device still knows.
   await page.evaluate((keys) => localStorage.setItem('wat.keys', JSON.stringify(keys)), [first, second]);
+  // The first click only warns, with the copy button right there; the key stays until the second one.
+  await page.locator('[data-logout]').click();
+  await expect(page.locator('[data-logout-warning]')).toContainText(MESSAGES.en.logoutWarn);
+  await expect(page.locator('[data-copy-armed]')).toBeVisible();
+  expect(await stored()).toBe(first);
   await page.locator('[data-logout]').click();
   await expect.poll(stored).toBe(second);
   await expect(page).toHaveURL(/#\/card$/);
@@ -1082,7 +1104,8 @@ test('right after saving, a card that might be the twin comes first, and claimin
   await expect(page.locator('[data-searching] .lede')).toHaveText(MESSAGES.en.searchAmong);
   await expect(page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.candTitle);
   const card = page.locator('[data-twin-none] .link-card', { hasText: one });
-  await expect(card.locator('input'), 'the other artist of her own connection card').toHaveValue(two);
+  await expect(card, 'the other artist of her own connection card is the answer').toContainText(MESSAGES.en.candOwnAsk(one, two));
+  await expect(card.locator('input'), 'nothing to type').toHaveCount(0);
   await card.locator('[data-cand-yes]').click();
   await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
   expect(problems).toEqual([]);

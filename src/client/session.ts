@@ -12,6 +12,8 @@ export const KEY_COOKIE = 'wat_key';
 const KEY_PATTERN = /[A-Za-z0-9_-]{43}/;
 const WHOLE_KEY = new RegExp(`^${KEY_PATTERN.source}$`);
 const listeners = new Set<() => void>();
+/** Keys the server said open nothing, this page load. Kept so the address bar cannot sign the same dead key in again. */
+const refused = new Set<string>();
 const notify = (): void => { for (const listener of listeners) listener(); };
 
 const get = (name: string): string | null => { try { return localStorage.getItem(name); } catch { return null; } };
@@ -49,6 +51,10 @@ export const session = {
   keys(): string[] { this.key(); return list(); },
   /** A new or reopened card becomes the current one; the others stay. */
   set(key: string): void { save([key, ...this.keys().filter((k) => k !== key)]); },
+  /** The server refused this key (the card is deleted or expired): sign it out, and do not take it from a link again. */
+  refuse(key: string): void { refused.add(key); this.clear(); },
+  /** Whether the server already refused this key. */
+  refused: (key: string): boolean => refused.has(key),
   /** Show another card of this device. */
   use(key: string): void { if (this.keys().includes(key)) this.set(key); },
   /** Sign the current card out of this device (its cookie too); the next card, if any, becomes current. */

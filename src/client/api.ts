@@ -44,10 +44,22 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return json as T;
 }
 
+// The page and its header both look at the card when it opens, in the same moment: one request answers both. A look
+// asked for later starts a new one, so nothing stale is handed out after a change.
+let looking: { key: string | null; call: Promise<MeResponse> } | null = null;
+function me(): Promise<MeResponse> {
+  const key = session.key();
+  if (looking?.key === key) return looking.call;
+  const mine = { key, call: request<MeResponse>('GET', '/api/me') };
+  looking = mine;
+  setTimeout(() => { if (looking === mine) looking = null; }, 0);
+  return mine.call;
+}
+
 export const api = {
   pulse: () => request<PulseResponse>('GET', '/api/pulse'),
   createEntry: (entry: EntryInput) => request<CreateEntryResponse>('POST', '/api/entries', entry),
-  me: () => request<MeResponse>('GET', '/api/me'),
+  me,
   updateEntry: (entry: EntryInput) => request<UpdateEntryResponse>('PUT', '/api/me', entry),
   deleteEntry: () => request<{ ok: true }>('DELETE', '/api/me'),
   setEmail: (email: string) => request<EmailResponse>('PUT', '/api/me/email', { email }),

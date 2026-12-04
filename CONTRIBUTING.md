@@ -31,7 +31,7 @@ npm run test:e2e                       # builds the site and drives it in a brow
 ## Ground rules
 
 - Everything in the repository is written in English: code, comments, commit messages, tests. The texts people see
-  on the site live in `src/i18n/` and exist in five languages. A change to one language needs the other four.
+  on the site live in `src/i18n/` and exist in nine languages. A change to one language needs the other eight.
 - Comments explain why, not what.
 - Behaviour changes come with a test that fails without the change.
 - The Content Security Policy is strict (`default-src 'self'`, no inline styles or scripts, no third-party hosts).

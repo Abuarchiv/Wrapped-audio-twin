@@ -1,7 +1,7 @@
 // Service worker of the installable app. It keeps the shell usable offline and nothing else:
 // the API (private cards, keys in Authorization headers) is never handled here, so it always goes to the network.
 // Change the cache name whenever a file in SHELL changes: those are served from the cache first.
-const CACHE = 'wat-v1';
+const CACHE = 'wat-v2';
 const SHELL = ['/offline.html', '/offline.css', '/offline.js'];
 
 self.addEventListener('install', (event) => {

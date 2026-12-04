@@ -406,6 +406,9 @@ async function addCard(page: Page, me: Person, twin: Person): Promise<string> {
   await expect(page).toHaveURL(/#\/saved$/);
   // What the saving earned is told as story panels: the twin (found or not yet), then the way back. Escape goes there.
   await expect(page.locator('.story, [data-feed], [data-twin-none]').first()).toBeVisible();
+  // First the cards the search went through are counted (once there are any to count). Skip goes on to the answer.
+  await page.locator('[data-searching] [data-reveal="skip"]').click({ timeout: 1500 }).catch(() => { /* nothing to count, or already over */ });
+  await expect(page.locator('.story:not([data-searching]), [data-feed], [data-twin-none]').first()).toBeVisible();
   // No twin yet: the card to post and one question. Yes leads on to the people and the way back.
   const key = await page.evaluate(() => localStorage.getItem('wat.key'));
   expect(key).toBeTruthy();
@@ -962,6 +965,7 @@ test('guides open from the home page and lead back into the app', async ({ page 
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.fr.qPick);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page.locator('[data-quick-save]'), 'nothing to send before a card was read').toHaveCount(0);
+  await expect(page.locator('[data-open-wrapped]'), 'without screenshots: the way to Wrapped').toHaveAttribute('href', 'https://www.spotify.com/wrapped/');
   // Typing stays one link away. A card without a place may go on: the first step can be skipped while it is empty.
   await page.click('[data-full]');
   await expect(page.locator('#next')).toHaveText(MESSAGES.fr.skipStep);
@@ -1044,6 +1048,11 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   // (The story has a panel per clue; without a graphics card each one takes its time.)
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
   await expect(page.locator('.quick #poster')).toBeVisible();
+  // The key at the card's corner gives it another look: another picture, the same side up.
+  const firstLook = await page.locator('.quick #poster').getAttribute('src');
+  await page.click('[data-poster-look]');
+  await expect(page.locator('.quick #poster'), 'another look is another picture').not.toHaveAttribute('src', firstLook ?? '');
+  await expect(page.locator('.quick #poster')).toHaveAttribute('alt', MESSAGES.en.storyAlt);
   await page.click('[data-full]');
   await expect(page.locator('#f-claim-country')).toHaveValue('ES');
   await expect(page.locator('#f-claim-age')).toHaveValue('33');
@@ -1120,6 +1129,8 @@ test('right after saving, a card that might be the twin comes first, and claimin
   const una = await post({ self: { country: 'DE', age: 29, sign: 'pisces' }, claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, link: { artists: [two, one] } } });
   await page.addInitScript((key) => localStorage.setItem('wat.key', key), una);
   await page.goto('/#/saved');
+  await expect(page.locator('[data-searching] .numeral'), 'before the answer: the cards the search went through, counted').toBeVisible();
+  await expect(page.locator('[data-searching] .lede')).toHaveText(MESSAGES.en.searchAmong);
   await expect(page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.candTitle);
   const card = page.locator('[data-twin-none] .link-card', { hasText: one });
   await expect(card, 'the other artist of her own connection card is the answer').toContainText(MESSAGES.en.candOwnAsk(one, two));

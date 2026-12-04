@@ -9,7 +9,7 @@ import type { Locale } from '../domain/locales.ts';
 import type { Messages } from '../i18n/index.ts';
 import { createField } from './field.ts';
 import type { FieldTarget } from './field.ts';
-import { LIME, MARK, auraOf, discCells, inkOf, seedOf, textOf } from './scenes.ts';
+import { LIME, MARK, auraAt, discCells, inkOf, seedOf, textOf } from './scenes.ts';
 import { PUBLIC_HOST } from './invite.ts';
 import { fitText, wrap } from './poster-fit.ts';
 import type { Fitted } from './poster-fit.ts';
@@ -37,6 +37,8 @@ export interface PosterOptions {
   /** The claim to describe the twin with. Without it (or with nothing in it) the poster carries no clues. */
   claim?: PosterClaim | null;
   locale?: Locale;
+  /** Which of its looks the card wears: 0 is the one picked from what it says, every step up is the next one. */
+  look?: number;
 }
 
 interface Style { family: 'Anybody' | 'Figtree'; weight: number; stretch: CanvasFontStretch; slant?: boolean; caps?: boolean }
@@ -68,11 +70,11 @@ async function stampImage(color: string): Promise<HTMLImageElement | null> {
 }
 
 /** Renders the poster, or null where the 2D canvas is unavailable. Without WebGL2 a plain glow stands in for the heat. */
-export async function makePoster(t: PosterMessages, { claim, locale = 'en' }: PosterOptions = {}): Promise<Blob | null> {
+export async function makePoster(t: PosterMessages, { claim, locale = 'en', look = 0 }: PosterOptions = {}): Promise<Blob | null> {
   const clues = claim ? posterClues(claim, t, locale) : null;
   const story = clues !== null && hasClues(clues);
   // The look is picked from what the card says, so the same card looks the same on every device.
-  const card = await drawCard(story && clues ? [...clues.rows.map((row) => row.value), clues.hop ?? ''].join('|') : '', { cells: MARK }, locale, t.storyWanted);
+  const card = await drawCard(story && clues ? [...clues.rows.map((row) => row.value), clues.hop ?? ''].join('|') : '', { cells: MARK }, locale, t.storyWanted, look);
   if (!card) return null;
   const { out, fit, paint, color } = card;
 
@@ -127,8 +129,9 @@ function stripPath(g: CanvasRenderingContext2D, dx = 0): void {
  * address. `seed` picks the look; the empty seed is the look every card without clues shares. Returns the canvas with
  * text helpers, or null without a 2D canvas.
  */
-async function drawCard(seed: string, cells: Pick<FieldTarget, 'cells' | 'hole' | 'blend'>, locale: Locale, wanted: string): Promise<(Painter & { out: HTMLCanvasElement }) | null> {
-  const n = seed ? seedOf(seed) : 0, pair = seed ? auraOf(seed) : (['#a1a2f7', '#f7948b'] as const);
+async function drawCard(seed: string, cells: Pick<FieldTarget, 'cells' | 'hole' | 'blend'>, locale: Locale, wanted: string, look = 0): Promise<(Painter & { out: HTMLCanvasElement }) | null> {
+  // Six on: the next colour pair and another heat, so every step is a card that looks different. Fifteen looks in all.
+  const n = (seed ? seedOf(seed) : 0) + look * 6, pair = seed || look ? auraAt(n) : (['#a1a2f7', '#f7948b'] as const);
   const color = textOf(pair), roll = dice(n);
   const out = document.createElement('canvas');
   out.width = W;

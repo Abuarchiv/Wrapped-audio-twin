@@ -11,6 +11,7 @@ import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { Notify } from './Notify.tsx';
 import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
+import { Reveal } from './Reveal.tsx';
 import { auraStyle, PeopleFeed } from './PeopleFeed.tsx';
 import { Story } from './Story.tsx';
 
@@ -24,6 +25,7 @@ export function SavedStory() {
   const [data, setData] = useState<MeResponse | null>(null);
   const [failed, setFailed] = useState(false);
   const [phase, setPhase] = useState<'story' | 'feed'>('story');
+  const [searched, setSearched] = useState(false);
   const [copied, setCopied] = useState('');
   const copy = useCopy(setCopied, t.copied);
 
@@ -36,16 +38,19 @@ export function SavedStory() {
 
   const twin = data?.status.links[0] ?? null;
   const inFeed = phase === 'feed' || failed;
-  const none = !inFeed && data !== null && !twin;
+  // The moment before the answer: every card the search went through, counted up. With next to none there is nothing to count.
+  const cards = data?.status.search.entries ?? 0, searching = !searched && !failed && cards > 1;
+  const none = !searching && !inFeed && data !== null && !twin;
   useEffect(() => {
     if (!(inFeed || none) || !data) return;
     stage.story(twin ? 'match' : 'twin');
     stage.field.flood(900, 0.6);
     stage.show(workScene(twin ? 'match' : 'twin'));
   }, [stage, layout, inFeed, none, data, twin]);
-  useEffect(() => { if (twin && phase === 'story') markStorySeen(session.key(), twin); }, [twin, phase]);
+  useEffect(() => { if (twin && phase === 'story' && !searching) markStorySeen(session.key(), twin); }, [twin, phase, searching]);
 
   if (!data && !failed) return <section className="flow solo"><p className="quiet" role="status">{t.checkingSearch}</p></section>;
+  if (searching) return <Reveal clues={[{ label: t.searchAmong, value: '', count: cards, sub: t.searchCards, cells: 'swarm' }]} searching onDone={() => setSearched(true)} />;
   if (!inFeed && data && twin) {
     const patch = (status: Status): void => setData({ ...data, status });
     return (

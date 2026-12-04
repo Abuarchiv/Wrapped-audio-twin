@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { go } from '../client/hash-route.ts';
 import { handOverScreenshots } from '../client/pending-scan.ts';
+import { warmScan } from '../client/scan.ts';
 import { useApp } from './app-context.ts';
 import { HomeStory } from './HomeStory.tsx';
 import { prefersReducedMotion } from './hooks.ts';
@@ -11,7 +12,7 @@ import { prefersReducedMotion } from './hooks.ts';
  * People arrive from Wrapped and know what an Audio Twin is, so nothing here explains it.
  */
 export function HomeDrop() {
-  const { t, stage, setNewCardStep } = useApp();
+  const { t, locale, stage, setNewCardStep } = useApp();
   const [over, setOver] = useState(false);
   const [note, setNote] = useState('');
   const picker = useRef<HTMLInputElement>(null);
@@ -30,7 +31,7 @@ export function HomeDrop() {
   // The whole window takes the drop, not only the visible zone: a phone screenshot dragged in lands anywhere.
   useEffect(() => {
     const hasFiles = (e: DragEvent): boolean => [...(e.dataTransfer?.types ?? [])].includes('Files');
-    const enter = (e: DragEvent): void => { if (!hasFiles(e)) return; e.preventDefault(); depth.current++; setOver(true); };
+    const enter = (e: DragEvent): void => { if (!hasFiles(e)) return; e.preventDefault(); depth.current++; setOver(true); warmScan(locale); };
     const overDoc = (e: DragEvent): void => { if (hasFiles(e)) e.preventDefault(); };
     const leave = (e: DragEvent): void => { if (!hasFiles(e)) return; depth.current = Math.max(0, depth.current - 1); if (!depth.current) setOver(false); };
     const drop = (e: DragEvent): void => {
@@ -60,7 +61,7 @@ export function HomeDrop() {
   return (
     <section className={over ? 'drop over' : 'drop'} aria-labelledby="drop-title">
       <h1 className="sr" id="drop-title">{t.dropKicker}: {t.dropTitle}</h1>
-      <HomeStory over={over} note={note} pick={() => picker.current?.click()} />
+      <HomeStory over={over} note={note} pick={() => { warmScan(locale); picker.current?.click(); }} />
       <input ref={picker} className="sr" type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" onChange={picked} />
     </section>
   );

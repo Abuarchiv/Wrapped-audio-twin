@@ -11,18 +11,31 @@ export type ScanResult = Partial<ClaimDraft>;
 /** What a person's own summary card adds: lists with one entry per line. */
 export type SummaryResult = Partial<Pick<SelfDraft, 'artists' | 'songs' | 'genres'>>;
 
-const SCAN_LOCALES = ['en', 'de', 'es', 'fr', 'it', 'pt', 'nl', 'pl', 'sv', 'tr'];
+// Region and month names are read in these languages. Czech and Serbian/Croatian/Bosnian cards are verified from posted cards.
+const SCAN_LOCALES = ['en', 'de', 'es', 'fr', 'it', 'pt', 'nl', 'pl', 'sv', 'tr', 'cs', 'sk', 'hr', 'sr-Latn', 'bs', 'da', 'nb', 'fi', 'ro', 'hu'];
 // Star signs in the languages Wrapped is used in most. Same order as SIGNS.
 const SCAN_SIGNS = [
-  'aries widder belier ariete carneiro ram', 'taurus stier tauro taureau toro touro', 'gemini zwillinge geminis gemeaux gemelli gemeos tweelingen',
-  'cancer krebs cancro kreeft', 'leo lowe lion leone leao leeuw', 'virgo jungfrau vierge vergine virgem maagd', 'libra waage balance bilancia weegschaal',
+  'aries widder belier ariete carneiro ram beran', 'taurus stier tauro taureau toro touro', 'gemini zwillinge geminis gemeaux gemelli gemeos tweelingen',
+  'cancer krebs cancro kreeft rak', 'leo lowe lion leone leao leeuw', 'virgo jungfrau vierge vergine virgem maagd', 'libra waage balance bilancia weegschaal',
   'scorpio skorpion escorpio scorpion scorpione escorpiao schorpioen', 'sagittarius schutze sagitario sagittaire sagittario boogschutter',
   'capricorn steinbock capricornio capricorne capricorno steenbok', 'aquarius wassermann acuario verseau acquario aquario waterman', 'pisces fische piscis poissons pesci peixes vissen',
 ].map((names) => names.split(' '));
-const SCAN_LISTEN: [RegExp, string][] = [[/late night|spat|nacht|night/, 'latenight'], [/afternoon|nachmittag|tagsuber|mittag|apr\S*s midi|por la tarde/, 'afternoon'], [/morning|morgen|vormittag/, 'morning'], [/evening|abend/, 'evening']];
-// Spanish "Por la tarde" and French "L'après-midi" are verified from posted cards (2026-12-04); the other Spanish,
-// Portuguese and French words are likely, so a hit fills the field but marks it for a second look.
-const SCAN_LISTEN_GUESS: [RegExp, string][] = [[/madrugada|nuit/, 'latenight'], [/apr\S*s midi|tarde/, 'afternoon'], [/manana|manha|matin/, 'morning'], [/noche|noite|soir/, 'evening']];
+// Polish, Swedish, Turkish, Czech and Serbian/Croatian/Bosnian names that are plain dictionary words but not yet seen on a card
+// (Czech "Beran" and Serbian "Rak" are, and sit above): a hit fills the field and marks it for a second look.
+const SCAN_SIGNS_GUESS = [
+  'baran vaduren koc ovan', 'byk oxen boga byk bik', 'blizneta tvillingarna ikizler blizenci blizanci', 'kraftan yengec', 'lew lejonet aslan lev lav', 'panna jungfrun basak devica',
+  'waga vagen terazi vahy vaga', 'skorpion skorpionen akrep stir skorpija', 'strzelec skytten yay strelec strelac', 'koziorozec stenbocken oglak kozoroh kozorog jarac',
+  'wodnik vattumannen kova vodnar vodolija vodenjak', 'ryby fiskarna balik ribe',
+].map((names) => names.split(' '));
+const SCAN_LISTEN: [RegExp, string][] = [[/late night|spat|nacht|night|kasno uvece/, 'latenight'], [/afternoon|nachmittag|tagsuber|mittag|apr\S*s midi|por la tarde|odpoledne/, 'afternoon'], [/morning|morgen|vormittag/, 'morning'], [/evening|abend/, 'evening']];
+// Spanish "Por la tarde", French "L'après-midi", Czech "Odpoledne" and Serbian "Kasno uveče" are verified from posted cards
+// (2026-12-04); the other words are likely, so a hit fills the field but marks it for a second look.
+const SCAN_LISTEN_GUESS: [RegExp, string][] = [
+  [/madrugada|nuit|kasno nave|\bv noci|\bnotte\b|\bnoc\b|\bnatt\b|\bgece\b/, 'latenight'],
+  [/apr\S*s midi|tarde|pomeriggio|popodne|eftermiddag|popoludniu|\bogleden/, 'afternoon'],
+  [/manana|manha|matin|\brano\b|dopoledne|ujutru|\bmattina|\bochtend|\bmorgon|\bsabah/, 'morning'],
+  [/noche|noite|soir|\bvecer|\buvece|\bnavece|\bsera\b|\bavond|\bwieczor|\bkvall|\baksam/, 'evening'],
+];
 
 let months: Map<string, number> | undefined;
 function monthTable(): Map<string, number> {
@@ -30,7 +43,10 @@ function monthTable(): Map<string, number> {
   months = new Map();
   for (const locale of SCAN_LOCALES) {
     for (const style of ['long', 'short'] as const) {
-      for (let m = 0; m < 12; m++) months.set(fold(new Intl.DateTimeFormat(locale, { month: style }).format(new Date(2020, m, 1))), m + 1);
+      for (let m = 0; m < 12; m++) {
+        const name = fold(new Intl.DateTimeFormat(locale, { month: style }).format(new Date(2020, m, 1)));
+        if (!months.has(name)) months.set(name, m + 1); // the same word in two languages: the more common language wins
+      }
     }
   }
   return months;
@@ -42,7 +58,9 @@ function regionTable(index: PlaceIndex): Map<string, string> {
     table = new Map(index.regionCodes);
     for (const locale of SCAN_LOCALES) for (const cc of COUNTRIES) { const k = fold(regionName(cc, locale)); if (!table.has(k)) table.set(k, cc); }
     // Short names Wrapped prints in place of the full one ("New Braunfels, EE. UU." on a Spanish card).
-    for (const [k, cc] of [['ee uu', 'US'], ['eeuu', 'US'], ['eua', 'US'], ['usa', 'US'], ['uk', 'GB'], ['uae', 'AE'], ['eau', 'AE']] as const) if (!table.has(k)) table.set(k, cc);
+    for (const [k, cc] of [['ee uu', 'US'], ['eeuu', 'US'], ['eua', 'US'], ['usa', 'US'], ['uk', 'GB'], ['uae', 'AE'], ['eau', 'AE'],
+      // The parts of the United Kingdom, "Viet Nam" (Spotify writes it in two words) and the city-states Intl names "… SAR China".
+      ['england', 'GB'], ['scotland', 'GB'], ['wales', 'GB'], ['northern ireland', 'GB'], ['great britain', 'GB'], ['viet nam', 'VN'], ['hong kong', 'HK'], ['macau', 'MO'], ['macao', 'MO']] as const) if (!table.has(k)) table.set(k, cc);
     regionTables.set(index, table);
   }
   return table;
@@ -58,31 +76,58 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
   const monthNumbers = monthTable(), regions = regionTable(index);
   const out: ScanResult = {};
   const rows = text.split('\n').map((line) => line.replace(/[|_~«»<>]+/g, ' ').trim()).filter(Boolean);
-  // A long city name breaks the line after the comma ("Jakarta," / "Indonesia"): one line again.
+  // The country at the end of a row after its last comma, without the noise the picture next to it leaves behind
+  // ("Berlin, Deutschland PN § g" on a screenshot of two story pages side by side): trailing marks, single letters, short capitals.
+  const countryOf = (row: string): { country: string; city: string } | undefined => {
+    const comma = row.lastIndexOf(',');
+    if (comma <= 0) return undefined;
+    const words = row.slice(comma + 1).trim().split(/\s+/);
+    for (;;) {
+      const country = regions.get(fold(words.join(' ')));
+      if (country) return { country, city: row.slice(0, comma).replace(/^[^\p{L}]+/u, '').trim() };
+      if (words.length < 2 || !/^(?:[^\p{L}\p{N}]+|\p{L}|\p{N}{1,2}|\p{Lu}{1,3}[^\p{L}]*)$/u.test(words.at(-1) ?? '')) return undefined;
+      words.pop();
+    }
+  };
+  // A long city name breaks the line after the comma ("Jakarta," / "Indonesia"), or inside the country ("Ho Chi Minh City, Viet" / "Nam"):
+  // one line again.
   for (let i = rows.length - 2; i >= 0; i--) {
-    if (rows[i]?.endsWith(',') && regions.has(fold(rows[i + 1] ?? ''))) rows.splice(i, 2, `${rows[i]} ${rows[i + 1]}`);
+    const joined = `${rows[i]} ${rows[i + 1]}`;
+    if (rows[i]?.includes(',') && !countryOf(rows[i] ?? '') && countryOf(joined)) rows.splice(i, 2, joined);
   }
   // "Top-" at the end of a line and "Artists" on the next are one word again.
   const flat = straightQuotes(rows.join(' ').replace(/\s+/g, ' ')).replace(/(\p{L})- (\p{L})/gu, '$1-$2');
+  // Rows "1 …" to "5 …": a person's own summary list. It never says anything about a twin, so nothing below is guessed from it.
+  const listed = new Set(rows.map((row) => /^([1-5])(?:[.)]?\s+|(?=\p{L}))\S/u.exec(row)?.[1]).filter(Boolean)).size >= 4;
 
-  // Card 1: "City, Country" on one line. Age, star sign and listening time only count after it, otherwise
-  // numbers and words from the other cards would slip in.
-  const at = rows.findIndex((line) => { const i = line.lastIndexOf(','); return i > 0 && regions.has(fold(line.slice(i + 1))); });
-  const head = rows[at];
-  if (head !== undefined) {
-    const line = head.replace(/^[^\p{L}]+|[^\p{L}).]+$/gu, ''), comma = line.lastIndexOf(',');
-    const country = regions.get(fold(line.slice(comma + 1))) ?? '';
-    const city = index.resolve(line.slice(0, comma), country);
+  // Card 1: "City, Country" on one line, or a city-state ("Hong Kong") on its own. Age, star sign and listening time
+  // only count after it, otherwise numbers and words from the other cards would slip in.
+  const CITY_STATES = ['HK', 'SG', 'MO', 'MC', 'LU', 'VA', 'GI'];
+  const where = (row: string): { country: string; city: string } | undefined => {
+    const country = regions.get(fold(row));
+    return countryOf(row) ?? (country && CITY_STATES.includes(country) ? { country, city: row.replace(/[^\p{L}\p{N}]+$/u, '') } : undefined);
+  };
+  const at = rows.findIndex((row) => where(row));
+  const head = where(rows[at] ?? '');
+  if (head) {
+    const { country } = head, resolved = index.resolve(head.city, country);
+    // A city of the same name in another country ("Sarajevo, Albanija") is not the place on the card.
+    const city = resolved?.cc === country ? resolved : undefined;
     out.country = country;
-    out.place = city ? placeLabel(city, locale) : `${line.slice(0, comma).trim()}, ${regionName(country, locale)}`;
-    const rest = rows.slice(at + 1).map(fold);
+    out.place = !rows[at]?.includes(',') ? head.city : city ? placeLabel(city, locale) : `${head.city}, ${regionName(country, locale)}`;
+    // "Marz2021": letters and the year run together.
+    const rest = rows.slice(at + 1).map((row) => fold(row.replace(/(\p{L})(20\d\d)\b/gu, '$1 $2')));
     const words = rest.join(' ').split(' ');
-    // The age is the first number after the place. Out of range, the field stays empty: a later number would be
-    // something else, like the clock of a screenshot ("19:55").
-    const age = words.find((w) => /^\d{2,3}$/.test(w));
+    // The age is the number that starts a row ("26 Löwe"), not a number inside the row of labels and noise above it
+    // ("Alter Sternzeichen 3 22 3"). Out of range, the field stays empty: a later number would be something else,
+    // like the clock of a screenshot ("19:55").
+    const first = rest.map((row, k) => ({ row, clock: /^\d{1,2}\s*[:.]\s*\d{2}/.test(rows[at + 1 + k] ?? '') })).find(({ row, clock }) => !clock && /^\d{2,3}(?: |$)/.test(row));
+    const age = first ? first.row.split(' ')[0] : words.find((w) => /^\d{2,3}$/.test(w));
     if (age && Number(age) >= 18 && Number(age) <= 110) out.age = age;
-    const sign = SIGNS[SCAN_SIGNS.findIndex((names) => names.some((n) => words.includes(n)))];
-    if (sign) out.sign = sign;
+    const signAt = SCAN_SIGNS.findIndex((names) => names.some((n) => words.includes(n)));
+    const signGuessAt = signAt >= 0 ? -1 : SCAN_SIGNS_GUESS.findIndex((names) => names.some((n) => words.includes(n)));
+    const sign = SIGNS[signAt >= 0 ? signAt : signGuessAt];
+    if (sign) { out.sign = sign; if (signAt < 0) guessed.add('sign'); }
     const listen = SCAN_LISTEN.find(([pattern]) => pattern.test(rest.join(' ')));
     const listenGuess = listen ? undefined : SCAN_LISTEN_GUESS.find(([pattern]) => pattern.test(rest.join(' ')));
     if (listen) out.listen = listen[1];
@@ -93,6 +138,12 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
       if (month && /^20[0-3]\d$/.test(year)) { out.jm = String(month); out.jy = year; break; }
     }
     if (!out.jy) { const year = words.find((w) => /^20[0-3]\d$/.test(w)); if (year) out.jy = year; }
+    // The line broke between month and year ("Early February" / "evening 2026"): a single long month word on the card is the month.
+    if (out.jy && !out.jm) {
+      const named = new Set(words.filter((w) => w.length >= 4 && monthNumbers.has(w)).map((w) => monthNumbers.get(w)));
+      const [only] = named.size === 1 ? named : [];
+      if (only) { out.jm = String(only); guessed.add('jm'); }
+    }
   }
 
   // Cards 2 and 3. The English wording is verified; for German, Spanish, Portuguese and French Spotify's exact sentences
@@ -119,6 +170,14 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
   if (!out.shared && sharedLocal?.[1]) out.shared = sharedLocal[1];
   const songLocal = /(?:on a écouté|on a ecoute|escuchamos|ouvimos) (.+?) (?:par|de) (.+?) (?:plus de|más de|mas de|mais de) [\d.,]+ (?:fois|veces|vezes)/i.exec(flat);
   if (!out.songT && songLocal?.[1] && songLocal[2]) { out.songT = songLocal[1].trim(); out.songA = songLocal[2].trim(); }
+  // The German card, read from a card people posted (2026-12-04):
+  // "Ihr beide wechselt nahtlos von X zu Y. Ihr habt beide das gleiche Top-Genre: G. Ihr habt beide den Song „S“ von A mehr als 21 Mal gehört."
+  const hopDe = /nahtlos von (.+?) zu (.+?)\.?(?= (?:ihr|und|euch|eure?r?|beide)\b| \d|$)/i.exec(flat);
+  if (!out.a1 && hopDe?.[1] && hopDe[2]) { out.a1 = hopDe[1].trim(); out.a2 = hopDe[2].trim(); }
+  const genreDe = /gleiche Top-Genre: (.+?)\.(?: |$)/i.exec(flat);
+  if (!out.genre && genreDe?.[1]) out.genre = genreDe[1].trim();
+  const songDe = /den Song [„"“”]?(.+?)[“”"]? von (.+?) mehr (?:\S+ ){0,3}?als [\d.,]+ Mal/i.exec(flat);
+  if (!out.songT && songDe?.[1] && songDe[2]) { out.songT = songDe[1].trim(); out.songA = songDe[2].trim(); }
   const played = rows.findIndex((line) => /played it [\d.,]+ times/i.test(straightQuotes(line)));
   const plays = played >= 2 ? /played it ([\d.,]+) times/i.exec(straightQuotes(rows[played] ?? ''))?.[1] : undefined;
   if (plays) {
@@ -129,7 +188,7 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
 
   const guess = (field: ClaimField, value: string | undefined): void => { if (out[field] == null && value) { out[field] = value; guessed.add(field); } };
   // "5 deiner Top-Artists", "5 de tus artistas", "5 dos seus artistas", "5 de vos artistes"
-  const sharedAny = /\b(\d{1,2})\s+(?:\p{L}+\s+){0,3}(?:top[- ]?)?(?:artist|künstler|kunstler)/iu.exec(flat);
+  const sharedAny = listed ? null : /\b(\d{1,2})\s+(?:\p{L}+\s+){0,3}(?:top[- ]?)?(?:artist|künstler|kunstler)/iu.exec(flat);
   if (sharedAny) guess('shared', sharedAny[1]);
   // Only in the sentence that also names the shared artists, so city names or song titles elsewhere never match.
   if (sharedAny && !hop) {
@@ -137,14 +196,14 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
     const from = /\b(?:von|de|desde|from)\s+(\p{Lu}[^,.]{0,40}?)\s+(?:zu|bis|a|à|para|to)\s+(\p{Lu}[^,.]{0,40}?)(?=\s+(?:\p{Ll}|und|y|e|et)|[,.]|$)/u.exec(sentence);
     if (from) { guess('a1', from[1]?.trim()); guess('a2', from[2]?.trim()); }
   }
-  const genreAny = /(?:teilt|teilen|habt|comparten|compartilham|partagez|partagent)\s+(?:ihr\s+|euch\s+|el\s+|o\s+|le\s+|la\s+)?(.+?)\s+(?:als|como|comme)\s+(?:ein\s+|un\s+|um\s+|une\s+)?(?:top[- ]?)?(?:genre|género|gênero|genero)/iu.exec(flat);
+  const genreAny = listed ? null : /(?:teilt|teilen|habt|comparten|compartilham|partagez|partagent)\s+(?:ihr\s+|euch\s+|el\s+|o\s+|le\s+|la\s+)?(.+?)\s+(?:als|como|comme)\s+(?:ein\s+|un\s+|um\s+|une\s+)?(?:top[- ]?)?(?:genre|género|gênero|genero)/iu.exec(flat);
   if (genreAny) guess('genre', genreAny[1]?.trim());
   // "27 Mal gehört", "27 veces", "27 vezes", "27 fois": the two rows above are the song title and its artists.
   const PLAYED_ANY = /(\d[\d.,]*)\s*(?:mal|veces|vezes|fois)\b/i;
-  const playedAny = played < 0 ? rows.findIndex((line) => /\b\d[\d.,]*\s*(?:mal|veces|vezes|fois)\b/i.test(line)) : -1;
+  const playedAny = played < 0 && !listed ? rows.findIndex((line) => /\b\d[\d.,]*\s*(?:mal|veces|vezes|fois)\b/i.test(line)) : -1;
   // Every card heading mentions the twin ("Aus der Bibliothek deines Twins"); a heading is never the song title.
   // The connection card counts plays too ("plus de 19 fois"): that is the song both played, never the gift.
-  if (playedAny >= 2 && !out.songT && !/\btwin/i.test(rows[playedAny - 2] ?? '') && !/(?:plus|más|mas|mais|mehr) (?:de|als) \d/i.test(rows[playedAny] ?? '')) {
+  if (playedAny >= 2 && !out.songT && !/\btwin/i.test(rows[playedAny - 2] ?? '') && !/(?:plus|más|mas|mais) (?:de )?\d|\bmehr\b(?: \S+){0,3} als \d/i.test(`${rows[playedAny - 1] ?? ''} ${rows[playedAny] ?? ''}`)) {
     guess('plays', PLAYED_ANY.exec(rows[playedAny] ?? '')?.[1]?.replace(/[.,]/g, ''));
     guess('giftT', rows[playedAny - 2]);
     guess('giftA', rows[playedAny - 1]);
@@ -245,6 +304,12 @@ async function workerFor(locale: string): Promise<OcrWorker> {
   if (!worker) { worker = startWorker(langs); workers.set(key, worker); }
   try { return await worker; } catch (e) { workers.delete(key); throw e; } // a failed start may succeed on the next try
 }
+
+/**
+ * Starts loading the text recognition (about 8 MB the first time) while the person is still in the photo picker,
+ * so it is ready, or nearly, when the screenshots arrive. Errors wait for the real scan, which reports them.
+ */
+export function warmScan(locale: string): void { workerFor(locale).catch(() => undefined); }
 
 /** What reading some screenshots gave: the fields, and which of them deserve a second look. */
 export interface Scan<Fields> { fields: Fields; unclear: string[] }

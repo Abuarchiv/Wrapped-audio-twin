@@ -219,6 +219,8 @@ export const pt: Messages = {
   invite: 'Ajude seu twin a encontrar você',
   inviteText: 'Compartilhe um convite público. Sua chave privada e os dados do cartão não são compartilhados.',
   inviteMsg: 'Procuro meu Audio Twin do Spotify Wrapped. Ainda tem seu cartão? Digite aqui para ver se a gente combina.',
+  inviteFrom: (p) => `Procuro meu Audio Twin do Spotify Wrapped de ${p}. É você? Coloque seu cartão aqui e veja se a gente combina.`,
+  postX: 'Postar no X',
   shareBtn: 'Compartilhar convite',
   copyInvite: 'Copiar link público',
   savePoster: 'Salvar imagem',

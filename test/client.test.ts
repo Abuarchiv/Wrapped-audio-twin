@@ -8,7 +8,7 @@ import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
-import { PUBLIC_INVITE_URL, shareInvitation } from '../src/client/invite.ts';
+import { PUBLIC_INVITE_URL, shareInvitation, xIntent } from '../src/client/invite.ts';
 import { shots } from '../src/client/scenes.ts';
 import { keyFromHash, keyFromLink, keyLink } from '../src/client/session.ts';
 import { storySlides } from '../src/client/story.ts';
@@ -263,6 +263,16 @@ test('the match story: every picture is complete, in every language', () => {
   }
 });
 
+test('the match story leaves out the facts when none of them can be checked: the short way in asks nothing about you', () => {
+  const entry = normalizeEntry({ consent: { adult: true, store: true }, claim: { country: 'ES', place: { label: 'Barcelona, Spanien', lat: 41.39, lon: 2.17 }, age: 33, link: { artists: ['Trueno', 'Kacey Musgraves'] } } });
+  const card: PublicCard = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: null, song: null }, gift: { title: null, artist: null, plays: null } };
+  const unknown: Checks = { country: 'unknown', place: 'unknown', age: 'unknown', sign: 'unknown', joined: 'unknown' };
+  const l: Link = { pair: 'a:b', kind: 'inbound', aboutMe: { card, checks: unknown }, myCard: null, contradictions: 0, me: { confirm: null, share: false }, them: { confirm: 1, open: true }, connected: false, bits: 20, alias: null, together: [] };
+  const slides = storySlides(l, entry, shots({ W: 390, H: 844 }), MESSAGES.en, 'en');
+  assert.equal(slides.filter((x) => x.facts).length, 0);
+  assert.equal(slides.at(-1)?.kind, 'connect', 'the question to connect still ends it');
+});
+
 test('people seen before: none new on the first visit, then only the unknown ones, per card and capped', () => {
   const data = new Map<string, string>();
   const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); } };
@@ -303,4 +313,12 @@ test('the home dot counts unanswered connections, hellos and unread messages in 
   const chat = (pair: string, kind: 'twin' | 'person', unread: number) => ({ pair, kind, alias: null, photo: null, unread, shared: [], last: null });
   assert.equal(attention({ status: { links } as unknown as MeResponse['status'], chats: [chat('a:e', 'twin', 3), chat('f:g', 'person', 1)], people: { visible: true, total: 5, hi: 2 } }), 7, 'one unanswered, four new messages (twin and person), two hellos');
   assert.equal(attention({ status: { links: [] } as unknown as MeResponse['status'], chats: [], people: { visible: false, total: 0, hi: 0 } }), 0);
+});
+
+test('invite: the post on X carries the text, the public link and the tag, and nothing else', () => {
+  const u = new URL(xIntent(MESSAGES.de.inviteFrom('Lima, Peru'), PUBLIC_INVITE_URL));
+  assert.equal(u.origin + u.pathname, 'https://x.com/intent/post');
+  assert.deepEqual([...u.searchParams.keys()], ['text', 'url', 'hashtags']);
+  assert.match(u.searchParams.get('text') ?? '', /Lima, Peru/);
+  assert.equal(u.searchParams.get('url'), 'https://wrappedaudiotwin.com/#/add');
 });

@@ -9,7 +9,7 @@ import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
-import { parseSummary, parseWrapped, scanImages } from '../client/scan.ts';
+import { parseSummary, parseWrapped, scanImages, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
@@ -270,7 +270,7 @@ export function Flow(props: FlowProps) {
     <div className="scan wide">
       <div><h2>{who === 'self' ? t.sumTitle : t.scanTitle}</h2><p>{who === 'self' ? t.sumText : t.scanText}</p></div>
       <label className="btn-line scan-pick">
-        <input className="sr" type="file" accept="image/*" multiple={who === 'claim'} data-scan={who} onChange={(e) => { void scan(who, [...(e.target.files ?? [])]); e.target.value = ''; }} />
+        <input className="sr" type="file" accept="image/*" multiple={who === 'claim'} data-scan={who} onClick={() => warmScan(locale)} onChange={(e) => { void scan(who, [...(e.target.files ?? [])]); e.target.value = ''; }} />
         {who === 'self' ? t.sumBtn : t.scanBtn}
       </label>
       <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
@@ -337,7 +337,7 @@ export function Flow(props: FlowProps) {
           {ready && <button className="btn btn-wide" type="submit" data-quick-save disabled={busy}>{mode === 'edit' ? t.saveChanges : t.qGo}</button>}
           {ready && !linked && <p className="hint wide need-link" data-need-link>{t.qNeedLink}</p>}
           <label className={ready ? 'btn-line btn-wide scan-pick' : 'btn btn-wide scan-pick'}>
-            <input className="sr" type="file" accept="image/*" multiple data-scan="claim" onChange={(e) => { void scan('claim', [...(e.target.files ?? [])]); e.target.value = ''; }} />
+            <input className="sr" type="file" accept="image/*" multiple data-scan="claim" onClick={() => warmScan(locale)} onChange={(e) => { void scan('claim', [...(e.target.files ?? [])]); e.target.value = ''; }} />
             {!ready ? t.scanBtn : linked ? t.qMore : t.qAddLink}
           </label>
           <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>

@@ -219,6 +219,8 @@ export const de: Messages = {
   invite: 'Hilf deinem Twin, dich zu finden',
   inviteText: 'So kannst du helfen: Teile eine öffentliche Einladung. Dein Suchschlüssel und die Angaben auf deiner Karte bleiben privat.',
   inviteMsg: 'Ich suche meinen Spotify Wrapped Audio Twin. Hast du deine Karte noch? Trag sie hier ein und schau, ob wir zusammenpassen.',
+  inviteFrom: (p) => `Ich suche meinen Spotify Wrapped Audio Twin aus ${p}. Bist du’s? Trag deine Karte hier ein und schau, ob wir zusammenpassen.`,
+  postX: 'Auf X posten',
   shareBtn: 'Einladung teilen',
   copyInvite: 'Öffentlichen Link kopieren',
   savePoster: 'Bild speichern',

@@ -220,6 +220,8 @@ export const en = {
   invite: 'Help your twin find you',
   inviteText: 'Share a public invitation. Your private key and the details on your card stay private.',
   inviteMsg: 'I’m looking for my Spotify Wrapped Audio Twin. Still have your card? Enter it here and see if we match.',
+  inviteFrom: (p: string): string => `Looking for my Spotify Wrapped Audio Twin from ${p}. Is it you? Add your card here and see if we match.`,
+  postX: 'Post on X',
   shareBtn: 'Share invitation',
   copyInvite: 'Copy public link',
   savePoster: 'Save image',

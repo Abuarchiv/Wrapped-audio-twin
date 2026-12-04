@@ -328,7 +328,7 @@ export const es: Messages = {
   ySkip: 'Omitir',
   yReplay: 'Ver otra vez',
   y1a: 'Espera.',
-  y1b: 'Pasó algo con tu búsqueda.',
+  y1b: 'Alguien encaja con tu tarjeta.',
   y2a: 'Alguien escribió una tarjeta.',
   y2b: 'Y te describe.',
   y2c: 'Alguien se reconoció en tu tarjeta.',

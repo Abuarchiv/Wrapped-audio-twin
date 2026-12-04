@@ -328,7 +328,7 @@ export const pt: Messages = {
   ySkip: 'Pular',
   yReplay: 'Ver de novo',
   y1a: 'Espera.',
-  y1b: 'Aconteceu algo com a sua busca.',
+  y1b: 'Alguém combina com o seu cartão.',
   y2a: 'Alguém digitou um cartão.',
   y2b: 'E ele descreve você.',
   y2c: 'Alguém se reconheceu no seu cartão.',

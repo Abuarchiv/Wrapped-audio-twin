@@ -143,3 +143,54 @@ test('screenshot import: French and Spanish cards, both of them', () => {
     { a1: 'Bad Bunny', a2: 'Rosalía', genre: 'Reggaeton', shared: '21' },
   );
 });
+
+// Shapes seen on cards people posted on 2026-12-04 (names, numbers and cities changed): a city-state without a comma, a country
+// that wraps inside its name, a part of the United Kingdom, and cards in Czech and Serbian.
+test('screenshot import: Hong Kong without a comma, England, "Viet / Nam", Czech and Serbian cards', () => {
+  const { index } = fileIndex();
+  assert.deepEqual(
+    parseWrapped('7:40 TRC 73\nYour audio twin is close to\nSingapore\nAge Star sign\n34 Gemini\nUsually listens Joined Spotify\nEarly evening July 2019\nShare this story', index, 'en'),
+    { country: 'SG', place: 'Singapore', age: '34', sign: 'gemini', listen: 'evening', jm: '7', jy: '2019' },
+  );
+  assert.equal(parseWrapped('Your audio twin is close to\nHong Kong\nAge Star sign\n25 Leo', index, 'en').country, 'HK');
+  assert.equal(parseWrapped('Your audio twin is\nclose to\nLeeds,\nEngland\nAge Star sign\n20 Libra\nUsually listens Joined Spotify\nLate night October\n2023', index, 'en').country, 'GB');
+  assert.deepEqual(
+    parseWrapped('My Audio Twin\nLocated close to:\nDa Nang, Viet\nNam\nAge Star sign\n31 Scorpio\nUsually listens Joined Spotify\nMorning March 2018', index, 'en'),
+    { country: 'VN', place: 'Da Nang, Vietnam', age: '31', sign: 'scorpio', listen: 'morning', jm: '3', jy: '2018' },
+  );
+  const cs = new Set<string>(), sr = new Set<string>();
+  assert.deepEqual(
+    parseWrapped('Tvoje poslechové dvojce\nje pobliz\nBrno, Kanada\nVék Znameni\n41 Rak\nObvykle posloucha Ve Spotify od\nOdpoledne Brezen 2015\nDalsi', index, 'en', cs),
+    { country: 'CA', place: 'Brno, Canada', age: '41', sign: 'cancer', listen: 'afternoon', jm: '3', jy: '2015' },
+  );
+  assert.deepEqual(
+    parseWrapped('Moj audio dvojnik\nLokacija je u blizini:\nSarajevo, Albanija\nUzrast Horoskopskiznak\n33 Ovan\nObicno slusa Pridruzio/la se usluzi Spotify\nKasno uvece Jun 2020.\nry Ty', index, 'en', sr),
+    { country: 'AL', place: 'Sarajevo, Albania', age: '33', sign: 'aries', listen: 'latenight', jm: '6', jy: '2020' },
+  );
+  assert.ok(sr.has('sign') && !sr.has('listen'), 'dictionary star signs are marked, the verified listening time is not');
+  assert.deepEqual(parseWrapped('Our Singapore trip\nSingapore Airlines\n5 Leo', index, 'en'), {}, 'a city-state only counts as a whole row');
+});
+
+test('screenshot import: two German story pages side by side, noise behind the country, the age is the number that starts a row', () => {
+  const { index } = fileIndex();
+  const both = 'So seidihr connected\nDein Audio Twin befindet sichin ~ Hy Gy\nder N&he von | / he XK\n. fa 9 = ;\nHamburg, Deutschland PN § -. g\nAlter Sternzeichen 3 22 3 .\n26 Zwillinge : B 129 1\nUbliche Musikhorzeit Nutzt Spotify seit 4\nNachmittag Marz2021\n'
+    + 'Ihr beide wechselt nahtlos von Dua Lupo zu\nMax Muster. Ihr habt beide das gleiche\nTop-Genre: Pop Rock. Ihr habt beide den Song\n„Blue Harbor“ von Anna Beispiel mehr\n«<> w— als 21 Mal gehört. Parallele Leben.\nWeiter Weiter';
+  const guessed = new Set<string>();
+  assert.deepEqual(parseWrapped(both, index, 'en', guessed), {
+    country: 'DE', place: 'Hamburg, Germany', age: '26', sign: 'gemini', listen: 'afternoon', jm: '3', jy: '2021',
+    a1: 'Dua Lupo', a2: 'Max Muster', genre: 'Pop Rock', songT: 'Blue Harbor', songA: 'Anna Beispiel',
+  });
+  assert.equal(guessed.size, 0, 'the song both played is never the gift');
+});
+
+test('screenshot import: a person\'s own summary list never fills twin fields, a broken month line still finds its month', () => {
+  const { index } = fileIndex();
+  for (const text of [
+    'Top Artists Top Songs\n1 Rita Ora 1 Loser\n2 Tame Roses 2 Fame Gun\n3 A$AP Mocky 3 Rendezvous\n4 Tyler,The Maker 4 E85\n5 Don Toller 5 Brooklyn Baby\nMinutes Listened Top Genre\n46,187 Pop Rap',
+    'Top Artists Top Songs Top\n1 Dance Dan 1Strawberry\n2 Polyphia 2 Midnight\n3 DON BROCO 3 Animal\n4 Static Dress 4 Starting Over\n5 Hozier 5 CAN YOU FEEL IT\nMinutes Listened Top Genre\n16,125 Metal',
+  ]) assert.deepEqual(parseWrapped(text, index, 'en'), {}, 'nothing twin-like in a summary');
+  assert.deepEqual(
+    parseWrapped('Your audio twin is close to\nTbilisi, Georgia\nAge Star sign\n30 Taurus\nUsually listens Joined Spotify\nEarly February\nevening 2026', index, 'en', new Set()),
+    { country: 'GE', place: 'Tbilisi, Georgia', age: '30', sign: 'taurus', listen: 'evening', jy: '2026', jm: '2' },
+  );
+});

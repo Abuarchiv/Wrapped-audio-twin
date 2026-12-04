@@ -313,6 +313,7 @@ test('the home dot counts unanswered connections, hellos and unread messages in 
   const chat = (pair: string, kind: 'twin' | 'person', unread: number) => ({ pair, kind, alias: null, photo: null, unread, shared: [], last: null });
   assert.equal(attention({ status: { links } as unknown as MeResponse['status'], chats: [chat('a:e', 'twin', 3), chat('f:g', 'person', 1)], people: { visible: true, total: 5, hi: 2 } }), 7, 'one unanswered, four new messages (twin and person), two hellos');
   assert.equal(attention({ status: { links: [] } as unknown as MeResponse['status'], chats: [], people: { visible: false, total: 0, hi: 0 } }), 0);
+  assert.equal(attention({ status: { links: [], candidates: [{}, {}] } as unknown as MeResponse['status'], chats: [], people: { visible: false, total: 0, hi: 0 } }), 2, 'a possible twin waits for an answer too');
 });
 
 test('invite: the post on X carries the text, the public link and the tag, and nothing else', () => {

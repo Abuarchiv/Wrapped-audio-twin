@@ -42,7 +42,8 @@ export function Flow(props: FlowProps) {
   /** A new card starts as one screen: the screenshots read, the card shown, one button. The full form is one link away. */
   /** "#/add?type": someone chose to type. They get the form at once, and Back leads to where they came from. */
   const [typing] = useState(() => parseHash(hashStore.get()).params.has('type'));
-  const [full, setFull] = useState(mode !== 'new' || newCardStep > 0 || typing);
+  // Changing a card starts the same way: more screenshots are the usual reason to come back.
+  const [full, setFull] = useState(mode === 'compare' || (mode === 'new' && (newCardStep > 0 || typing)));
   const stepCount = mode === 'compare' ? COMPARE_STEP_COUNT : STEP_COUNT;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -129,7 +130,7 @@ export function Flow(props: FlowProps) {
 
   const goTo = (next: number): void => { setError(''); setScanStatus(''); setStep(next); scrollTo(0, 0); };
   const back = (): void => {
-    if (step === 0 && mode === 'new' && !typing) { setError(''); setFull(false); scrollTo(0, 0); }
+    if (step === 0 && mode !== 'compare' && !(mode === 'new' && typing)) { setError(''); setFull(false); scrollTo(0, 0); }
     else if (step === 0) go(mode === 'edit' ? '#/me' : mode === 'compare' ? '#/compare' : '#/');
     else if (step === FINISH_STEP && quickFrom !== null) { const from = quickFrom; setQuickFrom(null); goTo(from); }
     else goTo(step - 1);
@@ -161,7 +162,7 @@ export function Flow(props: FlowProps) {
     e.preventDefault();
     const problem = quickSaveError(draft, t);
     if (problem) { setError(problem); return; }
-    await store({ ...draft, adult: true, store: true });
+    await store(mode === 'edit' ? draft : { ...draft, adult: true, store: true });
   };
   const store = async (card: Draft): Promise<void> => {
     setError('');
@@ -307,6 +308,8 @@ export function Flow(props: FlowProps) {
 
   if (!full) {
     const ready = hasTwinClue(draft.claim);
+    // The connection card is the one both twins see alike: the surest clue, and what finds people who listen alike.
+    const linked = Boolean(draft.claim.a1.trim() && draft.claim.a2.trim());
     return (
       <section className="flow quick" aria-labelledby="flow-title" data-who="twin">
         <div className="step">
@@ -315,11 +318,12 @@ export function Flow(props: FlowProps) {
         </div>
         {ready && <DraftCard draft={draft} />}
         <form className="form quick-form" noValidate data-quick onSubmit={(e) => void quickSave(e)}>
-          {ready && <p className="hint wide">{t.qConsent} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>}
-          {ready && <button className="btn btn-wide" type="submit" data-quick-save disabled={busy}>{t.qGo}</button>}
+          {ready && mode === 'new' && <p className="hint wide">{t.qConsent} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>}
+          {ready && <button className="btn btn-wide" type="submit" data-quick-save disabled={busy}>{mode === 'edit' ? t.saveChanges : t.qGo}</button>}
+          {ready && !linked && <p className="hint wide need-link" data-need-link>{t.qNeedLink}</p>}
           <label className={ready ? 'btn-line btn-wide scan-pick' : 'btn btn-wide scan-pick'}>
             <input className="sr" type="file" accept="image/*" multiple data-scan="claim" onChange={(e) => { void scan('claim', [...(e.target.files ?? [])]); e.target.value = ''; }} />
-            {ready ? t.qMore : t.scanBtn}
+            {!ready ? t.scanBtn : linked ? t.qMore : t.qAddLink}
           </label>
           <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
           <p className="error" role="alert">{error}</p>

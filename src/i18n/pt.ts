@@ -175,9 +175,7 @@ export const pt: Messages = {
   keyBad: 'Isso não parece ser o seu link. A chave nele tem 43 caracteres.',
 
   openTitle: 'Sua busca está rodando.',
-  openText: 'Assim que alguém digitar um cartão que combine com o seu, você verá aqui. É só voltar.',
-  thin: 'Falta um detalhe raro no seu cartão: o mês em que entrou, um artista do cartão de conexão ou a música de presente. Sem um deles não conseguimos reconhecer ninguém de forma inequívoca.',
-  addDetail: 'Adicionar um detalhe',
+  openText: "Poste seu cartão para que seu twin encontre você.",
   count: (n) => n === 1 ? 'Por enquanto só o seu cartão está aqui.' : `${n} cartões estão esperando agora.`,
   newSince: (n) => n === 1 ? 'Um novo desde sua última visita.' : `${n} novos desde sua última visita.`,
   you: 'Você',
@@ -242,6 +240,8 @@ export const pt: Messages = {
   qGo: 'Procurar meu twin',
   qConsent: 'Ao tocar, você confirma que tem 18 anos ou mais e que guardamos este cartão para encontrar seu twin.',
   qMore: 'Adicionar mais capturas',
+  qNeedLink: "Adicione o cartão “Como vocês se conectam”: vocês dois veem o mesmo.",
+  qAddLink: "Adicionar esse cartão",
   qEdit: 'Algo errado? Editar o cartão',
   qType: 'Prefiro digitar',
   postCard: 'Postar meu cartão',
@@ -448,7 +448,6 @@ export const pt: Messages = {
     rowTop: 'Mais cartões de',
     pill: { day: 'novos em 24 h', twins: 'pares encontrados', countries: 'países' },
   },
-  revDone: 'Agora confira.',
   savedCount: 'cartões já estão aqui. O seu é um deles.',
   // Conectar com o twin, e o chat.
   cn: {

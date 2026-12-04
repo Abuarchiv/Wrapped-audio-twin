@@ -130,15 +130,17 @@ const stageCells = (stage: Stage): Pick<FieldTarget, 'cells' | 'hole' | 'blend'>
 
 /** "My search": the cells stand at the top of the page (at `cellsY`, document coordinates) and scroll away with it. */
 export function meScene(s: Shots, stage: Stage, cellsY: number): FieldTarget {
-  return shown(storyOfStage(stage), { cx: s.W / 2, cy: cellsY, cs: s.hero.cs * (s.m ? 0.62 : 0.56), calm: 0.36, low: 0, ...stageCells(stage) });
+  return shown(storyOfStage(stage), { cx: s.W / 2, cy: cellsY, cs: meCellsSize(s, stage), calm: 0.36, low: 0, ...stageCells(stage) });
 }
+/** While nobody is found the cells are small: the card to post below them is what the page is about. */
+const meCellsSize = (s: Shots, stage: Stage): number => s.hero.cs * (s.m ? 0.62 : 0.56) * (stage === 0 ? 0.5 : 1);
 /** Looking for matches: the cells fly apart among the waiting cards, and light streaks past. */
 export function lookingScene(s: Shots, stage: Stage, cellsY: number): FieldTarget {
-  const cs = s.hero.cs * (s.m ? 0.62 : 0.56);
+  const cs = meCellsSize(s, stage);
   return shown(storyOfStage(stage), { cx: s.W / 2, cy: cellsY, cs, rings: 0, warp: 1, glow: 0, low: 0, cells: swarmCells(s, s.W / 2, cellsY, cs), hole: 0, drift: 3.2 });
 }
 /** The height the cells need in the page for `meScene`. */
-export const meCellsHeight = (s: Shots): number => Math.round(346 * s.hero.cs * (s.m ? 0.62 : 0.56) + 56);
+export const meCellsHeight = (s: Shots, stage: Stage): number => Math.round(346 * meCellsSize(s, stage) + (stage === 0 ? 28 : 56));
 
 /** One picture of the match story. */
 export function storyScene(s: Shots, story: Story, cells: 'far' | 'near' | 'one' | 'swarm' | 'small' | 'none'): FieldTarget {

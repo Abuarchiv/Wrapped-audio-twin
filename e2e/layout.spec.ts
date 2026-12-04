@@ -294,3 +294,11 @@ test('with no messages yet, the Messages tab is centred and leads to the people'
   await expect(page).toHaveURL(/#\/people$/);
   await context.close();
 });
+
+test('the mark answers the pointer', async ({ page }) => {
+  await page.goto('/audio-twin/');
+  const mark = page.locator('.mark span');
+  const before = await mark.evaluate((el) => getComputedStyle(el).color);
+  await page.locator('.mark').hover();
+  await expect.poll(() => mark.evaluate((el) => getComputedStyle(el).color), 'the name takes the page colour').not.toBe(before);
+});

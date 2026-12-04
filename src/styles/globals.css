@@ -111,6 +111,9 @@ body:has(.legal-page) .bar::before, body:has(.home-tab) .bar::before, body:has(.
 .mark img { display: block; width: 30px; height: 25px; }
 .mark span { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 0.8125rem; }
 @media (max-width: 640px) { .mark { padding-left: 0.35rem; } .mark span { display: none; } }
+/* Controls answer the pointer: the mark leads home, and the summaries open something. */
+.mark:hover span { color: var(--story); }
+.mark span { transition: color 0.3s var(--ease); }
 
 /* ---------- Buttons: the white pill is the one action, the ghost its quiet neighbour ---------- */
 .btn, .btn-line {
@@ -212,6 +215,7 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 }
 .help { margin-top: 0.5rem; }
 .help summary, .more summary { color: var(--story); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+.help summary:hover, .more summary:hover, .match-demo .case summary:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 .help summary:focus-visible, .more summary:focus-visible { outline: 2px solid var(--story); outline-offset: 0.2rem; }
 .more-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 1.6rem; margin-top: 1.2rem; }
 .warn { color: var(--coral); font-size: 0.9rem; font-weight: 600; margin-top: -0.6rem; }

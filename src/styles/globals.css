@@ -362,7 +362,7 @@ main[data-view='home'] ~ .legal button, main[data-view='home'] ~ .legal #install
 /* The language select looks like the links next to it; the list itself is drawn by the device. */
 .legal select { appearance: none; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .legal select option { background: var(--raise); color: var(--ink); }
-main[data-view='story'] ~ .legal { display: none; }
+main[data-view='story'] ~ .legal, main:has(> .story) ~ .legal { display: none; } /* also the reveal after a scan: "Install app" sat under its Next button */
 .legal-page { max-width: 40rem; margin: 0 auto; padding: clamp(6.5rem, 16svh, 9rem) 1.25rem 12rem; }
 .legal-page .title { margin-bottom: 0.9rem; }
 .legal-page h2 { margin: 2rem 0 0.4rem; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 128%; font-size: 1.05rem; line-height: 1.25; }

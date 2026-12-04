@@ -954,3 +954,72 @@ test('where: hands the connection\'s country back to the caller only, never cach
     await s.close();
   }
 });
+
+// A possible twin is a card that might describe someone but is too loose to be a connection. It is offered on the
+// page with a check question; the person with a confirmed address is also told once that something waits.
+test('Email: a later card that makes someone a possible twin is told once, with no card detail, and not when the cards disagree', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
+  try {
+    const tu = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...UNA, email: 'una@example.org' })).json.token;
+    await s.call('POST', '/api/mail', { code: codeOf(sent[0]), action: 'ok' });
+    assert.equal(sent.length, 1, 'only the confirmation so far');
+
+    // Another pair of artists on the connection card: nobody is a candidate, nothing to tell.
+    await s.call('POST', '/api/entries', { ...XAVI, claim: { ...XAVI.claim, link: { artists: ['Other One', 'Other Two'] } } });
+    assert.equal(sent.length, 1, 'a card whose connection card disagrees is not worth a mail');
+
+    const tx = (await s.call<CreateEntryResponse>('POST', '/api/entries', XAVI)).json.token;
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json;
+    assert.equal(me.status.links.length, 0, 'not a connection, only a possible twin');
+    assert.equal(me.status.candidates.length, 1);
+    assert.equal(sent.length, 2, 'Una is told that something fits her card');
+    assert.equal(sent[1]?.to, 'una@example.org');
+    assert.match(sent[1]?.subject ?? '', /Someone fits your card/);
+    assert.doesNotMatch(JSON.stringify(sent[1]), /Xavi|Neon Heron|Paper Orbit|Lyon|Berlin|Genre|321/, 'no card detail in the mail');
+
+    await s.call('PUT', '/api/me', XAVI, tx);
+    assert.equal(sent.length, 2, 'once per pair: saving again tells nothing new');
+
+    // A second possible twin on the same day: it waits on the page, but cards made to fit someone cannot fill the inbox.
+    await s.call('POST', '/api/entries', { ...XAVI, alias: 'Xavi again' });
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates.length, 2);
+    assert.equal(sent.length, 2, 'at most one mail about possible twins per day');
+  } finally {
+    await s.close();
+  }
+});
+
+test('Email: a possible twin that arrived before the address was confirmed is told when the address is confirmed', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    await s.call('POST', '/api/entries', { ...UNA, email: 'una@example.org' });
+    await s.call('POST', '/api/entries', XAVI);
+    assert.equal(sent.length, 1, 'unconfirmed: only the confirmation');
+    await s.call('POST', '/api/mail', { code: /[?&]c=([A-Za-z0-9_-]+)/.exec(sent[0]?.text ?? '')?.[1], action: 'ok' });
+    assert.equal(sent.length, 2);
+    assert.match(sent[1]?.subject ?? '', /Someone fits your card/);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Email: a card that describes someone strongly tells that person even when their own card points elsewhere', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    // Ana's card describes someone from Paris, so Bea is no twin for her; Bea's card describes Ana well.
+    const elsewhere = { ...ANA, email: 'ana@example.org', self: { ...ANA.self, artists: ['Trueno', 'Kacey Musgraves', 'Karol G'], songs: ['Bby Wow - Karol G'] }, claim: { ...ANA.claim, country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, sign: 'leo', listen: 'morning', joined: { y: 2012, m: 1 }, link: { artists: ['Nobody One', 'Nobody Two'], shared: 3 }, gift: { title: 'Elsewhere', artist: 'Elsewhere', plays: 1 } } };
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', elsewhere)).json.token;
+    await s.call('POST', '/api/mail', { code: /[?&]c=([A-Za-z0-9_-]+)/.exec(sent[0]?.text ?? '')?.[1], action: 'ok' });
+    await s.call('POST', '/api/entries', { ...BEA, claim: { ...BEA.claim, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'latin r&b' }, gift: { title: 'Bby Wow', artist: 'Karol G', plays: 27 } } });
+    const link = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0];
+    assert.equal(link?.kind, 'inbound', 'Ana sees a one-way match');
+    assert.equal(sent.length, 2, 'and is told');
+    assert.match(sent[1]?.subject ?? '', /passt zu deiner Karte/);
+  } finally {
+    await s.close();
+  }
+});

@@ -1,14 +1,14 @@
 import type { HomeView } from '../client/hash-route.ts';
 import type { MeResponse } from '../domain/types.ts';
+import { twinWaiting } from '../client/cards.ts';
 import { useApp } from './app-context.ts';
 
 /** Twin, People, Messages: at the bottom on a phone, as in an app, and at the top on a wide screen. */
 export function HomeTabs({ tab, data }: { tab: HomeView; data: MeResponse }) {
   const { t } = useApp();
   const unread = data.chats.reduce((n, c) => n + c.unread, 0);
-  const answer = data.status.links.filter((l) => l.me.confirm == null).length;
   const items = [
-    { view: 'me', label: t.tabTwin, waiting: answer },
+    { view: 'me', label: t.tabTwin, waiting: twinWaiting(data.status) },
     { view: 'people', label: t.tabPeople, waiting: data.people.hi },
     { view: 'messages', label: t.tabMessages, waiting: unread },
   ] as const;

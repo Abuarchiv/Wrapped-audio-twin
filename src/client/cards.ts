@@ -51,6 +51,9 @@ export const stageOf = (link: Link): Exclude<Stage, 0> => (link.connected ? 3 : 
 /** What waits at home: twins not answered yet, hellos to answer, and unread messages in any chat. */
 export const attention = (me: Pick<MeResponse, 'status' | 'chats' | 'people'>): number =>
   me.status.links.reduce((n, l) => n + (!l.connected && l.me.confirm === null ? 1 : 0), me.people.hi) + (me.status.candidates?.length ?? 0) + me.chats.reduce((n, c) => n + c.unread, 0);
+/** What the Twin tab says waits: twins not answered yet, and possible twins while no twin is connected (the page hides them then). */
+export const twinWaiting = (status: Pick<MeResponse['status'], 'links' | 'candidates'>): number =>
+  status.links.filter((l) => l.me.confirm == null).length + (status.links.some((l) => l.connected) ? 0 : status.candidates?.length ?? 0);
 export const titleOf = (link: Link, t: Messages): string => (link.connected ? t.foundTitle : { mutual: t.mutualTitle, inbound: t.inboundTitle, outbound: t.outboundTitle }[link.kind]);
 export const introOf = (link: Link, t: Messages): string => (link.connected ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);
 

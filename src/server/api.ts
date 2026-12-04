@@ -9,7 +9,7 @@ import { email as normalizeEmail, normalizeEntry, str, ValidationError } from '.
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
-import { answersCandidate, buildStats, couldDescribe, pairKey, same, statusFor } from '../domain/match.ts';
+import { answersCandidate, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
 import { listed, MAX_OFFSET, MAX_QUERY, peopleFor, profileFor } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
 import { standOf } from '../domain/stand.ts';
@@ -98,6 +98,8 @@ export interface ApiOptions {
 
 /** New cards per address and hour. Phone carriers and dorm networks put many people behind one address, so it is generous; the mail limit and the other limits still guard against abuse. */
 const CARDS_PER_HOUR = 30;
+/** One new card tells at most this many people about a possible twin. A pair many cards share would otherwise mail them all. */
+const CANDIDATE_MAILS = 5;
 
 export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR }: ApiOptions): Api {
   // Derived data, valid for one generation of the snapshot.
@@ -138,20 +140,33 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     }
     // Every event at most once, and only if the person can also see the connection on their own page.
     // A message is reported once per window: its mark carries the window and replaces the chat's older mark.
-    async function tell(id: string | undefined, pair: string, kind: Exclude<MailKind, 'confirm'>): Promise<void> {
+    async function tell(id: string | undefined, pair: string, kind: Exclude<MailKind, 'confirm'>): Promise<boolean> {
       const u = id ? db.entries.get(id) : undefined, row = u && (await store.mail(u.id));
       const mark = kind === 'message' ? `${pair}:message:${Math.floor(now / CHAT_MAIL_MS)}` : `${pair}:${kind}`;
-      if (!u || !row?.ok || row.told.split(' ').includes(mark)) return;
+      if (!u || !row?.ok || row.told.split(' ').includes(mark)) return false;
       // A hello is seen in the people list, which only people who are listed themselves see.
-      if (kind === 'hello' && u.visible !== true) return;
+      if (kind === 'hello' && u.visible !== true) return false;
+      // A possible twin is not a connection: one such mail per person and day, so that cards made on purpose to fit
+      // someone cannot fill an inbox. The pair's own mark still keeps each pair to one mail.
+      const day = `maybe:${Math.floor(now / DAY_MS)}`;
+      let maybe = false;
       if (kind !== 'hello' && kind !== 'mutual') {
-        const link = status(u).links.find((x) => x.pair === pair);
-        // A twin pair needs its link; a message may also come from someone who said hi back.
-        if (link ? (kind === 'open' || kind === 'message') && !link.connected : kind !== 'message' || !(await connected(u, pair))) return;
+        const st = status(u), link = st.links.find((x) => x.pair === pair);
+        // A twin pair needs its link, except that a possible twin on the page is worth the same first mail; a message
+        // may also come from someone who said hi back.
+        maybe = !link && kind === 'match';
+        if (link ? (kind === 'open' || kind === 'message') && !link.connected : maybe ? !st.candidates.some((c) => c.pair === pair) || row.told.split(' ').includes(day) : kind !== 'message' || !(await connected(u, pair))) return false;
       }
-      const kept = kind === 'message' ? row.told.split(' ').filter((x) => !x.startsWith(`${pair}:message:`)).join(' ') : row.told;
-      if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${kept} ${mark}`.trim() });
+      const kept = (kind === 'message' ? row.told.split(' ').filter((x) => !x.startsWith(`${pair}:message:`)) : row.told.split(' ')).filter((x) => !maybe || !x.startsWith('maybe:'));
+      if (!(await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email)))) return false;
+      await store.setMail({ ...row, told: [...kept, mark, ...(maybe ? [day] : [])].join(' ').trim() });
+      return true;
     }
+    // Does a card that describes `u` as `r` say, deserve a mail to `u`? A strong match does. A possible twin does only when
+    // both connection cards name the same two artists (what plausible() also accepts is looser) and the pair is rare
+    // enough: a pair many people share fits too many. tell() still wants it on the person's own page.
+    const worthAMail = (r: ReturnType<typeof score>, n: number): boolean =>
+      strong(r, n) || (r.cardAgree && plausible(r, n) && r.bits >= Math.max(12, threshold(n) - CANDIDATE_SLACK));
     // One person's yes or no about a pair. After a yes the other person hears about it, once.
     async function decide(u: StoredEntry, pair: string, confirm: boolean, share: boolean): Promise<Status> {
       await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, now);
@@ -198,7 +213,21 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       ];
       return all.sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0));
     }
-    const tellLinks =async (u: StoredEntry): Promise<void> => { for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match'); };
+    // After a card is saved: the people whose twin this card may be hear about it, once per pair. The links are those
+    // of the new card; the possible twins take one pass over the cards, scoring the new card against each of them.
+    const tellLinks = async (u: StoredEntry): Promise<void> => {
+      for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match');
+      const st = memo().stats ??= buildStats(all()), q = prepare(u, st);
+      const fits: { x: StoredEntry; bits: number }[] = [];
+      for (const x of all()) {
+        if (x.id === u.id || !x.email) continue;
+        const r = score(q, x);
+        if (worthAMail(r, st.n)) fits.push({ x, bits: r.bits });
+      }
+      fits.sort((a, b) => b.bits - a.bits || (a.x.id < b.x.id ? -1 : 1));
+      let told = 0;
+      for (const { x } of fits) { if (told >= CANDIDATE_MAILS) break; if (await tell(x.id, pairKey(u.id, x.id), 'match')) told++; }
+    };
 
     const route = `${req.method} ${req.path}`;
     // Where the connection comes from, to suggest one's own country on the card. Personal, so never cached.
@@ -228,7 +257,15 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       // Two people rarely search at the same time: a match found before the address was confirmed is reported now.
       const u = db.entries.get(row.id);
       // Already connected pairs are past "someone fits your card": that mail would only confuse.
-      if (u) for (const l of status(u).links) if (!l.connected) await tell(u.id, l.pair, 'match');
+      if (u) {
+        for (const l of status(u).links) if (!l.connected) await tell(u.id, l.pair, 'match');
+        // A possible twin the same way, if its card agrees on the connection card.
+        const st = memo().stats ??= buildStats(all());
+        for (const c of status(u).candidates) {
+          const x = db.entries.get(other(c.pair, u.id) ?? '');
+          if (x && worthAMail(score(prepare(x, st), u), st.n)) await tell(u.id, c.pair, 'match');
+        }
+      }
       return reply(200, { state: 'ok' });
     }
     if (!req.path.startsWith('/api/me')) return error(404, 'not_found', 'Unknown path');

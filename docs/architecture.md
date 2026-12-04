@@ -89,6 +89,11 @@ flowchart LR
 - **Private comparison.** Two people who already found each other can compare cards at `#/compare`. The card
   travels in the link fragment and is scored in the browser; nothing is sent or stored.
 - **Links in emails come from configuration** (`PUBLIC_URL`), never from a request header.
+- **Storage under concurrency.** Each instance keeps a snapshot of all cards in memory. It is read once at a time
+  (requests that arrive meanwhile wait for that read), built aside and swapped in whole, so no request ever sees a
+  half-filled set. Rate limits are one counter row per key, updated by a single statement, which holds across instances
+  and behind a transaction-mode pooler. Schema changes are additive (`CREATE ... IF NOT EXISTS`), because old and new
+  instances run side by side during a deploy. CI runs the store and API tests on SQLite and on a real Postgres.
 - **One matcher.** Server and browser import the same module, so the demo and the comparison cannot drift from
   what the search does.
 

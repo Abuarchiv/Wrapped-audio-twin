@@ -106,8 +106,12 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
 
   async function handle(req: ApiRequest): Promise<ApiResponse> {
     const now = Date.now();
-    if (now - lastPurge > DAY_MS) { lastPurge = now; await store.purge(now - RETENTION_DAYS * DAY_MS); }
     const db = await store.sync();
+    // After the snapshot, so a cold instance answers from it first; and a purge that fails must not fail this request.
+    if (now - lastPurge > DAY_MS) {
+      lastPurge = now;
+      try { await store.purge(now - RETENTION_DAYS * DAY_MS); } catch (e) { lastPurge = now - DAY_MS + 3_600_000; console.error('Purge failed:', e instanceof Error ? e.message : e); }
+    }
     const all = (): StoredEntry[] => [...db.entries.values()];
     const memo = (): typeof derived => (derived.gen === db.gen ? derived : (derived = { gen: db.gen }));
     const status = (u: StoredEntry) => statusFor(u, all(), db.verdicts, (memo().stats ??= buildStats(all())));

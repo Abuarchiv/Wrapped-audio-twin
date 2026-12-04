@@ -52,6 +52,8 @@ const OVERLAP_MS = 120_000;
 const DAY_MS = 86_400_000;
 /** How often an instance deletes expired rate-limit rows. */
 const PRUNE_MS = 60_000;
+/** Cards deleted per statement, and the most cards one purge run takes on. */
+const BATCH = 100, PURGE_SLICE = 2000;
 
 export async function sqliteDriver(file: string): Promise<Driver> {
   const { DatabaseSync } = await import('node:sqlite');
@@ -163,10 +165,9 @@ export interface Store {
 /** The three maps of a snapshot, so that a whole set can be built aside and swapped in. */
 type Maps = Pick<Snapshot, 'entries' | 'created' | 'verdicts'>;
 const emptyMaps = (): Maps => ({ entries: new Map(), created: new Map(), verdicts: new Map() });
-const forget = (m: Maps, id: string): void => {
-  m.entries.delete(id);
-  m.created.delete(id);
-  for (const k of [...m.verdicts.keys()]) if (k.split('|')[0]?.split(':').includes(id)) m.verdicts.delete(k);
+const forget = (m: Maps, ids: ReadonlySet<string>): void => {
+  for (const id of ids) { m.entries.delete(id); m.created.delete(id); }
+  for (const k of [...m.verdicts.keys()]) if (k.split('|')[0]?.split(':').some((id) => ids.has(id))) m.verdicts.delete(k);
 };
 
 export async function openStore(db: Driver): Promise<Store> {
@@ -200,7 +201,7 @@ export async function openStore(db: Driver): Promise<Store> {
       let n = await count();
       if (n < cache.entries.size) { // others deleted: fetch only the ids and remove what is gone
         const alive = new Set((await db.all<{ id: string }>('SELECT id FROM entries')).map((r) => r.id));
-        for (const id of [...cache.entries.keys()]) if (!alive.has(id)) forget(cache, id);
+        forget(cache, new Set([...cache.entries.keys()].filter((id) => !alive.has(id))));
         n = alive.size;
       }
       loaded = n === cache.entries.size; // otherwise something is missing (an instance's clock is far off): reload everything
@@ -242,17 +243,20 @@ export async function openStore(db: Driver): Promise<Store> {
   }
   // Everything that hangs on the card goes first and the card itself last: a deletion that breaks half-way then leaves a
   // card that can be deleted again, instead of an address or a photo that nobody can reach any more.
-  async function remove(id: string): Promise<void> {
-    await db.all('DELETE FROM mail WHERE id = ?', [id]);
-    await db.all('DELETE FROM photos WHERE id = ?', [id]);
-    await db.all('DELETE FROM messages WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
-    await db.all('DELETE FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
-    await db.all('DELETE FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
-    await db.all('DELETE FROM verdicts WHERE pair LIKE ? OR pair LIKE ?', [`${id}:%`, `%:${id}`]);
-    await db.all('DELETE FROM entries WHERE id = ?', [id]);
-    change((into) => forget(into, id));
-    await bump();
+  // Several cards go together, a batch per statement, so that the purge costs a handful of round trips and not eight per card.
+  async function removeMany(ids: readonly string[]): Promise<void> {
+    for (let i = 0; i < ids.length; i += BATCH) {
+      const batch = ids.slice(i, i + BATCH), marks = batch.map(() => '?').join(', ');
+      const pairs = batch.map(() => 'pair LIKE ? OR pair LIKE ?').join(' OR '), like = batch.flatMap((id) => [`${id}:%`, `%:${id}`]);
+      await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
+      await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
+      for (const table of ['messages', 'flags', 'hellos', 'verdicts']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
+      await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
+      change((into) => forget(into, new Set(batch)));
+      await bump();
+    }
   }
+  const remove = (id: string): Promise<void> => removeMany([id]);
   let pruned = 0;
   const mailRow = async (where: 'id' | 'code', value: string): Promise<MailRow | null> => (await db.all<MailRow & Row>(`SELECT * FROM mail WHERE ${where} = ?`, [value]))[0] ?? null;
 
@@ -271,8 +275,9 @@ export async function openStore(db: Driver): Promise<Store> {
       await bump();
     },
     async purge(cutoff) {
-      const old = await db.all<{ id: string }>('SELECT id FROM entries WHERE updated < ?', [cutoff]);
-      for (const { id } of old) await remove(id);
+      // A backlog is worked off in slices, so that no single run takes long; the next run takes the next slice.
+      const old = await db.all<{ id: string }>('SELECT id FROM entries WHERE updated < ? ORDER BY updated LIMIT ?', [cutoff, PURGE_SLICE]);
+      await removeMany(old.map((r) => r.id));
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
       return old.length;

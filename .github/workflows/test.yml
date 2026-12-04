@@ -58,7 +58,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm test
+      # Only the files that open a store or start the API. The rest does not touch a database and runs in the job above.
+      - run: node --test test/store.test.ts test/store-concurrency.test.ts test/api.test.ts
 
   e2e:
     runs-on: ubuntu-latest

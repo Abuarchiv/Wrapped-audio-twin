@@ -123,6 +123,37 @@ test(`Store (${backend}): a deletion that fails half-way leaves the card, so the
   }
 });
 
+test(`Store (${backend}): the purge removes a few hundred expired cards in a few dozen statements, and keeps fresh cards whole`, async () => {
+  const run = `purge-${Date.now()}`, old = 250, then = Date.now() - 400 * 86_400_000, now = Date.now();
+  const inner = await driver();
+  let statements = 0;
+  const store = await openStore({ all: async (sql, params) => { if (/^(DELETE|SELECT id FROM entries)/.test(sql)) statements++; return inner.all(sql, params) as never; }, close: async () => {} });
+  const ids = Array.from({ length: old }, (_, i) => `${run}-${i}`), fresh = `${run}-fresh`, friend = `${run}-friend`;
+  try {
+    for (const id of ids) await store.insert(id, `h-${id}`, card(id), then);
+    await store.insert(fresh, `h-${fresh}`, card('fresh'), now);
+    await store.insert(friend, `h-${friend}`, card('friend'), now);
+    for (const id of ids) {
+      await store.setMail({ id, email: `${id}@example.org`, code: `c-${id}`, ok: 1, asked: then, told: '' });
+      await store.setHello(`${id}:${friend}`, id, 1, then);
+      await store.setVerdict(`${id}:${friend}`, id, 1, 0, then);
+    }
+    await store.setHello(`${fresh}:${friend}`, fresh, 1, now);
+    await store.setMail({ id: fresh, email: 'fresh@example.org', code: `c-${fresh}`, ok: 1, asked: now, told: '' });
+    statements = 0;
+    assert.equal(await store.purge(now - 180 * 86_400_000), old);
+    assert.ok(statements <= 40, `${statements} delete statements for ${old} cards (it was 8 per card)`);
+    const snapshot = await store.sync();
+    assert.deepEqual([...snapshot.entries.keys()].filter((id) => id.startsWith(run)).sort(), [fresh, friend].sort());
+    assert.equal(await store.mail(ids[0] ?? ''), null, 'an expired card takes its address with it');
+    assert.equal((await store.hellos(friend)).size, 1, 'only the fresh pair is left');
+    assert.equal(await store.mail(fresh) !== null, true);
+  } finally {
+    await store.remove(fresh); await store.remove(friend);
+    await store.close();
+  }
+});
+
 test('Postgres driver: a connection that breaks while idle is logged, not thrown at the whole process', async (t) => {
   const { default: client } = await import('pg');
   const Real = client.Pool;

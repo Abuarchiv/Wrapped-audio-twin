@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { createHash } from 'node:crypto';
+import { createApi } from '../src/server/api.ts';
+import { openStore, sqliteDriver } from '../src/server/store.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
 
@@ -93,6 +95,20 @@ test('API: saving the card from an edit form that was opened earlier does not li
     assert.equal(me.entry.bio, 'new bio');
   } finally {
     await s.close();
+  }
+});
+
+test('API: the daily purge runs once, and a purge that breaks does not fail the request that happened to start it', async (t) => {
+  const store = await openStore(await sqliteDriver(':memory:'));
+  let purges = 0;
+  const api = createApi({ store: { ...store, purge: async () => { purges++; throw new Error('database gone'); } }, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost' });
+  const logged = t.mock.method(console, 'error', () => {});
+  try {
+    for (let i = 0; i < 3; i++) assert.equal((await api({ method: 'GET', path: '/api/pulse', ip: '1.1.1.1', body: undefined })).status, 200);
+    assert.equal(purges, 1, 'not tried again by every request');
+    assert.match(String(logged.mock.calls[0]?.arguments[0]), /Purge failed/);
+  } finally {
+    await store.close();
   }
 });
 

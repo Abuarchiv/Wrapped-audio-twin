@@ -53,6 +53,8 @@ export function Flow(props: FlowProps) {
   const [placeChecked, setPlaceChecked] = useState(false);
   const [locateStatus, setLocateStatus] = useState<string | null>(null);
   const [scanStatus, setScanStatus] = useState('');
+  /** On the one-screen way a failed read is told at the top, where the card is: a line under the buttons goes unseen. */
+  const [scanProblem, setScanProblem] = useState('');
   /** The step a person jumped from to "Save and start searching": the last step is then only consent, and Back returns there. */
   const [quickFrom, setQuickFrom] = useState<number | null>(null);
   const [birthdayStatus, setBirthdayStatus] = useState('');
@@ -198,6 +200,8 @@ export function Flow(props: FlowProps) {
   /** `fresh`: screenshots brought from the home page start a new card, whatever an earlier visit left in this tab. */
   const scan = async (who: 'claim' | 'self', files: File[], fresh = false): Promise<void> => {
     if (!files.length) return;
+    setScanProblem('');
+    const fail = (text: string): void => { if (full) setScanStatus(text); else { setScanStatus(''); setScanProblem(text); } };
     if (fresh) { live.current.draft = { ...live.current.draft, claim: blankDraft().claim }; setDraft(live.current.draft); }
     const startedAt = step;
     // Reading takes a while. A slow scan must not write into a step the person has moved on from.
@@ -213,7 +217,7 @@ export function Flow(props: FlowProps) {
         ? await scanImages(files.slice(0, 6), locale, (text, guessed) => parseWrapped(text, index, locale, guessed), onStep)
         : await scanImages(files.slice(0, 1), locale, parseSummary, onStep);
       if (!active()) return;
-      if (!Object.keys(fields).length) { setScanStatus(who === 'self' ? t.sumNone : t.scanNone); setTelling(null); return; }
+      if (!Object.keys(fields).length) { fail(who === 'self' ? t.sumNone : t.scanNone); setTelling(null); return; }
       // Typed details win over the screenshot; in the music lists the screenshot adds what is new.
       const before = live.current.draft;
       const next: Draft = who === 'claim' ? { ...before, claim: (full ? mergeScan : replaceScan)(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
@@ -238,7 +242,7 @@ export function Flow(props: FlowProps) {
       setTelling(clues.length ? clues : null);
     } catch (err) {
       console.error(err);
-      if (active()) setScanStatus(t.scanFail);
+      if (active()) fail(t.scanFail);
       setTelling(null);
     }
   };
@@ -331,13 +335,14 @@ export function Flow(props: FlowProps) {
           <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{ready ? t.qTitle : t.qPick}</h1>
           {!ready && <p className="quiet">{t.qPickText}</p>}
         </div>
+        {scanProblem && <p className="error wide" role="alert" data-scan-problem>{scanProblem}</p>}
         {ready && <DraftCard draft={draft} />}
         <form className="form quick-form" noValidate data-quick onSubmit={(e) => void quickSave(e)}>
           {ready && mode === 'new' && <p className="hint wide">{t.qConsent} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>}
           {ready && <button className="btn btn-wide" type="submit" data-quick-save disabled={busy}>{mode === 'edit' ? t.saveChanges : t.qGo}</button>}
           {ready && !linked && <p className="hint wide need-link" data-need-link>{t.qNeedLink}</p>}
           <label className={ready ? 'btn-line btn-wide scan-pick' : 'btn btn-wide scan-pick'}>
-            <input className="sr" type="file" accept="image/*" multiple data-scan="claim" onClick={() => warmScan(locale)} onChange={(e) => { void scan('claim', [...(e.target.files ?? [])]); e.target.value = ''; }} />
+            <input className="sr" type="file" accept="image/*" multiple data-scan="claim" onClick={() => warmScan(locale)} onChange={(e) => { void scan('claim', [...(e.target.files ?? [])], !ready && mode === 'new'); e.target.value = ''; }} />
             {!ready ? t.scanBtn : linked ? t.qMore : t.qAddLink}
           </label>
           <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>

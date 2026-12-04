@@ -275,7 +275,7 @@ export const fr: Messages = {
   askYes: 'Oui, montre-moi',
   askNo: 'Pas maintenant',
   scanBtn: 'Choisir des captures',
-  scanLoading: 'La reconnaissance de texte se charge. La première fois prend quelques secondes …',
+  scanLoading: 'Lecture de tes cartes …',
   scanStep: (i, n) => `Lecture de l’image ${i} sur ${n} …`,
   scanNone: 'Aucune carte de twin reconnue dans les images. Saisis les indications à la main.',
   scanFail: 'La reconnaissance de texte n’a pas démarré. Saisis les indications à la main.',

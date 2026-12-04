@@ -508,6 +508,8 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 @media (max-width: 400px) {
   .bar-link { max-width: 7.4rem; padding-block: 0.3rem; line-height: 1.15; white-space: normal; }
   .nowp { max-width: 7.6rem; line-height: 1.15; white-space: normal; }
+  main[data-view='home'] ~ .legal { gap: 0.5rem; padding-inline: 0.75rem; }
+  .legal a, .legal select { letter-spacing: 0; }
 }
 
 /* ---------- Things to do inside the story, as Wrapped has them ---------- */
@@ -944,6 +946,13 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 .finale { height: 230svh; }
 .finale > .moment { position: sticky; top: 0; height: 100svh; min-height: 0; }
 .finale .plate { padding-top: 53svh; }
+/* The line and the action share one column: the line sits right above the buttons and can never run under them,
+   on a 320 × 568 phone and on a wide screen alike. */
+.moment.frame { grid-template-rows: 1fr auto; align-content: stretch; gap: 1.1rem; padding: 0 var(--gut) max(1.2rem, env(safe-area-inset-bottom) + 0.7rem); }
+.moment.frame > .plate { position: static; align-self: end; padding: 0; }
+.moment.frame > .frame-foot { position: static; }
+/* At the end of the page the footer pill hangs into the last screen: the action stays above it. */
+.finale > .moment.frame { padding-bottom: 4.2rem; }
 /* A short screen has room for the line and the action, not for more. */
 @media (max-height: 700px) { .finale .sub, .finale .ramp { display: none; } }
 

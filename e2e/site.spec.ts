@@ -14,7 +14,7 @@ function watch(page: Page): string[] {
 }
 
 test('every page is complete HTML for search engines, in its own language', async ({ request }) => {
-  expect(allPagePaths()).toHaveLength(40);
+  expect(allPagePaths()).toHaveLength(50);
   for (const { locale, slug, path } of allPagePaths()) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
@@ -28,6 +28,8 @@ test('every page is complete HTML for search engines, in its own language', asyn
     expect(html, `${path}: indexable`).not.toContain('noindex');
     expect(html, `${path}: no trademark boilerplate in the visible text`).not.toMatch(/independent fan project|trademarks of Spotify/);
     expect(html, path).toContain(`content="${ORIGIN}/og/`);
+    expect(html, `${path}: the preview picture for X too`).toContain(`<meta name="twitter:image" content="${ORIGIN}/og/${locale}.jpg"`);
+    expect(html, path).toContain('<meta name="twitter:card" content="summary_large_image"');
     const description = /name="description" content="([^"]+)"/.exec(html)?.[1] ?? '';
     expect(description.length, `${path}: description length`).toBeGreaterThanOrEqual(120);
     expect(description.length, `${path}: description length`).toBeLessThanOrEqual(185);
@@ -83,7 +85,7 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
-  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(40);
+  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(50);
   for (const path of ['/og.jpg', '/og/en.jpg', '/og/de.jpg', '/og/es.jpg', '/og/pt.jpg', '/og/fr.jpg']) expect((await request.get(path)).headers()['content-type'], path).toBe('image/jpeg');
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
@@ -120,6 +122,10 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   for (const part of ['GeoNames', 'creativecommons.org/licenses/by/4.0/', 'Natural Earth', '/fonts/OFL.txt', 'LICENSE-tesseract.js.md', 'noindex,follow']) expect(creditsHtml).toContain(part);
   for (const file of ['/fonts/OFL.txt', '/fonts/OFL-Figtree.txt', '/vendor/tesseract/LICENSE-tesseract.js.md']) expect((await request.get(file)).status(), file).toBe(200);
   expect((await request.get('/de/credits/')).status()).toBe(404);
+  const favicon = await request.get('/favicon.ico');
+  expect(favicon.status()).toBe(200);
+  expect(favicon.headers()['content-type']).toMatch(/icon/);
+  expect((await favicon.body()).subarray(0, 4).toString('hex'), 'an icon file').toBe('00000100');
   expect((await request.post('/api/entries/', { data: 'x'.repeat(40_000), headers: { 'content-type': 'application/json' } })).status()).toBe(413);
 });
 
@@ -202,6 +208,22 @@ test('the service worker keeps the shell available offline and never handles /ap
   expect(problems.filter((message) => !/ERR_INTERNET_DISCONNECTED|status of 401/.test(message))).toEqual([]);
 });
 
+test('the notice and the policy are pages of their own, in every language, and the footer links to them off the home page', async ({ request }) => {
+  for (const locale of LOCALES) {
+    for (const slug of ['imprint', 'privacy'] as const) {
+      const path = pagePath(locale, slug), response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      const html = await response.text();
+      expect(html, path).toContain(`<link rel="canonical" href="${ORIGIN}${path}"`);
+      expect(html, path).toContain('hallo@wrappedaudiotwin.com');
+      expect(html, `${path}: indexable`).not.toContain('noindex');
+      expect(html.match(/<h1[ >]/g), path).toHaveLength(1);
+    }
+    const guide = await (await request.get(pagePath(locale, 'audio-twin'))).text();
+    for (const slug of ['imprint', 'privacy'] as const) expect(guide, `${locale}: the footer links to the ${slug}`).toContain(`href="${pagePath(locale, slug)}"`);
+  }
+});
+
 test('"Install app" appears only where it can work, and says so in every language', async ({ browser }) => {
   // Six page loads with the WebGL stage on a CI runner without a GPU: more time than one load needs.
   test.slow();
@@ -261,6 +283,13 @@ test('the bare address follows the visitor (country, then device); a prefix or a
   for (const visitor of [{ country: 'US', language: 'de-DE,de;q=0.9' }, { country: 'JP', language: 'ja' }, {}, { country: 'DE', language: 'de-DE', cookie: 'NEXT_LOCALE=en' }]) {
     expect((await ask('/', visitor)).status(), `${JSON.stringify(visitor)} gets English`).toBe(200);
   }
+  // Crawlers, including Google's URL inspection, get the English page at "/" whatever country they come from.
+  for (const agent of ['Mozilla/5.0 (compatible; Googlebot/2.1)', 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0)']) {
+    const crawled = await request.get('/', { maxRedirects: 0, headers: { 'user-agent': agent, 'x-vercel-ip-country': 'DE', 'accept-language': 'de' } });
+    expect(crawled.status(), agent).toBe(200);
+    expect(crawled.headers().vary, 'the answer at "/" depends on the visitor, and says so').toMatch(/Accept-Language[\s\S]*Cookie/);
+  }
+  expect((await ask('/', { country: 'DE' })).headers().vary).toMatch(/Accept-Language/);
   expect((await ask('/?utm=x', { country: 'DE' })).headers().location, 'a query string survives').toBe('/de/?utm=x');
   expect((await request.get('/', { maxRedirects: 0, headers: { 'x-vercel-ip-country': 'DE', 'sec-fetch-site': 'same-origin' } })).status(), 'a click inside the site keeps the language being read').toBe(200);
   for (const path of ['/audio-twin/', '/fr/', '/es/contact-audio-twin/', '/credits/', '/api/pulse/']) expect((await ask(path, { country: 'DE', language: 'de-DE' })).status(), `${path} states its language`).toBe(200);

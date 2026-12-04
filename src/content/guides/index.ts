@@ -1,8 +1,9 @@
 // The guides as ready-made pages: HTML for the article, plus what search engines read about it.
 // Runs at build time only (getStaticProps). The texts are our own static content, so they are trusted HTML.
-import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, buildDate, homePath, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
-import type { GuideSlug, Locale, SearchGuideSlug } from '../../domain/locales.ts';
+import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, buildDate, homePath, isLegalSlug, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
+import type { GuideSlug, LegalSlug, Locale, SearchGuideSlug } from '../../domain/locales.ts';
 import { MESSAGES } from '../../i18n/index.ts';
+import { LEGAL, LEGAL_DESCRIPTIONS, legalOperator } from '../legal.ts';
 import { HOW_TO } from './how-to.ts';
 import { assertMatchDemo } from './match-demo.ts';
 import { MATCH, MATCH_SOURCE } from './match.ts';
@@ -96,7 +97,19 @@ function matchPage(locale: Locale): GuidePage {
   };
 }
 
-export const guidePage = (locale: Locale, slug: GuideSlug | SearchGuideSlug): GuidePage => (slug === 'audio-twin-match' ? matchPage(locale) : faqPage(locale, slug));
+/** The legal notice or the privacy policy as a page of its own: the same text as the view behind the "#". */
+function legalPage(locale: Locale, slug: LegalSlug): GuidePage {
+  const [title, body] = LEGAL[locale][slug], other = slug === 'imprint' ? 'privacy' : 'imprint';
+  const html = body(legalOperator(locale));
+  return {
+    title: `${title} | Wrapped Audio Twin`, description: LEGAL_DESCRIPTIONS[locale][slug], className: '', crumb: title,
+    html: `<h1 class="title">${esc(title)}</h1>${html}<div class="row"><a class="textlink" href="${pagePath(locale, other)}">${esc(LEGAL[locale][other][0])}</a> · <a class="textlink" href="${homePath(locale)}">Wrapped Audio Twin</a></div>`,
+    jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: title, inLanguage: locale, dateModified: buildDate() },
+  };
+}
+
+export const guidePage = (locale: Locale, slug: GuideSlug | SearchGuideSlug | LegalSlug): GuidePage =>
+  (isLegalSlug(slug) ? legalPage(locale, slug) : slug === 'audio-twin-match' ? matchPage(locale) : faqPage(locale, slug));
 
 export interface HomeLinks {
   /** Link text for the matching guide. */

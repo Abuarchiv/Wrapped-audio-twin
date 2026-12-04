@@ -42,5 +42,7 @@ test('crawlers are told apart from people, so "/" never redirects a search engin
   assert.equal(isCrawler('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'), true);
   assert.equal(isCrawler('Mozilla/5.0 (compatible; bingbot/2.0)'), true);
   assert.equal(isCrawler('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1'), false);
+  assert.equal(isCrawler('Mozilla/5.0 (compatible; Google-InspectionTool/1.0)'), true, 'the URL inspection of Search Console does not say "bot"');
+  assert.equal(isCrawler('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'), false);
   assert.equal(isCrawler(null), false);
 });

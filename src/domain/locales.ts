@@ -24,8 +24,13 @@ export const SEARCH_GUIDE_SLUGS = ['what-is-audio-twin', 'contact-audio-twin', '
 export type SearchGuideSlug = (typeof SEARCH_GUIDE_SLUGS)[number];
 export const isSearchGuideSlug = (value: unknown): value is SearchGuideSlug => typeof value === 'string' && (SEARCH_GUIDE_SLUGS as readonly string[]).includes(value);
 
+/** The legal notice and the privacy policy: pages of their own, so they can be linked and found. */
+export const LEGAL_SLUGS = ['imprint', 'privacy'] as const;
+export type LegalSlug = (typeof LEGAL_SLUGS)[number];
+export const isLegalSlug = (value: unknown): value is LegalSlug => typeof value === 'string' && (LEGAL_SLUGS as readonly string[]).includes(value);
+
 /** A page of the site: '' is the home page. Every page exists in every language. */
-export type PageSlug = GuideSlug | SearchGuideSlug | '';
+export type PageSlug = GuideSlug | SearchGuideSlug | LegalSlug | '';
 
 /** Path of a page in a language. Addresses end in a slash, matching `trailingSlash: true`. */
 export const pagePath = (locale: Locale, slug: PageSlug = ''): string => homePath(locale) + (slug ? `${slug}/` : '');
@@ -37,7 +42,7 @@ export interface PageAddress {
 }
 /** Every indexable page, in sitemap order. */
 export const allPagePaths = (): PageAddress[] =>
-  (['', ...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS] as const).flatMap((slug) => LOCALES.map((locale) => ({ locale, slug, path: pagePath(locale, slug) })));
+  (['', ...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS, ...LEGAL_SLUGS] as const).flatMap((slug) => LOCALES.map((locale) => ({ locale, slug, path: pagePath(locale, slug) })));
 
 /** Today's date (UTC, YYYY-MM-DD). Pages are built on every deploy, so this is the deploy date: `dateModified`, sitemap `lastmod`. */
 export const buildDate = (): string => new Date().toISOString().slice(0, 10);

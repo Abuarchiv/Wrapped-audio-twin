@@ -31,6 +31,30 @@ export function legalOperator(locale: Locale, operator: Operator = OPERATOR): Le
 export type LegalPage = 'imprint' | 'privacy';
 type LegalText = [title: string, body: (o: LegalOperator) => string];
 
+/** What search results show under each page: the two texts say what they cover, not just their names. */
+export const LEGAL_DESCRIPTIONS: Record<Locale, Record<LegalPage, string>> = {
+  en: {
+    imprint: 'Legal notice of Wrapped Audio Twin: who runs the free, private service, how to reach the operator by email, and the licences of what the site is built with.',
+    privacy: 'Privacy policy of Wrapped Audio Twin: what is stored when you post a card, who sees what, how long it is kept, and how to delete it. Screenshots stay on your device.',
+  },
+  de: {
+    imprint: 'Impressum von Wrapped Audio Twin: wer das kostenlose, private Angebot betreibt, wie du den Betreiber per E-Mail erreichst und welche Lizenzen in der Seite stecken.',
+    privacy: 'Datenschutz bei Wrapped Audio Twin: was beim Eintragen deiner Karte gespeichert wird, wer was sieht, wie lange es bleibt und wie du es löschst. Screenshots bleiben bei dir.',
+  },
+  es: {
+    imprint: 'Aviso legal de Wrapped Audio Twin: quién gestiona este servicio gratuito y privado, cómo contactar con el responsable por correo y las licencias de lo que usa el sitio.',
+    privacy: 'Privacidad en Wrapped Audio Twin: qué se guarda al publicar tu tarjeta, quién ve qué, cuánto tiempo se conserva y cómo borrarlo. Las capturas se quedan en tu dispositivo.',
+  },
+  pt: {
+    imprint: 'Aviso legal do Wrapped Audio Twin: quem gere este serviço gratuito e privado, como contactar o responsável por e-mail e as licenças do que o site usa.',
+    privacy: 'Privacidade no Wrapped Audio Twin: o que fica guardado quando publicas o teu cartão, quem vê o quê, quanto tempo se mantém e como apagar. As capturas ficam no teu aparelho.',
+  },
+  fr: {
+    imprint: 'Mentions légales de Wrapped Audio Twin : qui exploite ce service gratuit et privé, comment joindre l’exploitant par e-mail et les licences de ce qui compose le site.',
+    privacy: 'Confidentialité de Wrapped Audio Twin : ce qui est enregistré avec ta carte, qui voit quoi, pendant combien de temps et comment l’effacer. Les captures restent sur ton appareil.',
+  },
+};
+
 export const LEGAL: Record<Locale, Record<LegalPage, LegalText>> = {
   de: {
     imprint: ['Impressum', (o: LegalOperator) => `

@@ -210,11 +210,54 @@ test('a twin in the same country is counter-evidence unless the connection card 
   assert.deepEqual(st(R, [...crowd, R, inSpain('S', 31, 3)]).links, [], 'same country and the cards differ');
 });
 
+// A pair whose connection cards are identical, with everything Wrapped shows about each other and each one's own details.
+const RARE = { artists: ['Mdou Moctar', 'Khruangbin'], shared: 8, genre: 'psychedelic rock', song: { title: 'Afrique Victime', artist: 'Mdou Moctar' } };
+const rarePair = (slipA: object = {}, slipB: object = {}, linkB: object = RARE): [StoredEntry, StoredEntry] => [
+  make('RA', { self: { country: 'DE', place: { lat: 52.5, lon: 13.4 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, artists: ['Mdou Moctar'], ...slipA }, claim: { country: 'ES', place: { label: 'Barcelona', lat: 41.39, lon: 2.17 }, age: 33, sign: 'virgo', listen: 'latenight', joined: { y: 2020, m: 6 }, link: RARE } }),
+  make('RB', { self: { country: 'ES', place: { lat: 41.4, lon: 2.2 }, age: 33, sign: 'virgo', listen: 'latenight', joined: { y: 2020, m: 6 }, artists: ['Khruangbin'], ...slipB }, claim: { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: linkB } }),
+];
+
+test('the genre is named differently in two languages, and a count read one off: no evidence against a pair that agrees on the artists', () => {
+  const stats = buildStats(crowd);
+  const [P, Q] = sparsePair(['Neon Heron', 'Paper Orbit'], ['Neon Heron', 'Paper Orbit']);
+  const withCard = (e: StoredEntry, more: object): StoredEntry => ({ ...e, claim: { ...e.claim, link: { ...e.claim.link, ...more } } });
+  const bitsOf = (q: StoredEntry): number => score(prepare(P, stats), q).bits;
+  const noGenre = bitsOf(withCard(Q, { genre: null, shared: null }));
+  const translated = score(prepare(withCard(P, { genre: 'Indie' }), stats), withCard(Q, { genre: 'Indie alternativo' }));
+  assert.notEqual(translated.fields.find((f) => f.f === 'cardGenre')?.o, 'disagree');
+  assert.equal(translated.bits - bitsOf(withCard(Q, { genre: null, shared: 6 })), 0, 'a translated genre name weighs nothing');
+  const slip = score(prepare(P, stats), withCard(Q, { genre: null, shared: 7 }));
+  assert.equal(slip.cardAgree, true);
+  assert.ok(Math.abs(slip.bits - noGenre) < 1e-9, 'one off is a reading slip, it weighs nothing');
+  // A count far off still counts against the pair, and a pair that does not agree keeps counting genre and count against it.
+  assert.ok(score(prepare(P, stats), withCard(Q, { genre: null, shared: 40 })).bits < noGenre - 2);
+  const other = (artists: string[]): StoredEntry => withCard(Q, { artists, genre: 'Indie alternativo', shared: 7 });
+  const stranger = score(prepare(withCard(P, { genre: 'Indie' }), stats), other(['Some Band', 'Other Act']));
+  assert.equal(stranger.fields.find((f) => f.f === 'cardGenre')?.o, 'disagree');
+  assert.equal(stranger.fields.find((f) => f.f === 'cardShared')?.o, 'disagree');
+});
+
+test('two wrong own details do not lose a pair whose connection cards agree completely', () => {
+  const slipped = (a: object, b: object): [StoredEntry, StoredEntry] => rarePair(a, b);
+  const wrong = { listen: 'morning', joined: { y: 2017, m: 9 } }; // listening time and join year typed wrong
+  const wrongB = { listen: 'afternoon', joined: { y: 2021, m: 6 } };
+  for (const [a, b] of [rarePair(), rarePair({}, wrongB), slipped(wrong, wrongB)]) {
+    const list = [...crowd, a, b];
+    assert.equal(st(a, list).links[0]?.pair, pairKey('RA', 'RB'), 'the pair is shown to the first person');
+    assert.equal(st(b, list).links[0]?.pair, pairKey('RA', 'RB'), 'and to the second');
+  }
+  // Three wrong details, one more than the rule allows, or a count that disagrees: not shown.
+  const [a3, b3] = rarePair({}, { ...wrongB, age: 40 });
+  assert.deepEqual(st(b3, [...crowd, a3, b3]).links, []);
+  const [a4, b4] = rarePair(wrong, wrongB, { ...RARE, shared: 3 });
+  assert.deepEqual(st(a4, [...crowd, a4, b4]).links.filter((l) => l.kind !== 'inbound'), []);
+});
+
 test('candidates: loosely fitting cards with an artist pair are offered with a check question and no private data', () => {
   const U = make('U', { self: { country: 'DE', age: 29, sign: 'pisces' }, claim: { ...PARIS, age: 50, link: card(['Neon Heron', 'Paper Orbit']) } });
   const X = make('X', {
     alias: 'Xaver-secret', contact: '@xaver-secret',
-    self: { ...PARIS, age: 44, artists: ['Own Secret Artist'], songs: ['Private Song - Own Secret Artist'] },
+    self: { ...PARIS, age: 44, listen: 'morning', artists: ['Own Secret Artist'], songs: ['Private Song - Own Secret Artist'] },
     claim: { ...BERLIN, listen: null, link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7, genre: 'Secret Genre', song: { title: 'Secret Song', artist: 'Neon Heron' } }, gift: { title: 'Secret Gift', artist: 'Neon Heron', plays: 99 } },
   });
   const noPair = make('N', { self: PARIS, claim: { ...BERLIN, link: { artists: ['Neon Heron'] } } });
@@ -244,4 +287,16 @@ test('candidates: loosely fitting cards with an artist pair are offered with a c
   assert.deepEqual(after.candidates, []);
   assert.equal(after.links[0]?.kind, 'inbound');
   assert.equal(st(X, list, claimed).links[0]?.kind, 'outbound', 'X now sees a person who said "that is me"');
+});
+
+test('a short artist name read with one wrong letter still agrees between the two connection cards, but not as a guess', () => {
+  const [P, Q] = sparsePair(['Drake', 'SZA'], ['Drak3', 'SZA']);
+  const list = [...crowd, P, Q];
+  assert.equal(st(P, list).links[0]?.kind, 'mutual', 'Drake and Drak3 are one card');
+  assert.equal(st(Q, list).links[0]?.kind, 'mutual');
+  // One artist in common is still not a pair.
+  const [P2, Q2] = sparsePair(['Drake', 'SZA'], ['Drake', 'Feid']);
+  assert.deepEqual(st(P2, [...crowd, P2, Q2]).links.filter((l) => l.kind !== 'inbound'), [], 'one artist alone is not a pair');
+  // The check question keeps its strict rule: what a person types is not a reading of the same text.
+  assert.equal(answersCandidate(make('X', { self: PARIS, claim: { ...BERLIN, link: card(['Drake', 'SZA']) } }), 'SZ4'), false);
 });

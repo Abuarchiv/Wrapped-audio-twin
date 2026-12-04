@@ -315,7 +315,7 @@ export const fr: Messages = {
   ySkip: 'Passer',
   yReplay: 'Revoir',
   y1a: 'Attends.',
-  y1b: 'Il s’est passé quelque chose dans ta recherche.',
+  y1b: 'Quelqu’un correspond à ta carte.',
   y2a: 'Quelqu’un a recopié une carte.',
   y2b: 'Et elle te décrit.',
   y2c: 'Quelqu’un s’est reconnu dans ta carte.',

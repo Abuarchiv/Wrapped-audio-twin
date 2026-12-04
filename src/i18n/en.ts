@@ -316,7 +316,7 @@ export const en = {
   ySkip: 'Skip',
   yReplay: 'Watch again',
   y1a: 'Hold on.',
-  y1b: 'Something happened with your search.',
+  y1b: 'Someone fits your card.',
   y2a: 'Someone typed in a card.',
   y2b: 'And it describes you.',
   y2c: 'Someone recognised themselves in your card.',

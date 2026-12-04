@@ -191,3 +191,44 @@ for (const [width, height] of [[320, 568], [1440, 900]] as const) {
     await context.close();
   });
 }
+
+test('in the match story the facts sheet is a whole card, and the note under the buttons is a note, not a third button @phone', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request, false);
+  for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/#/me?k=${keyA}`);
+    await expect(page.locator('.story')).toBeVisible();
+    // Walk the slides: reduced motion does not advance them by itself.
+    let sheet: string[] | null = null;
+    for (let step = 0; step < 8 && !(await page.locator('.story-nav.connect').count()); step += 1) {
+      if (!sheet && (await page.locator('.story-facts').count())) {
+        sheet = await page.locator('.story-facts').evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius]; });
+      }
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(150);
+    }
+    expect(sheet, `${width} px: the sheet of facts was shown`).not.toBeNull();
+    expect(new Set(sheet).size, `${width} px: the same corner on all four`).toBe(1);
+    const hint = await page.locator('.story-nav.connect .hint').evaluate((el) => { const s = getComputedStyle(el); return { background: s.backgroundColor, radius: s.borderTopLeftRadius }; });
+    expect(hint, `${width} px: the note has no box`).toEqual({ background: 'rgba(0, 0, 0, 0)', radius: '0px' });
+    await context.close();
+  }
+});
+
+test('the pair of avatars keeps one colour per role: you are lavender, your twin is coral, as everywhere else on the site', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request, false);
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${keyA}`);
+  await expect(page.locator('.story')).toBeVisible();
+  for (let step = 0; step < 8 && !(await page.locator('.story .twin-pair').count()); step += 1) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150); }
+  const colours = await page.evaluate(() => {
+    const paint = (css: string): string => { const probe = document.createElement('i'); probe.style.background = css; document.body.append(probe); const value = getComputedStyle(probe).backgroundColor; probe.remove(); return value; };
+    const face = (selector: string): string => getComputedStyle(document.querySelector(selector) as Element).backgroundColor;
+    return { you: face('.twin-pair figure:first-child .face'), twin: face('.twin-pair figure:last-child .face'), lav: paint('var(--lav)'), coral: paint('var(--coral)') };
+  });
+  expect(colours.you, 'you').toBe(colours.lav);
+  expect(colours.twin, 'your twin').toBe(colours.coral);
+  await context.close();
+});

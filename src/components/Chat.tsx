@@ -55,6 +55,8 @@ export function Chat({ pair, name, sub, odds, ice, onClose, onEnded }: ChatProps
     else setProblem(errorText(err, t));
   };
   const onLook = useEffectEvent(take), onLookFail = useEffectEvent(fail);
+  // Funnel: the chat was opened. Only the event name leaves the page.
+  useEffect(() => { void api.count('chat').catch(() => {}); }, []);
   useEffect(() => {
     let live = true;
     const look = (): void => {

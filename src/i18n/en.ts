@@ -1,5 +1,8 @@
 // English texts. This file is the reference: its shape is the `Messages` type every other language must satisfy,
 // so a missing or misspelled key in a translation fails the type check.
+/** Thousands grouped the way this language writes them: 1.020, not 1020. */
+const num = new Intl.NumberFormat('en').format;
+
 export const en = {
   skip: 'Skip to content',
   language: 'Language',
@@ -28,7 +31,7 @@ export const en = {
   v3k: 'Your chat', v3: 'Private, text only',
   v4k: 'Deleting', v4: 'Any time',
   start: 'Start my search',
-  haveKey: 'I’ve been here before',
+  haveKey: 'I already have a card',
   pulse: (n: number): string => n === 0 ? 'Nobody is waiting yet. Be the first card.' : n === 1 ? 'card is waiting for its twin right now.' : 'cards are waiting for their twin right now.',
   exNear: 'Your audio twin is close to',
   builtBy: 'Built by',
@@ -177,7 +180,7 @@ export const en = {
 
   openTitle: 'Your search is running.',
   openText: "Post your card, so your twin can find you.",
-  count: (n: number): string => n === 1 ? 'So far only your card is here.' : `${n} cards are waiting right now.`,
+  count: (n: number): string => n === 1 ? 'So far only your card is here.' : `${num(n)} cards are waiting right now.`,
   newSince: (n: number): string => n === 1 ? 'One new since your last visit.' : `${n} new since your last visit.`,
   you: 'You',
   twin: 'Twin',
@@ -334,7 +337,7 @@ export const en = {
   y2c: 'Someone recognised themselves in your card.',
   y2d: 'And said: that is me.',
   y3: 'Your card points right there.',
-  y4in: 'This was on the card:',
+  y4in: 'How your twin’s card describes you:',
   y4out: 'How your card fits:',
   y5: 'Look closely. Then you decide.',
   yGo: 'Have a look',
@@ -434,12 +437,12 @@ export const en = {
     title: 'How the search is going',
     all: 'See everything',
     waiting: (n: number): string => (n === 1 ? 'card is looking for its twin right now.' : 'cards are looking for their twin right now.'),
-    newDay: (n: number): string => (n === 1 ? '1 new card in the last 24 hours.' : `${n} new cards in the last 24 hours.`),
+    newDay: (n: number): string => (n === 1 ? '1 new card in the last 24 hours.' : `${num(n)} new cards in the last 24 hours.`),
     latest: (when: string) => `The newest came ${when}.`,
     found: (n: number): string => (n === 1 ? 'pair has found each other.' : 'pairs have found each other.'),
     where: (n: number) => `Cards from ${n} countries`,
     inPlaces: 'countries are in.',
-    cards: (n: number): string => (n === 1 ? '1 card' : `${n} cards`),
+    cards: (n: number): string => (n === 1 ? '1 card' : `${num(n)} cards`),
     artists: 'Artists on the most cards',
     genres: 'Genres on the most cards',
     typical: 'The typical card here',
@@ -457,7 +460,6 @@ export const en = {
     title: 'Your twin is up for a chat',
     text: 'Your twin already said yes and is open to be contacted. Want to connect too?',
     first: 'Say yes and you are open to a chat. Nothing happens until your twin says yes too.',
-    waitingYou: 'Waiting on you',
     open: 'Open to be contacted',
     notYet: 'Not yet',
     yes: 'Yes, connect us',

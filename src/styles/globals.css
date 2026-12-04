@@ -191,6 +191,8 @@ select.input {
 select.input:has(option[value='']:checked) { color: var(--mute); font-weight: 500; font-stretch: 105%; }
 select.input option { background: var(--raise); color: var(--ink); font-family: var(--text); }
 textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
+/* A pasted link is a code, not a headline: in the wide display face it ran off a phone after 24 characters. */
+#key-in { font-family: var(--text); font-stretch: 100%; font-weight: 600; font-size: 1rem; }
 .check { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem; align-items: start; color: var(--ink); font-size: 0.95rem; font-weight: 400; cursor: pointer; }
 .check input { appearance: none; width: 1.5rem; height: 1.5rem; margin: 0.05rem 0 0; border: 1px solid var(--mute); border-radius: 50%; background: none; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
 .check input:checked { border-color: var(--story); background: var(--story) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' fill='none' stroke='%231f1f1f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 5.2l3 3 6-6.4'/%3E%3C/svg%3E") center / 0.8rem no-repeat; }
@@ -360,7 +362,7 @@ main[data-view='home'] ~ .legal button, main[data-view='home'] ~ .legal #install
 /* The language select looks like the links next to it; the list itself is drawn by the device. */
 .legal select { appearance: none; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .legal select option { background: var(--raise); color: var(--ink); }
-main[data-view='story'] ~ .legal { display: none; }
+main[data-view='story'] ~ .legal, main:has(> .story) ~ .legal { display: none; } /* also the reveal after a scan: "Install app" sat under its Next button */
 .legal-page { max-width: 40rem; margin: 0 auto; padding: clamp(6.5rem, 16svh, 9rem) 1.25rem 12rem; }
 .legal-page .title { margin-bottom: 0.9rem; }
 .legal-page h2 { margin: 2rem 0 0.4rem; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 128%; font-size: 1.05rem; line-height: 1.25; }
@@ -497,6 +499,12 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
   main[data-view='home'] ~ .legal { gap: 0.7rem; padding: 0 0.85rem; }
   .legal a, .legal select { letter-spacing: 0.03em; font-size: 0.625rem; }
   .frame-foot { bottom: 3.6rem; }
+}
+/* Small phones: on one line, the way back and a long live fact ("1.020 neu in 24 Std.") pushed the mark off a 320 px
+   screen. Both break onto two short lines instead. */
+@media (max-width: 400px) {
+  .bar-link { max-width: 7.4rem; padding-block: 0.3rem; line-height: 1.15; white-space: normal; }
+  .nowp { max-width: 7.6rem; line-height: 1.15; white-space: normal; }
 }
 
 /* ---------- Things to do inside the story, as Wrapped has them ---------- */

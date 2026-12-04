@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, errorText } from '../client/api.ts';
 import { isEmail } from '../client/draft.ts';
-import type { MailState } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 
 interface NotifyProps {
@@ -23,9 +22,10 @@ export function Notify({ stored, onStored, forChat = false }: NotifyProps) {
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
-  const [answer, setAnswer] = useState<MailState | undefined>(undefined);
+  /** The address the confirmation went to. Until then the form stays, also after a mail that did not go out. */
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
-  if (pulse?.mail === false || (stored && answer === undefined)) return null;
+  if (pulse?.mail === false || (stored && sentTo === null)) return null;
   const title = forChat ? t.notifyChatTitle : t.notifyTitle;
   const submit = (e: FormEvent): void => {
     e.preventDefault();
@@ -34,14 +34,15 @@ export function Notify({ stored, onStored, forChat = false }: NotifyProps) {
     setBusy(true);
     api.setEmail(email).then(({ mail }) => {
       setLastMail(mail);
-      setAnswer(mail);
+      if (mail !== 'asked' && mail !== 'ok') { setStatus(t.mailFailed); setBusy(false); return; }
+      setSentTo(email.toLowerCase());
       onStored?.(email.toLowerCase());
     }, (err: unknown) => { setStatus(errorText(err, t)); setBusy(false); });
   };
   return (
     <section className="panel sheet" aria-labelledby="ntf">
-      {answer !== undefined ? (
-        <div className="notify"><h2 id="ntf">{title}</h2><p className="quiet" role="status">{answer === 'asked' ? (forChat ? t.mailAskedChat : t.mailAsked) : t.mailFailed}</p></div>
+      {sentTo !== null ? (
+        <div className="notify"><h2 id="ntf">{title}</h2><p className="quiet" role="status">{t.mailWait(sentTo)}</p></div>
       ) : (
         <form className="notify" data-notify noValidate onSubmit={submit}>
           <h2 id="ntf">{title}</h2><p className="quiet">{forChat ? t.notifyChatText : t.notifyText}</p>

@@ -500,6 +500,12 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
   .legal a, .legal select { letter-spacing: 0.03em; font-size: 0.625rem; }
   .frame-foot { bottom: 3.6rem; }
 }
+/* Small phones: on one line, the way back and a long live fact ("1.020 neu in 24 Std.") pushed the mark off a 320 px
+   screen. Both break onto two short lines instead. */
+@media (max-width: 400px) {
+  .bar-link { max-width: 7.4rem; padding-block: 0.3rem; line-height: 1.15; white-space: normal; }
+  .nowp { max-width: 7.6rem; line-height: 1.15; white-space: normal; }
+}
 
 /* ---------- Things to do inside the story, as Wrapped has them ---------- */
 /* The guess: three pills, dark and outlined in the story colour (brand book, chapter 11: choice). */

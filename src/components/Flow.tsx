@@ -197,6 +197,8 @@ export function Flow(props: FlowProps) {
         setNewCardStep(0); // otherwise the next card would start at the last step
         go('#/saved');
       }
+      // Funnel: a card was saved. Only the event name leaves the page.
+      void api.count('saved').catch(() => {});
     } catch (err) {
       setError(errorText(err, t));
       setBusy(false);

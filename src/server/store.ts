@@ -28,6 +28,8 @@ const DDL = [
   'CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at BIGINT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS entries_updated ON entries (updated)',
+  // `allow()` prunes hits on every rate-limit check: without this index that is a full scan.
+  'CREATE INDEX IF NOT EXISTS hits_k_at ON hits (k, at)',
   // People like you: who said hi to (1) or hid (0) whom. Read per request, not part of the snapshot.
   'CREATE TABLE IF NOT EXISTS hellos (pair TEXT NOT NULL, person TEXT NOT NULL, state INTEGER NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
   // Profile photos as data URLs: outside the card and the snapshot, read only for the people who may see them.
@@ -38,8 +40,11 @@ const DDL = [
   // The chat between two connected twins. seen = when the other person read it.
   'CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, pair TEXT NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, at BIGINT NOT NULL, seen BIGINT)',
   'CREATE INDEX IF NOT EXISTS messages_pair ON messages (pair, at)',
+  // The daily purge deletes by age.
+  'CREATE INDEX IF NOT EXISTS messages_at ON messages (at)',
   // A copy of a chat, kept only when someone reported it, for review. Deleted with the retention period.
   'CREATE TABLE IF NOT EXISTS reports (pair TEXT NOT NULL, reporter TEXT NOT NULL, at BIGINT NOT NULL, copy TEXT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS reports_at ON reports (at)',
 ];
 /** How many messages of one chat are kept and returned: the newest ones. */
 const CHAT_KEEP = 200;
@@ -131,6 +136,10 @@ export interface Store {
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
   allowCandidateAnswer(person: string, max: number, windowMs: number, now: number): Promise<boolean>;
+  /** Adds one to a public counter (a funnel step). No person is attached. */
+  bump(event: string): Promise<void>;
+  /** The public counters, by event name. */
+  events(): Promise<Record<string, number>>;
   mail(id: string): Promise<MailRow | null>;
   /** The newest messages of a pair, oldest first. */
   messages(pair: string): Promise<MessageRow[]>;
@@ -276,6 +285,13 @@ export async function openStore(db: Driver): Promise<Store> {
         if (reserved.length) return true;
       }
       return false;
+    },
+    async bump(event) {
+      await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1', [`ev:${event}`]);
+    },
+    async events() {
+      const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'ev:%'");
+      return Object.fromEntries(rows.map((r) => [r.k.slice('ev:'.length), Number(r.v)]));
     },
     mail: (id) => mailRow('id', id),
     messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),

@@ -59,6 +59,8 @@ function me(): Promise<MeResponse> {
 export const api = {
   pulse: () => request<PulseResponse>('GET', '/api/pulse'),
   where: () => request<{ country: string | null }>('GET', '/api/where'),
+  /** Cookieless funnel step: only the name is sent. */
+  count: (event: 'start' | 'saved' | 'match' | 'chat') => request<{ ok: true }>('POST', '/api/count', { event }),
   createEntry: (entry: EntryInput) => request<CreateEntryResponse>('POST', '/api/entries', entry),
   me,
   updateEntry: (entry: EntryInput) => request<UpdateEntryResponse>('PUT', '/api/me', entry),

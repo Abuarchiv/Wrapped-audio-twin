@@ -1,7 +1,6 @@
 import Head from 'next/head';
 import { DEFAULT_LOCALE, LOCALES, OG_LOCALES, homePath, pagePath } from '../domain/locales.ts';
 import type { Locale, PageSlug } from '../domain/locales.ts';
-import { MESSAGES } from '../i18n/index.ts';
 
 interface SeoProps {
   locale: Locale;
@@ -10,6 +9,8 @@ interface SeoProps {
   description: string;
   /** The public origin, or '' when the build does not know it. Then no canonical URL is claimed. */
   origin: string;
+  /** The picture's alt text in this page's language. */
+  ogAlt: string;
   type: 'website' | 'article';
   /** schema.org data without URLs. The first entry describes the page itself. */
   jsonLd: Record<string, unknown>[];
@@ -28,7 +29,7 @@ function withUrls(jsonLd: Record<string, unknown>, origin: string, url: string, 
 }
 
 /** Everything search engines and link previews read: title, description, language alternates and structured data. */
-export function Seo({ locale, slug, title, description, origin, type, jsonLd }: SeoProps) {
+export function Seo({ locale, slug, title, description, origin, ogAlt, type, jsonLd }: SeoProps) {
   const url = origin + pagePath(locale, slug);
   const alternates = LOCALES, fallback = DEFAULT_LOCALE;
   // next/head keeps one element per key, across all element types: every key here is unique.
@@ -49,10 +50,10 @@ export function Seo({ locale, slug, title, description, origin, type, jsonLd }: 
       <meta property="og:image" content={`${origin}/og/${locale}.jpg`} />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content={MESSAGES[locale].ogAlt} />
+      <meta property="og:image:alt" content={ogAlt} />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:image" content={`${origin}/og/${locale}.jpg`} />
-      <meta name="twitter:image:alt" content={MESSAGES[locale].ogAlt} />
+      <meta name="twitter:image:alt" content={ogAlt} />
       {/* JSON-LD is data, not script: the Content Security Policy does not apply to it. "<" is escaped so the text
           can never close the element early. */}
       {jsonLd.map((data, i) => (

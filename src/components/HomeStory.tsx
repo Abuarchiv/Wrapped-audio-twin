@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { api } from '../client/api.ts';
 import { FINALE_ONE, dropScene, finaleScene, homeScene, introScene } from '../client/scenes.ts';
 import { useApp } from './app-context.ts';
 import { Words } from './CountUp.tsx';
@@ -27,16 +28,24 @@ export interface HomeStoryProps {
 export function HomeStory({ over, note, pick }: HomeStoryProps) {
   const { t, stage, layout } = useApp();
   const root = useRef<HTMLDivElement>(null);
+  // One "started" per visit, however often the task is clicked: the home page shows it twice.
+  const started = useRef(false);
   // While files hover over the window the aura has the picture.
   useEffect(() => {
     if (!over) return;
     stage.story('match');
     stage.show(dropScene(stage.shots()));
   }, [stage, layout, over]);
+  // Cookieless funnel count: only the event name is sent, nothing about the person.
+  const countStart = (): void => {
+    if (started.current) return;
+    started.current = true;
+    void api.count('start').catch(() => { /* the way in must work even if the counter does not */ });
+  };
   const action = (extra?: ReactNode) => (
     <div className="home-action">
-      <button type="button" className="btn" onClick={pick} onPointerEnter={() => stage.field.beat(0.22)}>{t.dropPick}</button>
-      <a className="textlink" href="#/add?type" data-go>{t.dropType}</a>
+      <button type="button" className="btn" onClick={() => { countStart(); pick(); }} onPointerEnter={() => stage.field.beat(0.22)}>{t.dropPick}</button>
+      <a className="textlink" href="#/add?type" data-go onClick={countStart}>{t.dropType}</a>
       {extra}
     </div>
   );

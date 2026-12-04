@@ -6,7 +6,7 @@ import { squarePhoto } from '../client/photo.ts';
 import type { PhotoData } from '../client/photo.ts';
 import { placeText } from '../client/places.ts';
 import type { Joined, MeResponse, PersonProfile, Song, TwinSummary } from '../domain/types.ts';
-import { listenName, signName } from '../i18n/index.ts';
+import { listenName, signName } from '../i18n/labels.ts';
 import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';

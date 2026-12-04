@@ -83,7 +83,7 @@ export const LEGAL: Record<Locale, Record<LegalPage, LegalText>> = {
       <h2>Kontakt</h2><p>E-Mail: ${o.contact}</p>
       <p><a class="textlink" href="/credits/">Lizenzen</a></p>`],
     privacy: ['Datenschutz', (o: LegalOperator) => `
-      <p class="quiet">Für deine Suche speichern wir die Angaben, die du abschickst. Screenshots werden nur auf deinem Gerät gelesen. Es gibt keine Werbe-Cookies und kein Besuchertracking in der App.</p>
+      <p class="quiet">Für deine Suche speichern wir die Angaben, die du abschickst. Screenshots werden nur auf deinem Gerät gelesen. Es gibt keine Werbe-Cookies und kein Besuchertracking in der App. Für den Betrieb zählen wir anonym, wie viele Besuche eine Suche starten, eine Karte speichern, einen Treffer sehen oder einen Chat öffnen; über die Person wird dabei nichts gespeichert.</p>
       <h2>Wer verantwortlich ist</h2><p>${o.name}, E-Mail: ${o.contact}</p>
       <h2>Was wir speichern</h2><p>Deine Karte: was Wrapped über deinen Twin gezeigt hat, und was du über dich einträgst (Land, ungefährer Ort auf etwa 10 km gerundet, Alter, Sternzeichen, Hörzeit, Beitrittsmonat, Musik). Dazu auf Wunsch einen Namen und auf Wunsch eine E-Mail-Adresse für den Bescheid. In der Datenbank speichern wir von deinem Link nur einen Prüfwert, nicht den Link selbst.</p>
       <h2>Wozu und auf welcher Grundlage</h2><p>Wir gleichen freiwillig eingetragene Karten ab. Grundlage dafür und für optionale Treffer-Mails ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie für die Suche durch Löschen der Karte und für Mails über den Abmeldelink widerrufen. Den sicheren Betrieb und den Schutz vor Missbrauch stützen wir auf unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
@@ -104,7 +104,7 @@ export const LEGAL: Record<Locale, Record<LegalPage, LegalText>> = {
       <h2>Contact</h2><p>Email: ${o.contact}</p>
       <p><a class="textlink" href="/credits/">Licences</a></p>`],
     privacy: ['Privacy', (o: LegalOperator) => `
-      <p class="quiet">We save the information you submit for your search. Your browser reads screenshots on your device. The app does not use advertising cookies or visitor analytics.</p>
+      <p class="quiet">We save the information you submit for your search. Your browser reads screenshots on your device. The app does not use advertising cookies or visitor analytics. To run the site we count anonymously how many visits start a search, save a card, see a match or open a chat; nothing about the person is stored.</p>
       <h2>Who is responsible</h2><p>${o.name}, email: ${o.contact}</p>
       <h2>What we store</h2><p>Your card: what Wrapped showed about your twin, and what you enter about yourself (country, approximate place rounded to about 10 km, age, star sign, listening time, month you joined, music). Also a name if you like, and an email address for notifications if you like. In our database we keep only a hash of your link, not the link itself.</p>
       <h2>Why, and on what basis</h2><p>We use submitted cards to look for matches. Your consent covers the search and optional alerts (Art. 6(1)(a) GDPR). Delete your card to withdraw consent for the search, or use the unsubscribe link for alerts. Our legitimate interest in running the service securely and preventing abuse covers the necessary technical processing (Art. 6(1)(f) GDPR).</p>
@@ -125,7 +125,7 @@ export const LEGAL: Record<Locale, Record<LegalPage, LegalText>> = {
       <h2>Contacto</h2><p>Correo: ${o.contact}</p>
       <p><a class="textlink" href="/credits/">Licencias</a></p>`],
     privacy: ['Privacidad', (o: LegalOperator) => `
-      <p class="quiet">Guardamos los datos que envías para la búsqueda. Tu navegador lee las capturas en tu dispositivo. La app no usa cookies publicitarias ni análisis de visitas.</p>
+      <p class="quiet">Guardamos los datos que envías para la búsqueda. Tu navegador lee las capturas en tu dispositivo. La app no usa cookies publicitarias ni análisis de visitas. Para operar el sitio contamos de forma anónima cuántas visitas inician una búsqueda, guardan una tarjeta, ven una coincidencia o abren un chat; no se guarda nada sobre la persona.</p>
       <h2>Quién es responsable</h2><p>${o.name}, correo: ${o.contact}</p>
       <h2>Qué guardamos</h2><p>Tu tarjeta: lo que Wrapped mostró sobre tu twin y lo que escribes sobre ti (país, lugar aproximado redondeado a unos 10 km, edad, signo zodiacal, hora de escucha, mes en que te uniste, música). Además un nombre si quieres y una dirección de correo para avisos si quieres. En la base de datos guardamos solo un hash de tu enlace, no el enlace.</p>
       <h2>Para qué y con qué base</h2><p>Comparamos las tarjetas enviadas con tu consentimiento (art. 6.1.a del RGPD), también para los avisos opcionales. Puedes retirarlo borrando la tarjeta o usando el enlace de baja para los avisos. El tratamiento técnico necesario se basa en nuestro interés legítimo de operar el servicio con seguridad y prevenir abusos (art. 6.1.f).</p>
@@ -146,7 +146,7 @@ export const LEGAL: Record<Locale, Record<LegalPage, LegalText>> = {
       <h2>Contato</h2><p>E-mail: ${o.contact}</p>
       <p><a class="textlink" href="/credits/">Licenças</a></p>`],
     privacy: ['Privacidade', (o: LegalOperator) => `
-      <p class="quiet">Guardamos os dados que você envia para a busca. O navegador lê as capturas no seu aparelho. O app não usa cookies de publicidade nem análise de visitas.</p>
+      <p class="quiet">Guardamos os dados que você envia para a busca. O navegador lê as capturas no seu aparelho. O app não usa cookies de publicidade nem análise de visitas. Para operar o site contamos de forma anônima quantas visitas iniciam uma busca, salvam um cartão, veem uma combinação ou abrem um chat; nada sobre a pessoa é guardado.</p>
       <h2>Quem é responsável</h2><p>${o.name}, e-mail: ${o.contact}</p>
       <h2>O que guardamos</h2><p>Seu cartão: o que o Wrapped mostrou sobre seu twin e o que você informa sobre si (país, lugar aproximado arredondado para cerca de 10 km, idade, signo, horário de escuta, mês em que entrou, música). Também um nome se quiser e um endereço de e-mail para avisos se quiser. No banco de dados guardamos apenas um hash do seu link, não o link.</p>
       <h2>Para quê e com que base</h2><p>Comparamos os cartões com seu consentimento (art. 6.º, n.º 1, alínea a, do RGPD), que também se aplica aos avisos opcionais. Você pode retirar o consentimento apagando o cartão ou cancelando os avisos pelo link da mensagem. O tratamento técnico necessário tem como base nosso interesse legítimo em operar o serviço com segurança e evitar abusos (art. 6.º, n.º 1, alínea f).</p>
@@ -167,7 +167,7 @@ export const LEGAL: Record<Locale, Record<LegalPage, LegalText>> = {
       <h2>Contact</h2><p>E-mail\u00a0: ${o.contact}</p>
       <p><a class="textlink" href="/credits/">Licences</a></p>`],
     privacy: ['Confidentialité', (o: LegalOperator) => `
-      <p class="quiet">Nous conservons les données que tu envoies pour ta recherche. Ton navigateur lit les captures sur ton appareil. L’application n’utilise ni cookies publicitaires ni mesure d’audience.</p>
+      <p class="quiet">Nous conservons les données que tu envoies pour ta recherche. Ton navigateur lit les captures sur ton appareil. L’application n’utilise ni cookies publicitaires ni mesure d’audience. Pour faire fonctionner le site, nous comptons anonymement combien de visites lancent une recherche, enregistrent une fiche, voient une correspondance ou ouvrent un chat ; rien sur la personne n’est conservé.</p>
       <h2>Qui est responsable</h2><p>${o.name}, e-mail\u00a0: ${o.contact}</p>
       <h2>Ce que nous enregistrons</h2><p>Ta carte\u00a0: ce que Wrapped a montré de ton twin et ce que tu indiques sur toi (pays, lieu approximatif arrondi à environ 10 km, âge, signe astrologique, moment d’écoute, mois d’inscription, musique). S’y ajoutent un nom si tu le souhaites et une adresse e-mail pour les notifications si tu le souhaites. Dans la base de données, nous ne gardons qu’une empreinte de ton lien, pas le lien lui-même.</p>
       <h2>Pourquoi, et sur quelle base</h2><p>Ton consentement couvre la comparaison des cartes et les notifications facultatives (art. 6, par. 1, point a, du RGPD). Tu peux le retirer en supprimant ta carte ou en te désabonnant des notifications. Le traitement technique nécessaire relève de notre intérêt légitime à faire fonctionner le service en sécurité et à prévenir les abus (art. 6, par. 1, point f).</p>

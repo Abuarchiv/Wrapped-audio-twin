@@ -34,7 +34,7 @@ export default function Home({ origin, links }: HomeProps) {
   ] : [];
   return (
     <>
-      <Seo locale={locale} slug="" origin={origin} type="website" title={t.metaTitle} description={t.metaDesc} jsonLd={[app, ...site]} />
+      <Seo locale={locale} slug="" origin={origin} type="website" title={t.metaTitle} description={t.metaDesc} ogAlt={t.ogAlt} jsonLd={[app, ...site]} />
       {origin === BING_VERIFICATION.origin && locale === DEFAULT_LOCALE && <Head><meta name="msvalidate.01" content={BING_VERIFICATION.content} /></Head>}
       {/* The server sends the plain page; the drop zone takes over once the scene behind it exists. */}
       {interactive ? <HomeDrop /> : <HomeStatic links={links} />}

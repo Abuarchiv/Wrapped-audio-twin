@@ -7,7 +7,7 @@ import { session } from '../client/session.ts';
 import { auraOf, textOf } from '../client/scenes.ts';
 import { markStorySeen } from '../client/story.ts';
 import type { PeopleResponse, Person, PersonProfile } from '../domain/types.ts';
-import { signName } from '../i18n/index.ts';
+import { signName } from '../i18n/labels.ts';
 import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { prefersReducedMotion } from './hooks.ts';

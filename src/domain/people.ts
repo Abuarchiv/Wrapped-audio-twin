@@ -21,11 +21,25 @@ const uniq = (names: readonly string[]): string[] => names.filter((a, i) => name
 const common = (mine: readonly string[], theirs: readonly string[]): string[] => uniq(mine).filter((a) => theirs.some((b) => same(a, b)));
 const geo = (p: StoredEntry['self']['place']) => (p?.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } : null);
 
+/**
+ * A person's music for this list. A card made from the twin screenshots alone says nothing about the person's own lists,
+ * but its connection card does: those artists and that genre are what the two twins share, so they are the person's too.
+ */
+export function musicOf(e: Pick<StoredEntry, 'self' | 'claim'>): { artists: string[]; genres: string[] } {
+  const { link } = e.claim;
+  return {
+    // Only the first artist: profiles show it anyway (see `twinSummary`), while the second one is what makes a twin
+    // match and must never be learnable from this list.
+    artists: e.self.artists.length ? e.self.artists : link.artists.slice(0, 1),
+    genres: e.self.genres.length ? e.self.genres : link.genre ? [link.genre] : [],
+  };
+}
+
 interface Row { x: StoredEntry; person: Person; /** Their artists, shared ones first. */ ordered: string[]; shared: number }
 
 function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): Row {
-  const a = u.self, b = x.self;
-  const sharedArtists = common(a.artists, b.artists), sharedGenres = common(a.genres, b.genres);
+  const a = u.self, b = x.self, am = musicOf(u), bm = musicOf(x);
+  const sharedArtists = common(am.artists, bm.artists), sharedGenres = common(am.genres, bm.genres);
   const ga = geo(a.place), gb = geo(b.place);
   const why: Record<PeopleReason, number> = {
     artists: sharedArtists.length * POINTS.artists,
@@ -38,7 +52,7 @@ function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): 
     joined: a.joined && a.joined.y === b.joined?.y ? POINTS.joined : 0,
   };
   const reasons = ORDER.filter((r) => why[r] > 0).sort((p, q) => why[q] - why[p]); // stable: ties keep ORDER
-  const theirs = uniq(b.artists), isShared = (n: string): boolean => sharedArtists.some((s) => same(n, s));
+  const theirs = uniq(bm.artists), isShared = (n: string): boolean => sharedArtists.some((s) => same(n, s));
   const ordered = [...theirs.filter(isShared), ...theirs.filter((n) => !isShared(n))];
   const me = hellos.get(`${pair}|${u.id}`) === 1, them = hellos.get(`${pair}|${x.id}`) === 1;
   return {
@@ -95,12 +109,12 @@ export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinP
   const own = u.id === x.id;
   if (own ? x.visible !== true : !listed(u, x, hellos, twinPairs)) return null;
   // Seen by someone who shares nothing: one's own profile shows exactly what others see, without "in common".
-  const viewer: StoredEntry = own ? { ...u, id: '', self: { ...u.self, artists: [], genres: [], songs: [], place: null, country: null, age: null, sign: null, listen: null, joined: null } } : u;
+  const viewer: StoredEntry = own ? { ...u, id: '', self: { ...u.self, artists: [], genres: [], songs: [], place: null, country: null, age: null, sign: null, listen: null, joined: null }, claim: { ...u.claim, link: { ...u.claim.link, artists: [], genre: null } } } : u;
   const { person, ordered, shared } = compare(viewer, x, own ? '' : pairKey(u.id, x.id), hellos);
   const songs = x.self.songs.slice(0, 10).map((s) => ({ ...s, shared: viewer.self.songs.some((m) => same(m.title, s.title) && (!m.artist || !s.artist || same(m.artist, s.artist))) }));
   const a = geo(viewer.self.place), b = geo(x.self.place);
   return {
-    ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(x.self.genres), joined: x.self.joined, songs,
+    ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(musicOf(x).genres), joined: x.self.joined, songs,
     distance: a && b ? roundKm(km(a, b)) : null, twin: twinSummary(x.claim), twinFits: !own && fits,
   };
 }
@@ -123,7 +137,7 @@ export function peopleFor(u: StoredEntry, entries: readonly StoredEntry[], hello
   // A search (text or country) also finds people who share nothing, and whoever said hi stays listed for the person
   // they said it to. The text is compared as text, never as a pattern.
   const q = norm(query.q), country = query.country ?? null;
-  const hit = (x: StoredEntry): boolean => !q || [...x.self.artists, ...x.self.genres, x.self.place?.label ?? ''].some((s) => norm(s).includes(q));
+  const hit = (x: StoredEntry): boolean => !q || [...musicOf(x).artists, ...musicOf(x).genres, x.self.place?.label ?? ''].some((s) => norm(s).includes(q));
   const keep = FILTER[query.by ?? 'all'];
   const found = rows
     .filter(({ x, person }) => (q || country || person.score > 0 || person.hi.them) && keep(person) && hit(x) && (!country || x.self.country === country))
@@ -164,7 +178,7 @@ export function groupsOf(u: StoredEntry, found: readonly Person[]): PeopleGroup[
     if (members.length) groups.push({ kind, ...(artist ? { artist } : {}), people: members.slice(0, ROW_SIZE) });
   };
   add('hi', said);
-  const artists = uniq(u.self.artists)
+  const artists = uniq(musicOf(u).artists)
     .map((name, order) => ({ name, order, members: rest.filter((p) => p.sharedArtists.some((s) => same(s, name))) }))
     .filter((a) => a.members.length > 0)
     .sort((a, b) => b.members.length - a.members.length || a.order - b.order);

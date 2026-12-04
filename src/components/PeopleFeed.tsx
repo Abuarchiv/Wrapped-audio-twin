@@ -186,7 +186,8 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
           </div>
         </section>
       )}
-      {tail}
+      {/* Only once the people are there: a feed that starts with its last screen would stay snapped to it. */}
+      {(data !== null || status !== '') && tail}
       <p className="status-live feed-status" aria-live="polite">{status}</p>
     </div>
   );

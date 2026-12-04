@@ -31,7 +31,7 @@ export const en = {
   v3k: 'Your chat', v3: 'Private, text only',
   v4k: 'Deleting', v4: 'Any time',
   start: 'Start my search',
-  haveKey: 'I’ve been here before',
+  haveKey: 'I already have a card',
   pulse: (n: number): string => n === 0 ? 'Nobody is waiting yet. Be the first card.' : n === 1 ? 'card is waiting for its twin right now.' : 'cards are waiting for their twin right now.',
   exNear: 'Your audio twin is close to',
   builtBy: 'Built by',

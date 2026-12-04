@@ -31,7 +31,7 @@ export const es: Messages = {
   v3k: 'Tu chat', v3: 'Privado, solo texto',
   v4k: 'Borrar', v4: 'Cuando quieras',
   start: 'Iniciar mi búsqueda',
-  haveKey: 'Ya estuve aquí',
+  haveKey: 'Ya tengo una tarjeta',
   pulse: (n) => n === 0 ? 'Aún no espera nadie. Sé la primera tarjeta.' : n === 1 ? 'tarjeta espera a su twin ahora mismo.' : 'tarjetas esperan a su twin ahora mismo.',
   exNear: 'Tu Audio Twin está cerca de',
   builtBy: 'Creado por',

@@ -91,7 +91,8 @@ flowchart LR
 
 - **Pages Router and webpack.** The site ships a strict Content Security Policy (`default-src 'self'`, no inline
   scripts or styles). The Pages Router renders static HTML that needs no inline script, so the policy works without
-  nonces and every page can be served from the CDN.
+  nonces and every page can be served from the CDN. Each language is its own
+  dynamic chunk (`_app` picks one), so a visit downloads only the dictionary it reads.
 - **App views live behind the `#`.** The form, “my search” and the legal texts are views of the page you are on
   (`#/add`, `#/me`, `#/compare`, `#/privacy`, …), so the server never learns which one is open. The German names
   the site started with (`#/eintragen`, `#/ich`, …) keep working, because emails with those links are out there.
@@ -121,6 +122,8 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `PUT /api/me/photo` / `DELETE /api/me/photo` | Profile photo: a WebP or JPEG data URL, cropped and re-encoded in the browser (no EXIF), checked by type, length and first bytes; kept in `photos`, outside the card and the snapshot |
 | `POST /api/mail` | Confirm an email address or unsubscribe |
 | `GET /api/pulse` | Public: number of cards, coarse grid cells and the totals behind the `#/pulse` view |
+| `GET /api/health` | Public uptime check: `{ok, entries, rev, events}`; reads the database and answers only while it does |
+| `POST /api/count` | Public funnel counter for `start`, `saved`, `match` or `chat`: only the event name is stored, never the caller; the totals appear in `/api/health` |
 
 ## Installable app
 

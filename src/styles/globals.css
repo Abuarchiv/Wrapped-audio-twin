@@ -1098,3 +1098,11 @@ main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1r
 @media (max-width: 30rem) { .legal { column-gap: 0.7rem; } }
 /* Between phone and desktop the tab bar in the middle of the top row would lie over the name next to the mark: the mark alone is enough there. */
 @media (max-width: 60rem) { body:has(.tabs) .mark { padding-left: 0.35rem; } body:has(.tabs) .mark span { display: none; } }
+
+/* ---------- A link into the app: the page's own content waits ---------- */
+/* public/route.js marks such a link before the first paint, and Shell.tsx removes the mark once the app's view is there.
+   Without this the home page would show for a second or two, then be swapped out with a jump. Hidden, not removed: nothing
+   moves. Should the script that removes the mark never run, the content comes back by itself. */
+html[data-app] main, html[data-app] .legal, html[data-app] .bar-nav, html[data-app] .nowp { visibility: hidden; animation: app-late 0s 6s forwards; }
+html[data-app] main { max-height: 100svh; overflow: clip; }
+@keyframes app-late { to { visibility: visible; } }

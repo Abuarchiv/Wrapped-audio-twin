@@ -13,6 +13,8 @@ export default function Document() {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black" />
         <meta name="apple-mobile-web-app-title" content="Audio Twin" />
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- blocking on purpose: it must run before the first paint (see the file) */}
+        <script src="/route.js" />
         <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </Head>

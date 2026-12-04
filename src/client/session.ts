@@ -28,8 +28,11 @@ const list = (): string[] => {
   return current && !valid.includes(current) ? [current, ...valid] : valid;
 };
 const save = (keys: string[]): void => {
-  if (keys[0]) { localStorage.setItem(STORAGE_KEY, keys[0]); localStorage.setItem(LIST_KEY, JSON.stringify(keys)); }
-  else { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LIST_KEY); }
+  // A full or blocked storage must not turn a card that was just created into an error: the server's cookie carries it.
+  try {
+    if (keys[0]) { localStorage.setItem(STORAGE_KEY, keys[0]); localStorage.setItem(LIST_KEY, JSON.stringify(keys)); }
+    else { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LIST_KEY); }
+  } catch { /* storage refused */ }
   notify();
 };
 

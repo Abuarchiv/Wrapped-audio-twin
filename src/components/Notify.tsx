@@ -7,6 +7,8 @@ import { useApp } from './app-context.ts';
 interface NotifyProps {
   /** Whether an address is already stored for this card. Then there is nothing to offer. */
   stored: boolean;
+  /** The address that was sent a confirmation and has not answered yet: it can be sent again or changed right here. */
+  pending?: string | null;
   /** Called once the address is stored. */
   onStored?(email: string): void;
   /** What the mail is for: a twin showing up (default), the found twin saying yes, or the twin writing in the chat. */
@@ -17,38 +19,56 @@ interface NotifyProps {
  * "Tell me when my twin shows up": leaves only an address for notifications, without sending the card again.
  * Offered while mail can be delivered and no address is stored yet. After leaving one, the answer stays in place.
  */
-export function Notify({ stored, onStored, about = 'twin' }: NotifyProps) {
+export function Notify({ stored, pending = null, onStored, about = 'twin' }: NotifyProps) {
   const { t, pulse, setLastMail } = useApp();
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   /** The address the confirmation went to. Until then the form stays, also after a mail that did not go out. */
   const [sentTo, setSentTo] = useState<string | null>(null);
+  /** "Wrong address?": the form comes back, with the address in it to correct. */
+  const [changing, setChanging] = useState(false);
+  const waiting = changing ? null : sentTo ?? pending;
 
-  if (pulse?.mail === false || (stored && sentTo === null)) return null;
+  if (pulse?.mail === false || (stored && waiting === null && !changing)) return null;
   const title = about === 'chat' ? t.notifyChatTitle : about === 'answer' ? t.notifyAnswerTitle : t.notifyTitle;
+  /** Stores `email` (again) and sends its confirmation mail. A typo costs one tap, not a new card. */
+  const send = (email: string, done: string): void => {
+    setBusy(true);
+    setStatus('');
+    api.setEmail(email).then(({ mail }) => {
+      setLastMail(mail);
+      setBusy(false);
+      if (mail !== 'asked' && mail !== 'ok') { setStatus(t.mailFailed); return; }
+      setSentTo(email.toLowerCase());
+      setChanging(false);
+      setStatus(done);
+      onStored?.(email.toLowerCase());
+    }, (err: unknown) => { setStatus(errorText(err, t)); setBusy(false); });
+  };
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     const email = input.current?.value.trim() ?? '';
     if (!isEmail(email)) { setStatus(t.errEmail); return; }
-    setBusy(true);
-    api.setEmail(email).then(({ mail }) => {
-      setLastMail(mail);
-      if (mail !== 'asked' && mail !== 'ok') { setStatus(t.mailFailed); setBusy(false); return; }
-      setSentTo(email.toLowerCase());
-      onStored?.(email.toLowerCase());
-    }, (err: unknown) => { setStatus(errorText(err, t)); setBusy(false); });
+    send(email, '');
   };
   return (
     <section className="panel sheet" aria-labelledby="ntf">
-      {sentTo !== null ? (
-        <div className="notify"><h2 id="ntf">{title}</h2><p className="quiet" role="status">{t.mailWait(sentTo)}</p></div>
+      {waiting !== null ? (
+        <div className="notify">
+          <h2 id="ntf">{title}</h2><p className="quiet" role="status">{t.mailWait(waiting)}</p>
+          <div className="row">
+            <button type="button" className="btn-line" data-mail-again disabled={busy} onClick={() => send(waiting, t.mailSent)}>{t.mailAgain}</button>
+            <button type="button" className="textlink" data-mail-change disabled={busy} onClick={() => { setStatus(''); setChanging(true); }}>{t.mailChange}</button>
+          </div>
+          <p className="status-live" aria-live="polite">{status}</p>
+        </div>
       ) : (
         <form className="notify" data-notify noValidate onSubmit={submit}>
           <h2 id="ntf">{title}</h2><p className="quiet">{about === 'chat' ? t.notifyChatText : t.notifyText}</p>
           <div className="row">
             <label className="sr" htmlFor="notify-in">{t.email}</label>
-            <input className="input" id="notify-in" type="email" inputMode="email" autoComplete="email" maxLength={254} placeholder={t.email} ref={input} />
+            <input className="input" id="notify-in" type="email" inputMode="email" autoComplete="email" maxLength={254} placeholder={t.emailShort} defaultValue={sentTo ?? pending ?? ''} ref={input} />
             <button className="btn" type="submit" disabled={busy}>{t.notifyBtn}</button>
           </div>
           <p className="status-live" aria-live="polite">{status}</p>

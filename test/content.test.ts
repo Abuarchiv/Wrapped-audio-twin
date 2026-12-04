@@ -59,6 +59,18 @@ test('every language is complete: interface texts, legal texts, emails, and the 
   assert.equal(new Set(LOCALES.map((l) => MESSAGES[l].metaTitle)).size, LOCALES.length, 'every language has its own title');
 });
 
+test('the way back has one name, "link", in every language, and the email field\'s placeholder fits a 320 px phone', () => {
+  // "Key" is the name of the technical part inside the link. People are told about one thing: their private link.
+  const key = /\bkey\b|schlüssel|clave|chave|\bclé\b|chiave|sleutel|klucz|anahtar/i;
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    for (const name of ['keyText', 'keyMail', 'keyBad', 'copyKey', 'keyWarning', 'logoutWarn', 'inviteText', 'linkTitle', 'linkText'] as const) assert.doesNotMatch(t[name], key, `${locale}.${name} names the link, not a key`);
+    // The long text stays as the field's label for screen readers; the placeholder is all that is seen. 235 px holds about 24 characters.
+    assert.ok(t.emailShort.length <= 24, `${locale}: placeholder "${t.emailShort}"`);
+    assert.notEqual(t.emailShort, t.email, `${locale}: the short placeholder is not the label`);
+  }
+});
+
 test('addresses: English at the root, every other language under its prefix', () => {
   assert.equal(homePath('en'), '/');
   assert.equal(homePath('de'), '/de/');

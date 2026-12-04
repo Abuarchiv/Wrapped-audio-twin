@@ -460,7 +460,8 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
   await expect(a.locator('.tabs a'), 'Twin, People, Messages').toHaveCount(3);
   await a.click('#mine');
-  await expect(a.locator('.mail-line'), 'the address is stored and waits for its confirmation').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
+  await expect(a.locator('.card-admin .notify'), 'the address is stored and waits for its confirmation, with the way to send it again or correct it').toContainText(MESSAGES.en.mailWait('a@e2e.example'));
+  await expect(a.locator('.card-admin [data-mail-again], .card-admin [data-mail-change]')).toHaveCount(2);
   await a.click('.tabs [data-tab="me"]');
 
   await addCard(b, reykjavik, wellington);
@@ -1188,4 +1189,206 @@ test('pictures that show no twin card say so above the card, and never leave an 
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
   await expect(page.locator('[data-quick-save]')).toHaveCount(0);
   expect(problems).toEqual([]);
+});
+
+
+/** A card that finds nobody, made through the API: `tag` keeps its artists apart from every other test's. */
+async function soloCard(request: APIRequestContext, tag: string): Promise<string> {
+  const res = await request.post('/api/entries/', {
+    data: {
+      lang: 'en', consent: { adult: true, store: true },
+      self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [`${tag} Own`] },
+      claim: { country: 'JP', age: 70, link: { artists: [`${tag} One`, `${tag} Two`] } },
+    },
+  });
+  expect(res.status()).toBe(201);
+  return ((await res.json()) as { token: string }).token;
+}
+
+test('the private link is in plain sight where a card is saved and on "my search", with a copy button, and the paste screen is honest', async ({ page, context, request, browser }) => {
+  const problems = watch(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const token = await soloCard(request, `W${Date.now().toString(36)}`);
+  const asked: string[] = [];
+  page.on('request', (req) => asked.push(`${req.method()} ${req.url()}`));
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/saved');
+  // The screen of a card without a twin yet: the link is here, not after a screen of people, and not behind a menu.
+  const box = page.locator('[data-twin-none] [data-keylink]');
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toHaveText(MESSAGES.en.linkTitle);
+  await expect(box.locator('[data-link]')).toHaveText(`http://localhost:${process.env.E2E_PORT ?? 4391}/#/me?k=${token}`);
+  await expect(box.locator('[data-copy-link]')).toHaveText(MESSAGES.en.copyKey);
+  await expect(box, 'one word for it').not.toContainText(/\bkey\b/i);
+  await box.locator('[data-copy-link]').click();
+  await expect(box.locator('.status-live')).toHaveText(MESSAGES.en.copied);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`/#/me?k=${token}`);
+  // The key travels after the "#" and in the Authorization header of the card's own requests, never in an address or a mail.
+  expect(asked.filter((line) => line.includes(token)), 'no request carries the key in its address').toEqual([]);
+
+  // "Not now" and every later visit lead to "my search": the link is there too.
+  await page.goto('/#/me');
+  await expect(page.locator('.me [data-keylink] [data-link]')).toContainText(`/#/me?k=${token}`);
+
+  // A mail opened in another browser: no card, nothing pasted yet. The screen says where the link is, and that no mail carries it.
+  const stranger = await browser.newContext();
+  const other = await stranger.newPage();
+  await other.goto('/#/me');
+  await expect(other.locator('[data-keyform]')).toBeVisible();
+  await expect(other.locator('main')).toContainText(MESSAGES.en.keyText);
+  await expect(other.locator('[data-key-mail]')).toHaveText(MESSAGES.en.keyMail);
+  // Pasting the copied link signs this browser in.
+  await other.fill('#key-in', await page.evaluate(() => navigator.clipboard.readText()));
+  await other.click('[data-keyform] button[type=submit]');
+  await expect(other.locator('.me')).toBeVisible();
+  await stranger.close();
+  expect(problems).toEqual([]);
+});
+
+test('an address that has not answered can be sent its mail again or corrected on the same screen, on "my search" and on the card', async ({ page, request }) => {
+  const problems = watch(page);
+  const token = await soloCard(request, `M${Date.now().toString(36)}`);
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/me');
+  await expect(page.locator('#notify-in'), 'the placeholder is short: it is all that is seen of the label').toHaveAttribute('placeholder', MESSAGES.en.emailShort);
+  const puts: string[] = [];
+  await page.route('**/api/me/email/', async (route) => {
+    const body = route.request().postDataJSON() as { email: string };
+    puts.push(body.email);
+    // The first one goes through to the server (the address is stored there); later ones only count.
+    if (puts.length === 1) await route.continue(); else await route.fulfill({ json: { mail: 'asked' } });
+  });
+  await page.fill('#notify-in', 'typo@e2e.example');
+  await page.click('[data-notify] button');
+  const panel = page.locator('.me .notify');
+  await expect(panel).toContainText(MESSAGES.en.mailWait('typo@e2e.example'));
+  // After a reload the server still knows the address as unconfirmed, and the same two actions are there.
+  await page.reload();
+  await expect(panel).toContainText(MESSAGES.en.mailWait('typo@e2e.example'));
+  await page.click('[data-mail-again]');
+  await expect(panel.locator('.status-live')).toHaveText(MESSAGES.en.mailSent);
+  expect(puts).toEqual(['typo@e2e.example', 'typo@e2e.example']);
+  await page.click('[data-mail-change]');
+  await expect(page.locator('#notify-in'), 'the typo is in the field to be corrected').toHaveValue('typo@e2e.example');
+  await page.fill('#notify-in', 'right@e2e.example');
+  await page.click('[data-notify] button');
+  await expect(panel).toContainText(MESSAGES.en.mailWait('right@e2e.example'));
+  expect(puts.at(-1)).toBe('right@e2e.example');
+  // The card has the same two actions: the address is not only fixable where it was typed.
+  await page.goto('/#/card');
+  await expect(page.locator('.card-admin [data-mail-again]')).toBeVisible();
+  await expect(page.locator('.card-admin [data-mail-change]')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('storage that refuses a write does not turn a saved card into an error, and "N cards waiting" still shows', async ({ page, request }) => {
+  const problems = watch(page);
+  const asked = { entries: 0 };
+  page.on('request', (req) => { if (req.method() === 'POST' && /\/api\/entries\/$/.test(req.url())) asked.entries++; });
+  await soloCard(request, `S${Date.now().toString(36)}`); // something to count on the home page
+  // A full or blocked storage: writing the key or the pulse marker fails, as it does in private windows of some browsers.
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem, get = Storage.prototype.getItem;
+    Storage.prototype.setItem = function (name: string, value: string) { if (/^wat\.(keys?|pulse)$/.test(name)) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, name, value); };
+    Storage.prototype.getItem = function (name: string) { if (name === 'wat.pulse') throw new DOMException('blocked', 'SecurityError'); return get.call(this, name); };
+  });
+  await page.goto('/');
+  await expect(page.locator('.nowp'), 'the live counter does not depend on storage').toBeVisible();
+  await page.goto('/#/add?type');
+  await page.locator('#f-claim-place').waitFor();
+  const tag = `S${Date.now().toString(36)}x`;
+  await page.fill('#f-claim-place', 'Reykjav');
+  const option = page.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await page.locator('#f-claim-place').blur();
+  await page.click('#next');
+  await page.fill('#f-claim-a1', `${tag} Orbit`);
+  await page.click('#next');
+  await page.click('#next');
+  await page.click('#next');
+  await page.click('#next');
+  await page.click('#next');
+  await page.check('[data-k="consent"]');
+  await page.click('#next');
+  await expect(page).toHaveURL(/#\/saved$/);
+  await expect(page.locator('main [role="alert"]:not(:empty)'), 'the card exists: no error, no second try').toHaveCount(0);
+  expect(asked.entries, 'one card, not one per tap').toBe(1);
+  // The card is still this device's: the server's cookie carries it where storage cannot.
+  await expect(page.locator('[data-keylink] [data-link]')).toContainText('/#/me?k=');
+  expect(problems.filter((p) => !/QuotaExceeded|SecurityError/.test(p))).toEqual([]);
+});
+
+test('a card deleted elsewhere is gone from an open page at the next look, on "my search" and behind the other views', async ({ page, request }) => {
+  await page.clock.install();
+  const tag = `G${Date.now().toString(36)}`;
+  const token = await soloCard(request, tag);
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/me');
+  await expect(page.locator('.me')).toBeVisible();
+  // Another device deletes the card.
+  expect((await request.delete('/api/me/', { headers: { authorization: `Bearer ${token}` } })).status()).toBe(200);
+  await page.clock.fastForward(61_000); // the quiet look of a search without a twin
+  await expect(page.locator('[data-keyform]'), 'the private page is replaced, not left standing').toBeVisible();
+  await expect(page.locator('main')).toContainText(MESSAGES.en.keyGone);
+  await expect(page.locator('.me')).toHaveCount(0);
+
+  // Away from "my search" only the mark in the corner looks: it signs the dead card out.
+  const second = await soloCard(request, `${tag}b`);
+  await page.evaluate((key) => localStorage.setItem('wat.key', key), second);
+  await page.goto('/#/pulse');
+  await expect(page.locator('#mine')).toBeVisible();
+  expect((await request.delete('/api/me/', { headers: { authorization: `Bearer ${second}` } })).status()).toBe(200);
+  await page.clock.fastForward(61_000);
+  await expect(page.locator('#mine')).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('wat.key'))).toBeNull();
+});
+
+test('a link into the app never shows the home page first: the page\'s own content waits until the app has taken over', async ({ browser, request }) => {
+  const token = await soloCard(request, `R${Date.now().toString(36)}`);
+  /** A browser of its own, so no script or key is left from the phase before; its scripts are held back until `release()`. */
+  const visit = async (key?: string): Promise<{ page: Page; release(): Promise<void> }> => {
+    const page = await (await browser.newContext()).newPage();
+    if (key) await page.addInitScript((k) => localStorage.setItem('wat.key', k), key);
+    const held: (() => Promise<void>)[] = [];
+    let open = false;
+    // Held scripts keep the page as a slow phone shows it for seconds.
+    await page.route(/\/_next\/static\/.*\.js/, (route) => { if (open) void route.continue(); else held.push(() => route.continue()); });
+    return { page, release: async () => { open = true; for (const go of held.splice(0)) await go(); } };
+  };
+  /** What shows of the page's own content, read at once; the stylesheet decides, so it has to be there. */
+  const visible = async (page: Page): Promise<string[]> => {
+    await expect.poll(() => page.evaluate(() => document.styleSheets.length), { timeout: 4000 }).toBeGreaterThan(0);
+    return page.evaluate(() => ['main', 'main h1', '.nowp', '.bar-link', 'footer.legal'].filter((part) => { const el = document.querySelector(part); return el && getComputedStyle(el).visibility === 'visible'; }));
+  };
+
+  // A plain visit: the home page shows at once, as before.
+  const plain = await visit();
+  await plain.page.goto('/', { waitUntil: 'commit' });
+  await plain.page.locator('main h1').first().waitFor({ state: 'attached' });
+  await expect(plain.page.locator('html')).not.toHaveAttribute('data-app', '');
+  expect(await visible(plain.page)).toContain('main h1');
+
+  // A view behind the "#": nothing of the home page is visible before the app is there ...
+  const link = await visit();
+  await link.page.goto('/#/me?k=' + token, { waitUntil: 'commit' });
+  await expect(link.page.locator('html')).toHaveAttribute('data-app', '');
+  expect(await visible(link.page), 'nothing of the home page is visible before the app is there').toEqual([]);
+  // ... and then the app's view takes over, with the mark gone and the page back to normal.
+  await link.release();
+  await expect(link.page.locator('.me')).toBeVisible();
+  await expect(link.page.locator('html')).not.toHaveAttribute('data-app', '');
+  await expect(link.page.locator('footer.legal')).toBeVisible();
+  // Back on the home page by a click inside the app, the mark does not return.
+  await link.page.evaluate(() => { location.hash = '#/'; });
+  await expect(link.page.locator('html')).not.toHaveAttribute('data-app', '');
+
+  // The bare home page of someone who has a card is taken to "my search": the home page is not its first picture either.
+  const card = await visit(token);
+  await card.page.goto('/', { waitUntil: 'commit' });
+  await expect(card.page.locator('html')).toHaveAttribute('data-app', '');
+  expect(await visible(card.page), 'the home page waits for the card').toEqual([]);
+  await card.release();
+  await expect(card.page.locator('.me')).toBeVisible();
+  await expect(card.page.locator('html')).not.toHaveAttribute('data-app', '');
 });

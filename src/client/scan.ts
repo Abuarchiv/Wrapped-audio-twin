@@ -246,6 +246,12 @@ async function workerFor(locale: string): Promise<OcrWorker> {
   try { return await worker; } catch (e) { workers.delete(key); throw e; } // a failed start may succeed on the next try
 }
 
+/**
+ * Starts loading the text recognition (about 8 MB the first time) while the person is still in the photo picker,
+ * so it is ready, or nearly, when the screenshots arrive. Errors wait for the real scan, which reports them.
+ */
+export function warmScan(locale: string): void { workerFor(locale).catch(() => undefined); }
+
 /** What reading some screenshots gave: the fields, and which of them deserve a second look. */
 export interface Scan<Fields> { fields: Fields; unclear: string[] }
 

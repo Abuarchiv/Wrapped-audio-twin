@@ -89,7 +89,7 @@ export type MailState = 'ok' | 'asked' | 'limit' | 'failed' | null;
 /** `[longitude, latitude, strength]` of a 5° cell centre. */
 export type PulseCell = [number, number, number];
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean }
-export interface CreateEntryResponse { token: string; mail: MailState }
+export interface CreateEntryResponse { token: string; mail: MailState; spotifyLinked?: boolean }
 export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null }
 export interface UpdateEntryResponse { ok: true; mail: MailState }
 export interface EmailResponse { mail: MailState }

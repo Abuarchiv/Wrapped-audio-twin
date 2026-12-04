@@ -2,6 +2,7 @@
 // reader's language instead of the server's English message.
 import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, PulseResponse, UpdateEntryResponse, VerdictResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
+import type { Locale } from '../domain/locales.ts';
 import { session } from './session.ts';
 
 export class ApiError extends Error {
@@ -46,6 +47,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   pulse: () => request<PulseResponse>('GET', '/api/pulse'),
+  spotifyStatus: () => request<{ enabled: boolean; linked: boolean }>('GET', '/api/spotify/status'),
+  spotifyStart: (locale: Locale, link: boolean) => request<{ url: string }>('POST', '/api/spotify/start', { locale, link }),
+  spotifyRedeem: () => request<{ token: string | null }>('POST', '/api/spotify/redeem', {}),
+  spotifyUnlink: () => request<{ ok: true }>('POST', '/api/spotify/unlink', {}),
   createEntry: (entry: EntryInput) => request<CreateEntryResponse>('POST', '/api/entries', entry),
   me: () => request<MeResponse>('GET', '/api/me'),
   updateEntry: (entry: EntryInput) => request<UpdateEntryResponse>('PUT', '/api/me', entry),

@@ -20,6 +20,7 @@ const DDL = [
   'CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at BIGINT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS entries_updated ON entries (updated)',
+  'CREATE TABLE IF NOT EXISTS spotify_cards (account TEXT PRIMARY KEY, card TEXT UNIQUE NOT NULL REFERENCES entries(id) ON DELETE CASCADE, credential TEXT NOT NULL)',
 ];
 // Timestamps come from the instances' clocks. This is how far they may drift apart without a reload missing a change.
 const OVERLAP_MS = 120_000;
@@ -67,6 +68,10 @@ export interface Store {
   /** Brings the in-memory view up to date and returns it. */
   sync(): Promise<Snapshot>;
   idByToken(tokenHash: string): Promise<string | null>;
+  spotifyCard(account: string): Promise<string | null>;
+  hasSpotifyCard(card: string): Promise<boolean>;
+  linkSpotifyCard(account: string, tokenHash: string, credential: string): Promise<boolean>;
+  unlinkSpotifyCard(card: string): Promise<void>;
   insert(id: string, tokenHash: string, entry: Entry, now: number): Promise<void>;
   update(id: string, entry: Entry, now: number): Promise<void>;
   remove(id: string): Promise<void>;
@@ -140,6 +145,13 @@ export async function openStore(db: Driver): Promise<Store> {
     sync,
     remove,
     idByToken: async (tokenHash) => (await db.all<{ id: string }>('SELECT id FROM entries WHERE token_hash = ?', [tokenHash]))[0]?.id ?? null,
+    spotifyCard: async (account) => (await db.all<{ credential: string }>('SELECT credential FROM spotify_cards WHERE account = ?', [account]))[0]?.credential ?? null,
+    hasSpotifyCard: async (card) => (await db.all('SELECT 1 FROM spotify_cards WHERE card = ?', [card])).length > 0,
+    async linkSpotifyCard(account, tokenHash, credential) {
+      const added = await db.all('INSERT INTO spotify_cards (account, card, credential) SELECT ?, id, ? FROM entries WHERE token_hash = ? ON CONFLICT DO NOTHING RETURNING card', [account, credential, tokenHash]);
+      return added.length > 0;
+    },
+    async unlinkSpotifyCard(card) { await db.all('DELETE FROM spotify_cards WHERE card = ?', [card]); },
     async insert(id, tokenHash, entry, now) {
       await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?)', [id, tokenHash, JSON.stringify(entry), now, now]);
       cache.entries.set(id, { ...entry, id });

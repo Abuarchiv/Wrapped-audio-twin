@@ -5,6 +5,10 @@ const num = new Intl.NumberFormat('nl').format;
 
 export const nl: Messages = {
   skip: 'Ga naar de inhoud',
+  searchAmong: 'We zoeken je twin tussen',
+  searchCards: 'kaarten',
+  posterLook: 'Geef de kaart een andere look',
+  qOpenWrapped: 'Nog geen screenshots? Open Wrapped',
   language: 'Taal',
   guide: 'Hoe het werkt',
   guidesLabel: 'Handleidingen',

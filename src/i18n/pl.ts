@@ -11,6 +11,10 @@ const plural = (n: number, one: string, few: string, many: string): string => {
 
 export const pl: Messages = {
   skip: 'Przejdź do treści',
+  searchAmong: 'Szukamy twojego twina wśród',
+  searchCards: 'kart',
+  posterLook: 'Zmień wygląd karty',
+  qOpenWrapped: 'Nie masz jeszcze zrzutów ekranu? Otwórz Wrapped',
   language: 'Język',
   guide: 'Jak to działa',
   guidesLabel: 'Poradniki',

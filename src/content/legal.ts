@@ -57,6 +57,22 @@ export const LEGAL_DESCRIPTIONS: Record<Locale, Record<LegalPage, string>> = {
     imprint: 'Mentions légales de Wrapped Audio Twin : qui exploite ce service gratuit et privé, comment joindre l’exploitant par e-mail et les licences de ce qui compose le site.',
     privacy: 'Confidentialité de Wrapped Audio Twin : ce qui est enregistré avec ta carte, qui voit quoi, pendant combien de temps et comment l’effacer. Les captures restent sur ton appareil.',
   },
+  it: {
+    imprint: 'Note legali di Wrapped Audio Twin: chi gestisce questo servizio gratuito e privato, come contattare il gestore via email e le licenze di ciò che usa il sito.',
+    privacy: 'Privacy su Wrapped Audio Twin: cosa viene salvato quando pubblichi la tua carta, chi vede cosa, per quanto tempo resta e come cancellarlo. Gli screenshot restano sul tuo dispositivo.',
+  },
+  nl: {
+    imprint: 'Colofon van Wrapped Audio Twin: wie deze gratis, privé dienst beheert, hoe je de beheerder per e-mail bereikt en de licenties van wat de site gebruikt.',
+    privacy: 'Privacy bij Wrapped Audio Twin: wat er wordt opgeslagen als je je kaart plaatst, wie wat ziet, hoe lang het bewaard blijft en hoe je het verwijdert. Screenshots blijven op je apparaat.',
+  },
+  pl: {
+    imprint: 'Nota prawna Wrapped Audio Twin: kto prowadzi ten darmowy, prywatny serwis, jak skontaktować się z operatorem przez e-mail i na jakich licencjach działa strona.',
+    privacy: 'Prywatność w Wrapped Audio Twin: co zapisujemy, gdy dodajesz kartę, kto co widzi, jak długo to przechowujemy i jak to usunąć. Zrzuty ekranu zostają na twoim urządzeniu.',
+  },
+  tr: {
+    imprint: 'Wrapped Audio Twin künyesi: bu ücretsiz ve özel hizmeti kimin yürüttüğü, işletmeciye e-postayla nasıl ulaşılacağı ve sitenin kullandığı lisanslar.',
+    privacy: 'Wrapped Audio Twin gizliliği: kartını eklediğinde neyin saklandığı, kimin neyi gördüğü, ne kadar tutulduğu ve nasıl silineceği. Ekran görüntüleri cihazında kalır.',
+  },
 };
 
 export const LEGAL: Record<Locale, Record<LegalPage, LegalText>> = {

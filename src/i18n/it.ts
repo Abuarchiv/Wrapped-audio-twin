@@ -5,6 +5,10 @@ const num = new Intl.NumberFormat('it').format;
 
 export const it: Messages = {
   skip: 'Vai al contenuto',
+  searchAmong: 'Cerchiamo il tuo twin tra',
+  searchCards: 'carte',
+  posterLook: 'Cambia look alla carta',
+  qOpenWrapped: 'Ancora niente screenshot? Apri Wrapped',
   language: 'Lingua',
   guide: 'Come funziona',
   guidesLabel: 'Guide',

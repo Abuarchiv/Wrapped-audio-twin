@@ -5,6 +5,10 @@ const num = new Intl.NumberFormat('tr').format;
 
 export const tr: Messages = {
   skip: 'İçeriğe geç',
+  searchAmong: 'İkizini arıyoruz:',
+  searchCards: 'kart arasında',
+  posterLook: 'Karta başka bir görünüm ver',
+  qOpenWrapped: 'Henüz ekran görüntüsü yok mu? Wrapped’ı aç',
   language: 'Dil',
   guide: 'Nasıl çalışır?',
   guidesLabel: 'Rehberler',

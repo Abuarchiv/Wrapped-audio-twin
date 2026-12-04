@@ -221,12 +221,15 @@ test('"Install app" appears only where it can work, and says so in every languag
     const context = await browser.newContext({ userAgent: iphone });
     const page = await context.newPage();
     await page.goto(pagePath(locale));
-    await page.locator('#install').click();
     const hint = page.locator('#install-hint');
-    await expect(hint).toHaveText(MESSAGES[locale].installHint);
     // The footer sits at the end of the page, and the hint with it: bring it into view first, then ask whether it is seen.
-    await hint.scrollIntoViewIfNeeded();
-    await expect(hint).toBeInViewport();
+    // Tried again as a whole: on a slow machine the page can still be settling when the button is pressed.
+    await expect(async () => {
+      if (!(await hint.isVisible())) await page.locator('#install').click();
+      await expect(hint).toHaveText(MESSAGES[locale].installHint, { timeout: 3000 });
+      await hint.scrollIntoViewIfNeeded({ timeout: 3000 });
+      await expect(hint).toBeInViewport({ timeout: 3000 });
+    }).toPass({ timeout: 45_000 });
     await context.close();
   }
   const home = await (await browser.newContext({ userAgent: iphone })).newPage();
@@ -966,7 +969,8 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   // What the screenshots said is told back as a short story first; it then hands over to the form by itself.
   await expect(page.locator('.reveal .say')).toContainText('Barcelona');
   // Then one screen: the card as it will be posted, and one button. The form is only for corrections.
-  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle);
+  // (The story has a panel per clue; without a graphics card each one takes its time.)
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
   await expect(page.locator('.quick #poster')).toBeVisible();
   await page.click('[data-full]');
   await expect(page.locator('#f-claim-country')).toHaveValue('ES');

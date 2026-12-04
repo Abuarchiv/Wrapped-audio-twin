@@ -31,6 +31,7 @@
     "indexnow": "node scripts/indexnow.ts"
   },
   "dependencies": {
+    "@spotify/web-api-ts-sdk": "^1.2.0",
     "next": "16.5.0",
     "pg": "^8.23.1",
     "react": "19.3.1",

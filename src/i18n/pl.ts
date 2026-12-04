@@ -267,6 +267,7 @@ export const pl: Messages = {
   scanTitle: 'Szybciej ze zrzutami ekranu',
   scanText: 'Wybierz obrazy swoich kart twina. Twoja przeglądarka odczytuje je sama, obrazy nigdy nie opuszczają twojego urządzenia.',
   qTitle: 'Karta twojego twina',
+  qYou: 'A ty? Żeby twój twin mógł cię znaleźć.',
   qPick: 'Dodaj karty twina',
   qPickText: 'Zrzuty ekranu kart Audio Twin z twojego Wrapped. Są odczytywane na twoim urządzeniu i nigdy nie są wysyłane.',
   qGo: 'Znajdź mojego twina',

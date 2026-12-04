@@ -260,6 +260,7 @@ export const nl: Messages = {
   scanTitle: 'Sneller met screenshots',
   scanText: 'Kies de afbeeldingen van je twinkaarten. Je browser leest ze zelf. De afbeeldingen verlaten je apparaat nooit.',
   qTitle: 'Je twinkaart',
+  qYou: 'En jij? Zo kan je twin je vinden.',
   qPick: 'Voeg je twinkaarten toe',
   qPickText: 'Screenshots van de Audio Twin-kaarten uit je Wrapped. Ze worden op je apparaat gelezen en nooit geüpload.',
   qGo: 'Mijn twin vinden',

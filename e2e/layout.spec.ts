@@ -232,3 +232,44 @@ test('the pair of avatars keeps one colour per role: you are lavender, your twin
   expect(colours.twin, 'your twin').toBe(colours.coral);
   await context.close();
 });
+
+test('the way back to a card in the phone header breaks into two balanced lines, not a long one and a stray word @phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  const link = page.locator('.bar-link').first();
+  await expect(link).toBeVisible();
+  const lines = await link.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rows = new Map<number, number>();
+    for (const rect of range.getClientRects()) rows.set(Math.round(rect.top), (rows.get(Math.round(rect.top)) ?? 0) + rect.width);
+    return [...rows.values()];
+  });
+  expect(lines.length, 'it wraps at this width').toBeGreaterThan(1);
+  expect(Math.min(...lines) / Math.max(...lines), `line widths ${lines.map(Math.round)}`).toBeGreaterThan(0.6);
+  await context.close();
+});
+
+for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]] as const) {
+  test(`Back and the main button of the add flow line up at ${width} px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.locator('.drop a[href="#/add?type"]').first().click();
+    await page.fill('#f-claim-age', '33');
+    await page.selectOption('#f-claim-sign', 'virgo');
+    await page.fill('#f-claim-country', 'ES').catch(() => undefined);
+    await page.click('#next');
+    await page.fill('#f-claim-a1', 'Sigur Rós');
+    await page.click('#next');
+    await expect(page.locator('#f-claim-giftT')).toBeVisible(); // after the twin's cards, saving is offered next to "skip"
+    await expect(page.locator('[data-save-now]')).toBeVisible();
+    const box = (selector: string) => page.locator(selector).evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width }; });
+    const [back, save] = [await box('[data-back]'), await box('[data-save-now]')];
+    // Side by side where there is room; on a narrow phone one under the other, as wide as each other.
+    if (width <= 416) expect([back.left, back.width], 'one column').toEqual([save.left, save.width]);
+    else expect(Math.abs(back.top - save.top), `Back at ${back.top}, save at ${save.top}`).toBeLessThan(1);
+    await context.close();
+  });
+}

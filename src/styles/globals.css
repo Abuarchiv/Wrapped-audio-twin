@@ -203,7 +203,13 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .error { min-height: 1.5rem; color: var(--coral); font-weight: 600; }
 .error:empty { min-height: 0; }
 .flow-nav { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-top: 1.2rem; }
-.flow-nav .go { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; }
+/* The generic `.go` (a column with a top margin of its own) must not push this one down: Back and the main button start on one line. */
+.flow-nav .go { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: stretch; gap: 0.75rem; margin-top: 0; }
+/* Too narrow for Back beside the main button: the main button and its neighbour come first, one under the other, and Back below, all as wide as the column. */
+@media (max-width: 26rem) {
+  .flow-nav { flex-direction: column-reverse; align-items: stretch; }
+  .flow-nav .go { flex-direction: column; }
+}
 .help { margin-top: 0.5rem; }
 .help summary, .more summary { color: var(--story); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
 .help summary:focus-visible, .more summary:focus-visible { outline: 2px solid var(--story); outline-offset: 0.2rem; }
@@ -516,8 +522,8 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 /* Small phones: on one line, the way back and a long live fact ("1.020 neu in 24 Std.") pushed the mark off a 320 px
    screen. Both break onto two short lines instead. */
 @media (max-width: 400px) {
-  .bar-link { max-width: 7.4rem; padding-block: 0.3rem; line-height: 1.15; white-space: normal; }
-  .nowp { max-width: 7.6rem; line-height: 1.15; white-space: normal; }
+  .bar-link { max-width: 7.4rem; padding-block: 0.3rem; line-height: 1.15; white-space: normal; text-wrap: balance; }
+  .nowp { max-width: 7.6rem; line-height: 1.15; white-space: normal; text-wrap: balance; }
   main[data-view='home'] ~ .legal { gap: 0.5rem; padding-inline: 0.75rem; }
   .legal a, .legal select { letter-spacing: 0; }
 }

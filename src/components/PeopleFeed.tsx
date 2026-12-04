@@ -24,7 +24,8 @@ export function reasonLine(p: Person, t: Messages): string {
     case 'age': return t.pplRowAge;
     case 'sign': return t.pplRowSign;
     case 'listen': return t.pplRowListen;
-    default: return t.revPeople;
+    // Found by a search but sharing nothing: no claim that they listen like you.
+    default: return t.pplRowNew;
   }
 }
 
@@ -218,6 +219,7 @@ function PersonScreen({ person: p, listed, locked, busy, moment, onHi, onChat, o
   const [twin, setTwin] = useState<PersonProfile | null>(null);
   const waved = p.hi.them && !p.hi.me;
   const mutual = p.hi.me && p.hi.them;
+  const notYou = p.sharedArtists.length || p.sharedGenres.length ? t.feedNotYou : t.feedNotYouPlain;
   const place = [p.place, p.sign ? signName(t, p.sign) : null].filter(Boolean).join(' · ');
   if (locked) {
     return (
@@ -272,9 +274,9 @@ function PersonScreen({ person: p, listed, locked, busy, moment, onHi, onChat, o
         {twin?.twin ? (
           <>
             <ul className="facts">{twinRows(twin.twin, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
-            {twin.twinFits ? <p className="maybe" data-fits>{t.profCouldBeYou}</p> : <p className="quiet">{t.feedNotYou}</p>}
+            {twin.twinFits ? <p className="maybe" data-fits>{t.profCouldBeYou}</p> : <p className="quiet">{notYou}</p>}
           </>
-        ) : twin ? <p className="quiet">{t.feedNotYou}</p> : null}
+        ) : twin ? <p className="quiet">{notYou}</p> : null}
         <button type="button" className="fpill ghost" tabIndex={flipped ? 0 : -1} onClick={() => setFlipped(false)}>{t.feedFlipBack}</button>
       </div>
       {moment && (

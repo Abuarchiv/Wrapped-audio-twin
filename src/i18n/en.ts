@@ -131,6 +131,8 @@ export const en = {
   pplRowAge: 'Your age',
   pplRowSign: 'Your star sign',
   pplRowListen: 'Listens when you do',
+  /** A person who shares nothing with you yet, found by a search. */
+  pplRowNew: 'New here',
   profMatchArtists: (list: string): string => `You both love ${list}.`,
   profMatchGenres: (list: string): string => `You both listen to ${list}.`,
   profMatchPlace: (place: string): string => `You are both in ${place}.`,
@@ -153,6 +155,8 @@ export const en = {
   feedFlip: 'Looking for',
   feedFlipBack: 'Turn back',
   feedNotYou: 'That is not you. But you listen to the same music.',
+  /** The same, when you share no music. */
+  feedNotYouPlain: 'That is not you.',
   feedMutual: 'You both said hi.',
   feedMutualText: 'Your chat is open. Only you two see it.',
   feedWrite: 'Write',
@@ -349,7 +353,7 @@ export const en = {
   installHint: 'Tap Share, then Add to Home Screen',
   f: { country: 'Country', place: 'Place', age: 'Age', sign: 'Star sign', listen: 'Listening time', joined: 'Joined', linkArtist0: 'Connection artist', linkArtist1: 'Connection artist', linkGenre: 'Shared genre', linkSong: 'Shared song', giftSong: 'Gifted song', giftArtist: 'Gifted song artist', cardPair: 'Connection artists', cardArtist: 'Connection artist', cardShared: 'Shared top artists', cardGenre: 'Shared genre', cardSong: 'Shared song', sameCountry: 'Country of the twin' },
   signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
-  listens: ['Morning', 'Daytime', 'Evening', 'Late night'],
+  listens: ['Morning', 'Afternoon', 'Evening', 'Late night'],
   notFound: 'This page does not exist.',
   // People like you: shown on "my search", most of all while there is no twin.
   pplTitle: (n: number): string => n === 1 ? 'No twin yet. But 1 person is like you.' : `No twin yet. But ${n} people are like you.`,

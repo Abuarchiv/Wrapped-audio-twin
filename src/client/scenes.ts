@@ -17,7 +17,8 @@ export const STORY_INK: Record<Story, Rgb> = { you: rgb(STORY_HEX.you), twin: rg
 const AURAS: readonly (readonly [string, string])[] = [['#f7948b', '#a1a2f7'], ['#a1a2f7', '#cded74'], ['#ccfcfc', '#f7948b'], ['#b4ccfc', '#f7948b'], ['#cded74', '#a1a2f7']];
 /** A number from a text, the same on every device: what a card's own look is picked with. */
 export const seedOf = (text: string): number => [...text].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7);
-export const auraOf = (seed: string): readonly [string, string] => AURAS[seedOf(seed) % AURAS.length] ?? AURAS[0] as readonly [string, string];
+export const auraAt = (n: number): readonly [string, string] => AURAS[n % AURAS.length] ?? AURAS[0] as readonly [string, string];
+export const auraOf = (seed: string): readonly [string, string] => auraAt(seedOf(seed));
 export const LIME = '#cded74';
 /** Lime is never a text colour: text takes the first colour of a pair that is not lime. */
 export const textOf = (pair: readonly [string, string]): string => (pair[0].toLowerCase() === LIME ? pair[1] : pair[0]);

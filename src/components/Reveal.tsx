@@ -23,7 +23,7 @@ export interface Clue {
  * of the colour. This is the moment the site has something to show, so it shows it the way Wrapped would.
  * Tapping goes on; the last clue hands over to the card, where everything can be corrected.
  */
-export function Reveal({ clues, onDone }: { clues: Clue[]; onDone(): void }) {
+export function Reveal({ clues, onDone, searching = false }: { clues: Clue[]; onDone(): void; /** The count of cards before the answer, not the clues of a card. */ searching?: boolean }) {
   const { t, locale, stage, layout } = useApp();
   const [at, setAt] = useState(0);
   const clue = clues[Math.min(at, clues.length - 1)];
@@ -54,7 +54,7 @@ export function Reveal({ clues, onDone }: { clues: Clue[]; onDone(): void }) {
 
   const tap = (e: MouseEvent<HTMLElement>): void => { if (!(e.target as Element).closest('button, a')) step(); };
   return (
-    <section className="story reveal" aria-roledescription={t.yRole} onClick={tap}>
+    <section className="story reveal" aria-roledescription={t.yRole} data-searching={searching || undefined} onClick={tap}>
       <div className="story-bars" aria-hidden="true">
         {clues.map((c, k) => <span key={k} className={k < at ? 'done' : k === at ? (c.count != null ? 'run mid' : 'run short') : undefined} />)}
       </div>

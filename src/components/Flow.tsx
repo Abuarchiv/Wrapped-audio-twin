@@ -343,6 +343,7 @@ export function Flow(props: FlowProps) {
           <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
           <p className="error" role="alert">{error}</p>
           <button type="button" className="textlink" data-full onClick={() => { setError(''); setFull(true); scrollTo(0, 0); }}>{ready ? t.qEdit : t.qType}</button>
+          {!ready && <a className="textlink" href="https://www.spotify.com/wrapped/" target="_blank" rel="noopener noreferrer" data-open-wrapped>{t.qOpenWrapped}</a>}
         </form>
       </section>
     );

@@ -40,7 +40,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
       <p>Rare details count most: the month they joined, the two artists on the connection card, the gifted song. You see field by field what fits, what nearly fits and what differs. Then you decide. If the result is not clear, we show nobody.</p>
       <p>Spotify has not said whether you are also your twin’s twin. If only one direction fits, we tell you so.</p>`],
       ['What if your twin is not here yet?', `<p>Then your card waits. You do not have to be here at the same time: your twin can type in their card next week and you can still match if the clues fit. This site is new, so few cards are in yet. Share your search image where your twin might see it. Your card is deleted 180 days after the last change at the latest, or as soon as you delete it.</p>`],
-      ['What happens to your data?', `<p>We store only what you type in. Nobody can browse the cards. There are no accounts, no cookies, no ads and no tracking. <a class="textlink" href="{home}#/privacy">Read the details</a>.</p>`],
+      ['What happens to your data?', `<p>We store only what you type in. Nobody can browse the cards. There are no accounts and no ads. The only cookies keep your card and your language on this device; nothing tracks you. <a class="textlink" href="{home}#/privacy">Read the details</a>.</p>`],
     ],
   },
   de: {
@@ -72,7 +72,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
       <p>Seltene Details zählen am meisten: der Beitrittsmonat, die zwei Artists der Verbindungskarte, der geschenkte Song. Du siehst Feld für Feld, was passt, was fast passt und was abweicht. Dann entscheidest du. Ist das Ergebnis nicht eindeutig, zeigen wir niemanden.</p>
       <p>Spotify hat nicht gesagt, ob du auch der Twin deines Twins bist. Passt nur eine Richtung, sagen wir dir das.</p>`],
       ['Was, wenn dein Twin noch nicht hier ist?', `<p>Dann wartet deine Karte. Ihr müsst nicht gleichzeitig hier sein: Dein Twin kann seine Karte nächste Woche eintragen, und ihr könnt euch finden, wenn die Hinweise passen. Die Seite ist neu, es sind also noch wenige Karten da. Teil dein Suchbild dort, wo dein Twin es sehen könnte. Deine Karte wird spätestens 180 Tage nach der letzten Änderung gelöscht, oder sofort, wenn du sie löschst.</p>`],
-      ['Was passiert mit deinen Daten?', `<p>Wir speichern nur, was du abtippst. Niemand kann Karten durchsuchen. Es gibt keine Konten, keine Cookies, keine Werbung und kein Tracking. <a class="textlink" href="{home}#/privacy">Die Einzelheiten stehen im Datenschutz</a>.</p>`],
+      ['Was passiert mit deinen Daten?', `<p>Wir speichern nur, was du abtippst. Niemand kann Karten durchsuchen. Es gibt keine Konten und keine Werbung. Die einzigen Cookies halten deine Karte und deine Sprache auf diesem Gerät; nichts verfolgt dich. <a class="textlink" href="{home}#/privacy">Die Einzelheiten stehen im Datenschutz</a>.</p>`],
     ],
   },
   es: {
@@ -103,7 +103,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
       <p>Los detalles poco comunes pesan más: el mes en que se unió, los dos artistas de la tarjeta de conexión, la canción regalada. Ves campo por campo qué coincide, qué casi coincide y qué no. Luego decides tú. Si el resultado no es claro, no mostramos a nadie.</p>
       <p>Spotify no ha dicho si tú también eres el twin de tu twin. Si solo encaja una dirección, te lo decimos.</p>`],
       ['¿Y si tu twin todavía no está aquí?', `<p>Entonces tu tarjeta espera. No hace falta estar aquí al mismo tiempo: tu twin puede escribir su tarjeta la semana que viene y podrán encontrarse si las pistas coinciden. El sitio es nuevo, así que todavía hay pocas tarjetas. Comparte tu imagen de búsqueda donde tu twin pueda verla. Tu tarjeta se borra como máximo 180 días después del último cambio, o en cuanto la borres tú.</p>`],
-      ['¿Qué pasa con tus datos?', `<p>Solo guardamos lo que escribes. Nadie puede explorar las tarjetas. No hay cuentas, ni cookies, ni publicidad, ni rastreo. <a class="textlink" href="{home}#/privacy">Lee los detalles</a>.</p>`],
+      ['¿Qué pasa con tus datos?', `<p>Solo guardamos lo que escribes. Nadie puede explorar las tarjetas. No hay cuentas ni publicidad. Las únicas cookies guardan tu tarjeta y tu idioma en este dispositivo; nada te rastrea. <a class="textlink" href="{home}#/privacy">Lee los detalles</a>.</p>`],
     ],
   },
   pt: {
@@ -134,7 +134,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
       <p>Detalhes raros pesam mais: o mês em que entrou, os dois artistas do cartão de conexão, a música de presente. Você vê campo por campo o que combina, o que quase combina e o que difere. Depois, você decide. Se o resultado não for claro, não mostramos ninguém.</p>
       <p>O Spotify não disse se você também é o twin do seu twin. Se só uma direção combinar, avisamos.</p>`],
       ['E se seu twin ainda não estiver aqui?', `<p>Então seu cartão espera. Vocês não precisam estar aqui ao mesmo tempo: seu twin pode digitar o cartão dele na semana que vem e vocês podem se encontrar se as pistas baterem. O site é novo, então ainda há poucos cartões. Compartilhe sua imagem de busca onde seu twin possa ver. Seu cartão é apagado no máximo 180 dias após a última alteração, ou assim que você apagar.</p>`],
-      ['O que acontece com seus dados?', `<p>Só guardamos o que você digita. Ninguém pode navegar pelos cartões. Não há contas, cookies, anúncios nem rastreamento. <a class="textlink" href="{home}#/privacy">Veja os detalhes</a>.</p>`],
+      ['O que acontece com seus dados?', `<p>Só guardamos o que você digita. Ninguém pode navegar pelos cartões. Não há contas nem anúncios. Os únicos cookies guardam seu cartão e seu idioma neste dispositivo; nada rastreia você. <a class="textlink" href="{home}#/privacy">Veja os detalhes</a>.</p>`],
     ],
   },
   fr: {
@@ -165,7 +165,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
       <p>Les détails rares comptent le plus : le mois d’inscription, les deux artistes de la carte de connexion, le titre offert. Tu vois champ par champ ce qui correspond, ce qui correspond presque et ce qui diffère. Ensuite, c’est toi qui décides. Si le résultat n’est pas clair, nous ne montrons personne.</p>
       <p>Spotify n’a pas dit si tu es aussi le twin de ton twin. Si un seul sens correspond, nous te le disons.</p>`],
       ['Et si ton twin n’est pas encore là ?', `<p>Alors ta carte attend. Pas besoin d’être là en même temps : ton twin peut recopier sa carte la semaine prochaine et vous serez quand même réunis. Le site est tout neuf, il y a donc encore peu de cartes. Partage ton image de recherche là où ton twin pourrait la voir. Ta carte est supprimée au plus tard 180 jours après la dernière modification, ou dès que tu la supprimes.</p>`],
-      ['Que deviennent tes données ?', `<p>Nous n’enregistrons que ce que tu saisis. Personne ne peut parcourir les cartes. Il n’y a ni comptes, ni cookies, ni publicité, ni pistage. <a class="textlink" href="{home}#/privacy">Lire les détails</a>.</p>`],
+      ['Que deviennent tes données ?', `<p>Nous n’enregistrons que ce que tu saisis. Personne ne peut parcourir les cartes. Il n’y a ni comptes ni publicité. Les seuls cookies gardent ta carte et ta langue sur cet appareil ; rien ne te piste. <a class="textlink" href="{home}#/privacy">Lire les détails</a>.</p>`],
     ],
   },
   it: {

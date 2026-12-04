@@ -18,6 +18,8 @@ import { WRAPPED_2026 } from './wrapped-2026.ts';
 export interface GuidePage {
   title: string;
   description: string;
+  /** Alt text of the social preview picture, in this language. */
+  ogAlt: string;
   /** Extra class names of the <article>. */
   className: string;
   /** Inner HTML of the <article>. */
@@ -72,7 +74,7 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
   const posterSection = slug === 'contact-audio-twin' ? `<h2>${esc(t.draftPoster)}</h2><p>${esc(t.draftPosterHint)}</p>` : '';
   const sections = guide.sections.map(([question, html], i) => `<h2>${esc(question)}</h2>${html.replaceAll('{home}', home)}${i === 3 ? cta : ''}`);
   return {
-    title: guide.title, description: guide.desc, className: '', crumb: guide.h1,
+    title: guide.title, description: guide.desc, ogAlt: t.ogAlt, className: '', crumb: guide.h1,
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}`
       + posterSection + searchResources(locale, slug)
       + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${notShowing ? '' : `<div class="row">${start}${compare}</div>`}`,
@@ -90,7 +92,7 @@ function matchPage(locale: Locale): GuidePage {
   const t = MESSAGES[locale], guide = MATCH[locale];
   const cases = guide.choices.map(([label, text], i) => `<details class="case"><summary>${esc(label)}</summary><p>${esc(text)}</p><p><strong>${esc(guide.results[i] ?? '')}</strong></p></details>`).join('');
   return {
-    title: guide.title, description: guide.desc, className: 'match-demo', crumb: guide.h1,
+    title: guide.title, description: guide.desc, ogAlt: t.ogAlt, className: 'match-demo', crumb: guide.h1,
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)} <a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>.</p>`
       + `<h2>${esc(guide.compareTitle)}</h2><p>${esc(guide.compareIntro)}</p><ol>${guide.compareSteps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol>`
       + `<p>${esc(guide.comparePrivacy)}</p><p><a class="btn" href="${homePath(locale)}#/compare">${esc(guide.compareLink)}</a></p>`
@@ -106,7 +108,7 @@ function legalPage(locale: Locale, slug: LegalSlug): GuidePage {
   const [title, body] = LEGAL[locale][slug], other = slug === 'imprint' ? 'privacy' : 'imprint';
   const html = body(legalOperator(locale));
   return {
-    title: `${title} | Wrapped Audio Twin`, description: LEGAL_DESCRIPTIONS[locale][slug], className: '', crumb: title,
+    title: `${title} | Wrapped Audio Twin`, description: LEGAL_DESCRIPTIONS[locale][slug], ogAlt: MESSAGES[locale].ogAlt, className: '', crumb: title,
     html: `<h1 class="title">${esc(title)}</h1>${html}<div class="row"><a class="textlink" href="${pagePath(locale, other)}">${esc(LEGAL[locale][other][0])}</a> · <a class="textlink" href="${homePath(locale)}">Wrapped Audio Twin</a></div>`,
     jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: title, inLanguage: locale, dateModified: buildDate() },
   };

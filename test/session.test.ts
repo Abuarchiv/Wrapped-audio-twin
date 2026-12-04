@@ -50,3 +50,12 @@ test('a malformed cookie is ignored', () => {
   device('wat_key=<script>');
   assert.equal(session.key(), null);
 });
+
+test('a key the server refused is signed out, and a link cannot sign the same dead key in again', () => {
+  device();
+  session.set(A);
+  session.refuse(A);
+  assert.equal(session.key(), null);
+  assert.equal(session.refused(A), true);
+  assert.equal(session.refused(B), false);
+});

@@ -77,7 +77,8 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
   useEffect(() => {
     const key = keyFromHash(hashStore.get());
     if (!key) return;
-    session.set(key);
+    // Next.js writes the address it was opened with back into the bar once the page is ready: the same dead key can come around again.
+    if (!session.refused(key)) session.set(key);
     hashStore.replace('#/me');
   }, [route]);
 

@@ -26,7 +26,7 @@ async function boot(env: Env = process.env): Promise<Api> {
   if (!file) throw new Error('DATABASE_URL is not set');
   if (file !== ':memory:') await mkdir(path.dirname(file), { recursive: true });
   const outbox = path.join(file === ':memory:' ? path.join(process.cwd(), 'data') : path.dirname(file), 'outbox.log');
-  return createApi({ store: await openStore(await sqliteDriver(file)), send: mailer({ outbox }), publicUrl, salt: env.IP_SALT || 'local', cardsPerHour: Number(env.E2E_CARDS_PER_HOUR) || 8 });
+  return createApi({ store: await openStore(await sqliteDriver(file)), send: mailer({ outbox }), publicUrl, salt: env.IP_SALT || 'local', cardsPerHour: Number(env.E2E_CARDS_PER_HOUR) || undefined });
 }
 
 // One instance per process. Development reloads modules on every edit, so the promise also lives on globalThis there;

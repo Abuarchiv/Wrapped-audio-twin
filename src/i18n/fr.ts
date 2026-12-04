@@ -1,5 +1,8 @@
 import type { Messages } from './en.ts';
 
+/** Thousands grouped the way this language writes them: 1.020, not 1020. */
+const num = new Intl.NumberFormat('fr').format;
+
 export const fr: Messages = {
   skip: 'Aller au contenu',
   language: 'Langue',
@@ -176,7 +179,7 @@ export const fr: Messages = {
 
   openTitle: 'Ta recherche est en cours.',
   openText: "Publie ta carte pour que ton twin te trouve.",
-  count: (n) => n === 1 ? 'Pour l’instant, il n’y a que ta carte.' : `${n} cartes attendent en ce moment.`,
+  count: (n) => n === 1 ? 'Pour l’instant, il n’y a que ta carte.' : `${num(n)} cartes attendent en ce moment.`,
   newSince: (n) => n === 1 ? 'Une nouvelle depuis ta dernière visite.' : `${n} nouvelles depuis ta dernière visite.`,
   you: 'Toi',
   twin: 'Twin',
@@ -333,7 +336,7 @@ export const fr: Messages = {
   y2c: 'Quelqu’un s’est reconnu dans ta carte.',
   y2d: 'Et a dit : c’est moi.',
   y3: 'Ta carte pointe exactement là.',
-  y4in: 'Voici ce que disait la carte :',
+  y4in: 'Voici comment la carte de ton twin te décrit :',
   y4out: 'Comment ta carte correspond :',
   y5: 'Regarde bien. Ensuite, c’est toi qui décides.',
   yGo: 'Jeter un œil',
@@ -431,12 +434,12 @@ export const fr: Messages = {
     title: 'Où en est la recherche',
     all: 'Tout voir',
     waiting: (n) => (n === 1 ? 'carte cherche son twin en ce moment.' : 'cartes cherchent leur twin en ce moment.'),
-    newDay: (n) => (n === 1 ? '1 nouvelle carte ces dernières 24 heures.' : `${n} nouvelles cartes ces dernières 24 heures.`),
+    newDay: (n) => (n === 1 ? '1 nouvelle carte ces dernières 24 heures.' : `${num(n)} nouvelles cartes ces dernières 24 heures.`),
     latest: (when) => `La plus récente est arrivée ${when}.`,
     found: (n) => (n === 1 ? 'paire s’est trouvée.' : 'paires se sont trouvées.'),
     where: (n) => `Des cartes de ${n} pays`,
     inPlaces: 'pays participent.',
-    cards: (n) => (n === 1 ? '1 carte' : `${n} cartes`),
+    cards: (n) => (n === 1 ? '1 carte' : `${num(n)} cartes`),
     artists: 'Les artistes sur le plus de cartes',
     genres: 'Les genres sur le plus de cartes',
     typical: 'La carte typique ici',
@@ -454,7 +457,6 @@ export const fr: Messages = {
     title: 'Ton twin a envie de discuter',
     text: 'Ton twin a déjà dit oui et accepte d’être contacté. Tu veux te connecter aussi\u00a0?',
     first: 'Dis oui et tu es ouvert à un chat. Rien ne se passe tant que ton twin n’a pas dit oui aussi.',
-    waitingYou: 'T’attend',
     open: 'Ouvert au contact',
     notYet: 'Pas encore',
     yes: 'Oui, connecte-nous',

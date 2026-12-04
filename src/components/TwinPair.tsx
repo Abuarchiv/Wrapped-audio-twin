@@ -12,7 +12,7 @@ export function TwinPair({ t, me, twin, meOpen, twinOpen, small = false }: { t: 
     <div className={small ? 'twin-pair small' : 'twin-pair'}>
       <figure className={meOpen ? 'av on' : 'av'}>
         <span className="ring" aria-hidden="true"><span className="face">{initial(me, '★')}</span>{meOpen && <span className="tick" />}</span>
-        <figcaption><b>{t.you}</b><span>{meOpen ? `✓ ${t.cn.open}` : t.cn.waitingYou}</span></figcaption>
+        <figcaption><b>{t.you}</b><span>{meOpen ? `✓ ${t.cn.open}` : t.cn.notYet}</span></figcaption>
       </figure>
       <figure className={twinOpen ? 'av b on' : 'av b'}>
         <span className="ring" aria-hidden="true"><span className="face">{initial(twin, meOpen && twinOpen ? '♪' : '?')}</span>{twinOpen && <span className="tick" />}</span>

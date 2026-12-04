@@ -1,5 +1,8 @@
 import type { Messages } from './en.ts';
 
+/** Thousands grouped the way this language writes them: 1.020, not 1020. */
+const num = new Intl.NumberFormat('de').format;
+
 export const de: Messages = {
   skip: 'Zum Inhalt springen',
   language: 'Sprache',
@@ -28,7 +31,7 @@ export const de: Messages = {
   v3k: 'Dein Chat', v3: 'Privat, nur Text',
   v4k: 'Löschen', v4: 'Jederzeit',
   start: 'Meine Suche starten',
-  haveKey: 'Ich war schon hier',
+  haveKey: 'Schon eingetragen?',
   pulse: (n) => n === 0 ? 'Noch wartet niemand. Sei die erste Karte.' : n === 1 ? 'Karte wartet gerade auf ihren Twin.' : 'Karten warten gerade auf ihren Twin.',
   exNear: 'Dein Audio Twin ist in der Nähe von',
   builtBy: 'Entwickelt von',
@@ -176,7 +179,7 @@ export const de: Messages = {
 
   openTitle: 'Deine Suche läuft.',
   openText: "Poste deine Karte, damit dein Twin dich findet.",
-  count: (n) => n === 1 ? 'Bisher ist nur deine Karte hier.' : `Gerade warten ${n} Karten.`,
+  count: (n) => n === 1 ? 'Bisher ist nur deine Karte hier.' : `Gerade warten ${num(n)} Karten.`,
   newSince: (n) => n === 1 ? 'Eine neue seit deinem letzten Besuch.' : `${n} neue seit deinem letzten Besuch.`,
   you: 'Du',
   twin: 'Twin',
@@ -336,7 +339,7 @@ export const de: Messages = {
   y2c: 'Jemand hat sich in deiner Karte erkannt.',
   y2d: 'Und gesagt: Das bin ich.',
   y3: 'Deine Karte zeigt genau dorthin.',
-  y4in: 'Das stand auf der Karte:',
+  y4in: 'So beschreibt dich die Karte deines Twins:',
   y4out: 'So passt deine Karte:',
   y5: 'Schau genau hin. Dann entscheidest du.',
   yGo: 'Ansehen',
@@ -435,12 +438,12 @@ export const de: Messages = {
     title: 'So läuft die Suche',
     all: 'Alles ansehen',
     waiting: (n) => (n === 1 ? 'Karte sucht gerade ihren Twin.' : 'Karten suchen gerade ihren Twin.'),
-    newDay: (n) => (n === 1 ? '1 neue Karte in den letzten 24 Stunden.' : `${n} neue Karten in den letzten 24 Stunden.`),
+    newDay: (n) => (n === 1 ? '1 neue Karte in den letzten 24 Stunden.' : `${num(n)} neue Karten in den letzten 24 Stunden.`),
     latest: (when) => `Die neueste kam ${when}.`,
     found: (n) => (n === 1 ? 'Paar hat sich gefunden.' : 'Paare haben sich gefunden.'),
     where: (n) => `Karten aus ${n} Ländern`,
     inPlaces: 'Länder sind dabei.',
-    cards: (n) => (n === 1 ? '1 Karte' : `${n} Karten`),
+    cards: (n) => (n === 1 ? '1 Karte' : `${num(n)} Karten`),
     artists: 'Artists auf den meisten Karten',
     genres: 'Genres auf den meisten Karten',
     typical: 'Die typische Karte hier',
@@ -458,7 +461,6 @@ export const de: Messages = {
     title: 'Dein Twin ist bereit für einen Chat',
     text: 'Dein Twin hat schon Ja gesagt und ist offen für Kontakt. Willst du dich auch verbinden?',
     first: 'Sag Ja und du bist offen für einen Chat. Es passiert nichts, bis auch dein Twin Ja sagt.',
-    waitingYou: 'Wartet auf dich',
     open: 'Offen für Kontakt',
     notYet: 'Noch nicht',
     yes: 'Ja, verbinde uns',

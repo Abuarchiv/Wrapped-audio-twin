@@ -5,6 +5,7 @@ import { hasClues, posterClues } from '../client/poster-text.ts';
 import type { PosterClaim } from '../client/poster-text.ts';
 import type { Locale } from '../domain/locales.ts';
 import { useApp } from './app-context.ts';
+import { useTwinTexts } from './hooks.ts';
 
 export interface DrawnPoster { blob: Blob; url: string }
 export interface PosterOffer {
@@ -37,9 +38,11 @@ interface Sides { claim: PosterClaim | null; locale: Locale; look: number; plain
  * The search poster is drawn in the browser, as a card with two sides: one that is the same for everyone, and one
  * with the twin's clues, which is turned up only after the owner opts in. Both are drawn again when the language or
  * the claim changes. `null` draws the one side that is the same for everyone; `undefined` draws nothing.
+ * The words on it are in the language of the twin's country (English where it has none of ours), not of whoever
+ * sends it: a twin reads the card that was written for them.
  */
 export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOffer {
-  const { t, locale } = useApp();
+  const { t, locale, ready } = useTwinTexts(claim?.country);
   const [wanted, setWanted] = useState(readPref);
   const [sides, setSides] = useState<Sides | null>(null);
   const [look, setLook] = useState(readLook);
@@ -53,7 +56,7 @@ export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOff
   };
   const flippable = useMemo(() => claim != null && hasClues(posterClues(claim, t, locale)), [claim, t, locale]);
   useEffect(() => {
-    if (claim === undefined) return;
+    if (claim === undefined || !ready) return;
     let live = true;
     const urls: string[] = [];
     const draw = async (): Promise<void> => {
@@ -73,7 +76,7 @@ export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOff
     };
     draw().catch(() => { /* no picture, the public link still works */ });
     return () => { live = false; urls.forEach((url) => URL.revokeObjectURL(url)); };
-  }, [t, locale, claim, flippable, look]);
+  }, [t, locale, ready, claim, flippable, look]);
   // A card in its old look stays up until the new one is drawn: an empty frame in between would look like a fault.
   const current = sides && sides.claim === claim && sides.locale === locale ? sides : null;
   const clues = wanted && flippable, plain = current?.plain ?? null, story = current?.story ?? null;

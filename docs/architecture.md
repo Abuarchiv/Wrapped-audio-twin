@@ -98,6 +98,13 @@ flowchart LR
   the site started with (`#/eintragen`, `#/ich`, …) keep working, because emails with those links are out there.
 - **Private comparison.** Two people who already found each other can compare cards at `#/compare`. The card
   travels in the link fragment and is scored in the browser; nothing is sent or stored.
+- **Recognition link.** A twin card's clues (place, age, star sign, listening time, join date and the first connection
+  artist, never the second one, never anything about the sender) can travel in the fragment of `/#/you?…`. The page
+  that opens shows them in the reader's language and asks "Is this you?"; nothing is sent, looked up or stored, so
+  there is no row to delete. "That's me" copies the clues into the reader's own draft (`src/client/recognition.ts`);
+  they are saved only if the reader saves a card. Everything read from the fragment is untrusted and checked field by
+  field. The share kit (`src/client/share-kit.ts`) hands the post to WhatsApp, Telegram, Reddit and X as plain links,
+  written in the language of the twin's country (`twinLocale`), English where it is none of ours.
 - **Links in emails come from configuration** (`PUBLIC_URL`), never from a request header.
 - **Storage under concurrency.** Each instance keeps a snapshot of all cards in memory. It is read once at a time
   (requests that arrive meanwhile wait for that read), built aside and swapped in whole, so no request ever sees a
@@ -154,7 +161,7 @@ An address with a prefix always shows that language. Only the bare `/` follows t
 4. English.
 
 Countries with several of the nine languages, such as Switzerland, Belgium or Canada, skip step 2. A request
-without a known country and without a language gets English. Invitation and comparison links name no language:
+without a known country and without a language gets English. Invitation, recognition and comparison links name no language:
 they open in the language of whoever receives them. The rules are in
 [`src/domain/preferred-locale.ts`](../src/domain/preferred-locale.ts).
 

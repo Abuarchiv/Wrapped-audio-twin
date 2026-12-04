@@ -5,6 +5,11 @@ import type { HashRoute } from '../client/hash-route.ts';
 import { places } from '../client/places.ts';
 import type { PlaceIndex } from '../client/places.ts';
 import { session } from '../client/session.ts';
+import { loadTexts } from '../client/twin-texts.ts';
+import type { Locale } from '../domain/locales.ts';
+import { twinLocale } from '../domain/preferred-locale.ts';
+import type { Messages } from '../i18n/index.ts';
+import { useApp } from './app-context.ts';
 
 const noHash = (): string => '';
 /** The view named by the URL's hash. On the server and during hydration there is none. */
@@ -53,3 +58,25 @@ export function useCopy(say: (message: string) => void, copied: string): (text: 
 }
 
 export const prefersReducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export interface TwinTexts { t: Messages; locale: Locale; /** The texts of the twin's language have arrived: until then these are the reader's own. */ ready: boolean }
+
+/**
+ * The texts a post and a poster for a twin in `country` are written in: that country's language where it is one of
+ * ours, otherwise English (see `twinLocale`). The reader's own language needs no download.
+ */
+export function useTwinTexts(country: string | null | undefined): TwinTexts {
+  const { t, locale } = useApp();
+  const wanted = twinLocale(country);
+  const [loaded, setLoaded] = useState<{ locale: Locale; t: Messages | null } | null>(null);
+  useEffect(() => {
+    if (wanted === locale) return;
+    let live = true;
+    // A language that cannot be fetched leaves the reader's own: a post in it still works.
+    loadTexts(wanted).then((texts) => { if (live) setLoaded({ locale: wanted, t: texts }); }, () => { if (live) setLoaded({ locale: wanted, t: null }); });
+    return () => { live = false; };
+  }, [wanted, locale]);
+  if (wanted === locale) return { t, locale, ready: true };
+  if (loaded?.locale !== wanted) return { t, locale, ready: false };
+  return loaded.t ? { t: loaded.t, locale: wanted, ready: true } : { t, locale, ready: true };
+}

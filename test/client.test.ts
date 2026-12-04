@@ -317,9 +317,9 @@ test('the home dot counts unanswered connections, hellos and unread messages in 
 });
 
 test('invite: the post on X carries the text, the public link and the tag, and nothing else', () => {
-  const u = new URL(xIntent(MESSAGES.de.inviteFrom('Lima, Peru'), PUBLIC_INVITE_URL));
+  const u = new URL(xIntent(MESSAGES.de.inviteMsg, PUBLIC_INVITE_URL));
   assert.equal(u.origin + u.pathname, 'https://x.com/intent/post');
   assert.deepEqual([...u.searchParams.keys()], ['text', 'url', 'hashtags']);
-  assert.match(u.searchParams.get('text') ?? '', /Lima, Peru/);
+  assert.equal(u.searchParams.get('text'), MESSAGES.de.inviteMsg);
   assert.equal(u.searchParams.get('url'), 'https://wrappedaudiotwin.com/#/add');
 });

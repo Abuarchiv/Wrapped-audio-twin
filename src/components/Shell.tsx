@@ -33,6 +33,8 @@ import { SavedStory } from './SavedStory.tsx';
 // with the matching code it runs in the browser.
 const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });
 const Compare = dynamic(() => import('./Compare.tsx').then((m) => m.Compare), { ssr: false });
+// The page a recognition link opens needs none of that until someone follows such a link.
+const Recognise = dynamic(() => import('./Recognise.tsx').then((m) => m.Recognise), { ssr: false });
 
 export interface ShellProps {
   locale: Locale;
@@ -182,6 +184,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
                         : view === 'compare' ? <Compare code={route.params.get('c')} />
                           : view === 'compare/card' ? <Flow key="compare" mode="compare" />
                             : view === 'pulse' ? <Pulse />
+                            : view === 'you' ? <Recognise params={route.params} />
                             : <LegalPage page={view} />}
         </main>
         <footer className="legal">

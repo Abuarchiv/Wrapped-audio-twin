@@ -33,12 +33,19 @@ async function cutWords(page: Page, selector: string, texts: string[] = []): Pro
 
 const ONE_AT_A_TIME = { adult: true, store: true };
 
+// Every card these tests save is deleted again: other specs count the people on the one server and must not meet them.
+const made: string[] = [];
+const keep = async (response: { json(): Promise<unknown> }): Promise<string> => { const key = ((await response.json()) as { token: string }).token; made.push(key); return key; };
+test.afterEach(async ({ request }) => {
+  for (const key of made.splice(0)) expect((await request.delete('/api/me/', { headers: { authorization: `Bearer ${key}` } })).status()).toBe(200);
+});
+
 /** Two cards that describe each other and that no other card of the run resembles (ages and join year differ per call). */
 let serial = 0;
 async function connectedPair(request: APIRequestContext, answered = true): Promise<{ keyA: string; keyB: string }> {
   serial += 1;
   const tag = `Lay${serial}x${Date.now() % 100_000}`;
-  const ageA = 18 + Math.floor(Math.random() * 40), ageB = 18 + Math.floor(Math.random() * 40), joined = { y: 2005 + Math.floor(Math.random() * 20), m: 1 + Math.floor(Math.random() * 12) };
+  const ageA = 18 + Math.floor(Math.random() * 40), ageB = 18 + Math.floor(Math.random() * 40), joined = { y: 2006 + Math.floor(Math.random() * 20), m: 1 + Math.floor(Math.random() * 12) };
   const card = (alias: string, own: object, twin: object, artists: string[]) => ({
     alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
     self: { artists: artists.slice(0, 2), ...own }, claim: { ...twin, link: { artists, shared: 5, genre: 'latin r&b' } },
@@ -47,7 +54,7 @@ async function connectedPair(request: APIRequestContext, answered = true): Promi
   const b = await request.post('/api/entries/', { data: card('Bea', { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [`${tag} One`]) });
   expect(a.status()).toBe(201);
   expect(b.status()).toBe(201);
-  const keyA = ((await a.json()) as { token: string }).token, keyB = ((await b.json()) as { token: string }).token;
+  const keyA = await keep(a), keyB = await keep(b);
   const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${keyA}` } })).json()) as { status: { links: { pair: string }[] } };
   const pair = me.status.links[0]?.pair;
   expect(pair, 'the two cards found each other').toBeTruthy();
@@ -179,9 +186,11 @@ for (const [width, height] of [[320, 568], [1440, 900]] as const) {
     const viewer = await request.post('/api/entries/', { data: card('Viewer', [`${tag} Lantern`, `${tag} Harbour`]) });
     const named = await request.post('/api/entries/', { data: card('Maximiliane-Wilhelmine von Hohenzollern', [`${tag} Lantern`, `${tag} Harbour`]) });
     expect([viewer.status(), named.status()]).toEqual([201, 201]);
+    await keep(named);
+    const viewerKey = await keep(viewer);
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
     const page = await context.newPage();
-    await page.goto(`/#/me?k=${((await viewer.json()) as { token: string }).token}`);
+    await page.goto(`/#/me?k=${viewerKey}`);
     await page.click('.tabs [data-tab="people"]');
     await page.locator('a[href^="#/p/"]', { hasText: 'Maximiliane' }).first().click();
     await expect(page.locator('.profile-name')).toHaveText('Maximiliane-Wilhelmine von Hohenzollern');
@@ -276,7 +285,7 @@ test('with no messages yet, the Messages tab is centred and leads to the people'
   // A card whose twin nobody has typed in: nobody to talk to yet.
   const lonely = await request.post('/api/entries/', { data: { alias: 'Lonely', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 63 }, claim: { country: 'NZ', age: 77, link: { artists: [`Lone${Date.now()} One`, `Lone${Date.now()} Two`] } } } });
   expect(lonely.status()).toBe(201);
-  const keyA = ((await lonely.json()) as { token: string }).token;
+  const keyA = await keep(lonely);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.addInitScript((key) => localStorage.setItem('wat.key', key), keyA);
@@ -312,7 +321,8 @@ async function viewerAndPerson(request: APIRequestContext): Promise<{ key: strin
   const viewer = await request.post('/api/entries/', { data: card('Viewer') });
   const other = await request.post('/api/entries/', { data: card('Maximiliane-Wilhelmine von Hohenzollern') });
   expect([viewer.status(), other.status()]).toEqual([201, 201]);
-  return { key: ((await viewer.json()) as { token: string }).token };
+  await keep(other);
+  return { key: await keep(viewer) };
 }
 
 test('on a phone the profile shows "Say hi" on its first screen, not below the twin\'s card @phone', async ({ browser, request }) => {

@@ -847,6 +847,12 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .feed-search { position: fixed; z-index: 5; top: 4rem; left: 1rem; right: 1rem; max-width: 26rem; margin-inline: auto; }
 body:has(.feed) .legal { display: none; }
 body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2rem; z-index: -1; background: linear-gradient(rgb(31 31 31 / 0.82) 45%, transparent); pointer-events: none; }
+/* The home page tells its story by scrolling: headings would run under the pills. A shade fades in once the page has
+   left its first picture, so the hero keeps its rings. Without scroll timelines the page stays as it was. */
+@supports (animation-timeline: scroll()) {
+  body:has(main[data-view='home']) .bar::before { content: ''; position: absolute; inset: 0 0 -3.5rem; z-index: -1; background: linear-gradient(rgb(31 31 31 / 0.9) 30%, rgb(31 31 31 / 0.55) 60%, transparent); pointer-events: none; opacity: 0; animation: bar-shade linear both; animation-timeline: scroll(root); animation-range: 0 40svh; }
+  @keyframes bar-shade { to { opacity: 1; } }
+}
 /* Reduced motion: nothing flies, melts or breathes; everything simply stands there. */
 @media (prefers-reduced-motion: reduce) {
   .aura, .cell, .waved .hero::before, .melt .burst { animation: none !important; }

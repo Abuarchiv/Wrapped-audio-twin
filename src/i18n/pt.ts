@@ -1,5 +1,8 @@
 import type { Messages } from './en.ts';
 
+/** Thousands grouped the way this language writes them: 1.020, not 1020. */
+const num = new Intl.NumberFormat('pt').format;
+
 export const pt: Messages = {
   skip: 'Ir para o conteúdo',
   language: 'Idioma',
@@ -176,7 +179,7 @@ export const pt: Messages = {
 
   openTitle: 'Sua busca está rodando.',
   openText: "Poste seu cartão para que seu twin encontre você.",
-  count: (n) => n === 1 ? 'Por enquanto só o seu cartão está aqui.' : `${n} cartões estão esperando agora.`,
+  count: (n) => n === 1 ? 'Por enquanto só o seu cartão está aqui.' : `${num(n)} cartões estão esperando agora.`,
   newSince: (n) => n === 1 ? 'Um novo desde sua última visita.' : `${n} novos desde sua última visita.`,
   you: 'Você',
   twin: 'Twin',
@@ -431,12 +434,12 @@ export const pt: Messages = {
     title: 'Como vai a busca',
     all: 'Ver tudo',
     waiting: (n) => (n === 1 ? 'cartão procura seu twin agora.' : 'cartões procuram seu twin agora.'),
-    newDay: (n) => (n === 1 ? '1 cartão novo nas últimas 24 horas.' : `${n} cartões novos nas últimas 24 horas.`),
+    newDay: (n) => (n === 1 ? '1 cartão novo nas últimas 24 horas.' : `${num(n)} cartões novos nas últimas 24 horas.`),
     latest: (when) => `O mais recente chegou ${when}.`,
     found: (n) => (n === 1 ? 'par já se encontrou.' : 'pares já se encontraram.'),
     where: (n) => `Cartões de ${n} países`,
     inPlaces: 'países participam.',
-    cards: (n) => (n === 1 ? '1 cartão' : `${n} cartões`),
+    cards: (n) => (n === 1 ? '1 cartão' : `${num(n)} cartões`),
     artists: 'Artistas em mais cartões',
     genres: 'Gêneros em mais cartões',
     typical: 'O cartão típico aqui',

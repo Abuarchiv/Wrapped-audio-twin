@@ -251,3 +251,12 @@ test('The cover tiles keep their look: no second rule takes the class `.tile`', 
   // A people card once claimed the same class, and the three covers of a match stood in a column.
   assert.equal(readFileSync('src/styles/globals.css', 'utf8').match(/^\.tile \{/gm)?.length, 1);
 });
+
+test('large counts are grouped the way each language writes them', async () => {
+  const { de } = await import('../src/i18n/de.ts');
+  const { en } = await import('../src/i18n/en.ts');
+  assert.match(de.state.newDay(1020), /^1\.020 /);
+  assert.match(en.state.newDay(1020), /^1,020 /);
+  assert.match(de.count(12345), /12\.345/);
+  assert.match(en.state.cards(2500), /^2,500 /);
+});

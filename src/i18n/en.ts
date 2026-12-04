@@ -312,6 +312,7 @@ export const en = {
   notifyTitle: 'Email me when my twin is here',
   notifyText: 'Only after you confirm. No marketing, nobody sees the address.',
   notifyBtn: 'Notify me',
+  notifyAnswerTitle: 'Email me when my twin says yes',
   notifyChatTitle: 'Email me when my twin writes',
   notifyChatText: 'Never the message itself, at most every six hours.',
   mailOkTitle: 'Turn on email notifications',

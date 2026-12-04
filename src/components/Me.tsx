@@ -274,12 +274,13 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
         ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
-      {searchStage === 3 && <Notify stored={data.mail != null} onStored={onEmail} forChat />}
+      {searchStage === 3 && <Notify stored={data.mail != null} onStored={onEmail} about="chat" />}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} />}
       {/* While waiting there is something to watch: how the whole search is going. */}
       {searchStage < 3 && <PulseGlance />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
-      {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} />}
+      {/* A found twin who has not said yes yet: the mail is about that answer, not about a twin showing up. */}
+      {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
       {wantsPoster && (
         <section className="panel share" aria-labelledby="inv">
           <PosterCard offer={offer} />

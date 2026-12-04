@@ -318,7 +318,7 @@ export const de: Messages = {
   ySkip: 'Überspringen',
   yReplay: 'Nochmal ansehen',
   y1a: 'Moment.',
-  y1b: 'Auf deiner Suche hat sich etwas getan.',
+  y1b: 'Jemand passt zu deiner Karte.',
   y2a: 'Jemand hat eine Karte abgetippt.',
   y2b: 'Und sie beschreibt dich.',
   y2c: 'Jemand hat sich in deiner Karte erkannt.',

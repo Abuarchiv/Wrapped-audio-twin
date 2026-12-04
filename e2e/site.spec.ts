@@ -500,7 +500,8 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(c.locator('[data-delete]')).toHaveText(MESSAGES.en.delSure);
   await c.click('[data-delete]');
   await expect(c.locator('h1')).toHaveText(MESSAGES.en.deleted);
-  await b.click('[data-refresh]');
+  // With a twin on the page there is no "look again" button: the page looks by itself, here sped up by a reload.
+  await b.reload();
   await expect(b.locator('.me h1'), 'the other person is searching again').toHaveText(MESSAGES.de.openTitle);
   await expect(b.locator('#refresh-status')).toHaveText('');
 

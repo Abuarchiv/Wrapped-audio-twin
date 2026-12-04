@@ -16,7 +16,7 @@ export const pl: Messages = {
   guidesLabel: 'Poradniki',
   guideNav: { 'what-is-audio-twin': 'Czym jest Audio Twin?', 'audio-twin-match': 'Dopasowanie Audio Twin', 'audio-twin-card-checklist': 'Lista kart', 'audio-twin-not-showing': 'Nie widać twina?', 'contact-audio-twin': 'Kontakt z twinem', 'spotify-wrapped-2026': 'Wrapped 2026' },
   metaTitle: 'Jak znaleźć swojego Audio Twin ze Spotify Wrapped 2026',
-  metaDesc: 'Jak znaleźć swój Audio Twin, czyli muzyczny bliźniak ze Spotify Wrapped 2026? Dodaj zrzuty ekranu, a czat otworzy się dopiero po dwóch „tak”.',
+  metaDesc: 'Jak znaleźć swojego Audio Twin, czyli muzycznego bliźniaka ze Spotify Wrapped 2026? Dodaj zrzuty ekranu, a czat otworzy się dopiero po dwóch „tak”.',
   noscript: 'Wrapped Audio Twin potrzebuje JavaScriptu, żeby zapisać twoją kartę i znaleźć twojego twina.',
   mine: 'Moje wyszukiwanie',
   who: ['Twój twin', 'Ty', 'Wy oboje'],

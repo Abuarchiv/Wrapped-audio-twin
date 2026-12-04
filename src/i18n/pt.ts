@@ -180,6 +180,7 @@ export const pt: Messages = {
   keyText: 'Cole o link que você recebeu ao se cadastrar.',
   keyOpen: 'Abrir minha busca',
   keyBad: 'Isso não parece ser o seu link. A chave nele tem 43 caracteres.',
+  keyGone: 'Este link não abre mais nenhum cartão. O cartão foi apagado ou expirou após 180 dias sem alterações.',
 
   openTitle: 'Sua busca está rodando.',
   openText: "Poste seu cartão para que seu twin encontre você.",
@@ -236,6 +237,8 @@ export const pt: Messages = {
   copyKey: 'Copiar chave privada',
   keyWarning: 'Só para você. Quem tem esta chave pode abrir seu cartão. Não compartilhe.',
   logout: 'Sair neste aparelho',
+  logoutWarn: 'Isso remove a chave deste aparelho. Copie-a antes, ou você não volta mais ao seu cartão.',
+  logoutSure: 'Sair agora',
   otherCard: (alias: string) => alias ? `Mudar para o seu cartão “${alias}”` : 'Mudar para o seu outro cartão',
   del: 'Apagar cartão',
   delSure: 'Apagar mesmo? Clique de novo.',
@@ -420,7 +423,7 @@ export const pt: Messages = {
   pplReport: 'Denunciar',
   pplReportSure: 'Denunciar e ocultar para sempre?',
   errors: {
-    rate_limited: 'Muitos cartões novos desta conexão. Tente de novo em uma hora.',
+    rate_limited: 'Muitas solicitações desta conexão em pouco tempo. Tente de novo em uma hora.',
     unauthorized: 'Este link é inválido ou o cartão foi excluído.',
     mail_link_invalid: 'Este link não é mais válido.',
     link_gone: 'Esta conexão não está mais visível.',

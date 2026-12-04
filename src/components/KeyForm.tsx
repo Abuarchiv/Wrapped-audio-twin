@@ -7,16 +7,17 @@ import { Emblem } from './Emblem.tsx';
 import { useTitleFocus } from './hooks.ts';
 
 /** Coming back with the link: paste it, and this device knows the card again. */
-export function KeyForm({ error = '' }: { error?: string }) {
+export function KeyForm({ error = '', gone = false }: { error?: string; gone?: boolean }) {
   const { t } = useApp();
-  const [problem, setProblem] = useState(error);
+  const [problem, setProblem] = useState(gone ? t.keyGone : error);
+  const [missing, setMissing] = useState(gone);
   const input = useRef<HTMLInputElement>(null);
   const titleRef = useTitleFocus();
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     const key = keyFromLink(input.current?.value ?? '');
-    if (!key) { setProblem(t.keyBad); return; }
+    if (!key) { setProblem(t.keyBad); setMissing(false); return; }
     session.set(key);
     go('#/me');
   };
@@ -28,6 +29,7 @@ export function KeyForm({ error = '' }: { error?: string }) {
       <form className="form" noValidate data-keyform onSubmit={submit}>
         <div className="field wide"><label className="sr" htmlFor="key-in">{t.keyTitle}</label><input className="input" id="key-in" autoComplete="off" spellCheck={false} placeholder="wrappedaudiotwin.com/#/me?k=…" ref={input} /></div>
         <p className="error" role="alert">{problem}</p>
+        {missing && <p><a className="textlink" href="#/add" data-new-card>{t.start}</a></p>}
         <div className="flow-nav"><a className="btn-line" href="#/">{t.back}</a><button className="btn" type="submit">{t.keyOpen}</button></div>
       </form>
     </section>

@@ -181,6 +181,7 @@ export const en = {
   keyText: 'Paste the link you received after signing up.',
   keyOpen: 'Open my search',
   keyBad: 'That does not look like your link. The key in it is 43 characters long.',
+  keyGone: 'This link no longer opens a card. The card was deleted, or it ran out after 180 days without a change.',
 
   openTitle: 'Your search is running.',
   openText: "Post your card, so your twin can find you.",
@@ -237,6 +238,8 @@ export const en = {
   copyKey: 'Copy private key',
   keyWarning: 'For you only. Anyone with this key can open your card. Don’t share it.',
   logout: 'Sign out on this device',
+  logoutWarn: 'This removes the key from this device. Copy it first, or you can’t get back to your card.',
+  logoutSure: 'Sign out now',
   otherCard: (alias: string) => alias ? `Switch to your card “${alias}”` : 'Switch to your other card',
   del: 'Delete card',
   delSure: 'Really delete? Click again.',
@@ -423,7 +426,7 @@ export const en = {
   pplReport: 'Report',
   pplReportSure: 'Report and hide for good?',
   errors: {
-    rate_limited: 'Too many new cards from this connection. Try again in an hour.',
+    rate_limited: 'Too many requests from this connection in a short time. Please try again in an hour.',
     unauthorized: 'This link is invalid or the card has been deleted.',
     mail_link_invalid: 'This link is no longer valid.',
     link_gone: 'This connection is no longer visible.',

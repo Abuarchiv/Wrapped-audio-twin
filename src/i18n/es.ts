@@ -180,6 +180,7 @@ export const es: Messages = {
   keyText: 'Pega el enlace que recibiste al registrarte.',
   keyOpen: 'Abrir mi búsqueda',
   keyBad: 'Eso no parece tu enlace. La clave que contiene tiene 43 caracteres.',
+  keyGone: 'Este enlace ya no abre ninguna tarjeta. La tarjeta se borró o caducó tras 180 días sin cambios.',
 
   openTitle: 'Tu búsqueda está en marcha.',
   openText: "Publica tu tarjeta para que tu twin te encuentre.",
@@ -236,6 +237,8 @@ export const es: Messages = {
   copyKey: 'Copiar clave privada',
   keyWarning: 'Solo para ti. Quien tenga esta clave puede abrir tu tarjeta. No la compartas.',
   logout: 'Cerrar sesión en este dispositivo',
+  logoutWarn: 'Esto quita la clave de este dispositivo. Cópiala antes, o no podrás volver a tu tarjeta.',
+  logoutSure: 'Cerrar sesión ahora',
   otherCard: (alias: string) => alias ? `Cambiar a tu tarjeta «${alias}»` : 'Cambiar a tu otra tarjeta',
   del: 'Borrar tarjeta',
   delSure: '¿Borrar de verdad? Haz clic otra vez.',
@@ -420,7 +423,7 @@ export const es: Messages = {
   pplReport: 'Denunciar',
   pplReportSure: '¿Denunciar y ocultar para siempre?',
   errors: {
-    rate_limited: 'Demasiadas tarjetas nuevas desde esta conexión. Inténtalo de nuevo en una hora.',
+    rate_limited: 'Demasiadas peticiones desde esta conexión en poco tiempo. Inténtalo de nuevo en una hora.',
     unauthorized: 'Este enlace no es válido o la tarjeta fue eliminada.',
     mail_link_invalid: 'Este enlace ya no es válido.',
     link_gone: 'Esta conexión ya no está visible.',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, errorText } from '../client/api.ts';
 import { go } from '../client/hash-route.ts';
 import { keyLink, session } from '../client/session.ts';
@@ -20,6 +20,9 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
+  const [logoutArmed, setLogoutArmed] = useState(false);
+  const warning = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (logoutArmed) warning.current?.scrollIntoView({ block: 'center' }); }, [logoutArmed]); // the button sits at the foot of the page, the warning below it
   const copyKey = useCopy(setStatus, t.copied);
   // Only a listed card has a profile to preview: for one that is not shown, there is nothing to ask for.
   const load = (listed = visible): void => {
@@ -42,6 +45,12 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
   const remove = (): void => {
     if (!deleteArmed) { setDeleteArmed(true); return; }
     api.deleteEntry().then(() => { session.clear(); refreshPulse(); onDeleted(); }, (err: unknown) => setStatus(errorText(err, t)));
+  };
+  // Signing out forgets the key on this device at once, and the link for another device sits in a closed section: ask first, with the copy button at hand.
+  const signOut = (): void => {
+    if (!logoutArmed) { setLogoutArmed(true); return; }
+    session.clear();
+    go(session.key() ? '#/card' : '#/');
   };
   const link = keyLink(location.origin, locale, sessionKey ?? '');
   const { entry } = data;
@@ -75,10 +84,15 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
           <a className="btn-line" href="#/edit">{t.edit}</a>
           <a className="btn-line" href="#/compare">{t.cmpNav}</a>
           <OtherCards />
-          <button type="button" className="btn-line" data-logout onClick={() => { session.clear(); go(session.key() ? '#/card' : '#/'); }}>{t.logout}</button>
+          <button type="button" className="btn-line" data-logout onClick={signOut}>{logoutArmed ? t.logoutSure : t.logout}</button>
           <button type="button" className="btn-line btn-danger" data-delete onClick={remove}>{deleteArmed ? t.delSure : t.del}</button>
         </div>
-        <p className="hint" data-signed-in>{t.signedIn}</p>
+        {logoutArmed ? (
+          <div className="row" data-logout-warning role="alert" ref={warning}>
+            <p className="hint">{t.logoutWarn}</p>
+            <button type="button" className="btn-line" data-copy-armed onClick={() => void copyKey(link)}>{t.copyKey}</button>
+          </div>
+        ) : <p className="hint" data-signed-in>{t.signedIn}</p>}
         <details className="more" data-other-device>
           <summary>{t.otherDevice}</summary>
           <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copyKey(link)}>{t.copyKey}</button></div>

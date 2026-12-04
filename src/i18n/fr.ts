@@ -180,6 +180,7 @@ export const fr: Messages = {
   keyText: 'Colle le lien reçu après ton inscription.',
   keyOpen: 'Ouvrir ma recherche',
   keyBad: 'Cela ne ressemble pas à ton lien. La clé qu’il contient fait 43 caractères.',
+  keyGone: 'Ce lien n’ouvre plus aucune carte. La carte a été supprimée ou a expiré après 180 jours sans modification.',
 
   openTitle: 'Ta recherche est en cours.',
   openText: "Publie ta carte pour que ton twin te trouve.",
@@ -236,6 +237,8 @@ export const fr: Messages = {
   copyKey: 'Copier la clé privée',
   keyWarning: 'Pour toi uniquement. Toute personne qui a cette clé peut ouvrir ta carte. Ne la partage pas.',
   logout: 'Se déconnecter sur cet appareil',
+  logoutWarn: 'Cela retire la clé de cet appareil. Copie-la d’abord, sinon tu ne pourras plus retrouver ta carte.',
+  logoutSure: 'Se déconnecter maintenant',
   otherCard: (alias: string) => alias ? `Passer à ta carte « ${alias} »` : 'Passer à ton autre carte',
   del: 'Supprimer la carte',
   delSure: 'Vraiment supprimer ? Clique encore une fois.',
@@ -420,7 +423,7 @@ export const fr: Messages = {
   pplReport: 'Signaler',
   pplReportSure: 'Signaler et masquer pour toujours ?',
   errors: {
-    rate_limited: 'Trop de nouvelles cartes depuis cette connexion. Réessaie dans une heure.',
+    rate_limited: 'Trop de requêtes depuis cette connexion en peu de temps. Réessaie dans une heure.',
     unauthorized: 'Ce lien n’est pas valide ou la carte a été supprimée.',
     mail_link_invalid: 'Ce lien n’est plus valide.',
     link_gone: 'Cette connexion n’est plus visible.',

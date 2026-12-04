@@ -36,7 +36,7 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
   const action = (extra?: ReactNode) => (
     <div className="home-action">
       <button type="button" className="btn" onClick={pick} onPointerEnter={() => stage.field.beat(0.22)}>{t.dropPick}</button>
-      <a className="textlink" href="#/add" data-go>{t.dropType}</a>
+      <a className="textlink" href="#/add?type" data-go>{t.dropType}</a>
       {extra}
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../client/api.ts';
+import { api, errorText } from '../client/api.ts';
 import { go } from '../client/hash-route.ts';
 import { workScene } from '../client/scenes.ts';
 import { keyLink, session } from '../client/session.ts';
@@ -7,8 +7,10 @@ import { markStorySeen } from '../client/story.ts';
 import type { MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy } from './hooks.ts';
+import { Invitation } from './Invitation.tsx';
 import { Notify } from './Notify.tsx';
-import { auraOf, auraStyle, Cell, firstName, PeopleFeed } from './PeopleFeed.tsx';
+import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
+import { auraStyle, PeopleFeed } from './PeopleFeed.tsx';
 import { Story } from './Story.tsx';
 
 /**
@@ -32,13 +34,14 @@ export function SavedStory() {
   useEffect(() => { setStoryOpen(true); return () => setStoryOpen(false); }, [setStoryOpen]);
 
   const twin = data?.status.links[0] ?? null;
-  const inFeed = phase === 'feed' || (data !== null && !twin) || failed;
+  const inFeed = phase === 'feed' || failed;
+  const none = !inFeed && data !== null && !twin;
   useEffect(() => {
-    if (!inFeed || !data) return;
+    if (!(inFeed || none) || !data) return;
     stage.story(twin ? 'match' : 'twin');
     stage.field.flood(900, 0.6);
     stage.show(workScene(twin ? 'match' : 'twin'));
-  }, [stage, layout, inFeed, data, twin]);
+  }, [stage, layout, inFeed, none, data, twin]);
   useEffect(() => { if (twin && phase === 'story') markStorySeen(session.key(), twin); }, [twin, phase]);
 
   if (!data && !failed) return <section className="flow solo"><p className="quiet" role="status">{t.checkingSearch}</p></section>;
@@ -52,28 +55,13 @@ export function SavedStory() {
       />
     );
   }
+  if (none && data) return <NoTwinYet claim={data.entry.claim} people={data.people.total} mailStored={lastMail != null} onPeople={() => { scrollTo(0, 0); setPhase('feed'); }} />;
   const link = keyLink(location.origin, locale, sessionKey ?? '');
   return (
     <PeopleFeed
       escapeToEnd
       onChat={(pair) => go(`#/messages?c=${encodeURIComponent(pair)}`)}
       onMutual={() => go('#/me')}
-      lead={(people) => !twin && (
-        <section className="screen" data-twin-none style={auraStyle('twin', ['#f7948b', '#a1a2f7'])}>
-          <div className="aura" />
-          <div className="twinscreen">
-            <Cell letter="?" size={120} a="#f7948b" />
-            <h1 className="say big">{t.revTwinNone}</h1>
-            <p className="lede">{t.revTwinNoneText}</p>
-          </div>
-          {people.length > 0 && (
-            <div className="cue">
-              <strong>{t.feedTwinCue}</strong>
-              <div className="peek" aria-hidden="true">{people.slice(0, 4).map((x) => <Cell key={x.pair} letter={[...firstName(x.alias, '?')][0]?.toLocaleUpperCase() ?? '?'} size={34} a={auraOf(x.pair)[0]} />)}</div>
-            </div>
-          )}
-        </section>
-      )}
       tail={(
         <section className="screen tall" data-way-back style={auraStyle('back', ['#cded74', '#a1a2f7'])}>
           <div className="aura" />
@@ -95,5 +83,46 @@ export function SavedStory() {
         </section>
       )}
     />
+  );
+}
+
+interface NoTwinYetProps { claim: MeResponse['entry']['claim']; /** How many listed people share something with this card. */ people: number; mailStored: boolean; onPeople(): void }
+
+/**
+ * No twin yet: the card itself, ready to post where the twin might see it. When people who listen alike are here, one
+ * question follows: saying yes lists the person for them too, which is what the feed after it needs. When nobody is,
+ * the page offers to write once the twin shows up.
+ */
+function NoTwinYet({ claim, people, mailStored, onPeople }: NoTwinYetProps) {
+  const { t } = useApp();
+  const offer = usePosterOffer(claim);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const yes = (): void => {
+    setBusy(true);
+    api.setVisible(true).then(onPeople, (err: unknown) => { setError(errorText(err, t)); setBusy(false); });
+  };
+  return (
+    <section className="flow solo notwin" data-twin-none>
+      <h1 className="say big">{t.revTwinNone}</h1>
+      <PosterCard offer={offer} bare />
+      <Invitation poster={offer.poster} bare />
+      {people > 0 ? (
+        <div className="ask" data-ask-people>
+          <h2 className="say">{t.askPeople}</h2>
+          <p className="hint">{t.askPeopleHint}</p>
+          <div className="row">
+            <button type="button" className="btn" data-people-yes disabled={busy} onClick={yes}>{t.askYes}</button>
+            <a className="btn-line" href="#/me" data-people-no>{t.askNo}</a>
+          </div>
+          <p className="error" role="alert">{error}</p>
+        </div>
+      ) : (
+        <div className="ask">
+          <Notify stored={mailStored} />
+          <a className="btn-line" href="#/me" data-story="done">{t.toMine}</a>
+        </div>
+      )}
+    </section>
   );
 }

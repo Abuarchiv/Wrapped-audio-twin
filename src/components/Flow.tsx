@@ -4,9 +4,9 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, fromBirthday, fromEntry, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
-import { go } from '../client/hash-route.ts';
+import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
 import { parseSummary, parseWrapped, scanImages } from '../client/scan.ts';
@@ -39,6 +39,10 @@ export function Flow(props: FlowProps) {
   const [draft, setDraft] = useState<Draft>(() => props.initial ?? loadDraft());
   const [ownStep, setOwnStep] = useState(0);
   const step = mode === 'new' ? newCardStep : ownStep, setStep = mode === 'new' ? setNewCardStep : setOwnStep;
+  /** A new card starts as one screen: the screenshots read, the card shown, one button. The full form is one link away. */
+  /** "#/add?type": someone chose to type. They get the form at once, and Back leads to where they came from. */
+  const [typing] = useState(() => parseHash(hashStore.get()).params.has('type'));
+  const [full, setFull] = useState(mode !== 'new' || newCardStep > 0 || typing);
   const stepCount = mode === 'compare' ? COMPARE_STEP_COUNT : STEP_COUNT;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -125,7 +129,8 @@ export function Flow(props: FlowProps) {
 
   const goTo = (next: number): void => { setError(''); setScanStatus(''); setStep(next); scrollTo(0, 0); };
   const back = (): void => {
-    if (step === 0) go(mode === 'edit' ? '#/me' : mode === 'compare' ? '#/compare' : '#/');
+    if (step === 0 && mode === 'new' && !typing) { setError(''); setFull(false); scrollTo(0, 0); }
+    else if (step === 0) go(mode === 'edit' ? '#/me' : mode === 'compare' ? '#/compare' : '#/');
     else if (step === FINISH_STEP && quickFrom !== null) { const from = quickFrom; setQuickFrom(null); goTo(from); }
     else goTo(step - 1);
   };
@@ -149,11 +154,21 @@ export function Flow(props: FlowProps) {
     if (problem) { setError(problem); return; }
     if (step < stepCount - 1) { goTo(step + 1); return; }
     if (mode === 'compare') { go('#/compare'); return; }
+    await store(draft);
+  };
+  /** The one-screen way: the twin's cards are enough, and the button itself is the consent it names right above it. */
+  const quickSave = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    const problem = quickSaveError(draft, t);
+    if (problem) { setError(problem); return; }
+    await store({ ...draft, adult: true, store: true });
+  };
+  const store = async (card: Draft): Promise<void> => {
     setError('');
     setBusy(true);
     try {
-      await index.ensure(draft.claim.place, draft.self.place); // otherwise a smaller city would be sent without coordinates
-      const payload = toPayload(draft, locale, index);
+      await index.ensure(card.claim.place, card.self.place); // otherwise a smaller city would be sent without coordinates
+      const payload = toPayload(card, locale, index);
       if (mode === 'edit') {
         setLastMail((await api.updateEntry(payload)).mail);
         go('#/me');
@@ -210,7 +225,8 @@ export function Flow(props: FlowProps) {
       };
       const names = (fieldNames: string[]): string => [...new Set(fieldNames.map((field) => labels[field]).filter(Boolean))].join(', ');
       const check = filled.filter((field) => fresh[`${who}.${field}` as TextPath] === 'check');
-      setScanStatus(`${t.scanDone(names(filled.length ? filled : Object.keys(fields)))}${check.length ? ` ${t.scanUnclear(names(check))}` : ''}`);
+      // On the one-screen way the card itself shows what was read.
+      setScanStatus(!full ? '' : `${t.scanDone(names(filled.length ? filled : Object.keys(fields)))}${check.length ? ` ${t.scanUnclear(names(check))}` : ''}`);
       const clues = tell ? cluesOf(next.claim) : [];
       setTelling(clues.length ? clues : null);
     } catch (err) {
@@ -288,6 +304,30 @@ export function Flow(props: FlowProps) {
 
   if (telling === 'reading') return <section className="story reading"><div className="story-text"><p className="say" role="status">{scanStatus}</p></div></section>;
   if (telling) return <Reveal clues={telling} onDone={() => setTelling(null)} />;
+
+  if (!full) {
+    const ready = hasTwinClue(draft.claim);
+    return (
+      <section className="flow quick" aria-labelledby="flow-title" data-who="twin">
+        <div className="step">
+          <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{ready ? t.qTitle : t.qPick}</h1>
+          {!ready && <p className="quiet">{t.qPickText}</p>}
+        </div>
+        {ready && <DraftCard draft={draft} />}
+        <form className="form quick-form" noValidate data-quick onSubmit={(e) => void quickSave(e)}>
+          {ready && <p className="hint wide">{t.qConsent} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>}
+          {ready && <button className="btn btn-wide" type="submit" data-quick-save disabled={busy}>{t.qGo}</button>}
+          <label className={ready ? 'btn-line btn-wide scan-pick' : 'btn btn-wide scan-pick'}>
+            <input className="sr" type="file" accept="image/*" multiple data-scan="claim" onChange={(e) => { void scan('claim', [...(e.target.files ?? [])]); e.target.value = ''; }} />
+            {ready ? t.qMore : t.scanBtn}
+          </label>
+          <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
+          <p className="error" role="alert">{error}</p>
+          <button type="button" className="textlink" data-full onClick={() => { setError(''); setFull(true); scrollTo(0, 0); }}>{ready ? t.qEdit : t.qType}</button>
+        </form>
+      </section>
+    );
+  }
 
   const steps = [
     {
@@ -424,6 +464,14 @@ function DraftPoster({ draft }: { draft: Draft }) {
       {open && <DraftPosterPanel draft={draft} />}
     </details>
   );
+}
+
+/** The twin card as it will be posted: drawn from what the screenshots said, clues side up. */
+function DraftCard({ draft }: { draft: Draft }) {
+  const { locale } = useApp();
+  const index = usePlaces();
+  const claim = useMemo(() => toPayload(draft, locale, index).claim, [draft, locale, index]);
+  return <PosterCard offer={usePosterOffer(claim)} bare />;
 }
 
 function DraftPosterPanel({ draft }: { draft: Draft }) {

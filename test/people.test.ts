@@ -155,3 +155,18 @@ test('a profile has the distance and what Wrapped showed about the twin, never t
   assert.equal(profileFor(x, x, none, new Set())?.distance, null, 'one\'s own: no distance');
   assert.equal(twinSummary(card('e', {}).claim), null, 'nothing about the twin: no section');
 });
+
+test('a card made from the twin screenshots alone still finds people: its first connection artist and genre stand in, the second artist never shows', () => {
+  const bare = (id: string, artists: string[], genre: string | null): StoredEntry => {
+    const c = card(id, {});
+    return { ...c, claim: { ...c.claim, link: { ...c.claim.link, artists, genre } } };
+  };
+  const me = bare('m', ['Rosalía', 'Secret Second'], 'flamenco pop');
+  const full = card('a', { artists: ['rosalia', 'Secret Second'], genres: ['Flamenco Pop'] });
+  const other = bare('b', ['Rosalía', 'Their Second'], null);
+  const r = peopleFor(me, [me, full, other], none, new Set(), {});
+  assert.deepEqual(r.people.map((p) => [p.pair, p.sharedArtists, p.sharedGenres]), [['a:m', ['Rosalía'], ['flamenco pop']], ['b:m', ['Rosalía'], []]]);
+  assert.ok(!JSON.stringify(peopleFor(full, [me, full, other], none, new Set(), {})).includes('Second'));
+  // One's own profile, as others see it, shares nothing with itself.
+  assert.deepEqual(profileFor(me, me, none, new Set())?.sharedArtists, []);
+});

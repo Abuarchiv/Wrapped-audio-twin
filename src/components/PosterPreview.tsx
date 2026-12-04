@@ -21,7 +21,8 @@ export interface PosterOffer {
 
 const PREF_KEY = 'wat.posterClues';
 const readPref = (): boolean => {
-  try { return localStorage.getItem(PREF_KEY) === 'on'; } catch { return false; }
+  // The card is made to be posted so the twin recognises it: the clue side is up unless its owner turned it down.
+  try { return localStorage.getItem(PREF_KEY) !== 'off'; } catch { return true; }
 };
 type Side = 'plain' | 'story';
 interface Sides { claim: PosterClaim | null; locale: Locale; plain: DrawnPoster | null; story: DrawnPoster | null }
@@ -71,7 +72,7 @@ export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOff
  * The poster as a card in the hand: it leans toward the pointer, light runs over it, and a tap turns it over to the
  * side with the twin's clues, as the artist cards of Wrapped turn. The switch below does the same for the keyboard.
  */
-export function PosterCard({ offer }: { offer: PosterOffer }) {
+export function PosterCard({ offer, bare = false }: { offer: PosterOffer; /** Only the card: a tap still turns it, the switch and its note stay away. */ bare?: boolean }) {
   const { t, stage } = useApp();
   const { plain, story, clues, setClues, flippable } = offer;
   const lean = (e: ReactPointerEvent<HTMLDivElement>): void => {
@@ -97,7 +98,7 @@ export function PosterCard({ offer }: { offer: PosterOffer }) {
           {flippable && <img className="pface back" id={clues ? 'poster' : undefined} alt={t.storyAlt} width={POSTER_SIZE.width} height={POSTER_SIZE.height} hidden={!story} src={story?.url} />}
         </div>
       </div>
-      {flippable && (
+      {flippable && !bare && (
         <div className="poster-opt">
           <button type="button" className="choice" role="switch" aria-checked={clues} data-poster-clues onClick={turn}>{t.posterClues}</button>
           <p className="hint">{t.posterCluesHint}</p>

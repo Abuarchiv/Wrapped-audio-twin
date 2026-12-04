@@ -7,6 +7,7 @@ import { api } from '../client/api.ts';
 import { attention } from '../client/cards.ts';
 import { hashStore, isHomeView } from '../client/hash-route.ts';
 import type { View } from '../client/hash-route.ts';
+import { viewTitle } from '../client/view-title.ts';
 import { keyFromHash, session } from '../client/session.ts';
 import { createStage } from '../client/stage.ts';
 import type { Stage } from '../client/stage.ts';
@@ -146,7 +147,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
         <Head>
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
           {/* Views behind the "#" replace the page and its <title>: they need one of their own. */}
-          {view !== null && <title>{isHomeView(view) || view === 'profile' ? `${t.mine} · Wrapped Audio Twin` : 'Wrapped Audio Twin'}</title>}
+          {view !== null && <title>{[viewTitle(view, t), 'Wrapped Audio Twin'].filter(Boolean).join(' · ')}</title>}
         </Head>
         <a className="skip" href="#main">{t.skip}</a>
         <p className="flood-word poster" aria-hidden="true" ref={wordRef} />
@@ -163,10 +164,12 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
             {!home
               ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
               : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
-            <a className="own-mark" href={away && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
+            <a className="own-mark" href={away && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={away && waiting > 0 ? `${t.manage}, ${t.chat.unread(waiting)}` : t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
               <span aria-hidden="true">{sessionKey && markText ? markText : '·'}</span>
-              {away && waiting > 0 && <span className="dot" data-waiting-count={waiting}><span className="sr">{t.chat.unread(waiting)}</span></span>}
+              {away && waiting > 0 && <span className="dot" data-waiting-count={waiting} />}
             </a>
+            {/* What waits is said when it changes, wherever the person is reading: a dot cannot be heard. */}
+            <span className="sr" role="status" data-waiting-live>{sessionKey && away && waiting > 0 ? t.chat.unread(waiting) : ''}</span>
           </div>
         </header>
         <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
@@ -191,7 +194,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
           {/* On the home page the texts open in place, so a card being filled in stays as it is; elsewhere they are pages. */}
           {home ? <a href="#/imprint">{t.imprint}</a> : <Link href="/imprint/" locale={locale}>{t.imprint}</Link>}
           {home ? <a href="#/privacy">{t.privacy}</a> : <Link href="/privacy/" locale={locale}>{t.privacy}</Link>}
-          <a href={REPO_URL} className="source" rel="noopener" aria-label="Open Source on GitHub">
+          <a href={REPO_URL} className="source" rel="noopener" aria-label={t.sourceLabel}>
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
             <span className="source-text">Open Source</span>
           </a>

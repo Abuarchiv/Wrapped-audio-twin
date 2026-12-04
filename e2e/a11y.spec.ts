@@ -1,0 +1,203 @@
+import { expect, test } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { LOCALES, pagePath } from '../src/domain/locales.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
+import { ANA, BEA } from '../test/helpers/cards.ts';
+
+// Keyboard and screen reader behaviour of the views. Every card these tests make is deleted again at the end: the
+// server is shared with the other end-to-end tests, and a card left behind would turn up in their lists.
+
+const en = MESSAGES.en;
+const made: string[] = [];
+let pairs = 0;
+
+/** Makes the card and returns its key. */
+async function post(request: APIRequestContext, data: object): Promise<string> {
+  const res = await request.post('/api/entries/', { data });
+  expect(res.status()).toBe(201);
+  const key = ((await res.json()) as { token: string }).token;
+  made.push(key);
+  return key;
+}
+
+const call = async (request: APIRequestContext, key: string, path: string, body?: object): Promise<any> => { // eslint-disable-line @typescript-eslint/no-explicit-any -- test helper over the JSON API
+  const res = await request.fetch(`/api/me${path}/`, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${key}` }, ...(body ? { data: body } : {}) });
+  expect(res.status(), path).toBe(200);
+  return res.json();
+};
+
+/** Two cards that describe each other: their owners are each other's twin. */
+async function twins(request: APIRequestContext): Promise<{ ana: string; bea: string; pair: string }> {
+  // Own artists and own ages: a card that fits two others is no twin, so nothing may look like the cards other runs left.
+  const tag = `A11y${Math.floor(Math.random() * 1e6)}`, [x, y] = [20 + pairs, 36 + pairs++];
+  const named = <T,>(card: T): T => JSON.parse(JSON.stringify(card).replaceAll('Trueno', `${tag} Trueno`).replaceAll('Kacey Musgraves', `${tag} Kacey`).replaceAll('"age":29', `"age":${x}`).replaceAll('"age":33', `"age":${y}`)) as T;
+  const ana = await post(request, { ...named(ANA), contact: '' }), bea = await post(request, { ...named(BEA), contact: '' });
+  const me = await call(request, ana, '');
+  return { ana, bea, pair: me.status.links[0].pair as string };
+}
+
+/** Both say yes: the chat opens, and the twin writes first. */
+async function connected(request: APIRequestContext): Promise<{ ana: string; bea: string; pair: string }> {
+  const t = await twins(request);
+  for (const key of [t.ana, t.bea]) await call(request, key, '/verdict', { pair: t.pair, confirm: true, share: true });
+  await call(request, t.bea, '/chat', { pair: t.pair, body: 'Hello from the other side' });
+  return t;
+}
+
+test.afterAll(async ({ playwright }) => {
+  const request = await playwright.request.newContext({ baseURL: `http://localhost:${Number(process.env.E2E_PORT) || 4391}` });
+  for (const key of made) await request.delete('/api/me/', { headers: { authorization: `Bearer ${key}` } });
+  await request.dispose();
+});
+
+const focusIn = (page: Page, selector: string): Promise<boolean> => page.evaluate((s) => document.activeElement?.closest(s) != null, selector);
+
+test('a story keeps the keyboard on its main button when the button changes, so a second Enter never skips the decision', async ({ browser, request }) => {
+  const { ana } = await twins(request);
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
+  await page.goto(`/#/me?k=${ana}`);
+  await expect(page.locator('.story')).toBeVisible();
+  // Enter on "Next" all the way to the question that needs an answer.
+  for (let i = 0; i < 8 && !(await page.locator('[data-connect]').isVisible()); i++) {
+    await expect.poll(() => focusIn(page, '.story'), { message: 'the keyboard is inside the story on every slide' }).toBe(true);
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.locator('[data-connect]')).toBeVisible();
+  await expect(page.locator('[data-connect]'), 'the question has the keyboard, not the page').toBeFocused();
+  // Answering swaps the buttons again; the story is still there and so is the keyboard.
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.story .hint')).toBeVisible();
+  await expect.poll(() => focusIn(page, '.story')).toBe(true);
+  await expect(page.locator('.story')).toBeVisible();
+  await context.close();
+});
+
+test('a story that moves on by itself can be held, and goes on when asked', async ({ browser, request }) => {
+  test.setTimeout(90_000);
+  const { ana } = await twins(request);
+  const context = await browser.newContext({ locale: 'en-US' }), page = await context.newPage();
+  await page.goto(`/#/me?k=${ana}`);
+  const slide = page.locator('.story');
+  await expect(slide).toHaveAttribute('aria-label', en.yOf(1, 5));
+  const pause = page.locator('[data-story="pause"]');
+  await expect(pause).toHaveText(en.yPause);
+  await pause.click();
+  await expect(pause).toHaveText(en.yPlay);
+  await page.waitForTimeout(7000); // a slide takes 4.8 s
+  await expect(slide, 'held: still the first slide').toHaveAttribute('aria-label', en.yOf(1, 5));
+  await pause.click();
+  await expect(slide, 'it goes on by itself again').toHaveAttribute('aria-label', en.yOf(2, 5), { timeout: 10_000 });
+  await context.close();
+});
+
+test('the clues told back after the screenshots and the count before the answer can be held too', async ({ browser, request }) => {
+  test.setTimeout(90_000);
+  const { ana } = await twins(request);
+  const context = await browser.newContext({ locale: 'en-US' }), page = await context.newPage();
+  await page.goto(`/#/me?k=${ana}`);
+  await expect(page.locator('.story')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/saved'; });
+  const reveal = page.locator('.reveal');
+  await expect(reveal).toBeVisible();
+  await page.locator('[data-reveal="pause"]').click();
+  await page.waitForTimeout(5000); // the count takes 3.3 s
+  await expect(reveal, 'held: the count is still there').toBeVisible();
+  await page.locator('[data-reveal="pause"]').click();
+  await expect(reveal, 'it hands over when asked to go on').toHaveCount(0, { timeout: 10_000 });
+  await context.close();
+});
+
+test('people who said hi are told in a dialog the keyboard is in, and Escape leaves it', async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const artists = [`A11y Shared ${Math.floor(Math.random() * 1e6)}`, 'A11y Shared Two'];
+  const card = (alias: string): object => ({
+    alias, lang: 'en', consent: { adult: true, store: true }, visible: true,
+    self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [...artists, `${alias} Own`], genres: ['a11y folk'] },
+    claim: { country: 'JP', age: 70, link: { artists: [`${alias} Twin One`, `${alias} Twin Two`] } },
+  });
+  const [veda, pia, paz] = [await post(request, card('Veda')), await post(request, card('Pia')), await post(request, card('Paz'))];
+  // Pia said hi to Veda before: Veda's hi is mutual.
+  const seen = await call(request, pia, '/people', {});
+  await call(request, pia, '/hello', { pair: seen.people.find((p: { alias: string }) => p.alias === 'Veda').pair });
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
+  await page.goto(`/#/me?k=${veda}`);
+  await page.evaluate(() => { location.hash = '#/people'; });
+  const person = (name: string) => page.locator('[data-person]').filter({ has: page.locator('.name', { hasText: name }) });
+
+  await person('Pia').locator('[data-hi]').focus();
+  await page.keyboard.press('Enter');
+  const mutual = page.locator('[data-moment="mutual"]');
+  await expect(mutual).toBeVisible();
+  await expect(mutual.locator('[data-moment-chat]'), 'the way on is the first thing the keyboard can press').toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(mutual).toHaveCount(0);
+  await expect(page.locator('[data-feed]'), 'back in the feed, where the arrow keys go on').toBeFocused();
+
+  await person('Paz').locator('[data-hi]').focus();
+  await page.keyboard.press('Enter');
+  const said = page.locator('[data-moment="said"]');
+  await expect(said).toBeVisible();
+  await expect(said.locator('[data-moment-next]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(said).toHaveCount(0);
+  void paz;
+  await context.close();
+});
+
+test('a chat says who wrote each line, and the cursor is in the message field when it opens', async ({ browser, request }) => {
+  const { ana, pair } = await connected(request);
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
+  await page.goto(`/#/me?k=${ana}`);
+  await page.keyboard.press('Escape'); // the story
+  await page.evaluate((p) => { location.hash = `#/messages?c=${encodeURIComponent(p)}`; }, pair);
+  const chat = page.locator('dialog.chat');
+  await expect(chat).toBeVisible();
+  await expect(chat.locator('.msg')).toHaveCount(1);
+  await expect(chat.locator('[data-chat-input]'), 'typing at once writes, it does not press Close').toBeFocused();
+  await expect(chat.locator('.msg').first()).toContainText(en.chat.wroteThem('Bea'));
+  await page.keyboard.type('Hi Bea, nice!');
+  await page.keyboard.press('Enter');
+  await expect(chat.locator('.msg.mine')).toHaveCount(1);
+  await expect(chat.locator('.msg.mine')).toContainText(en.chat.wroteYou);
+  await expect(chat.locator('.msg.mine')).toContainText('Hi Bea, nice!');
+  await context.close();
+});
+
+test('every view has a title of its own, and something that waits is said aloud while another view is open', async ({ browser, request }) => {
+  const { ana, bea, pair } = await connected(request);
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
+  await page.goto(`/#/me?k=${ana}`);
+  await page.keyboard.press('Escape'); // the story
+  const open = async (hash: string, title: string): Promise<void> => {
+    await page.evaluate((h) => { location.hash = h; }, hash);
+    await expect(page, hash).toHaveTitle(`${title} · Wrapped Audio Twin`);
+  };
+  await open('#/people', `${en.tabPeople} · ${en.mine}`);
+  await open('#/messages', `${en.tabMessages} · ${en.mine}`);
+  await open('#/card', en.manage);
+  await open('#/add', en.qPick);
+  await open('#/key', en.keyTitle);
+  await open('#/compare', en.cmpTitle);
+  await open('#/imprint', en.imprint);
+  await open('#/privacy', en.privacy);
+  await open('#/pulse', en.state.title);
+
+  // On the pulse view the header's dot cannot be heard: the count is in a status region and in the link's name.
+  const live = page.locator('[data-waiting-live]');
+  await expect(live).toHaveText(en.chat.unread(1)); // the line Bea wrote before
+  await call(request, bea, '/chat', { pair, body: 'Are you there?' });
+  await page.evaluate(() => { location.hash = '#/imprint'; }); // looks again, as it does when the view changes
+  await expect(live).toHaveText(en.chat.unread(2));
+  await expect(page.locator('#mine')).toHaveAttribute('aria-label', `${en.manage}, ${en.chat.unread(2)}`);
+  await context.close();
+});
+
+test('the link to the source has a name in the language of the page', async ({ page }) => {
+  for (const locale of LOCALES) {
+    await page.goto(pagePath(locale));
+    const label = MESSAGES[locale].sourceLabel;
+    await expect(page.locator('a.source'), locale).toHaveAttribute('aria-label', label);
+    if (locale !== 'en') expect(label, locale).not.toBe(en.sourceLabel);
+    expect(label, `${locale}: still names what the link shows`).toContain('Open Source');
+  }
+});

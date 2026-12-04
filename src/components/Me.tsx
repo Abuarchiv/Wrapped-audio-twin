@@ -135,9 +135,10 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   }, [behind]);
   useEffect(() => {
     if (!unread) return;
-    const base = document.title.replace(/^\(\d+\) /, '');
-    document.title = `(${unread}) ${base}`;
-    return () => { document.title = base; };
+    const bare = (): string => document.title.replace(/^\(\d+\) /, '');
+    document.title = `(${unread}) ${bare()}`;
+    // Not the title that was there when the count began: the tabs of this view each have their own now.
+    return () => { document.title = bare(); };
   }, [unread]);
 
   if (loaded.kind === 'loading') return <Pending />;

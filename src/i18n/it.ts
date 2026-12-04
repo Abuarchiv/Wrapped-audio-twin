@@ -5,6 +5,7 @@ const num = new Intl.NumberFormat('it').format;
 
 export const it: Messages = {
   skip: 'Vai al contenuto',
+  sourceLabel: 'Open Source su GitHub',
   searchAmong: 'Cerchiamo il tuo twin tra',
   searchCards: 'carte',
   posterLook: 'Cambia look alla carta',
@@ -354,6 +355,8 @@ export const it: Messages = {
   yRole: 'storia',
   yOf: (i, n) => `La tua corrispondenza, schermata ${i} di ${n}`,
   ySkip: 'Salta',
+  yPause: 'Pausa',
+  yPlay: 'Riprendi',
   yReplay: 'Guarda di nuovo',
   y1a: 'Aspetta.',
   y1b: 'Qualcuno corrisponde alla tua scheda.',
@@ -514,6 +517,8 @@ export const it: Messages = {
     refused: 'Solo testo semplice, senza link, nomi utente o numeri.',
     ended: 'Questo collegamento è terminato.',
     close: 'Chiudi',
+    wroteYou: 'Hai scritto:',
+    wroteThem: (name) => `${name} ha scritto:`,
     safety: 'Sicurezza',
     block: 'Blocca',
     report: 'Blocca e segnala',

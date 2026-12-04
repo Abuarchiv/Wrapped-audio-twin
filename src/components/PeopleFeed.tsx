@@ -258,6 +258,18 @@ interface PersonScreenProps {
   onReport(reason: 'photo' | 'profile'): void;
 }
 
+/**
+ * The moment after "hi" covers the screen: focus goes into it (to "Write" when it is mutual, else to the way on),
+ * and back to the feed when it ends, where the arrow keys go on. Without that the keyboard stays behind it: the
+ * button that said hi is disabled while the answer is on its way, so it cannot be the place to return to.
+ */
+function takeFocus(el: HTMLDivElement | null): (() => void) | void {
+  if (!el) return;
+  const feed = el.closest<HTMLElement>('[data-feed]');
+  el.querySelector('button')?.focus({ preventScroll: true });
+  return () => { if (feed?.isConnected) feed.focus({ preventScroll: true }); };
+}
+
 function PersonScreen({ person: p, rank, listed, locked, busy, moment, onHi, onChat, onNext, onHide, onReport }: PersonScreenProps) {
   const { t, locale } = useApp();
   const [a] = auraOf(p.pair);
@@ -282,7 +294,7 @@ function PersonScreen({ person: p, rank, listed, locked, busy, moment, onHi, onC
     if (!twin) api.profile(p.pair).then(setTwin, () => undefined);
   };
   return (
-    <section className={waved ? 'screen waved' : 'screen'} aria-label={name} data-person={p.pair} style={auraStyle(p.pair)}>
+    <section className={waved ? 'screen waved' : 'screen'} data-person={p.pair} style={auraStyle(p.pair)}>
       <div className="aura" />
       {waved && <p className="waved-note" data-waved>{t.pplHiThem}</p>}
       <div className="person">
@@ -330,7 +342,7 @@ function PersonScreen({ person: p, rank, listed, locked, busy, moment, onHi, onC
         <button type="button" className="fpill ghost" tabIndex={flipped ? 0 : -1} onClick={() => setFlipped(false)}>{t.feedFlipBack}</button>
       </div>
       {moment && (
-        <div className="melt on" role="dialog" aria-label={moment.mutual ? t.feedMutual : t.feedSaid} data-moment={moment.mutual ? 'mutual' : 'said'}>
+        <div className="melt on" role="dialog" aria-label={moment.mutual ? t.feedMutual : t.feedSaid} data-moment={moment.mutual ? 'mutual' : 'said'} ref={takeFocus} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onNext(); } }}>
           <div>
             <div className="pair" aria-hidden="true">
               <Cell letter="" size={110} a="#a1a2f7" />

@@ -5,6 +5,7 @@ const num = new Intl.NumberFormat('en').format;
 
 export const en = {
   skip: 'Skip to content',
+  sourceLabel: 'Open Source on GitHub',
   language: 'Language',
   guide: 'How it works',
   guidesLabel: 'Guides',
@@ -354,6 +355,8 @@ export const en = {
   yRole: 'story',
   yOf: (i: number, n: number): string => `Your match, slide ${i} of ${n}`,
   ySkip: 'Skip',
+  yPause: 'Pause',
+  yPlay: 'Play',
   yReplay: 'Watch again',
   y1a: 'Hold on.',
   y1b: 'Someone fits your card.',
@@ -514,6 +517,9 @@ export const en = {
     refused: 'Plain text only, without links, handles or numbers.',
     ended: 'This connection has ended.',
     close: 'Close',
+    /** Said aloud before a line, so a screen reader tells who wrote it. */
+    wroteYou: 'You wrote:',
+    wroteThem: (name: string): string => `${name} wrote:`,
     safety: 'Safety',
     block: 'Block',
     report: 'Block & report',

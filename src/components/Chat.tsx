@@ -68,8 +68,6 @@ export function Chat({ pair, name, sub, odds, ice, onClose, onEnded }: ChatProps
     document.addEventListener('visibilitychange', look);
     return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', look); };
   }, [pair]);
-  // With a mouse, the cursor waits in the field. On a phone the keyboard would hide the first lines, so it does not.
-  useEffect(() => { if (matchMedia('(pointer: fine)').matches) input.current?.focus(); }, []);
   // New messages scroll into view.
   useEffect(() => { list.current?.lastElementChild?.scrollIntoView({ block: 'end' }); }, [messages?.length]);
   // A native modal dialog: focus stays inside, Escape closes it, the page behind is inert, and focus returns to the
@@ -78,6 +76,9 @@ export function Chat({ pair, name, sub, odds, ice, onClose, onEnded }: ChatProps
   useEffect(() => {
     const d = dialog.current, opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (d && !d.open) d.showModal();
+    // With a mouse, the cursor waits in the field (typing at once must not press "Close", which showModal focuses first).
+    // On a phone the keyboard would hide the first lines, so it does not.
+    if (matchMedia('(pointer: fine)').matches) input.current?.focus();
     // No close() here: leaving the page takes the dialog out of the top layer by itself, and close() would report a
     // close that nobody asked for (React runs effects twice in development). Focus goes back to whatever opened it.
     return () => { if (opener?.isConnected) opener.focus(); };
@@ -137,6 +138,7 @@ export function Chat({ pair, name, sub, odds, ice, onClose, onEnded }: ChatProps
                   const runEnd = messages[i + 1]?.mine !== m.mine;
                   return (
                     <li key={m.id} className={m.mine ? 'msg mine' : 'msg'}>
+                      <span className="sr">{m.mine ? t.chat.wroteYou : t.chat.wroteThem(name)}</span>
                       <p>{m.body}</p>
                       {(runEnd || m === mine) && (
                         <span className="state">

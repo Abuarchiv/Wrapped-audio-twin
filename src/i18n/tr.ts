@@ -5,6 +5,7 @@ const num = new Intl.NumberFormat('tr').format;
 
 export const tr: Messages = {
   skip: 'İçeriğe geç',
+  sourceLabel: "GitHub'da Open Source",
   searchAmong: 'İkizini arıyoruz:',
   searchCards: 'kart arasında',
   posterLook: 'Karta başka bir görünüm ver',
@@ -353,6 +354,8 @@ export const tr: Messages = {
   yRole: 'hikâye',
   yOf: (i: number, n: number): string => `Eşleşmen, slayt ${i} / ${n}`,
   ySkip: 'Atla',
+  yPause: 'Duraklat',
+  yPlay: 'Sürdür',
   yReplay: 'Tekrar izle',
   y1a: 'Bir dakika.',
   y1b: 'Biri kartına uyuyor.',
@@ -511,6 +514,8 @@ export const tr: Messages = {
     refused: 'Yalnızca düz metin; bağlantı, kullanıcı adı ya da numara olmaz.',
     ended: 'Bu bağlantı sona erdi.',
     close: 'Kapat',
+    wroteYou: 'Sen yazdın:',
+    wroteThem: (name) => `${name} yazdı:`,
     safety: 'Güvenlik',
     block: 'Engelle',
     report: 'Engelle ve şikâyet et',

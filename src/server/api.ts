@@ -236,6 +236,9 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     const bearer = /^Bearer ([A-Za-z0-9_-]{30,80})$/.exec(req.authorization ?? '')?.[1];
     const userId = bearer ? await store.idByToken(hash(bearer)) : null;
     const u = userId ? db.entries.get(userId) : undefined;
+    // The key is right but this instance does not hold the card yet: that is our lag, not a deleted card. A 401 would
+    // make the page throw the key away, so say "try again" instead.
+    if (userId && !u) return error(503, 'unavailable', 'Your card is not loaded yet. Try again in a moment.');
     if (!u) return error(401, 'unauthorized', 'This key is invalid or the card has been deleted.');
 
     if (route === 'GET /api/me') {
@@ -244,7 +247,9 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null, people: { visible: p.visible, total: p.total, hi: p.hi }, unread: await store.unread(id), chats: await chats(u) });
     }
     if (route === 'PUT /api/me') {
-      const entry = normalizeEntry(req.body);
+      // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it
+      // loaded earlier, so an edit tab that stayed open would list again someone who switched it off in the meantime.
+      const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio };
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
       await store.update(u.id, entry, now);
       const fresh: StoredEntry = { ...entry, id: u.id }, mail = await syncMail(fresh);

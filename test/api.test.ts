@@ -60,6 +60,42 @@ test('API: add a card, get matched, confirm, the chat only after two yeses, dele
   }
 });
 
+test('API: a valid key whose card this instance has not loaded is told to try again, not that the card is gone', async () => {
+  const s = await startApi();
+  try {
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json;
+    // As on an instance that started a moment ago: the key is in the database, the card is not in memory yet.
+    for (const id of (await s.store.sync()).entries.keys()) (await s.store.sync()).entries.delete(id);
+    const res = await s.call<ErrorResponse>('GET', '/api/me', undefined, token);
+    assert.equal(res.code, 503);
+    assert.equal(res.json.code, 'unavailable');
+    assert.equal(res.headers.get('set-cookie'), null, 'the key stays in the cookie');
+    // A key nobody knows is still refused for good.
+    const unknown = await s.call<ErrorResponse>('GET', '/api/me', undefined, 'x'.repeat(43));
+    assert.equal(unknown.code, 401);
+  } finally {
+    await s.close();
+  }
+});
+
+test('API: saving the card from an edit form that was opened earlier does not list the card again or bring back an old bio', async () => {
+  const s = await startApi();
+  try {
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, visible: true, bio: 'old bio' })).json;
+    // Another tab or device switches the card off and changes the bio.
+    assert.equal((await s.call('PUT', '/api/me/visible', { on: false }, token)).code, 200);
+    assert.equal((await s.call('PUT', '/api/me/bio', { bio: 'new bio' }, token)).code, 200);
+    // The first tab still holds the card as it was loaded, and saves it.
+    assert.equal((await s.call('PUT', '/api/me', { ...ANA, alias: 'Ana B', visible: true, bio: 'old bio' }, token)).code, 200);
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.equal(me.entry.alias, 'Ana B', 'what the form edits is saved');
+    assert.equal(me.entry.visible, false, 'switched off stays off');
+    assert.equal(me.entry.bio, 'new bio');
+  } finally {
+    await s.close();
+  }
+});
+
 test('API: a request body beyond the limit is refused without touching the database', async () => {
   const s = await startApi();
   try {

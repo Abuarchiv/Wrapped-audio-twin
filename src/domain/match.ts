@@ -110,6 +110,20 @@ export function same(a: string | null | undefined, b: string | null | undefined)
   return tol > 0 && Math.abs(x.length - y.length) <= tol && lev(x, y) <= tol;
 }
 
+/**
+ * Equal up to typos, for the two connection cards against each other. They show identical text, so a difference is a
+ * reading slip (a look-alike letter, a dropped one), and both artists of the pair have to agree anyway. That allows what
+ * `same` withholds from short names: one error from 4 characters, two from 9. Not used for what a guesser may type.
+ */
+export function sameOnCard(a: string | null | undefined, b: string | null | undefined): boolean {
+  const x = norm(a), y = norm(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const len = Math.min(x.length, y.length);
+  const tol = len >= 9 ? 2 : len >= 4 ? 1 : 0;
+  return tol > 0 && Math.abs(x.length - y.length) <= tol && lev(x, y) <= tol;
+}
+
 /** Great-circle distance in kilometres. */
 export function km(a: GeoPoint, b: GeoPoint): number {
   const r = Math.PI / 180;
@@ -299,15 +313,15 @@ export function score(q: Query, target: Party): Score {
   const other = uniq(theirs.artists);
   let cardFull = false;
   if (mine.artists.length === 2 && other.length === 2) {
-    const hits = mine.artists.filter((a) => other.some((b) => same(a, b))).length;
+    const hits = mine.artists.filter((a) => other.some((b) => sameOnCard(a, b))).length;
     if (hits === 2) { add('cardPair', 'agree', M.cardPair.agree, mine.uPair); cardFull = true; }
     else if (hits === 1) add('cardPair', 'near', M.cardPair.near, mine.uNear);
     else add('cardPair', 'disagree', M.cardPair.disagree, Math.max(0.05, 1 - mine.uPair - mine.uNear));
   } else if (mine.artists.length >= 1 && other.length >= 1) {
     // One side shows (or typed) a single artist: it has to be one of the other side's.
     const small = mine.artists.length <= other.length ? mine.artists : other, big = small === mine.artists ? other : mine.artists;
-    const found = small.every((x) => big.some((y) => same(x, y)));
-    const i = mine.artists.findIndex((a) => other.some((b) => same(a, b)));
+    const found = small.every((x) => big.some((y) => sameOnCard(x, y)));
+    const i = mine.artists.findIndex((a) => other.some((b) => sameOnCard(a, b)));
     if (found) add('cardArtist', 'agree', M.cardArtist.agree, mine.uArtists[Math.max(i, 0)] ?? PRIOR_U.cardArtist);
     else add('cardArtist', 'disagree', M.cardArtist.disagree, Math.max(0.05, 1 - (mine.uArtists[0] ?? 0)));
   }
@@ -316,8 +330,16 @@ export function score(q: Query, target: Party): Score {
     if (agree) add(f, 'agree', m.agree, u); else add(f, 'disagree', m.disagree, Math.max(0.05, 1 - u));
     return agree;
   };
-  const sharedOk = cardSide('cardShared', c.link.shared != null && theirs.shared != null, c.link.shared === theirs.shared, M.cardShared, mine.uShared);
-  cardSide('cardGenre', Boolean(c.link.genre && theirs.genre), same(c.link.genre, theirs.genre), M.cardGenre, mine.uGenre);
+  // Where the artist pair agrees, the cards are the same card, so a genre named in another language and a count read one
+  // off ("7 of your top artists" against "8") are slips of language and of reading, recorded but no evidence against the
+  // pair. Where the pair differs they still count.
+  const bothShared = c.link.shared != null && theirs.shared != null;
+  const sharedOff1 = cardFull && bothShared && Math.abs((c.link.shared as number) - (theirs.shared as number)) === 1;
+  if (sharedOff1) unknown('cardShared');
+  const sharedOk = sharedOff1 || cardSide('cardShared', bothShared, c.link.shared === theirs.shared, M.cardShared, mine.uShared);
+  const genreSame = same(c.link.genre, theirs.genre);
+  if (cardFull && c.link.genre && theirs.genre && !genreSame) unknown('cardGenre');
+  else cardSide('cardGenre', Boolean(c.link.genre && theirs.genre), genreSame, M.cardGenre, mine.uGenre);
   const sa = c.link.song, sb = theirs.song;
   const songOk = cardSide('cardSong', Boolean(sa && sb), Boolean(sa && sb && same(sa.title, sb.title) && (!sa.artist || !sb.artist || same(sa.artist, sb.artist))), M.cardSong, mine.uSong);
   // "Agrees fully": the artist pair, and nothing else on the card that both show contradicts it. Genre is left out
@@ -340,6 +362,14 @@ export function score(q: Query, target: Party): Score {
 }
 
 /**
+ * A connection card that agrees completely, so much evidence that two wrong own details (typed from memory, as the
+ * listening time and the join year often are) do not hide the pair. Never together with the same-country rule.
+ */
+export const CARD_SLIPS_EXTRA = 10;
+const cardAgreesDespiteSlips = (r: Score, n: number): boolean =>
+  r.cardAgree && r.contradictions === 2 && r.bits >= threshold(n) + CARD_SLIPS_EXTRA && !r.fields.some((f) => f.f === 'sameCountry');
+
+/**
  * The strict criterion: enough evidence, and either
  *  - at least three matching basics, one rare detail (join month or a music detail) and at most one deviating field
  *    (typo tolerance), or
@@ -347,11 +377,12 @@ export function score(q: Query, target: Party): Score {
  *    because the pair itself is the rare detail. How rare it is already shows in the bits.
  */
 export const strong = (r: Score, n: number): boolean =>
-  r.bits >= threshold(n) && r.contradictions <= 1 && ((r.demoAgree >= 3 && r.rareAgree >= 1) || (r.cardAgree && r.contradictions === 0));
+  (r.bits >= threshold(n) && r.contradictions <= 1 && ((r.demoAgree >= 3 && r.rareAgree >= 1) || (r.cardAgree && r.contradictions === 0))) ||
+  cardAgreesDespiteSlips(r, n);
 
 /** Does this score make `target` a plausible person behind the claim, even though it is not strong? */
 export const plausible = (r: Score, n: number): boolean =>
-  r.cardAgree ? r.contradictions === 0 : r.contradictions <= 1 && r.bits >= Math.max(12, threshold(n) - CANDIDATE_SLACK);
+  r.cardAgree ? r.contradictions === 0 || cardAgreesDespiteSlips(r, n) : r.contradictions <= 1 && r.bits >= Math.max(12, threshold(n) - CANDIDATE_SLACK);
 
 /** Does a card carry enough detail to be found unambiguously at all? */
 export const claimHasRareDetail = (c: ClaimCard): boolean =>

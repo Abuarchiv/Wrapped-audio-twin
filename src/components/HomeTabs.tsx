@@ -7,13 +7,14 @@ import { useApp } from './app-context.ts';
  * Twin, People, Messages: at the bottom on a phone, as in an app, and at the top on a wide screen. The bar sits on
  * the document, not inside <main>: there it would lie under the top row's veil and the footer.
  */
-export function HomeTabs({ tab, data }: { tab: HomeView; data: MeResponse }) {
+export function HomeTabs({ tab, data }: { tab: HomeView; data: MeResponse | null }) {
   const { t } = useApp();
-  const unread = data.chats.reduce((n, c) => n + c.unread, 0);
-  const answer = data.status.links.filter((l) => l.me.confirm == null).length;
+  // Before the search is loaded (or when it cannot be) the tabs are there without their dots.
+  const unread = data?.chats.reduce((n, c) => n + c.unread, 0) ?? 0;
+  const answer = data?.status.links.filter((l) => l.me.confirm == null).length ?? 0;
   const items = [
     { view: 'me', label: t.tabTwin, waiting: answer },
-    { view: 'people', label: t.tabPeople, waiting: data.people.hi },
+    { view: 'people', label: t.tabPeople, waiting: data?.people.hi ?? 0 },
     { view: 'messages', label: t.tabMessages, waiting: unread },
   ] as const;
   return createPortal(

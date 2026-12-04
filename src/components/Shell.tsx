@@ -58,7 +58,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
   const [newCardStep, setNewCardStep] = useState(0);
   const [stage, setStage] = useState<Stage | null>(null);
   const [storyOpen, setStoryOpen] = useState(false);
-  const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number }>({ data: null, fresh: 0 });
+  const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number; failed: boolean }>({ data: null, fresh: 0, failed: false });
   const layout = useLayoutTick();
   const sessionKey = useSessionKey();
   const route = useHashRoute();
@@ -110,8 +110,8 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
       // Counted honestly: how many cards were added since the last visit on this device.
       const last = Number(localStorage.getItem(PULSE_SEEN)) || 0;
       localStorage.setItem(PULSE_SEEN, String(data.entries));
-      setPulse((prev) => ({ data, fresh: last && data.entries > last ? data.entries - last : prev.fresh }));
-    }).catch(() => { /* the line stays at "nobody yet" */ });
+      setPulse((prev) => ({ data, fresh: last && data.entries > last ? data.entries - last : prev.fresh, failed: false }));
+    }).catch(() => { setPulse((prev) => (prev.failed ? prev : { ...prev, failed: true })); }); // the line stays at "nobody yet"; the view of the numbers says so
   }, []);
   useEffect(refreshPulse, [refreshPulse]);
 
@@ -126,7 +126,7 @@ export function Shell({ locale, home, slug, children }: ShellProps) {
     stage?.flood();
   }, [shown, stage]);
 
-  const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
+  const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, pulseFailed: pulse.failed, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
   const app = useMemo<App | null>(
     () => (stage ? { ...site, stage, layout, mainRef, setStoryOpen, lastMail, setLastMail, newCardStep, setNewCardStep } : null),
     [site, stage, layout, lastMail, newCardStep],

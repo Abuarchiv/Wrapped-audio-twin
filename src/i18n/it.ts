@@ -320,7 +320,7 @@ export const it: Messages = {
   cmpBoth: 'Le due schede puntano l’una all’altra. Con lo stesso criterio che usiamo per trovare le corrispondenze, vi collegheremmo.',
   cmpOne: 'Una scheda corrisponde chiaramente all’altra persona; l’altra direzione resta aperta. I twin non devono per forza essere reciproci.',
   cmpThin: 'Per ora è troppo poco per dire qualcosa. Aggiungete indizi musicali come gli artisti di collegamento o la canzone regalata.',
-  cmpRare: (n) => n ? `Coincidono ${n} indizi rari (musica o il mese di iscrizione).` : `Per ora non coincide nessun indizio raro (musica o il mese di iscrizione).`,
+  cmpRare: (n) => n === 1 ? `Coincide 1 indizio raro (musica o il mese di iscrizione).` : n ? `Coincidono ${n} indizi rari (musica o il mese di iscrizione).` : `Per ora non coincide nessun indizio raro (musica o il mese di iscrizione).`,
   cmpOut: 'La tua scheda del twin, confrontata con l’altra persona',
   cmpIn: 'La sua scheda del twin, confrontata con te',
   cmpEmpty: 'Su questa scheda non c’è nulla che si possa verificare.',
@@ -335,6 +335,7 @@ export const it: Messages = {
   mailOn: (a) => `Ti scriveremo a ${a} non appena succede qualcosa.`,
   mailWait: (a) => `Prima clicca sul link nell’email inviata a ${a}. Solo allora ti scriveremo.`,
   refreshSearch: 'Cerca corrispondenze',
+  tryAgain: 'Riprova',
   checkingSearch: 'Controllo la tua ricerca…',
   mailUnavailable: 'Le notifiche via email sono al momento disattivate. Conserva il tuo link privato e torna qui per controllare se c’è una corrispondenza.',
   mailOff: 'Non ricevi nessuna email quando c’è una corrispondenza. Puoi aggiungere un indirizzo in «Modifica la scheda».',
@@ -377,6 +378,7 @@ export const it: Messages = {
   signs: ['Ariete', 'Toro', 'Gemelli', 'Cancro', 'Leone', 'Vergine', 'Bilancia', 'Scorpione', 'Sagittario', 'Capricorno', 'Acquario', 'Pesci'],
   listens: ['Al mattino', 'Nel pomeriggio', 'Di sera', 'A tarda notte'],
   notFound: 'Questa pagina non esiste.',
+  notFoundHome: 'Vai alla home page',
   // People like you: shown on "my search", most of all while there is no twin.
   pplTitle: (n: number): string => n === 1 ? 'Ancora nessun twin. Ma 1 persona è come te.' : `Ancora nessun twin. Ma ${n} persone sono come te.`,
   pplTitleTwin: 'Persone come te',
@@ -478,7 +480,7 @@ export const it: Messages = {
     rowNew: 'Nuove in 24 ore',
     rowPairs: 'Coppie trovate',
     rowTop: 'Più schede da',
-    pill: { day: 'nuove in 24 h', twins: 'coppie trovate', countries: 'paesi' },
+    pill: { day: () => 'nuove in 24 h', twins: (n: number) => n === 1 ? 'coppia trovata' : 'coppie trovate', countries: () => 'paesi' },
   },
   savedCount: 'schede sono già dentro. La tua è una di queste.',
   // Connecting with the twin, and the chat.

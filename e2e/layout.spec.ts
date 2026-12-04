@@ -1,0 +1,168 @@
+// What people see, measured: nothing is wider than the screen, no word is cut in the middle, every page speaks the
+// visitor's language. Each test makes its own cards, so the tests do not disturb each other or the other specs.
+import { expect, test } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { LOCALES, homePath } from '../src/domain/locales.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
+
+/**
+ * Words that do not fit the element they stand in, so that the browser has to cut them in the middle. `texts` replaces
+ * the element's text one by one, to try what other languages or other cards would put there.
+ */
+async function cutWords(page: Page, selector: string, texts: string[] = []): Promise<string[]> {
+  return page.evaluate(({ selector, texts }) => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+      const original = el.textContent ?? '';
+      for (const text of texts.length ? texts : [original]) {
+        el.textContent = text;
+        for (const word of text.split(/[\s/]+/).filter(Boolean)) {
+          el.textContent = '';
+          const probe = document.createElement('span');
+          probe.style.cssText = 'display:inline-block;white-space:nowrap;overflow-wrap:normal';
+          probe.textContent = word;
+          el.append(probe);
+          if (probe.getBoundingClientRect().width > el.clientWidth + 0.5) out.push(`${word} (${Math.round(probe.getBoundingClientRect().width)} > ${el.clientWidth})`);
+        }
+      }
+      el.textContent = original;
+    }
+    return out;
+  }, { selector, texts });
+}
+
+const ONE_AT_A_TIME = { adult: true, store: true };
+
+/** Two cards that describe each other and that no other card of the run resembles (ages and join year differ per call). */
+let serial = 0;
+async function connectedPair(request: APIRequestContext, answered = true): Promise<{ keyA: string; keyB: string }> {
+  serial += 1;
+  const tag = `Lay${serial}x${Date.now() % 100_000}`;
+  const ageA = 18 + (Date.now() % 37), ageB = 20 + ((Date.now() >> 3) % 31), joined = { y: 2012 + (serial % 13), m: 1 + (Date.now() % 12) };
+  const card = (alias: string, own: object, twin: object, artists: string[]) => ({
+    alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
+    self: { artists: artists.slice(0, 2), ...own }, claim: { ...twin, link: { artists, shared: 5, genre: 'latin r&b' } },
+  });
+  const a = await request.post('/api/entries/', { data: card('Ana', { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, [`${tag} One`, `${tag} Two`]) });
+  const b = await request.post('/api/entries/', { data: card('Bea', { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [`${tag} One`]) });
+  expect(a.status()).toBe(201);
+  expect(b.status()).toBe(201);
+  const keyA = ((await a.json()) as { token: string }).token, keyB = ((await b.json()) as { token: string }).token;
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${keyA}` } })).json()) as { status: { links: { pair: string }[] } };
+  const pair = me.status.links[0]?.pair;
+  expect(pair, 'the two cards found each other').toBeTruthy();
+  if (answered) for (const key of [keyA, keyB]) expect((await request.post('/api/me/verdict', { data: { pair, confirm: true, share: true }, headers: { authorization: `Bearer ${key}` } })).status()).toBe(200);
+  return { keyA, keyB };
+}
+
+/** The widest the page gets while `ms` pass, and the window's own width. */
+async function widest(page: Page, ms: number): Promise<{ page: number; window: number }> {
+  let max = 0, win = 0;
+  for (let waited = 0; waited < ms; waited += 200) {
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    max = Math.max(max, scroll ?? 0);
+    win = Math.max(win, inner ?? 0);
+    await page.waitForTimeout(200);
+  }
+  return { page: max, window: win };
+}
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`the connected story never makes the page wider than the phone (${motion} motion) @phone`, async ({ browser, request }) => {
+    const { keyA } = await connectedPair(request);
+    for (const [width, height] of [[320, 568], [390, 844], [1440, 900]] as const) {
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion });
+      const page = await context.newPage();
+      await page.goto(`/#/me?k=${keyA}`);
+      await expect(page.locator('.story.kind-mutual')).toBeVisible();
+      const size = await widest(page, 4000);
+      expect(size.page, `${width} px wide, ${motion} motion: the page`).toBeLessThanOrEqual(width);
+      expect(size.window, `${width} px wide: the window does not grow either`).toBe(width);
+      await context.close();
+    }
+  });
+}
+
+for (const locale of LOCALES) {
+  test(`a missing page under the ${locale} address speaks ${locale} and leads to that language's home page`, async ({ page }) => {
+    const path = locale === 'en' ? '/no-such-page/' : `/${locale}/no-such-page/`;
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    const t = MESSAGES[locale];
+    await expect(page.locator('h1')).toHaveText(t.notFound);
+    await expect(page.locator('html'), 'screen readers and translation tools read the language from here').toHaveAttribute('lang', locale);
+    await expect(page).toHaveTitle(`${t.notFound} · Wrapped Audio Twin`);
+    // The only button names where it goes: it is not "Back", which would be the browser's back button.
+    const button = page.locator('main .btn');
+    await expect(button).toHaveText(t.notFoundHome);
+    await expect(button).toHaveAttribute('href', homePath(locale));
+    await expect(page.locator('footer #lang'), 'the footer is in the same language').toHaveValue(locale);
+    await expect(page.locator('a.skip, a[href="#main"]').first()).toHaveText(t.skip);
+  });
+}
+
+test('while the search loads or cannot be loaded, the tabs stay and say which view this is; the button says "try again"', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/me/', async (route) => { await held; await route.abort(); });
+  await page.addInitScript(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
+  await page.goto('/#/people');
+  await expect(page.locator('main [role="status"]'), 'a line that moves while it waits').toBeVisible();
+  await expect(page.locator('.tabs a'), 'the way to the other views is there from the first moment').toHaveCount(3);
+  release();
+  await expect(page.locator('main [role="alert"]')).toBeVisible();
+  await expect(page.locator('main h1'), 'People, not "My search"').toHaveText(MESSAGES.en.tabPeople);
+  await expect(page.locator('[data-refresh]')).toHaveText(MESSAGES.en.tryAgain);
+  await page.locator('.tabs [data-tab="messages"]').click();
+  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.tabMessages);
+  await expect(page.locator('.tabs [data-tab="messages"]')).toHaveAttribute('aria-current', 'page');
+});
+
+test('the pulse view says when the numbers cannot be loaded, and loads them on "try again"', async ({ page }) => {
+  await page.route('**/api/pulse/', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' }));
+  await page.goto('/#/pulse');
+  await expect(page.locator('main [role="alert"]')).toHaveText(MESSAGES.en.errors.generic);
+  await expect(page.locator('main [aria-busy="true"]'), 'not an empty page that is "busy" for ever').toHaveCount(0);
+  await page.unroute('**/api/pulse/');
+  await page.locator('[data-refresh]').click();
+  await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.state.title);
+});
+
+for (const locale of LOCALES) {
+  test(`the typical card on the home page never cuts a star sign or a time of day in the middle (${locale})`, async ({ browser }) => {
+    const t = MESSAGES[locale];
+    // The two signs and the two times of day with the longest words in this language, as the typical sign and time.
+    const longest = (names: readonly string[]): number[] => names.map((name, i) => [Math.max(...name.split(' ').map((w) => w.length)), i] as const).sort((x, y) => y[0] - x[0]).slice(0, 2).map(([, i]) => i);
+    const [signs, listens] = [longest(t.signs), longest(t.listens)];
+    const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'], LISTENS = ['morning', 'afternoon', 'evening', 'latenight'];
+    for (const [width, height] of [[320, 568], [1440, 900]] as const) {
+      for (const turn of [0, 1]) {
+        const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+        const page = await context.newPage();
+        await page.route('**/api/pulse/', async (route) => {
+          const real = (await (await route.fetch()).json()) as { entries: number; stand: Record<string, unknown> };
+          await route.fulfill({ json: { ...real, entries: Math.max(real.entries, 5), stand: { ...real.stand, sign: SIGNS[signs[turn] ?? 0], listen: LISTENS[listens[turn] ?? 0], age: 27 } } });
+        });
+        await page.goto(locale === 'en' ? '/' : `/${locale}/`);
+        await expect(page.locator('.tcard dd').first()).toBeAttached();
+        expect(await cutWords(page, '.tcard dd'), `${locale} at ${width} px, sign ${t.signs[signs[turn] ?? 0]}`).toEqual([]);
+        await context.close();
+      }
+    }
+  });
+}
+
+for (const locale of LOCALES) {
+  test(`on a 320 px phone the facts of a twin's card keep their words whole (${locale})`, async ({ browser, request }) => {
+    const { keyA } = await connectedPair(request, false);
+    const context = await browser.newContext({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce', locale });
+    const page = await context.newPage();
+    await page.goto(`${locale === 'en' ? '' : `/${locale}`}/#/me?k=${keyA}`);
+    await page.keyboard.press('Escape'); // the story of a new match comes first
+    await expect(page.locator('.link-card .facts .v').first()).toBeVisible();
+    expect(await cutWords(page, '.link-card .facts .v'), `${locale}: values`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await context.close();
+  });
+}

@@ -15,7 +15,7 @@ export default function NotFound() {
         {/* Nothing here: the cells of the mark have flown apart. */}
         <Emblem shape="lost" />
         <h1 className="title">{t.notFound}</h1>
-        <div className="row"><Link className="btn-line" href="/" locale={locale}>{t.back}</Link></div>
+        <div className="row"><Link className="btn" href="/" locale={locale}>{t.notFoundHome}</Link></div>
       </section>
     </>
   );

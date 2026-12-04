@@ -140,8 +140,8 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
     return () => { document.title = base; };
   }, [unread]);
 
-  if (loaded.kind === 'loading') return <Pending />;
-  if (loaded.kind === 'failed') return <Failed message={loaded.message} checking={checking} onRetry={refresh} />;
+  if (loaded.kind === 'loading') return <Pending tab={tab} />;
+  if (loaded.kind === 'failed') return <Failed tab={tab} message={loaded.message} checking={checking} onRetry={refresh} />;
   const { data } = loaded;
   const setStatus = (status: Status): void => { generation.current++; setLoaded({ kind: 'ready', data: { ...data, status } }); };
   // Connecting inside the story already tells the "It's mutual" part: it does not play again afterwards.
@@ -183,22 +183,35 @@ export function usePlainScene(story: StoryName = 'you'): void {
   useEffect(() => { stage.story(story); stage.show(workScene(story)); }, [stage, layout, story]);
 }
 
-function Pending() {
+/** The tabs are there while the search loads, so the way to the other views never waits on the network. */
+function Pending({ tab }: { tab: HomeView }) {
   const { t } = useApp();
   usePlainScene();
-  return <section className="flow solo"><p className="quiet" role="status">{t.checkingSearch}</p></section>;
+  return (
+    <>
+      <HomeTabs tab={tab} data={null} />
+      <section className="flow solo">
+        <p className="quiet loading" role="status"><span className="eq" aria-hidden="true"><i /><i /><i /></span>{t.checkingSearch}</p>
+      </section>
+    </>
+  );
 }
 
-function Failed({ message, checking, onRetry }: { message: string; checking: boolean; onRetry(): void }) {
+function Failed({ tab, message, checking, onRetry }: { tab: HomeView; message: string; checking: boolean; onRetry(): void }) {
   const { t } = useApp();
   const titleRef = useTitleFocus();
   usePlainScene();
+  // Named for the view that was asked for: People and Messages are not "My search".
+  const title = tab === 'people' ? t.tabPeople : tab === 'messages' ? t.tabMessages : t.mine;
   return (
-    <section className="flow solo">
-      <h1 className="title" tabIndex={-1} ref={titleRef}>{t.mine}</h1>
-      <p className="quiet" role="alert">{message}</p>
-      <button type="button" className="btn" data-refresh disabled={checking} onClick={onRetry}>{t.refreshSearch}</button>
-    </section>
+    <>
+      <HomeTabs tab={tab} data={null} />
+      <section className="flow solo">
+        <h1 className="title" tabIndex={-1} ref={titleRef}>{title}</h1>
+        <p className="quiet" role="alert">{message}</p>
+        <button type="button" className="btn" data-refresh disabled={checking} onClick={onRetry}>{t.tryAgain}</button>
+      </section>
+    </>
   );
 }
 

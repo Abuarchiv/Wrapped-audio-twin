@@ -90,7 +90,7 @@ export function StandMoments() {
       <Moment story="proof" scene={(s) => momentScene(s, 'count')} className="m-count" id="stand">
         {(seen) => (
           <>
-            <CountUp to={pulse.entries} locale={locale} cheers={t.cheer} run={seen} onDone={() => stage.field.beat(1.1)} />
+            <CountUp to={pulse.entries} locale={locale} cheers={['', '', '', '']} run={seen} onDone={() => stage.field.beat(1.1)} />
             <Words as="h2" className="say" text={t.state.waiting(pulse.entries)} />
             {fresh && <p className="lede">{fresh}</p>}
           </>

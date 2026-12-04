@@ -480,6 +480,19 @@ export const en = {
     rowTop: 'Most cards from',
     pill: { day: 'new in 24 h', twins: 'pairs found', countries: 'countries' },
   },
+  // "Is a card already describing you?": one number about the cards, never a card.
+  peek: {
+    title: 'Is a card already describing you?',
+    sub: 'Your country, age and star sign, as Wrapped shows them to your twin. Nothing is saved.',
+    go: 'Check',
+    need: 'Choose your country and star sign, and give your age (18 to 110).',
+    none: 'Nobody describes you yet.',
+    noneSub: 'Add your card, so your twin finds you first.',
+    some: (n: number): string => (n === 1 ? 'card fits this description.' : 'cards fit this description.'),
+    someSub: 'They describe someone like you. Whether one of them is your twin shows once your card is in.',
+    add: 'Add my card',
+    again: 'Change my answers',
+  },
   savedCount: 'cards are in now. Yours is one of them.',
   // Connecting with the twin, and the chat.
   cn: {

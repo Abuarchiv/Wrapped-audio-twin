@@ -6,6 +6,7 @@ import { useApp } from './app-context.ts';
 import { Words } from './CountUp.tsx';
 import { prefersReducedMotion } from './hooks.ts';
 import { Moment, StageHeld } from './Moment.tsx';
+import { PeekMoment } from './Peek.tsx';
 import { StandMoments } from './Pulse.tsx';
 
 // Only the very first picture after loading the page opens out of the colour.
@@ -22,8 +23,8 @@ export interface HomeStoryProps {
 
 /**
  * The home page is told by scrolling. The first screen is the one task: the mark in its rings and the way to hand
- * over the screenshots. Below it comes the state of the search, one screen per fact (see `StandMoments`), and at
- * the end two bodies that scrolling pulls together until they are one, with the same task again.
+ * over the screenshots. Below it comes the state of the search, one screen per fact (see `StandMoments`), the question
+ * whether a card already describes the reader, and at the end two bodies that scrolling pulls together until they are one, with the same task again.
  */
 export function HomeStory({ over, note, pick }: HomeStoryProps) {
   const { t, stage, layout } = useApp();
@@ -72,6 +73,8 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
           </div>
         </Moment>
         <StandMoments />
+        {/* Before the last screen asks for a card: is one already about the reader? */}
+        <PeekMoment />
         <Finale>{action()}</Finale>
         {/* On the aura, type is stage ink in the poster voice. */}
         <p className="drop-word poster" hidden={!over}>{t.dropRelease}</p>

@@ -477,6 +477,18 @@ export const pt: Messages = {
     rowTop: 'Mais cartões de',
     pill: { day: 'novos em 24 h', twins: 'pares encontrados', countries: 'países' },
   },
+  peek: {
+    title: 'Já existe um cartão que descreve você?',
+    sub: 'Seu país, sua idade e seu signo, como o Wrapped os mostra ao seu twin. Nada é salvo.',
+    go: 'Verificar',
+    need: 'Escolha seu país e seu signo e informe sua idade (de 18 a 110).',
+    none: 'Ninguém descreve você ainda.',
+    noneSub: 'Adicione seu cartão para que seu twin encontre você primeiro.',
+    some: (n) => (n === 1 ? 'cartão combina com esta descrição.' : 'cartões combinam com esta descrição.'),
+    someSub: 'Eles descrevem alguém como você. Se um deles é seu twin, isso aparece quando o seu cartão estiver aqui.',
+    add: 'Adicionar meu cartão',
+    again: 'Mudar meus dados',
+  },
   savedCount: 'cartões já estão aqui. O seu é um deles.',
   // Conectar com o twin, e o chat.
   cn: {

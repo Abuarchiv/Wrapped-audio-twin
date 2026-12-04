@@ -477,6 +477,18 @@ export const nl: Messages = {
     rowTop: 'Meeste kaarten uit',
     pill: { day: 'nieuw in 24 uur', twins: 'paren gevonden', countries: 'landen' },
   },
+  peek: {
+    title: 'Beschrijft al een kaart jou?',
+    sub: 'Je land, leeftijd en sterrenbeeld, zoals Wrapped ze aan je twin laat zien. Er wordt niets opgeslagen.',
+    go: 'Controleer',
+    need: 'Kies je land en je sterrenbeeld en vul je leeftijd in (18 tot 110).',
+    none: 'Niemand beschrijft jou nog.',
+    noneSub: 'Voeg je kaart toe, zodat je twin jou als eerste vindt.',
+    some: (n) => (n === 1 ? 'kaart past bij deze beschrijving.' : 'kaarten passen bij deze beschrijving.'),
+    someSub: 'Ze beschrijven iemand zoals jij. Of een ervan je twin is, zie je zodra jouw kaart erbij is.',
+    add: 'Mijn kaart toevoegen',
+    again: 'Mijn gegevens wijzigen',
+  },
   savedCount: 'kaarten staan er nu in. De jouwe is er een van.',
   // Contact maken met de twin, en de chat.
   cn: {

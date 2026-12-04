@@ -486,6 +486,18 @@ export const pl: Messages = {
     rowTop: 'Najwięcej kart z',
     pill: { day: 'nowych w 24 h', twins: 'odnalezionych par', countries: 'krajów' },
   },
+  peek: {
+    title: 'Czy jakaś karta już cię opisuje?',
+    sub: 'Twój kraj, wiek i znak zodiaku, tak jak Wrapped pokazuje je twojemu twinowi. Nic nie jest zapisywane.',
+    go: 'Sprawdź',
+    need: 'Wybierz swój kraj i znak zodiaku oraz podaj swój wiek (od 18 do 110).',
+    none: 'Na razie nikt cię nie opisuje.',
+    noneSub: 'Dodaj swoją kartę, żeby twój twin znalazł cię pierwszy.',
+    some: (n) => (n === 1 ? 'karta pasuje do tego opisu.' : plural(n, '', 'karty pasują do tego opisu.', 'kart pasuje do tego opisu.')),
+    someSub: 'Opisują kogoś takiego jak ty. Czy któraś z nich to twój twin, okaże się, gdy twoja karta będzie już dodana.',
+    add: 'Dodaj moją kartę',
+    again: 'Zmień moje dane',
+  },
   savedCount: 'w puli. Twoja karta jest jedną z nich.',
   // Connecting with the twin, and the chat.
   cn: {

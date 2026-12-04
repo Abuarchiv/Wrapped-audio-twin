@@ -1039,3 +1039,77 @@ test('where: hands the connection\'s country back to the caller only, never cach
     await s.close();
   }
 });
+
+/** A valid card whose twin is described as `claim` says; the rest is Ana's. */
+const describing = (claim: { country?: string; age?: number; sign?: string }, tag: string) => ({ ...ANA, alias: tag, claim: { ...ANA.claim, place: undefined, country: null, age: null, sign: null, ...claim } });
+
+test('peek: counts the cards whose twin has this country, this age (a year either way) and this sign, and answers with that number only', async () => {
+  const s = await startApi();
+  try {
+    const tokens: string[] = [];
+    for (const [i, claim] of [
+      { country: 'DE', age: 30, sign: 'leo' }, { country: 'DE', age: 30, sign: 'leo' }, { country: 'DE', age: 31, sign: 'leo' }, { country: 'DE', age: 29, sign: 'leo' },
+      { country: 'DE', age: 32, sign: 'leo' }, { country: 'DE', age: 28, sign: 'leo' }, { country: 'FR', age: 30, sign: 'leo' }, { country: 'DE', age: 30, sign: 'virgo' },
+      { country: 'DE', age: 30 }, { age: 30, sign: 'leo' },
+    ].entries()) tokens.push((await s.call<CreateEntryResponse>('POST', '/api/entries', describing(claim, `Card ${i}`))).json.token);
+    const peek = (body: unknown) => s.call<{ count: number }>('POST', '/api/peek', body);
+
+    const res = await peek({ country: 'DE', age: 30, sign: 'leo' });
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.json, { count: 4 }, 'ages 29, 30 and 31: a birthday moves the age by one');
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.equal((await peek({ country: 'DE', age: 31, sign: 'leo' })).json.count, 4, 'ages 30, 30, 31 and 32');
+    assert.equal((await peek({ country: 'DE', age: 33, sign: 'leo' })).json.count, 1, 'only 32 is within a year');
+    assert.equal((await peek({ country: 'DE', age: 45, sign: 'leo' })).json.count, 0, 'zero is an answer');
+    assert.equal((await peek({ country: 'FR', age: 30, sign: 'leo' })).json.count, 1);
+    assert.equal((await peek({ country: 'FR', age: 30, sign: 'virgo' })).json.count, 0, 'a card that names no sign is no evidence for any sign');
+    assert.equal((await peek({ country: 'ES', age: 30, sign: 'leo' })).json.count, 0);
+
+    // A deleted card describes nobody any more.
+    assert.equal((await s.call('DELETE', '/api/me', undefined, tokens[0])).code, 200);
+    assert.equal((await peek({ country: 'DE', age: 30, sign: 'leo' })).json.count, 3);
+  } finally {
+    await s.close();
+  }
+});
+
+test('peek: bad input is refused, and a question stores nothing', async () => {
+  const s = await startApi();
+  try {
+    await s.call('POST', '/api/entries', describing({ country: 'DE', age: 30, sign: 'leo' }, 'Card'));
+    const bad: unknown[] = [
+      undefined, null, 'DE', [], {}, { country: 'DE', age: 30 }, { country: 'DE', sign: 'leo' }, { age: 30, sign: 'leo' },
+      { country: 'de', age: 30, sign: 'leo' }, { country: 'DEU', age: 30, sign: 'leo' }, { country: 7, age: 30, sign: 'leo' },
+      { country: 'DE', age: 17, sign: 'leo' }, { country: 'DE', age: 111, sign: 'leo' }, { country: 'DE', age: 30.5, sign: 'leo' }, { country: 'DE', age: '30', sign: 'leo' }, { country: 'DE', age: null, sign: 'leo' },
+      { country: 'DE', age: 30, sign: 'dragon' }, { country: 'DE', age: 30, sign: 'LEO' }, { country: 'DE', age: 30, sign: ['leo'] },
+    ];
+    for (const body of bad) {
+      const res = await s.call<ErrorResponse>('POST', '/api/peek', body);
+      assert.equal(res.code, 400, JSON.stringify(body));
+      assert.equal(res.json.code, 'invalid');
+    }
+    // Only POST: what is asked about stays out of addresses, logs and caches.
+    assert.equal((await s.call('GET', '/api/peek')).code, 404);
+
+    const before = await s.call<{ entries: number; rev: number; events: object }>('GET', '/api/health');
+    for (let i = 0; i < 5; i++) await s.call('POST', '/api/peek', { country: 'DE', age: 30, sign: 'leo' });
+    const after = await s.call<{ entries: number; rev: number; events: object }>('GET', '/api/health');
+    assert.deepEqual(after.json, before.json, 'no card, no counter and no revision changed');
+  } finally {
+    await s.close();
+  }
+});
+
+test('peek: 30 questions an hour from one address, then it says so', async () => {
+  const s = await startApi();
+  try {
+    for (let i = 0; i < 30; i++) assert.equal((await s.call('POST', '/api/peek', { country: 'DE', age: 30, sign: 'leo' })).code, 200, `question ${i + 1}`);
+    const refused = await s.call<ErrorResponse>('POST', '/api/peek', { country: 'DE', age: 30, sign: 'leo' });
+    assert.equal(refused.code, 429);
+    assert.equal(refused.json.code, 'rate_limited');
+    // The limit is its own: saving a card is not slowed down by it.
+    assert.equal((await s.call('POST', '/api/entries', ANA)).code, 201);
+  } finally {
+    await s.close();
+  }
+});

@@ -477,6 +477,18 @@ export const es: Messages = {
     rowTop: 'Más tarjetas de',
     pill: { day: 'nuevas en 24 h', twins: 'parejas encontradas', countries: 'países' },
   },
+  peek: {
+    title: '¿Ya hay una tarjeta que te describe?',
+    sub: 'Tu país, tu edad y tu signo, tal como Wrapped se los muestra a tu twin. No se guarda nada.',
+    go: 'Comprobar',
+    need: 'Elige tu país y tu signo, e indica tu edad (de 18 a 110).',
+    none: 'Todavía nadie te describe.',
+    noneSub: 'Añade tu tarjeta para que tu twin te encuentre primero.',
+    some: (n) => (n === 1 ? 'tarjeta encaja con esta descripción.' : 'tarjetas encajan con esta descripción.'),
+    someSub: 'Describen a alguien como tú. Si una de ellas es tu twin, se verá cuando tu tarjeta esté dentro.',
+    add: 'Añadir mi tarjeta',
+    again: 'Cambiar mis datos',
+  },
   savedCount: 'tarjetas ya están dentro. La tuya es una de ellas.',
   // Conectar con el twin, y el chat.
   cn: {

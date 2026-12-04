@@ -22,6 +22,7 @@ import { useHashRoute, useLayoutTick, useSessionKey } from './hooks.ts';
 import { InstallButton } from './InstallButton.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { MailAction } from './MailAction.tsx';
+import { Peek } from './Peek.tsx';
 import { NowPill, Pulse } from './Pulse.tsx';
 import { Mark } from './Mark.tsx';
 import { Me } from './Me.tsx';
@@ -182,6 +183,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
                         : view === 'compare' ? <Compare code={route.params.get('c')} />
                           : view === 'compare/card' ? <Flow key="compare" mode="compare" />
                             : view === 'pulse' ? <Pulse />
+                              : view === 'peek' ? <Peek />
                             : <LegalPage page={view} />}
         </main>
         <footer className="legal">

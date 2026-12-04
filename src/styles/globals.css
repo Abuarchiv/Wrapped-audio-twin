@@ -943,6 +943,15 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 @keyframes card-in { from { opacity: 0; transform: rotateY(-82deg) rotate(-14deg) scale(0.68); } }
 @keyframes sheen { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
 
+/* "Is a card already describing you?": the three facts as pills, as on the quick card; the answer takes the place of the form. */
+.m-peek { gap: 0.9rem; }
+.peek-form { display: grid; grid-template-columns: 1fr 5.2rem; gap: 0.55rem; width: min(100%, 22rem); margin-top: 0.6rem; text-align: left; animation: rise 0.8s var(--ease) 0.7s both; }
+.peek-form .field:first-child, .peek-form .error, .peek-form .btn { grid-column: 1 / -1; }
+.peek-form .error { margin: 0; text-align: center; font-size: 0.9rem; text-shadow: 0 0.05em 0.7em rgb(14 14 14 / 0.75); }
+.peek-form .btn { justify-self: center; min-height: 3.25rem; padding: 0 1.9rem; }
+.m-peek .numeral { margin-bottom: -0.3rem; font-size: min(clamp(3.5rem, 1.5rem + 9svh, 7rem), calc((100vw - 2.5rem) / var(--wide, 1.95))); }
+.m-peek .home-action { margin-top: 0.6rem; animation: rise 0.8s var(--ease) 0.9s both; }
+
 /* The last screen stays while the page scrolls on: the scrolling pulls the two bodies together instead. */
 .finale { height: 230svh; }
 .finale > .moment { position: sticky; top: 0; height: 100svh; min-height: 0; }
@@ -976,7 +985,7 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
   .moment *, .moment *::after { animation: none !important; }
 }
 /* Under the state of the search the heat reaches the bottom of the page: the footer gets a ground to stand on. */
-main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1rem); margin: 0 auto 0.6rem; padding: 0.35rem 1.1rem; border-radius: 999px; background: rgb(31 31 31 / 0.86); }
+main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-content; max-width: calc(100% - 1rem); margin: 0 auto 0.6rem; padding: 0.35rem 1.1rem; border-radius: 999px; background: rgb(31 31 31 / 0.86); }
 
 /* A new card as one screen: the card read from the screenshots, one button. Both fit a phone without scrolling. */
 .flow.quick { display: grid; justify-items: center; gap: 1rem; padding-top: clamp(4.6rem, 10svh, 6.5rem); text-align: center; }
@@ -993,10 +1002,10 @@ main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1r
 /* Oneself, one quiet line: country and age, small and in the text face, so the card and the button stay in view. */
 .quick-you { display: grid; grid-template-columns: 1fr 4.6rem; gap: 0.3rem 0.5rem; width: 100%; margin: 0; padding: 0; border: 0; text-align: left; }
 .quick-you legend { float: left; grid-column: 1 / -1; width: 100%; padding: 0; margin-bottom: 0.15rem; text-align: center; }
-.quick-you .field { gap: 0; }
-.quick-you .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.quick-you .input { min-height: 2.5rem; padding: 0.35rem 0.8rem; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 999px; background: rgb(31 31 31 / 0.55); font-family: var(--text); font-size: 0.95rem; font-weight: 600; font-stretch: 100%; letter-spacing: 0; text-transform: none; }
-.quick-you .input::placeholder { color: var(--dim); font-weight: 400; }
+.quick-you .field, .peek-form .field { gap: 0; }
+.quick-you .field > label, .peek-form .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.quick-you .input, .peek-form .input { min-height: 2.5rem; padding: 0.35rem 0.8rem; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 999px; background: rgb(31 31 31 / 0.55); font-family: var(--text); font-size: 0.95rem; font-weight: 600; font-stretch: 100%; letter-spacing: 0; text-transform: none; }
+.quick-you .input::placeholder, .peek-form .input::placeholder { color: var(--dim); font-weight: 400; }
 .quick-you .warn { grid-column: 1 / -1; margin: 0; }
 /* Short phones: a smaller card and no line above the two fields keep "Find my twin" in view. */
 @media (max-height: 620px) {

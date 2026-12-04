@@ -140,6 +140,17 @@ export function mergeScan(claim: ClaimDraft, found: Partial<ClaimDraft>): ClaimD
   return next;
 }
 
+/**
+ * The one-screen way: nothing there was typed, so the screenshot is the truth. A card from another place is another
+ * twin and starts from scratch; a card that adds to the same twin (the connection card) keeps what is there.
+ */
+export function replaceScan(claim: ClaimDraft, found: Partial<ClaimDraft>): ClaimDraft {
+  const otherTwin = Boolean(found.place?.trim() && claim.place.trim() && fold(found.place) !== fold(claim.place));
+  const next = { ...(otherTwin ? blankDraft().claim : claim) };
+  for (const [field, value] of Object.entries(found) as [ClaimField, string][]) if (value.trim()) next[field] = value;
+  return next;
+}
+
 /** A person's own music lists from their summary card: what was typed stays, what the screenshot adds comes after it. */
 export function mergeSummary(self: SelfDraft, found: Partial<Record<SummaryField, string>>): SelfDraft {
   const next = { ...self };

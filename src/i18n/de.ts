@@ -130,6 +130,8 @@ export const de: Messages = {
   pplRowAge: 'Dein Jahrgang',
   pplRowSign: 'Dein Sternzeichen',
   pplRowListen: 'Hört, wann du hörst',
+  /** A person who shares nothing with you yet, found by a search. */
+  pplRowNew: 'Neu dabei',
   profMatchArtists: (list: string): string => `Ihr liebt beide ${list}.`,
   profMatchGenres: (list: string): string => `Ihr hört beide ${list}.`,
   profMatchPlace: (place: string): string => `Ihr seid beide in ${place}.`,
@@ -152,6 +154,8 @@ export const de: Messages = {
   feedFlip: 'Sucht',
   feedFlipBack: 'Zurückdrehen',
   feedNotYou: 'Das bist nicht du. Aber ihr hört dasselbe.',
+  /** The same, when you share no music. */
+  feedNotYouPlain: 'Das bist nicht du.',
   feedMutual: 'Ihr habt beide Hallo gesagt.',
   feedMutualText: 'Euer Chat ist offen. Nur ihr zwei seht ihn.',
   feedWrite: 'Schreiben',

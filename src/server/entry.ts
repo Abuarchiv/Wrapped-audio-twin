@@ -1,5 +1,6 @@
 // Validation and normalisation of a card. Everything that arrives from a browser is untrusted.
 import { isLocale } from '../domain/locales.ts';
+import { tidyName, tidyPlace } from '../domain/people.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { ClaimCard, Entry, Joined, Place, Song } from '../domain/types.ts';
 
@@ -48,7 +49,7 @@ function coordinate(v: unknown, limit: number, field: string): number | null {
 function place(v: unknown, field: string, round: boolean): Place | null {
   if (v == null) return null;
   if (!isRecord(v)) return fail(`${field}: place expected`);
-  const label = str(v.label, 80, field);
+  const label = tidyPlace(str(v.label, 80, field));
   let lat = coordinate(v.lat, 90, `${field}: latitude`);
   let lon = coordinate(v.lon, 180, `${field}: longitude`);
   if (lat == null || lon == null) lat = lon = null;
@@ -120,7 +121,7 @@ export function normalizeEntry(input: unknown): Entry {
   };
   const contact = str(input.contact, 120, 'Contact');
   const entry: Entry = {
-    alias: str(input.alias, 40, 'Name'),
+    alias: tidyName(str(input.alias, 40, 'Name')),
     // Legacy field: no longer asked for and never shown. '' means none.
     contact: contact ?? '',
     email: email(input.email, 'Email for notifications'),

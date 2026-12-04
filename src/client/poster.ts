@@ -38,15 +38,10 @@ const DISPLAY: Style = { family: 'Anybody', weight: 800, wide: true };
 const PLAIN: Style = { family: 'Anybody', weight: 700, wide: false };
 const LABEL: Style = { family: 'Figtree', weight: 500, wide: false };
 
-/** The mark as a picture, in one colour: the same drawing as the one in the page's top row. */
-async function markImage(color: string): Promise<HTMLImageElement | null> {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 416 346" width="416" height="346"><defs>`
-    + `<filter id="g" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="19"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 26 -11"/></filter>`
-    + `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="416" height="346"><g filter="url(#g)" fill="white">`
-    + MARK.map((c) => `<circle cx="${c.x + 207}" cy="${c.y + 175}" r="${c.r}"/>`).join('')
-    + `</g><circle cx="207" cy="175" r="22" fill="black"/></mask></defs><rect width="416" height="346" fill="${color}" mask="url(#m)"/></svg>`;
+/** The chrome mark as a picture: the same file family as the one in the page's top row (public/brand/). */
+async function markImage(): Promise<HTMLImageElement | null> {
   const img = new Image();
-  img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  img.src = '/brand/mark-badge.png';
   try { await img.decode(); return img; } catch { return null; }
 }
 
@@ -108,7 +103,7 @@ async function drawCard(story: Story, cells: Pick<FieldTarget, 'cells' | 'hole' 
   fade.addColorStop(0, 'rgb(31 31 31 / 0)'); fade.addColorStop(1, STAGE);
   g.fillStyle = fade;
   g.fillRect(0, AURA - 200, W, 200);
-  const [badge] = await Promise.all([markImage(color), document.fonts.load('800 64px Anybody'), document.fonts.load('700 30px Anybody'), document.fonts.load('500 30px Figtree')]);
+  const [badge] = await Promise.all([markImage(), document.fonts.load('800 64px Anybody'), document.fonts.load('700 30px Anybody'), document.fonts.load('500 30px Figtree')]);
 
   const setFont = (style: Style, size: number): void => {
     g.font = `${style.weight} ${size}px ${style.family}, sans-serif`;
@@ -160,7 +155,7 @@ function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setF
   // Everything is laid out first; when it does not fit between the headline and the call, all sizes shrink together.
   interface Slot { label: string; value: Fitted; x: number }
   const layout = (scale: number): { rows: { slots: Slot[]; height: number }[]; labelSize: number; hop: Fitted | null; height: number } => {
-    const labelSize = Math.round(29 * scale), half = (COLUMN - GAP) / 2;
+    const labelSize = Math.round(36 * scale), half = (COLUMN - GAP) / 2;
     const rows = lines.map((line) => {
       const full = line.length === 1;
       const slots = line.map((row, i) => ({ label: row.label, x: M + i * (half + GAP), value: fit(row.value, DISPLAY, full ? COLUMN : half, Math.round((full ? 68 : 56) * scale), Math.round(30 * scale), 2) }));

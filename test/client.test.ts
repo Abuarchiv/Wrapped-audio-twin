@@ -5,7 +5,7 @@ import { notePeople, SEEN_MAX } from '../src/client/people-seen.ts';
 import { attention, coincidence, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
 import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
 import { PUBLIC_INVITE_URL, shareInvitation } from '../src/client/invite.ts';
@@ -156,6 +156,16 @@ test('a screenshot scan fills what is empty and never overwrites what was typed'
   assert.equal(merged.a1, 'Neon Heron', 'blank counts as empty');
   assert.equal(merged.giftT, 'Afterlight');
   assert.equal(typed.age, '33', 'the draft itself is not changed');
+});
+
+test('one-screen way: a card from another place starts over, a connection card adds to the same twin', () => {
+  const old = { ...blankDraft().claim, place: 'Stuttgart, Germany', country: 'DE', age: '24', a1: 'Neon Heron', a2: 'Glass Owl' };
+  const other = replaceScan(old, { place: 'Lima, Peru', country: 'PE', age: '31' });
+  assert.equal(other.place, 'Lima, Peru');
+  assert.equal(other.a1, '', 'the old twin\'s artists do not stay on the new twin');
+  const linked = replaceScan({ ...old, a1: '', a2: '' }, { a1: 'Rose Tide', a2: 'Pale Fox' });
+  assert.equal(linked.place, 'Stuttgart, Germany', 'the location card stays when the connection card is added');
+  assert.equal(linked.a2, 'Pale Fox');
 });
 
 test('own Wrapped summary: typed music stays, the screenshot adds what is new', () => {

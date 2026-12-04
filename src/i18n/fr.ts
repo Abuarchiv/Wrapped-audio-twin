@@ -130,6 +130,8 @@ export const fr: Messages = {
   pplRowAge: 'Ton âge',
   pplRowSign: 'Ton signe',
   pplRowListen: 'Écoute quand toi',
+  /** A person who shares nothing with you yet, found by a search. */
+  pplRowNew: 'Nouveau ici',
   profMatchArtists: (list: string): string => `Vous aimez tous les deux ${list}.`,
   profMatchGenres: (list: string): string => `Vous écoutez tous les deux ${list}.`,
   profMatchPlace: (place: string): string => `Vous êtes tous les deux à ${place}.`,
@@ -152,6 +154,8 @@ export const fr: Messages = {
   feedFlip: 'Cherche',
   feedFlipBack: 'Retourner',
   feedNotYou: 'Ce n’est pas toi. Mais vous écoutez la même musique.',
+  /** The same, when you share no music. */
+  feedNotYouPlain: 'Ce n’est pas toi.',
   feedMutual: 'Vous avez tous les deux dit salut.',
   feedMutualText: 'Votre chat est ouvert. Vous deux seulement le voyez.',
   feedWrite: 'Écrire',
@@ -348,7 +352,7 @@ export const fr: Messages = {
   installHint: 'Touche Partager, puis Sur l’écran d’accueil',
   f: { country: 'Pays', place: 'Lieu', age: 'Âge', sign: 'Signe astrologique', listen: 'Moment d’écoute', joined: 'Inscription', linkArtist0: 'Artiste de connexion', linkArtist1: 'Artiste de connexion', linkGenre: 'Genre en commun', linkSong: 'Titre en commun', giftSong: 'Titre offert', giftArtist: 'Artiste du titre offert', cardPair: 'Artistes de connexion', cardArtist: 'Artiste de connexion', cardShared: 'Top artistes en commun', cardGenre: 'Genre en commun', cardSong: 'Titre en commun', sameCountry: 'Pays du jumeau' },
   signs: ['Bélier', 'Taureau', 'Gémeaux', 'Cancer', 'Lion', 'Vierge', 'Balance', 'Scorpion', 'Sagittaire', 'Capricorne', 'Verseau', 'Poissons'],
-  listens: ['Le matin', 'En journée', 'Le soir', 'Tard la nuit'],
+  listens: ['Le matin', 'L’après-midi', 'Le soir', 'Tard la nuit'],
   notFound: 'Cette page n’existe pas.',
   pplTitle: (n: number): string => n === 1 ? 'Pas encore de twin. Mais 1 personne te ressemble.' : `Pas encore de twin. Mais ${n} personnes te ressemblent.`,
   pplTitleTwin: 'Des gens comme toi',

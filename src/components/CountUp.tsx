@@ -46,7 +46,11 @@ export function CountUp({ to, locale, cheers, run = true, onDone }: CountUpProps
       {/* Keyed by word, so each new praise pops in. */}
       {cheers && <p className="ramp" aria-hidden="true"><span key={cheer}>{cheer || ' '}</span></p>}
       {/* Sized for the final number, so three digits and more still fit a phone and nothing jumps while counting. */}
-      <p className="numeral" data-chars={new Intl.NumberFormat(locale).format(to).length}>{new Intl.NumberFormat(locale).format(shown)}</p>
+      {/* The real number stays in the text, so readers, screen readers and search engines never get the counting zero. */}
+      <p className="numeral" data-chars={new Intl.NumberFormat(locale).format(to).length}>
+        <span aria-hidden="true">{new Intl.NumberFormat(locale).format(shown)}</span>
+        <span className="sr">{new Intl.NumberFormat(locale).format(to)}</span>
+      </p>
     </>
   );
 }

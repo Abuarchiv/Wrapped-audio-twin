@@ -265,8 +265,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       <header className="me-head">
         <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : t.openTitle}</h1>
         {lede && <p className="lede">{lede}</p>}
-        {/* While nothing has been found, looking again is the one thing to do here. */}
-        <button type="button" className={first ? 'btn-line' : 'btn'} data-refresh disabled={searching || deciding} onClick={look}>{t.refreshSearch}</button>
+        {/* While nothing has been found, looking again is the one thing to do here. Once a twin is there, the page looks by itself. */}
+        {!first && <button type="button" className="btn" data-refresh disabled={searching || deciding} onClick={look}>{t.refreshSearch}</button>}
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
       {searchStage === 0 && !status.search.hasRareDetail && <div className="callout"><p>{t.thin}</p><a className="textlink" href="#/edit">{t.addDetail}</a></div>}

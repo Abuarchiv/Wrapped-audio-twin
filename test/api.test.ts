@@ -84,7 +84,8 @@ test('Pulse: public data is only a count and coarse 5° cells, never an entered 
     assert.equal(pulse.json.mail, false, 'no delivery route configured: the site offers no email field');
     assert.doesNotMatch(JSON.stringify(pulse.json), /Berlin|ana@|13\.4/);
     assert.deepEqual([pulse.json.stand.day, pulse.json.stand.countries, pulse.json.stand.places, pulse.json.stand.artists, pulse.json.stand.sign], [1, 1, [], [], null], 'one card is counted, never described');
-    assert.doesNotMatch(JSON.stringify(pulse.json.stand), /DE|Trueno|pisces|29/);
+    // Without the timestamp: its digits may contain 29 by chance.
+    assert.doesNotMatch(JSON.stringify({ ...pulse.json.stand, latest: null }), /DE|Trueno|pisces|29/);
   } finally {
     await s.close();
   }

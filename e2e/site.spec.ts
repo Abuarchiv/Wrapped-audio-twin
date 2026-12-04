@@ -203,6 +203,8 @@ test('the service worker keeps the shell available offline and never handles /ap
 });
 
 test('"Install app" appears only where it can work, and says so in every language', async ({ browser }) => {
+  // Six page loads with the WebGL stage on a CI runner without a GPU: more time than one load needs.
+  test.slow();
   // Chrome, Edge and Android: the browser's own prompt, opened by the button.
   const chrome = await (await browser.newContext()).newPage();
   await chrome.goto('/');
@@ -214,13 +216,14 @@ test('"Install app" appears only where it can work, and says so in every languag
   await chrome.locator('#install').click();
   expect(await chrome.evaluate(() => (window as unknown as { prompted?: boolean }).prompted)).toBe(true);
   await expect(chrome.locator('#install')).toHaveCount(0);
+  await chrome.context().close();
 
   // iPhone and iPad: no prompt exists, so the button names the menu entry. Once opened from the home screen it is gone.
   const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
   for (const locale of LOCALES) {
     const context = await browser.newContext({ userAgent: iphone });
     const page = await context.newPage();
-    await page.goto(pagePath(locale));
+    await page.goto(pagePath(locale), { waitUntil: 'load' });
     await page.locator('#install').click();
     const hint = page.locator('#install-hint');
     await expect(hint).toHaveText(MESSAGES[locale].installHint);
@@ -500,7 +503,8 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(c.locator('[data-delete]')).toHaveText(MESSAGES.en.delSure);
   await c.click('[data-delete]');
   await expect(c.locator('h1')).toHaveText(MESSAGES.en.deleted);
-  await b.click('[data-refresh]');
+  // With a twin on the page there is no "look again" button: the page looks by itself, here sped up by a reload.
+  await b.reload();
   await expect(b.locator('.me h1'), 'the other person is searching again').toHaveText(MESSAGES.de.openTitle);
   await expect(b.locator('#refresh-status')).toHaveText('');
 

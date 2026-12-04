@@ -3,6 +3,7 @@
 // by first letter into /cities/<letter>.txt and loads once someone types a place: one letter is about 20 KB,
 // the whole list over 400.
 import { LOCALES } from '../domain/locales.ts';
+import { tidyPlace } from '../domain/people.ts';
 import { BUILT_IN_CITIES, COUNTRIES } from './places-data.ts';
 
 export { COUNTRIES };
@@ -39,6 +40,18 @@ export function regionName(cc: string, locale: string): string {
 }
 export const cityName = (city: City, locale: string): string => (locale !== 'de' && city.names[1]) || city.names[0] || '';
 export const placeLabel = (city: City, locale: string): string => `${cityName(city, locale)}, ${regionName(city.cc, locale)}`;
+/** A place as people read it: the label with its country added when the label has none, and never twice. */
+export function placeText(label: string | null | undefined, cc: string | null | undefined, locale: string): string | null {
+  const text = tidyPlace(label);
+  if (!text || !cc) return text ?? (cc ? regionName(cc, locale) : null);
+  // A label saved in another language ends in the country's name there: say it once, in the reader's language.
+  const names = new Set(LOCALES.map((l) => fold(regionName(cc, l))));
+  const parts = text.split(', ');
+  if (parts.length === 1 && names.has(fold(text))) return regionName(cc, locale);
+  const kept = parts.filter((part, i) => i === 0 || !names.has(fold(part)));
+  if (kept.length === parts.length && text.includes(',')) return text;
+  return [...kept, regionName(cc, locale)].join(', ');
+}
 
 /** Parses lines of `name;alt|cc|lat|lon`. Malformed lines are skipped. */
 export function parseCities(text: string): City[] {

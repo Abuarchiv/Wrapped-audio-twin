@@ -159,7 +159,8 @@ export const it: Messages = {
   feedHiLabel: 'Ciao',
   feedHiAria: 'Saluta (tieni premuto, tocca o premi Invio)',
   feedHiDone: 'Salutato',
-  feedFlip: 'Cerca',
+  feedFlip: 'Il suo twin',
+  gateEmptyTitle: 'Vuoi vedere chi c’è?',
   feedFlipBack: 'Torna indietro',
   feedNotYou: 'Non sei tu. Ma ascoltate la stessa musica.',
   /** The same, when you share no music. */
@@ -379,7 +380,7 @@ export const it: Messages = {
   // People like you: shown on "my search", most of all while there is no twin.
   pplTitle: (n: number): string => n === 1 ? 'Ancora nessun twin. Ma 1 persona è come te.' : `Ancora nessun twin. Ma ${n} persone sono come te.`,
   pplTitleTwin: 'Persone come te',
-  pplEmpty: 'Per ora nessuno ha qualcosa in comune con la tua scheda. Torna presto.',
+  pplEmpty: 'Per ora non c’è nessun altro. Torna presto.',
   pplNoHit: 'Nessuno corrisponde a questa ricerca.',
   pplSwitch: 'Mostrami alle persone come me',
   pplNew: 'Nuovo',

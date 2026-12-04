@@ -4,6 +4,7 @@
 // ponytail: matching reads all cards per status request (O(N)), fine up to about 10,000. Beyond that, preselect in SQL.
 import type { Entry, StoredEntry } from '../domain/types.ts';
 import type { Verdict } from '../domain/match.ts';
+import { tidied } from '../domain/people.ts';
 import type { HelloState } from '../domain/people.ts';
 import type { PhotoReason } from './photo.ts';
 
@@ -161,7 +162,7 @@ export async function openStore(db: Driver): Promise<Store> {
   };
   async function pull(since: number, vsince: number): Promise<void> {
     for (const r of await db.all<{ id: string; data: string; created: number; updated: number }>('SELECT id, data, created, updated FROM entries WHERE updated >= ?', [since])) {
-      cache.entries.set(r.id, { ...(JSON.parse(r.data) as Entry), id: r.id });
+      cache.entries.set(r.id, tidied({ ...(JSON.parse(r.data) as Entry), id: r.id }));
       cache.created.set(r.id, Number(r.created)); // BIGINT arrives as a string from Postgres
       mark = Math.max(mark, r.updated);
     }
@@ -213,7 +214,7 @@ export async function openStore(db: Driver): Promise<Store> {
     idByToken: async (tokenHash) => (await db.all<{ id: string }>('SELECT id FROM entries WHERE token_hash = ?', [tokenHash]))[0]?.id ?? null,
     async insert(id, tokenHash, entry, now) {
       await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?)', [id, tokenHash, JSON.stringify(entry), now, now]);
-      cache.entries.set(id, { ...entry, id });
+      cache.entries.set(id, tidied({ ...entry, id }));
       cache.created.set(id, now);
       await bump();
     },

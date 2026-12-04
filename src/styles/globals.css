@@ -814,7 +814,7 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .fpill.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px #ffffff3a; }
 
 /* "Who I'm looking for": the card turns around. */
-.flipcard { position: absolute; inset: 0; z-index: 4; display: grid; align-content: center; gap: 1rem; padding: 5rem 1.5rem 7rem; background: color-mix(in srgb, var(--stage) 82%, transparent); backdrop-filter: blur(14px); transform: perspective(900px) rotateY(90deg); opacity: 0; pointer-events: none; transition: transform 0.6s var(--ease), opacity 0.3s; }
+.flipcard { position: absolute; inset: 0; z-index: 4; display: grid; align-content: safe center; gap: 1rem; padding: 5.5rem 1.5rem 7.5rem; overflow-y: auto; background: color-mix(in srgb, var(--stage) 82%, transparent); backdrop-filter: blur(14px); transform: perspective(900px) rotateY(90deg); opacity: 0; pointer-events: none; transition: transform 0.6s var(--ease), opacity 0.3s; }
 .flipcard.on { transform: none; opacity: 1; pointer-events: auto; }
 .flipcard h3 { font-family: var(--display); font-weight: 800; font-stretch: 110%; font-size: 1.5rem; color: var(--t, var(--a)); }
 .flipcard .fpill { justify-self: start; }

@@ -3,7 +3,7 @@
 // The text recognition (tesseract.js, Apache-2.0) is served from /vendor/ and only loads once someone picks an image.
 import { SIGNS } from '../domain/types.ts';
 import type { ClaimDraft, ClaimField, SelfDraft } from './draft.ts';
-import { COUNTRIES, fold, placeLabel, regionName } from './places.ts';
+import { COUNTRIES, fold, placeLabel, placeText, regionName } from './places.ts';
 import type { PlaceIndex } from './places.ts';
 
 /** What a scan found: only fields that were recognised unambiguously. Everything else stays empty. */
@@ -114,7 +114,7 @@ export function parseWrapped(text: string, index: PlaceIndex, locale: string, gu
     // A city of the same name in another country ("Sarajevo, Albanija") is not the place on the card.
     const city = resolved?.cc === country ? resolved : undefined;
     out.country = country;
-    out.place = !rows[at]?.includes(',') ? head.city : city ? placeLabel(city, locale) : `${head.city}, ${regionName(country, locale)}`;
+    out.place = !rows[at]?.includes(',') ? head.city : city ? placeLabel(city, locale) : placeText(`${head.city}, ${regionName(country, locale)}`, null, locale) ?? '';
     // "Marz2021": letters and the year run together.
     const rest = rows.slice(at + 1).map((row) => fold(row.replace(/(\p{L})(20\d\d)\b/gu, '$1 $2')));
     const words = rest.join(' ').split(' ');

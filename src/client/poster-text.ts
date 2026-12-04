@@ -5,7 +5,7 @@ import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { EntryInput } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { monthName } from './cards.ts';
-import { regionName } from './places.ts';
+import { placeText } from './places.ts';
 
 export type PosterClaim = NonNullable<EntryInput['claim']>;
 export type PosterTexts = Pick<Messages, 'twinPlace' | 'age' | 'sign' | 'listen' | 'joined' | 'signs' | 'listens' | 'storyHop'>;
@@ -23,8 +23,7 @@ export interface PosterClues {
  */
 export function posterClues(claim: PosterClaim, t: PosterTexts, locale: Locale): PosterClues {
   const rows: PosterRow[] = [];
-  const label = claim.place?.label?.trim();
-  const place = label ? (label.includes(',') || !claim.country ? label : `${label}, ${regionName(claim.country, locale)}`) : claim.country ? regionName(claim.country, locale) : null;
+  const place = placeText(claim.place?.label, claim.country, locale);
   if (place) rows.push({ label: t.twinPlace, value: place });
   if (claim.age != null) rows.push({ label: t.age, value: String(claim.age) });
   const sign = claim.sign ? t.signs[SIGNS.indexOf(claim.sign)] : undefined;

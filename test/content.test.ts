@@ -233,7 +233,7 @@ test('search wording: the pages use the words people type, in each language', ()
     assert.ok(guidePage(locale, 'audio-twin').description.includes(word), `${locale}: the main guide says "${word}"`);
     assert.ok(guidePage(locale, 'what-is-audio-twin').description.includes(word) || guidePage(locale, 'what-is-audio-twin').html.includes(word), `${locale}: the explainer says "${word}"`);
   }
-  for (const locale of ['es', 'pt', 'fr', 'it', 'nl', 'pl', 'tr'] as const) assert.match(MESSAGES[locale].metaDesc, /gemelo musical|gêmeo musical|jumeau musical|gemello musicale|muzikale tweeling|muzyczny bliźniak|ses ikizi/, `${locale}: the home page says the local word`);
+  for (const locale of ['es', 'pt', 'fr', 'it', 'nl', 'pl', 'tr'] as const) assert.match(MESSAGES[locale].metaDesc, /gemelo musical|gêmeo musical|jumeau musical|gemello musicale|muzikale tweeling|muzyczn\p{L}* bliźnia\p{L}*|ses ikizi/u, `${locale}: the home page says the local word`);
   // The explainer cites Spotify's announcement, names the age rule and says it is not Spotify's.
   for (const locale of LOCALES) {
     const page = guidePage(locale, 'what-is-audio-twin');

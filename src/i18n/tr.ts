@@ -12,7 +12,7 @@ export const tr: Messages = {
   language: 'Dil',
   guide: 'Nasıl çalışır?',
   guidesLabel: 'Rehberler',
-  guideNav: { 'what-is-audio-twin': 'Audio Twin nedir?', 'audio-twin-match': 'Audio Twin eşleşmesi', 'audio-twin-card-checklist': 'Kart kontrol listesi', 'audio-twin-not-showing': 'Audio Twin görünmüyor mu?', 'contact-audio-twin': 'İkizinle iletişim', 'spotify-wrapped-2026': 'Wrapped 2026' },
+  guideNav: { 'what-is-audio-twin': 'Audio Twin nedir?', 'audio-twin-match': 'Audio Twin eşleşmesi', 'audio-twin-card-checklist': 'Kart kontrol listesi', 'audio-twin-not-showing': 'Audio Twin görünmüyor mu?', 'contact-audio-twin': 'İkizinle iletişim', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Sık sorulan sorular', 'is-audio-twin-finder-safe': 'Güvenli mi?', 'audio-twin-finders-compared': 'Siteler karşılaştırması' },
   metaTitle: 'Spotify ses ikizi (Audio Twin) bulma: Wrapped 2026',
   metaDesc: 'Spotify Wrapped 2026 Audio Twin kartındaki kişiyi, yani ses ikizini bul. İkiniz de katılırsanız ipuçlarını karşılaştırırız. Sohbet için iki evet gerekir.',
   noscript: 'Wrapped Audio Twin, kartını kaydetmek ve ikizini bulmak için JavaScript’e ihtiyaç duyar.',

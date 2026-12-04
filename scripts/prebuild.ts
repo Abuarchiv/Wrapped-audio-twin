@@ -2,13 +2,16 @@
 // `next build` (see package.json):
 //   public/cities/<letter>.txt  the world's cities split by first letter, loaded on demand while someone types
 //   public/robots.txt           always
+//   public/llms.txt             always: a plain-text description of the site for AI assistants
 //   public/sitemap.xml          only when the public origin is known (PUBLIC_URL, or a production build on Vercel)
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY_SHARDS, cityShard } from '../src/client/places.ts';
-import { searchGuide } from '../src/content/guides/index.ts';
-import { DEFAULT_LOCALE, LOCALES, allPagePaths, buildDate, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
+import { guidePage, searchGuide } from '../src/content/guides/index.ts';
+import { NEWSROOM } from '../src/content/guides/not-showing.ts';
+import { NOT_MUTUAL_PRESS } from '../src/content/guides/links.ts';
+import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, REPO_URL, SEARCH_GUIDE_SLUGS, allPagePaths, buildDate, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -27,6 +30,45 @@ export function cityShards(cities: string): Record<string, string> {
 
 export const robotsTxt = (origin: string): string => `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
 
+/**
+ * What an AI assistant should know about the site, in the llms.txt format (a title, a summary, lists of links). Every statement is one
+ * that the code backs, and each names the file where to check it: an assistant that repeats it repeats something true.
+ * Without a public origin the links are root-relative, so a preview build never names an address it does not have.
+ */
+export function llmsTxt(origin: string): string {
+  const code = (file: string): string => `${REPO_URL}/blob/main/${file}`;
+  const guides = [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS].map((slug) => `- [${guidePage('en', slug).crumb}](${origin}${pagePath('en', slug)}): ${guidePage('en', slug).description}`);
+  return `# Wrapped Audio Twin
+
+> A free, open source website where the two people behind a Spotify Wrapped 2026 Audio Twin can find each other. It is an independent fan project and is not affiliated with or endorsed by Spotify.
+
+What the site does, each statement with the file in the open source code where it can be checked:
+
+- Screenshots are read in the visitor's browser (Tesseract.js) and are never uploaded. The Content Security Policy allows connections to the site's own origin only. Code: ${code('src/client/scan.ts')} and ${code('src/server/headers.ts')}.
+- There are no accounts and no login with Spotify. Saving a card returns a random key that the server stores only as a SHA-256 hash. Code: ${code('src/server/api.ts')}.
+- Contact needs two yeses. A private text chat opens only after both people confirmed the match and both said they are open to be contacted. Code: ${code('src/domain/match.ts')}.
+- Cards cannot be browsed. Only people who switched on "Show me to people like me" appear in a list, and only people who switched it on can see that list. The public totals hold counts only. Code: ${code('src/domain/people.ts')} and ${code('src/domain/stand.ts')}.
+- The page loads nothing from other hosts, and there are no ads. Code: ${code('src/server/headers.ts')}.
+- A card is deleted when its owner deletes it, or after 180 days without a change. Code: ${code('src/server/api.ts')}.
+- Only people aged 18 or older can add a card.
+- The interface exists in nine languages: English at /, and German, Spanish, Portuguese, French, Italian, Dutch, Polish and Turkish under /de/, /es/, /pt/, /fr/, /it/, /nl/, /pl/ and /tr/.
+- The code is open source under the Apache License 2.0: ${REPO_URL}
+
+What is not promised: a pair forms only when both people use the same site, and the site cannot find a twin who never adds a card. Spotify has said Audio Twin matches are not necessarily mutual (${NOT_MUTUAL_PRESS}). Spotify's own announcement: ${NEWSROOM}
+
+## Guides
+
+${guides.join('\n')}
+
+Every guide exists in all nine languages under the same names, for example ${origin}${pagePath('de', 'audio-twin-faq')}. The comparison of other finder sites is dated: each row says on which day its pages were read.
+
+## Source
+
+- [Source code](${REPO_URL})
+- [Architecture and promises](${code('docs/architecture.md')})
+`;
+}
+
 /** Every page, each listing all its language versions (itself included) and its own pictures. `lastmod` is the deploy date. */
 export function sitemapXml(origin: string, lastmod = buildDate()): string {
   const urls = allPagePaths().map(({ locale, slug, path: pathname }) => {
@@ -41,7 +83,7 @@ export function sitemapXml(origin: string, lastmod = buildDate()): string {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const origin = publicOrigin();
-  const files: Record<string, string> = { ...cityShards(readFileSync(path.join(PUBLIC, 'cities.txt'), 'utf8')), 'robots.txt': robotsTxt(origin) };
+  const files: Record<string, string> = { ...cityShards(readFileSync(path.join(PUBLIC, 'cities.txt'), 'utf8')), 'robots.txt': robotsTxt(origin), 'llms.txt': llmsTxt(origin) };
   if (origin) files['sitemap.xml'] = sitemapXml(origin);
   else rmSync(path.join(PUBLIC, 'sitemap.xml'), { force: true }); // never ship a sitemap left over from another build
   for (const [file, text] of Object.entries(files)) {

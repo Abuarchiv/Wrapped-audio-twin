@@ -82,9 +82,9 @@ flowchart LR
 | `src/server/` | API, validation of untrusted input, storage (`pg` / `node:sqlite`), email, security headers |
 | `src/domain/` | Shared by browser and server: languages, addresses, card types, matching rules |
 | `src/i18n/` | Interface texts in English, German, Spanish, Portuguese, French, Italian, Dutch, Polish and Turkish |
-| `src/content/` | Guides and legal texts |
+| `src/content/` | Guides and legal texts. The FAQ (`faq.ts`), the safety guide (`safe.ts`) and the dated comparison of finder sites (`finders.ts`) name files of this repository and numbers that live in code; `test/finders.test.ts` opens every file they link and checks those numbers, so a change to a promise fails there until the guide is changed too. Every row of the comparison says on which day its pages were read. |
 | `src/proxy.ts` | Picks the language of the bare address `/` |
-| `scripts/` | `prebuild.ts` (city files, `robots.txt`, sitemap), `seed.ts`, `indexnow.ts`, `build-cities.py` |
+| `scripts/` | `prebuild.ts` (city files, `robots.txt`, `llms.txt`, sitemap), `seed.ts`, `indexnow.ts`, `build-cities.py` |
 | `test/`, `e2e/` | Unit and API tests, end-to-end tests |
 
 ### Decisions worth knowing

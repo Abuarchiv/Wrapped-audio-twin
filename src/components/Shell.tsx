@@ -49,7 +49,7 @@ export interface ShellProps {
 const PULSE_SEEN = 'wat.pulse';
 const AWAY_MS = 60_000;
 // The footer leads to every guide, on every page: this is how search engines reach them from the home page.
-const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026'] as const;
+const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026', 'audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
 
 /** Everything around the content: the scene behind it, header and footer, and the views that live behind the "#". */
 export function Shell({ locale, t, home, slug, children }: ShellProps) {

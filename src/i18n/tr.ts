@@ -260,6 +260,7 @@ export const tr: Messages = {
   scanTitle: 'Ekran görüntüleriyle daha hızlı',
   scanText: 'İkiz kartlarının görsellerini seç. Tarayıcın bunları kendisi okur; görseller cihazından çıkmaz.',
   qTitle: 'İkiz kartın',
+  qYou: "Ya sen? Twin'in seni bulabilsin diye.",
   qPick: 'İkiz kartlarını ekle',
   qPickText: 'Wrapped’ındaki Audio Twin kartlarının ekran görüntüleri. Cihazında okunur, hiç yüklenmez.',
   qGo: 'İkizimi bul',

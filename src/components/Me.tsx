@@ -17,6 +17,7 @@ import { CardAdmin } from './CardAdmin.tsx';
 import { HomeTabs } from './HomeTabs.tsx';
 import { Messages } from './Messages.tsx';
 import { Candidates } from './Candidates.tsx';
+import { Elsewhere } from './Elsewhere.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { KeyLink } from './KeyLink.tsx';
@@ -312,6 +313,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
     <section className={first ? 'panel share' : 'panel share first'} aria-label={first ? undefined : t.postCard} aria-labelledby={first ? 'inv' : undefined}>
       <PosterCard offer={offer} bare={!first} />
       <Invitation poster={offer.poster} bare={!first} claim={entry.claim} />
+      <Elsewhere claim={entry.claim} />
     </section>
   );
   // What waits for an answer comes first, before any search content: a twin to decide about, a possible twin, a hello.

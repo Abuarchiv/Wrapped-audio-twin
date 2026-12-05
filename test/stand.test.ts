@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { artistNames, standOf } from '../src/domain/stand.ts';
+import { MIN_CROWD, ageSpan, artistNames, peekAnswer, peekTable, standOf } from '../src/domain/stand.ts';
 import type { Verdict } from '../src/domain/match.ts';
+import { SIGNS } from '../src/domain/types.ts';
 import type { Sign, StoredEntry } from '../src/domain/types.ts';
 
 const HOUR = 3_600_000, NOW = 1_800_000_000_000;
@@ -123,4 +124,97 @@ test('Artist names: the list is short, so that it says little about the cards be
   const cards = Array.from({ length: 15 }, (_, g) => many(5, (i) => card(`g${g}-${i}`, { artists: Array.from({ length: 10 }, (_, k) => `Band ${g * 10 + k}`) }))).flat();
   assert.equal(artistNames(cards).length, 100, 'at most one hundred');
   assert.equal(artistNames(cards, 150).length, 150, 'the cut is the limit, not the floor');
+});
+
+// "Is a card already describing you?" ---------------------------------------------------------------------------
+
+/** A card whose twin is described as `claim` says. */
+const twin = (id: string, claim: { country?: string; age?: number; sign?: Sign }): StoredEntry => {
+  const c = card(id);
+  return { ...c, claim: { ...c.claim, country: claim.country ?? null, age: claim.age ?? null, sign: claim.sign ?? null } };
+};
+/** Small deterministic random numbers, so that a failure names a population that can be built again. */
+const lcg = (seed: number) => () => (seed = (seed * 1_664_525 + 1_013_904_223) % 4_294_967_296) / 4_294_967_296;
+
+test('peek: ages fall into fixed bands of three and six, never a window that follows the asker', () => {
+  assert.deepEqual(ageSpan(18, 3), [18, 20]);
+  assert.deepEqual(ageSpan(20, 3), [18, 20]);
+  assert.deepEqual(ageSpan(21, 3), [21, 23]);
+  assert.deepEqual(ageSpan(26, 6), [24, 29]);
+  assert.deepEqual(ageSpan(29, 6), [24, 29]);
+  assert.deepEqual(ageSpan(110, 6), [108, 110], 'nobody is older than 110');
+});
+
+test('peek: a crowd is told when it has ten cards and the rest of its parent is ten or more, so that the smallest crowd is left out if it is not', () => {
+  const crowd = (n: number, prefix: string, claim: { country?: string; age?: number; sign?: Sign }) => many(n, (i) => twin(`${prefix}${i}`, claim));
+  const base = [...crowd(10, 'a', { country: 'DE', age: 25, sign: 'leo' }), ...crowd(11, 'b', { country: 'DE', age: 31, sign: 'leo' })];
+  // Two told bands of 10 and 11 would leave no card in the country: subtracting them from the country's count would give
+  // nothing, and a single card more would give 1. Zero is treated like one to nine, so that the card does not show.
+  let told = peekTable(base);
+  assert.deepEqual([...told.keys()].sort(), ['A|DE|2', 'C|DE'], 'the band of ten is left out; the band of eleven stays');
+  assert.deepEqual(peekAnswer(told, 'DE', 25, 'leo'), { count: 21, scope: 'country', ages: null });
+  assert.deepEqual(peekAnswer(told, 'DE', 31, 'leo'), { count: 11, scope: 'age', ages: [30, 35] });
+  // The same with the card that is the rest: the answers do not move, so one card more or less outside the crowds shows nothing.
+  told = peekTable([...base, twin('rest', { country: 'DE' })]);
+  assert.deepEqual(peekAnswer(told, 'DE', 31, 'leo'), { count: 11, scope: 'age', ages: [30, 35] });
+  assert.deepEqual(peekAnswer(told, 'DE', 25, 'leo'), { count: 22, scope: 'country', ages: null });
+  // Ten others in the country: both bands can stay.
+  told = peekTable([...base, ...crowd(10, 'rest', { country: 'DE' })]);
+  assert.deepEqual(peekAnswer(told, 'DE', 25, 'leo'), { count: 10, scope: 'age', ages: [24, 29] }, 'the Leos are all of the band: the same rule, one level down');
+  assert.deepEqual(peekAnswer(told, 'DE', 31, 'virgo'), { count: 11, scope: 'age', ages: [30, 35] });
+  told = peekTable([...base, ...crowd(10, 'rest', { country: 'DE' }), ...crowd(10, 'aries', { country: 'DE', age: 26, sign: 'aries' })]);
+  assert.deepEqual(peekAnswer(told, 'DE', 25, 'leo'), { count: 10, scope: 'sign', ages: [24, 26] }, 'with ten other cards in the band the Leos are a crowd of their own');
+});
+
+test('peek: whatever is asked, differencing the answers never leaves one to nine cards', () => {
+  // The attack of the #114 reviews: ask for neighbouring ages and signs and subtract. Every question a person can ask is asked here,
+  // each answer's crowd is rebuilt from the cards alone, and the cards that one crowd holds and none of the crowds inside it do
+  // (what subtracting leaves) must be ten or more. Crowds are nested or apart, so that these are all the differences there are.
+  const scopes = new Set<string>();
+  for (let seed = 1; seed <= 60; seed++) {
+    const next = lcg(seed), cards: StoredEntry[] = [];
+    const countries = ['DE', 'US', 'IS'].slice(0, 1 + Math.floor(next() * 3)), size = 20 + Math.floor(next() * 380);
+    for (let i = 0; i < size; i++) {
+      const spread = next() < 0.5 ? 2 : 6; // some populations pile up on a few ages, some are wide
+      cards.push(twin(`c${i}`, {
+        country: next() < 0.9 ? countries[Math.floor(next() * next() * countries.length)] : undefined,
+        age: next() < 0.9 ? 18 + Math.floor(next() * spread * 2) + (next() < 0.1 ? 20 : 0) : undefined,
+        sign: next() < 0.9 ? SIGNS[Math.floor(next() * 12)] : undefined,
+      }));
+    }
+    const told = peekTable(cards);
+    const crowds = new Map<string, Set<string>>();
+    for (const country of [...countries, 'FR']) for (let age = 18; age <= 110; age++) for (const sign of SIGNS) {
+      const answer = peekAnswer(told, country, age, sign);
+      if (answer.count === null) { assert.deepEqual(answer, { count: null }); continue; }
+      scopes.add(answer.scope);
+      const [from, to] = answer.ages ?? [0, 200];
+      const members = new Set(cards.filter(({ id, claim }) => claim.country === country && (answer.scope === 'country' || (claim.age !== null && claim.age >= from && claim.age <= to && (answer.scope === 'age' || claim.sign === sign))) && id).map(({ id }) => id));
+      assert.equal(members.size, answer.count, `seed ${seed}: the number is the size of the crowd it names`);
+      assert.ok(answer.count >= MIN_CROWD, `seed ${seed}: a crowd of ${answer.count}`);
+      crowds.set(`${answer.scope}|${country}|${from}|${answer.scope === 'sign' ? sign : ''}`, members);
+    }
+    const all = [...crowds.values()];
+    for (const crowd of all) {
+      const inside = all.filter((other) => other !== crowd && other.size < crowd.size && [...other].every((id) => crowd.has(id)));
+      for (const other of all) if (other !== crowd) {
+        const shared = [...other].filter((id) => crowd.has(id)).length;
+        assert.ok(shared === 0 || shared === other.size || shared === crowd.size, `seed ${seed}: two crowds are nested or apart`);
+      }
+      const covered = new Set(inside.flatMap((other) => [...other]));
+      assert.ok(crowd.size - covered.size >= MIN_CROWD, `seed ${seed}: what is left of a crowd of ${crowd.size} when the crowds inside it are taken away is ${crowd.size - covered.size}`);
+    }
+  }
+  assert.deepEqual([...scopes].sort(), ['age', 'country', 'sign'], 'the populations were such that every rung of the ladder was answered');
+});
+
+test('peek: up to nine cards of one kind are told like none at every rung, and one more card moves only the crowd it is in', () => {
+  const nine = many(9, (i) => twin(`n${i}`, { country: 'IS', age: 30 + (i % 3), sign: 'aries' }));
+  const crowd = many(12, (i) => twin(`d${i}`, { country: 'DE', age: 25, sign: 'leo' }));
+  const before = peekTable([...nine, ...crowd]);
+  for (let age = 18; age <= 60; age++) for (const sign of SIGNS) assert.deepEqual(peekAnswer(before, 'IS', age, sign), { count: null }, `Iceland ${age} ${sign}`);
+  // A card in the German rest changes no German answer that it is not part of, and an Icelandic card moves nothing in Germany.
+  const after = peekTable([...nine, ...crowd, twin('x', { country: 'IS', age: 30, sign: 'aries' })]);
+  assert.deepEqual(peekAnswer(after, 'DE', 25, 'leo'), peekAnswer(before, 'DE', 25, 'leo'));
+  assert.deepEqual(peekAnswer(after, 'IS', 31, 'leo'), { count: 10, scope: 'country', ages: null }, 'the tenth card is the first the country tells');
 });

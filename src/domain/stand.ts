@@ -5,7 +5,7 @@
 import { pointsElsewhere } from './chat.ts';
 import { norm } from './match.ts';
 import type { Verdicts } from './match.ts';
-import type { NewsResponse, Stand, StoredEntry } from './types.ts';
+import type { NewsResponse, PeekResponse, Sign, Stand, StoredEntry } from './types.ts';
 
 /** The least number of cards any public total may rest on: below it a total could be one card. */
 export const MIN_PLACE = 3;
@@ -118,4 +118,70 @@ export function newsSince(entries: Iterable<StoredEntry>, created: ReadonlyMap<s
     if (country && e.self.country === country && at >= firstDay && at < today) inCountry++;
   }
   return { added, inCountry: inCountry >= MIN_NEWS_COUNTRY, country };
+}
+
+// "Is a card already describing you?" answers with the first of three crowds that has ten cards: a star sign within three ages,
+// then those three ages and the three after them in any sign (six ages), then the country alone. The crowds are fixed bands, never
+// a window that slides with the asker's age: two sliding windows differ by the one age one of them has and the other lacks, so
+// asking both would count the cards of that single age (the finding of the #114 reviews, again, one level up).
+const FIRST_AGE = 18, LAST_AGE = 110, NARROW = 3, WIDE = 6;
+/** The ages a crowd of `width` years covers around `age`: a fixed band, so that everybody in it asks about the same cards. */
+export function ageSpan(age: number, width: typeof NARROW | typeof WIDE): [number, number] {
+  const from = FIRST_AGE + Math.floor((age - FIRST_AGE) / width) * width;
+  return [from, Math.min(LAST_AGE, from + width - 1)];
+}
+const narrowOf = (age: number): number => Math.floor((age - FIRST_AGE) / NARROW);
+
+/**
+ * Which crowds may be told. Three levels nest: a country holds age bands, an age band holds the cells of a star sign within
+ * three of its years. A crowd is told when it has ten cards (`MIN_CROWD`) and the cards of its parent that no told crowd holds
+ * are none or ten or more: asking for a country, a band and a sign tells exactly the told crowds, and subtracting one answer
+ * from another then yields a number of cards that is never one to nine. Where the rest would be one to nine, the smallest told
+ * crowd of that parent is left out and its cards join the rest. Zero counts as one to nine on purpose: the rest being none or
+ * a few must not show, or a card in the rest would read as a smaller crowd being told. Cards that name a country but no age
+ * or no sign belong to the parent only, which is why a rest can exist at all. The top level is every card in a country: what
+ * lies outside the told countries is hidden among cards of other countries, and the total of all cards is public anyway.
+ */
+export function peekTable(entries: Iterable<StoredEntry>): Map<string, number> {
+  interface Band { size: number; cells: Map<string, number> }
+  const countries = new Map<string, { size: number; bands: Map<number, Band> }>();
+  for (const { claim } of entries) {
+    if (!claim.country) continue;
+    const country = countries.get(claim.country) ?? { size: 0, bands: new Map<number, Band>() };
+    country.size++;
+    countries.set(claim.country, country);
+    if (claim.age == null) continue;
+    const narrow = narrowOf(claim.age), wide = Math.floor(narrow / 2);
+    const band = country.bands.get(wide) ?? { size: 0, cells: new Map<string, number>() };
+    band.size++;
+    country.bands.set(wide, band);
+    if (claim.sign) band.cells.set(`${narrow}|${claim.sign}`, (band.cells.get(`${narrow}|${claim.sign}`) ?? 0) + 1);
+  }
+  /** The crowds of one parent that may be told: those of ten, less the smallest when the cards left out would be one to nine. */
+  const keep = <K>(size: number, children: Iterable<[K, number]>): [K, number][] => {
+    const crowds = [...children].filter(([, n]) => n >= MIN_CROWD).sort((a, b) => a[1] - b[1] || String(a[0]).localeCompare(String(b[0])));
+    return size - crowds.reduce((sum, [, n]) => sum + n, 0) < MIN_CROWD ? crowds.slice(1) : crowds;
+  };
+  const told = new Map<string, number>();
+  for (const [name, country] of countries) {
+    if (country.size < MIN_CROWD) continue;
+    told.set(`C|${name}`, country.size);
+    // A crowd that is left out takes the crowds inside it along: its cards are part of the rest of its parent.
+    for (const [wide, size] of keep(country.size, [...country.bands].map(([w, b]): [number, number] => [w, b.size]))) {
+      told.set(`A|${name}|${wide}`, size);
+      for (const [cell, n] of keep(size, country.bands.get(wide)?.cells ?? [])) told.set(`S|${name}|${cell}`, n);
+    }
+  }
+  return told;
+}
+
+/** What `POST /api/peek` answers: the narrowest crowd of ten or more that describes the asker's twin, and which one it is. */
+export function peekAnswer(told: ReadonlyMap<string, number>, country: string, age: number, sign: Sign): PeekResponse {
+  const narrow = narrowOf(age);
+  const own = told.get(`S|${country}|${narrow}|${sign}`);
+  if (own !== undefined) return { count: own, scope: 'sign', ages: ageSpan(age, NARROW) };
+  const band = told.get(`A|${country}|${Math.floor(narrow / 2)}`);
+  if (band !== undefined) return { count: band, scope: 'age', ages: ageSpan(age, WIDE) };
+  const all = told.get(`C|${country}`);
+  return all !== undefined ? { count: all, scope: 'country', ages: null } : { count: null };
 }

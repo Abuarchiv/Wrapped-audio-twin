@@ -7,7 +7,7 @@
   var hash = location.hash;
   var view = /^#\/[^/?]/.test(hash);
   // The bare home page of a person with a card is taken to "my search" (Shell.tsx), so it is not the page to show either.
-  var home = /^\/(?:[a-z]{2}\/)?$/.test(location.pathname) && (hash === '' || hash === '#' || hash === '#/');
+  var home = /^\/(?:[a-z]{2}\/)?(?:you\/)?$/.test(location.pathname) && (hash === '' || hash === '#' || hash === '#/');
   var key = false;
   try { key = Boolean(localStorage.getItem('wat.key')); } catch { /* storage refused: the cookie below still counts */ }
   if (!key) key = /(?:^|;\s*)wat_key=[\w-]{43}(?:;|$)/.test(document.cookie);

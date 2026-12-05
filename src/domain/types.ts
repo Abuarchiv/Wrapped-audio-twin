@@ -144,7 +144,13 @@ export interface NewsResponse { added: number; inCountry: boolean; country: stri
  * How many stored cards describe a twin with the asked country, age (a year either way) and star sign. Nothing else.
  * `null`: fewer than three. One card or two are never told, so that no single card can be read from the answers.
  */
-export interface PeekResponse { count: number | null }
+/**
+ * The cards that describe a twin like the asker, from ten on: `scope` says which crowd was counted, the narrowest of ten or
+ * more: a star sign within three ages, any sign within six ages (`ages` is that band), or the country alone. `count: null`
+ * is the same answer for none and for a few.
+ */
+export type PeekScope = 'sign' | 'age' | 'country';
+export type PeekResponse = { count: null } | { count: number; scope: PeekScope; ages: [number, number] | null };
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean; stand: Stand }
 /** Artists that at least five cards name, in one spelling, the most named first: what the form suggests while someone types. */
 export interface ArtistsResponse { artists: string[] }

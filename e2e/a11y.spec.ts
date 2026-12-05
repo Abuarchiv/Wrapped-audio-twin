@@ -221,7 +221,7 @@ test('the link to the source has a name in the language of the page', async ({ p
 test('a key press never takes the focus under the tab bar of a phone: the end of "My search" is reached with every control in view', async ({ browser, request }) => {
   test.slow();
   const tag = `Fo${Date.now() % 1e6}`;
-  const key = await post(request, { alias: 'Lonely', lang: 'en', consent: { adult: true, store: true }, self: { country: 'IS', age: 63 + (pairs++ % 9) }, claim: { country: 'NZ', age: 77, link: { artists: [`${tag} One`, `${tag} Two`] } } });
+  const key = await post(request, { alias: 'Lonely', lang: 'en', consent: { adult: true, store: true }, self: { country: 'TV', age: 82 + (pairs++ % 9) }, claim: { country: 'NR', age: 71, link: { artists: [`${tag} One`, `${tag} Two`] } } });
   for (const [width, height] of [[390, 800], [360, 640]] as const) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
     const page = await context.newPage();

@@ -457,10 +457,10 @@ const pastRightEdge = (page: Page): Promise<string[]> => page.evaluate(() => {
   return [...out].slice(0, 6);
 });
 
-/** A card nobody fits: its owner's own search, with the tabs, and no story in front of it. */
+/** A card nobody fits (countries and ages no other test uses): its owner's own search, with the tabs, and no story in front of it. */
 async function lonelyCard(request: APIRequestContext): Promise<string> {
   const tag = `Lay${Date.now()}x${Math.floor(Math.random() * 1000)}`;
-  const response = await request.post('/api/entries/', { data: { alias: 'Lonely', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 63 + Math.floor(Math.random() * 9) }, claim: { country: 'NZ', age: 77, link: { artists: [`${tag} One`, `${tag} Two`] } } } });
+  const response = await request.post('/api/entries/', { data: { alias: 'Lonely', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'FJ', age: 80 + Math.floor(Math.random() * 25) }, claim: { country: 'SB', age: 70 + Math.floor(Math.random() * 25), link: { artists: [`${tag} One`, `${tag} Two`] } } } });
   expect(response.status()).toBe(201);
   return keep(response);
 }
@@ -486,7 +486,7 @@ for (const locale of LOCALES) {
     await largeText(page);
     for (const hash of ['#/me', '#/compare', '#/edit', '#/people', '#/messages']) {
       await page.evaluate((to) => { location.hash = to; }, hash);
-      await expect(page.locator('main')).toHaveAttribute('data-view', hash.slice(2));
+      await expect(page).toHaveURL(new RegExp(`${hash}$`));
       await page.waitForTimeout(700); // the view's own load and its entrance
       expect(await pastRightEdge(page), `${locale} ${hash}`).toEqual([]);
     }

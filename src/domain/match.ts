@@ -520,6 +520,20 @@ function pointsAt(c: StoredEntry, target: StoredEntry, entries: readonly StoredE
 }
 
 /**
+ * A card that is or was listed for people like its owner counts as describing someone (towards a connection, an offer, or
+ * "this could be you") only where it states at least this many of that person's own basics as they typed them. Such an
+ * owner's facts, taste and first connection artist were readable, so a stranger can write a card that mirrors theirs in
+ * everything but the second artist, one guess per card. Without this, a right guess showed on the guessing card's own
+ * page (an offer, a connection, the person gone from its people list) before the person had answered anything, and a
+ * card that guessed right was the person's twin, beyond doubt, from the two connection cards alone. What the listed card
+ * says about its twin is the one thing the stranger cannot read (offers echo only what the viewer typed). Two, because the
+ * shortest way in asks for one's own country and age. A real twin who typed less is still found from their own card's
+ * side, as long as that card has not been listed, and the other person's answer then shows the pair to them too.
+ */
+export const OWN_FACTS = 2;
+export const cardCounts = (r: Score, describer: StoredEntry): boolean => describer.listedOnce !== true || r.demoAgree >= OWN_FACTS;
+
+/**
  * Everything person `u` may see. Never another person's data, except what that person's Wrapped says about `u`,
  * and the chat only once both confirmed and both agreed to share.
  */
@@ -530,13 +544,14 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
 
   const candidates: { x: StoredEntry; r: Score }[] = [];
   const oneWay: { x: StoredEntry; r: Score }[] = [];
-  const mine = scan.best(u, st, isBlocked);
+  const found = scan.best(u, st, isBlocked);
+  const mine = !found.best || cardCounts(found.best.r, u) ? found : { ...found, valid: false, clear: false };
   let myTarget = mine.valid && mine.best ? mine.best.x.id : null;
   if (mine.best && myTarget) links.set(myTarget, { out: mine.best.r, in: null });
   else if (mine.best && mine.clear) {
     // Not strong one way, but perhaps both ways: the person u's card points at points back at u.
     const x = mine.best.x, back = scan.best(x, st, isBlocked);
-    if (back.clear && back.best?.x.id === u.id && strongPair(mine.best.r, back.best.r, st.n)) {
+    if (back.clear && back.best?.x.id === u.id && cardCounts(back.best.r, x) && strongPair(mine.best.r, back.best.r, st.n)) {
       myTarget = x.id;
       links.set(x.id, { out: mine.best.r, in: back.best.r });
     }
@@ -546,6 +561,7 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
   for (const x of scan.describing(u, st)) {
     if (x.id === u.id || isBlocked(u.id, x.id)) continue;
     const r = score(prepare(x, st), u);
+    if (!cardCounts(r, x)) continue;
     if (hasPair(x.claim) && plausible(r, st.n)) candidates.push({ x, r });
     else if (hasGift(x.claim) && oneWayFits(r, st.n)) oneWay.push({ x, r });
     if (!strong(r, st.n)) continue;
@@ -673,6 +689,9 @@ const publicCard = (c: ClaimCard): PublicCard => ({ ...c, place: c.place?.label 
 
 /**
  * Could the twin card of `claimant` describe `target`? Weaker than a match (nothing is shown as a connection), enough for
- * "this could be you" on a profile.
+ * "this could be you" on a profile, under the same rule for listed cards as the twin search (`cardCounts`).
  */
-export const couldDescribe = (claimant: StoredEntry, target: StoredEntry, st: Stats): boolean => plausible(score(prepare(claimant, st), target), st.n);
+export const couldDescribe = (claimant: StoredEntry, target: StoredEntry, st: Stats): boolean => {
+  const r = score(prepare(claimant, st), target);
+  return plausible(r, st.n) && cardCounts(r, claimant);
+};

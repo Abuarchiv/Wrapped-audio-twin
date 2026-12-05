@@ -882,19 +882,28 @@ test('people: a profile shows more of the card under the same rules, and one\'s 
   }
 });
 
-test('people: a pair the twin search of either side claims cannot be greeted or opened', async () => {
-  const s = await startApi();
+test('people: a pair one\'s own twin search claims cannot be greeted or opened; the other side\'s search is not told by either', async () => {
+  const mails: Mail[] = [];
+  const s = await startApi({ send: async (m: Mail) => { mails.push(m); } });
   try {
     // Una is offered Xavi's card as a possible twin. Xavi's own search does not show Una.
     const tx = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...XAVI, visible: true })).json.token;
-    const tu = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...UNA, visible: true })).json.token;
+    const tu = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...UNA, visible: true, email: 'una@example.org' })).json.token;
+    await s.call('POST', '/api/mail', { code: /[?&]c=([A-Za-z0-9_-]+)/.exec(mails.at(-1)?.text ?? '')?.[1] ?? '', action: 'ok' });
     const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates[0]?.pair ?? '';
     assert.ok(pair);
     assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.candidates.length, 0);
     for (const [path, body] of [['/api/me/hello', { pair }], ['/api/me/profile', { pair }]] as const) {
-      const r = await s.call<ErrorResponse>('POST', path, body, tx);
-      assert.deepEqual([r.code, r.json.code], [404, 'link_gone'], path);
+      const r = await s.call<ErrorResponse>('POST', path, body, tu);
+      assert.deepEqual([r.code, r.json.code], [404, 'link_gone'], `${path}: Una's own search holds the pair`);
     }
+    // Whether Una's search shows Xavi's card turns on the second artist of both cards. Refusing Xavi would tell him his
+    // card's artist was right, so he is answered like for anyone listed, and Una hears nothing and sees no hello.
+    const before = mails.length;
+    assert.equal((await s.call('POST', '/api/me/profile', { pair }, tx)).code, 200);
+    assert.equal((await s.call('POST', '/api/me/hello', { pair }, tx)).code, 200);
+    assert.equal(mails.length, before, 'no mail about a hello Una cannot see');
+    assert.equal((await s.call<PeopleResponse>('POST', '/api/me/people', {}, tu)).json.people.some((p) => p.pair === pair), false);
   } finally {
     await s.close();
   }

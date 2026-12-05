@@ -1902,3 +1902,112 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   await expect(page.locator('main[data-view="peek"] #peek').getByRole('heading', { name: MESSAGES.en.peek.title })).toBeVisible();
   expect(problems.filter((p) => !/400|404/.test(p))).toEqual([]);
 });
+
+/** Two invented people whose cards describe each other, with a connection card of two artists both of them see. `tag` keeps one pair apart from another. */
+function mirrored(tag: string, o: { cc: [string, string]; ages: [number, number]; signs: [string, string] }): [object, object] {
+  const base = { lang: 'en', consent: { adult: true, store: true } };
+  const link = { artists: [`${tag} Lantern`, `${tag} Harbour`], shared: 4, genre: 'e2e folk' };
+  const one = { ...base, alias: `${tag} One`, self: { country: o.cc[0], age: o.ages[0], sign: o.signs[0], artists: link.artists, genres: ['e2e folk'] }, claim: { country: o.cc[1], age: o.ages[1], sign: o.signs[1], link } };
+  const two = { ...base, alias: `${tag} Two`, self: { country: o.cc[1], age: o.ages[1], sign: o.signs[1], artists: link.artists, genres: ['e2e folk'] }, claim: { country: o.cc[0], age: o.ages[0], sign: o.signs[0], link } };
+  return [one, two];
+}
+
+test('a yes given in advance: a card that mirrors mine without doubt connects at once if the other asked too, waits for a yes if not, and the yes can be taken back', async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  const calm = { reducedMotion: 'reduce' } as const;
+  const save = async (card: object): Promise<string> => {
+    const res = await request.post('/api/entries/', { data: card });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+
+  // The choice is in the form, off until someone turns it on, and what the box says is what is sent.
+  const form = await (await browser.newContext(calm)).newPage();
+  const sent: string[] = [];
+  form.on('request', (r) => { if (r.method() === 'POST' && /\/api\/entries\/$/.test(r.url())) sent.push(r.postData() ?? ''); });
+  await form.goto('/');
+  await form.locator('.drop a[href="#/add?type"]').first().click();
+  await form.fill('#f-claim-place', 'Reykjav');
+  const option = form.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await form.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await form.locator('#f-claim-place').blur();
+  await form.click('#next');
+  await form.fill('#f-claim-a1', 'Sigur Rós');
+  await form.click('[data-save-now]');
+  await expect(form.locator('[data-k="advance"]'), 'never pre-selected').not.toBeChecked();
+  await expect(form.locator('[data-k="advance"] + span')).toHaveText(MESSAGES.en.advanceSwitch);
+  await expect(form.locator('.hint', { hasText: MESSAGES.en.advanceHint })).toBeVisible();
+  await form.check('[data-k="advance"]');
+  await form.check('[data-k="consent"]');
+  await form.click('#next');
+  await expect(form).toHaveURL(/#\/saved$/);
+  expect(JSON.parse(sent[0] ?? '{}')).toMatchObject({ advance: true });
+  const formKey = await form.evaluate(() => localStorage.getItem('wat.key'));
+  const mine = await request.get('/api/me/', { headers: { authorization: `Bearer ${formKey}` } });
+  expect(((await mine.json()) as { entry: { advance: boolean } }).entry.advance).toBe(true);
+
+  // Two cards that both asked: the second one to appear finds the chat open.
+  const [ana, bea] = mirrored('E2E Adv', { cc: ['SE', 'AU'], ages: [41, 38], signs: ['leo', 'virgo'] });
+  const keyA = await save({ ...ana, advance: true });
+  const contextA = await browser.newContext({ locale: 'en-US', ...calm });
+  const a = await contextA.newPage();
+  const problems = watch(a);
+  await a.goto(`/#/me?k=${keyA}`);
+  await expect(a.locator('.me h1'), 'alone so far').toHaveText(MESSAGES.en.openTitle);
+  await a.click('#mine');
+  await expect(a.locator('[data-advance]'), 'the card settings show the choice as it was saved').toBeChecked();
+  await save({ ...bea, advance: true });
+  await a.click('.tabs [data-tab="me"]');
+  await a.reload();
+  await skipStory(a);
+  await expect(a.locator('[data-chat]'), 'no tap on yes was needed on either side').toBeVisible();
+  await expect(a.locator('[data-advance-found]')).toHaveText(MESSAGES.en.advanceFound);
+  await expect(a.locator('[data-yes]')).toHaveCount(0);
+
+  // One asked, the other did not: the chat waits for the other's yes, and the one who asked can take theirs back.
+  const [cleo, dan] = mirrored('E2E Hand', { cc: ['NO', 'BR'], ages: [52, 47], signs: ['aries', 'libra'] });
+  const keyC = await save({ ...cleo, advance: true });
+  const keyD = await save(dan);
+  const contextC = await browser.newContext({ locale: 'en-US', ...calm }), contextD = await browser.newContext({ locale: 'en-US', ...calm });
+  const c = await contextC.newPage(), d = await contextD.newPage();
+  problems.push(...watch(c), ...watch(d));
+  await c.goto(`/#/me?k=${keyC}`); // a yes was given already, so there is no story to tell: the page says what happened
+  await expect(c.locator('[data-waiting]')).toHaveText(MESSAGES.en.advanceEarly);
+  await expect(c.locator('[data-chat]'), 'one yes opens nothing').toHaveCount(0);
+  await d.goto(`/#/me?k=${keyD}`);
+  await skipStory(d);
+  await expect(d.locator('.link-card .quiet').nth(1), 'D sees that C is open to a chat').toHaveText(MESSAGES.en.cn.text);
+  await expect(d.locator('[data-chat]')).toHaveCount(0);
+  await c.click('[data-take-back]');
+  await expect(c.locator('[data-take-back]'), 'ending it takes a second click').toHaveText(MESSAGES.en.noSure);
+  await c.click('[data-take-back]');
+  await expect(c.locator('.me h1')).toHaveText(MESSAGES.en.openTitle);
+  await d.reload();
+  await expect(d.locator('.me h1'), 'D is searching again').toHaveText(MESSAGES.en.openTitle);
+  await expect(d.locator('[data-yes]')).toHaveCount(0);
+
+  // The yes was for the card as it was: if the other person changes the card into one that no longer mirrors, it does not stand.
+  const [eve, fay] = mirrored('E2E Swap', { cc: ['FI', 'PT'], ages: [36, 31], signs: ['gemini', 'cancer'] });
+  const keyE = await save({ ...eve, advance: true }), keyF = await save(fay);
+  const contextE = await browser.newContext({ locale: 'en-US', ...calm });
+  const e = await contextE.newPage();
+  problems.push(...watch(e));
+  await e.goto(`/#/me?k=${keyE}`);
+  await expect(e.locator('[data-waiting]'), 'her yes is in while the card mirrors hers').toHaveText(MESSAGES.en.advanceEarly);
+  const swapped = await request.put('/api/me/', { headers: { authorization: `Bearer ${keyF}` }, data: { ...fay, alias: 'E2E Swap Other', self: { country: 'US', age: 63, sign: 'leo', artists: ['E2E Elsewhere'] }, claim: { country: 'JP', age: 70 } } });
+  expect(swapped.status()).toBe(200);
+  await e.reload();
+  await expect(e.locator('[data-waiting]'), 'nobody speaks for her about a card she has not seen').toHaveCount(0);
+  await expect(e.locator('[data-chat]')).toHaveCount(0);
+
+  // Switching it off in the card's settings is remembered.
+  await a.click('#mine');
+  await a.uncheck('[data-advance]');
+  await expect(a.locator('[data-advance]')).not.toBeChecked();
+  await a.reload();
+  await a.click('#mine');
+  await expect(a.locator('[data-advance]')).not.toBeChecked();
+  expect(problems).toEqual([]);
+  await Promise.all([contextA, contextC, contextD, contextE, form.context()].map((context) => context.close()));
+});

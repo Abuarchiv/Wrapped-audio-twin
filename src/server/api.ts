@@ -2,7 +2,7 @@
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
-import type { CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
+import type { AdvanceResponse, CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
 import { MIN_PLACE } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
@@ -14,7 +14,7 @@ import { Crowd } from '../domain/crowd.ts';
 import { answers, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
 import { listed, MAX_OFFSET, MAX_QUERY, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
 import type { PeoplePool } from '../domain/people.ts';
-import type { Stats } from '../domain/match.ts';
+import type { Stats, Verdict, Verdicts } from '../domain/match.ts';
 import { standOf } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
 
@@ -157,7 +157,11 @@ const CANDIDATE_MAILS = 5;
 export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR, mailsPerHour = 5 }: ApiOptions): Api {
   // Derived data, valid for one generation of the snapshot: whatever does not depend on who asks is built once per change of
   // the data, not once per request. `statuses` keeps each person's twin search (the card it was made for, to be sure).
-  interface Derived { gen: number; list?: StoredEntry[]; stats?: Stats; indexed?: boolean; pool?: PeoplePool; statuses: Map<string, { u: StoredEntry; status: Status }>; pulse?: { entries: number; cells: PulseCell[] }; peek?: Map<string, number> }
+  // `blocks` and `sure` serve the yeses given in advance (see `standing`), `early` is the list of those yeses.
+  interface Derived {
+    gen: number; list?: StoredEntry[]; stats?: Stats; indexed?: boolean; pool?: PeoplePool; statuses: Map<string, { u: StoredEntry; status: Status }>;
+    pulse?: { entries: number; cells: PulseCell[] }; peek?: Map<string, number>; blocks?: Verdicts; sure?: Map<string, boolean>; early?: [string, Verdict][];
+  }
   let derived: Derived = { gen: -1, statuses: new Map() };
   // The index of cards behind the twin search. It lives on from one generation to the next: only the cards that changed cost work.
   const crowd = new Crowd();
@@ -177,11 +181,36 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     const all = (): StoredEntry[] => (memo().list ??= [...db.entries.values()]);
     const statsOf = (): Stats => (memo().stats ??= buildStats(all()));
     const index = (): Crowd => { const m = memo(); if (!m.indexed) { crowd.update(all()); m.indexed = true; } return crowd; };
+    // A yes given in advance was judged beyond doubt when it was given. It counts for as long as the pair still is: a card
+    // that was changed afterwards (to someone else, or to a bare mirror) must not keep a yes that was given to the old card,
+    // and nobody is asked about it, so the judgement is made again whenever a pair is read. `sureNow` looks at the pair
+    // with nothing but the blocks (an answer pins a link to the page, which is no evidence), for both people.
+    const blocksOnly = (): Verdicts => memo().blocks ??= new Map([...db.verdicts].filter(([, v]) => v.confirm === 0));
+    const sureNow = (pair: string): boolean => {
+      const known = memo().sure ??= new Map<string, boolean>();
+      let sure = known.get(pair);
+      if (sure === undefined) {
+        sure = pair.split(':').every((id) => { const p = db.entries.get(id); return p !== undefined && statusFor(p, all(), blocksOnly(), statsOf(), index()).links.some((l) => l.pair === pair && l.sure); });
+        known.set(pair, sure);
+      }
+      return sure;
+    };
+    const standing = (key: string, v: Verdict): boolean => !v.early || sureNow(key.split('|')[0] ?? '');
+    // The verdicts that count for `u`: all of them, less the yeses in advance that no longer stand. The list of those yeses is
+    // made once per generation, so a person without one costs nothing.
+    const verdictsFor = (u: StoredEntry): Verdicts => {
+      const early = (memo().early ??= [...db.verdicts].filter(([, v]) => v.early));
+      if (early.length === 0) return db.verdicts;
+      const stale = early.filter(([key, v]) => key.split('|')[0]?.split(':').includes(u.id) && !standing(key, v));
+      return stale.length === 0 ? db.verdicts : new Map([...db.verdicts].filter(([key]) => !stale.some(([k]) => k === key)));
+    };
     // One twin search per person and generation, however often the request asks (the list, the chats and the counts all need it).
+    // It is made with the verdicts that count for that person, so a yes in advance that no longer stands is judged again with
+    // every new generation of the data, and never kept from an older one.
     const status = (u: StoredEntry): Status => {
       const m = memo(), known = m.statuses.get(u.id);
       if (known?.u === u) return known.status;
-      const result = statusFor(u, all(), db.verdicts, statsOf(), index());
+      const result = statusFor(u, all(), verdictsFor(u), statsOf(), index());
       if (m.statuses.size >= MAX_KEPT_STATUSES) m.statuses.clear(); // a long quiet spell must not keep everyone who ever looked
       m.statuses.set(u.id, { u, status: result });
       return result;
@@ -192,7 +221,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     const connected = async (u: StoredEntry, pair: string): Promise<boolean> => {
       const x = other(pair, u.id);
       if (!x || !db.entries.has(x) || pairKey(u.id, x) !== pair) return false;
-      if ([u.id, x].every((id) => { const v = db.verdicts.get(`${pair}|${id}`); return v?.confirm === 1 && v.share === 1; })) return true;
+      if ([u.id, x].every((id) => { const v = db.verdicts.get(`${pair}|${id}`); return v?.confirm === 1 && v.share === 1 && standing(`${pair}|${id}`, v); })) return true;
       const said = await store.hellos(u.id);
       return said.get(`${pair}|${u.id}`) === 1 && said.get(`${pair}|${x}`) === 1;
     };
@@ -301,19 +330,49 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     }
     // After a card is saved: the people whose twin this card may be hear about it, once per pair. The links are those
     // of the new card; the possible twins take one pass over the cards, scoring the new card against each of them.
+    // A yes in advance: for each pair around `u` that leaves no doubt (`Link.sure`, for both people: see `sureNow`), each of the
+    // two people who asked for it (`Entry.advance`) and has said nothing about the pair says yes now, open to be contacted,
+    // and the mark that it came from the choice is stored with it. That is all it does: the chat opens only when the other
+    // person has said yes too, in advance or by hand, and any answer already given (yes, no, a taken-back yes) stands.
+    // Returns who said yes to which pair.
+    async function sayYesInAdvance(u: StoredEntry): Promise<{ pair: string; person: string }[]> {
+      const said: { pair: string; person: string }[] = [];
+      for (const l of statusFor(u, all(), blocksOnly(), statsOf(), index()).links) {
+        if (!l.sure || !sureNow(l.pair)) continue;
+        for (const id of [u.id, other(l.pair, u.id) ?? '']) {
+          if (db.entries.get(id)?.advance !== true || db.verdicts.has(`${l.pair}|${id}`)) continue;
+          if (await store.setVerdict(l.pair, id, 1, 1, now, true)) said.push({ pair: l.pair, person: id });
+        }
+      }
+      return said;
+    }
+    // Whose yes in advance stands on this pair: the mail to that person must not ask them to decide what they already said.
+    const saidInAdvance = (person: string, pair: string): boolean => {
+      const v = db.verdicts.get(`${pair}|${person}`);
+      return v?.confirm === 1 && v.early === true && standing(`${pair}|${person}`, v);
+    };
     const tellLinks = async (u: StoredEntry): Promise<void> => {
-      for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match');
+      const early = new Set((await sayYesInAdvance(u)).map((s) => s.pair));
+      // What the person who was away hears depends on what they said: a pair that opened with this card is "you found each
+      // other", a pair that waits for the other's yes after theirs was given in advance is "your yes is waiting", and only
+      // someone who has said nothing is told "someone fits your card".
+      const told = new Set<string>();
+      for (const l of status(u).links) {
+        const x = other(l.pair, u.id) ?? '', kind = early.has(l.pair) && l.connected ? 'open' : saidInAdvance(x, l.pair) ? 'early' : 'match';
+        if (kind !== 'match') told.add(l.pair);
+        await tell(x, l.pair, kind);
+      }
       const st = statsOf(), q = prepare(u, st);
       const fits: { x: StoredEntry; bits: number }[] = [];
       // Only the cards the index says could reach the bar are scored; the others cannot be worth a mail.
       for (const x of index().reaching(q, st)) {
-        if (x.id === u.id || !x.email) continue;
+        if (x.id === u.id || !x.email || told.has(pairKey(u.id, x.id))) continue; // told above, in the words that fit
         const r = score(q, x);
         if (worthAMail(r, st.n)) fits.push({ x, bits: r.bits });
       }
       fits.sort((a, b) => b.bits - a.bits || (a.x.id < b.x.id ? -1 : 1));
-      let told = 0;
-      for (const { x } of fits) { if (told >= CANDIDATE_MAILS) break; if (await tell(x.id, pairKey(u.id, x.id), 'match')) told++; }
+      let sent = 0;
+      for (const { x } of fits) { if (sent >= CANDIDATE_MAILS) break; if (await tell(x.id, pairKey(u.id, x.id), 'match')) sent++; }
     };
 
     const route = `${req.method} ${req.path}`;
@@ -411,7 +470,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (route === 'PUT /api/me') {
       // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it
       // loaded earlier, so an edit tab that stayed open would list again someone who switched it off in the meantime.
-      const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio };
+      const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio, advance: u.advance };
       if (!(await store.allow(`put:${u.id}`, SAVES_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
       await store.update(u.id, entry, now);
@@ -535,6 +594,23 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const { id, ...own } = u;
       await store.update(id, { ...own, visible: on }, now);
       return reply(200, { visible: on } satisfies VisibleResponse);
+    }
+    // "Say yes for me": on or off. Turning it on also covers the pairs that wait right now; turning it off takes back nothing.
+    if (route === 'PUT /api/me/advance') {
+      const on = isRecord(req.body) ? req.body.on : undefined;
+      if (typeof on !== 'boolean') return error(400, 'invalid', 'on expected');
+      const { id, ...own } = u;
+      await store.update(id, { ...own, advance: on }, now);
+      if (on) {
+        const said = await sayYesInAdvance({ ...own, advance: on, id });
+        for (const pair of new Set(said.map((s) => s.pair))) {
+          // As after a yes by hand: the other person hears it, once. If the other's yes was given by this switch too (a pair
+          // that became clear without a card being saved), they hear it in the words that fit their yes.
+          const x = other(pair, id) ?? '', open = status(u).links.find((l) => l.pair === pair)?.connected === true;
+          await tell(x, pair, open ? 'open' : said.some((s) => s.pair === pair && s.person === id) ? 'yes' : 'early');
+        }
+      }
+      return reply(200, { advance: on } satisfies AdvanceResponse);
     }
     // The short text on one's profile, changed on its own: the rest of the card stays as it is.
     if (route === 'PUT /api/me/bio') {

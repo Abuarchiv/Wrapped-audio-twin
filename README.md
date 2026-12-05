@@ -42,6 +42,8 @@ Guides: [What is a Spotify Audio Twin?](https://wrappedaudiotwin.com/what-is-aud
 3. When your twin enters their card, you both see the match.
 4. When you both say yes, a private chat opens on the site: text only, with first lines drawn from the music you
    share. A contact detail is shown only if you added one.
+   If you switched on “say yes for me” when a card mirrors yours without doubt, your yes is given in advance, and the
+   chat still opens only once the other person has said yes too.
 5. No twin yet? You see people who listen like you, and the same two-yes rule applies.
 
 ## Install

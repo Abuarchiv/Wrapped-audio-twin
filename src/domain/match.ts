@@ -420,9 +420,16 @@ export const plausible = (r: Score, n: number): boolean =>
 export const claimHasRareDetail = (c: ClaimCard): boolean =>
   Boolean(c.joined?.m || c.link.artists.length || c.link.genre || c.link.song || c.gift.title || c.gift.artist);
 
+/**
+ * Evidence that leaves no doubt, for the one direction: the two connection cards name the same two artists and not one
+ * thing contradicts. A pair is sure when both directions are (`Link.sure`).
+ */
+const sureScore = (r: Score): boolean => r.cardAgree && r.contradictions === 0;
+
 export const pairKey = (a: string, b: string): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
 
-export interface Verdict { confirm: 0 | 1 | null; share: 0 | 1 }
+/** `early`: the yes was given by the person's choice to say yes in advance (see `Entry.advance`), not by a tap. */
+export interface Verdict { confirm: 0 | 1 | null; share: 0 | 1; early?: boolean }
 /** Verdicts keyed by `${pair}|${personId}`. */
 export type Verdicts = ReadonlyMap<string, Verdict>;
 
@@ -572,15 +579,17 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
     // Outbound-only is shown once the described person has confirmed ("that's me").
     if (!l.in && them?.confirm !== 1) continue;
     const connected = me?.confirm === 1 && them?.confirm === 1 && Boolean(me.share) && Boolean(them.share);
+    const sure = Boolean(l.in && l.out && sureScore(l.in) && sureScore(l.out));
     result.push({
       pair,
       kind: mutual ? 'mutual' : l.in ? 'inbound' : 'outbound',
       aboutMe: l.in ? { card: publicCard(x.claim), checks: checks(l.in) } : null,
       myCard: l.out ? checks(l.out) : null,
       contradictions: Math.max(l.in?.contradictions ?? 0, l.out?.contradictions ?? 0),
-      me: { confirm: me?.confirm ?? null, share: Boolean(me?.share) },
+      me: { confirm: me?.confirm ?? null, share: Boolean(me?.share), early: me?.confirm === 1 && me.early === true },
       them: { confirm: them?.confirm ?? null, open: them?.confirm === 1 && Boolean(them.share) },
       connected,
+      sure,
       bits: Math.round(Math.max(l.in?.bits ?? 0, l.out?.bits ?? 0) * 10) / 10,
       alias: connected ? x.alias : null,
       together: connected ? u.self.artists.filter((a) => x.self.artists.some((b) => same(a, b))) : [],

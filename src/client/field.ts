@@ -5,8 +5,9 @@
 //    towards the pointer and rearrange themselves for every scene (the mark, a ring, two bodies, a swarm, one disc).
 // 3. The aura: flowing colour that closes over the picture between two scenes (the flood) or fills a part of it.
 // The page only says where everything should be; everything glides or springs there.
-// Without WebGL2 the surface stays dark and the page works all the same.
+// Without WebGL2, or on a device that can only draw it in software, the surface stays dark and the page works all the same.
 import { CELL_COUNT, FIELD_FRAGMENT_SHADER } from './field-shader.ts';
+import { createPace } from './field-pace.ts';
 import { WRAPS } from './wrap.ts';
 import type { WrapName } from './wrap.ts';
 
@@ -51,10 +52,12 @@ export interface FieldTarget extends Partial<FieldValues> {
 }
 
 export interface Field {
-  /** False when WebGL2 is unavailable. Every method is then a harmless no-op. */
+  /** False when WebGL2 is unavailable or the device was too slow for it. Every method is then a harmless no-op. */
   readonly ok: boolean;
   /** The values currently on screen, on their way to the targets. */
   readonly cur: FieldValues;
+  /** Holds the scene still (as reduced motion does), for people who want a calm page and have not set it in their system. */
+  hold(on: boolean): void;
   /** How far the page is scrolled while the scene scrolls along with it. */
   offsetY: number;
   set(target?: FieldTarget): void;
@@ -70,6 +73,13 @@ export interface Field {
   /** The page switches between "scrolls along" and "stays put": the reference changes, the picture stays. */
   shift(offset: number): void;
 }
+
+/** A device that was too slow once is not asked again on the next page of the same visit. */
+const SLOW_FLAG = 'wat.slow';
+const flag = {
+  get: (): boolean => { try { return sessionStorage.getItem(SLOW_FLAG) === '1'; } catch { return false; } },
+  set: (): void => { try { sessionStorage.setItem(SLOW_FLAG, '1'); } catch { /* private mode: it is asked again */ } },
+};
 
 const VERTEX_SHADER = '#version 300 es\nlayout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const NO_CELLS: readonly Cell[] = Array.from({ length: CELL_COUNT - 1 }, () => ({ x: 0, y: 0, r: 0 }));
@@ -101,25 +111,36 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
     if (o.wrap) wrapNext = o.wrap;
     if (o.snap || first) { Object.assign(cur, tgt); first = false; snapCells = true; wrapNow = wrapNext; heatOn = tgt.heat; }
   };
-  const inert: Field = { ok: false, cur, offsetY: 0, set: setTargets, frame() {}, destroy() {}, pointer() {}, flood() {}, beat() {}, shift() {} };
+  const inert: Field = { ok: false, cur, offsetY: 0, set: setTargets, hold() {}, frame() {}, destroy() {}, pointer() {}, flood() {}, beat() {}, shift() {} };
 
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: still, powerPreference: 'high-performance' });
-  if (!gl) return inert;
-  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER), fragment = compile(gl, gl.FRAGMENT_SHADER, FIELD_FRAGMENT_SHADER);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return inert;
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return inert;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  // The page's scene (not the poster, which is drawn once and must come out on any device) asks the browser to refuse
+  // a context that would be drawn in software: there the page stays dark instead of freezing for seconds.
+  if (!still && flag.get()) return inert;
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: still, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !still });
+  if (!gl || gl.isContextLost()) return inert;
+  let program: WebGLProgram | null = null;
   const locations = new Map<string, WebGLUniformLocation | null>();
+  // Everything the context owns: it is built once, and again after the browser took the context away and gave it back.
+  const build = (): boolean => {
+    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER), fragment = compile(gl, gl.FRAGMENT_SHADER, FIELD_FRAGMENT_SHADER);
+    const made = gl.createProgram();
+    if (!vertex || !fragment || !made) return false;
+    gl.attachShader(made, vertex);
+    gl.attachShader(made, fragment);
+    gl.linkProgram(made);
+    if (!gl.getProgramParameter(made, gl.LINK_STATUS)) return false;
+    program = made;
+    locations.clear();
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    return true;
+  };
+  if (!build()) return inert;
   const U = (name: string): WebGLUniformLocation | null => {
-    if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name));
+    if (!locations.has(name)) locations.set(name, program ? gl.getUniformLocation(program, name) : null);
     return locations.get(name) ?? null;
   };
   // The picture depends on nothing but the uniforms. A frame that would send the same values again is not drawn:
@@ -141,11 +162,12 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
     else gl.uniform4fv(to, v);
   };
 
-  let px = 1, destroyed = false;
+  let px = 1, destroyed = false, lost = false, gaveUp = false, held = false;
   // A device that cannot keep up draws fewer pixels instead of fewer pictures: three quarters of them, then half.
-  let fine = 1, late = 0;
+  // At half it gives up (see field-pace.ts).
+  const pace = createPace();
   const resize = (): void => {
-    px = still ? 1 : Math.min(devicePixelRatio || 1, 1.5) * fine;
+    px = still ? 1 : Math.min(devicePixelRatio || 1, 1.5) * pace.fine;
     const w = Math.round(still ? canvas.width : canvas.clientWidth * px), h = Math.round(still ? canvas.height : canvas.clientHeight * px);
     if (!still && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -159,15 +181,11 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
   let floodAt = -1, floodMs = 1400, floodPeak = 1;
 
   const frame = (now = 0): void => {
-    if (destroyed) return;
+    if (destroyed || lost || gaveUp) return;
     const gap = last ? now - last : 0, dt = Math.min(0.05, gap / 1000 || 0);
     last = now;
-    // Under 25 pictures a second for a while (a pause in another tab does not count): step down.
-    if (!still && gap < 500) {
-      late = gap > 40 ? late + 1 : Math.max(0, late - 1);
-      if (late > 20 && fine > 0.5) { fine = Math.max(0.5, fine * 0.75); late = 0; }
-    }
-    const calm = still || Boolean(reducedMotion?.matches);
+    if (!still && gap && pace.frame(gap) === 'quit') { giveUp(); return; }
+    const calm = still || held || Boolean(reducedMotion?.matches);
     if (!calm) time += dt;
     const k = calm ? 1 : 1 - Math.exp(-dt * 4.2);
     for (const key of FIELD_KEYS) cur[key] += (tgt[key] - cur[key]) * k;
@@ -251,21 +269,41 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
   };
 
   let raf = 0;
-  const loop = (now: number): void => { frame(now); raf = requestAnimationFrame(loop); };
-  const onVisibility = (): void => {
+  const loop = (now: number): void => { frame(now); if (!gaveUp && !lost) raf = requestAnimationFrame(loop); };
+  const start = (): void => {
     cancelAnimationFrame(raf);
     // A tab that was hidden may have lost its picture: the next frame is drawn whatever it shows.
-    if (!document.hidden) { last = 0; sent.length = 0; raf = requestAnimationFrame(loop); }
+    if (!document.hidden && !lost && !gaveUp && !destroyed) { last = 0; sent.length = 0; raf = requestAnimationFrame(loop); }
   };
+  const onVisibility = (): void => { cancelAnimationFrame(raf); start(); };
+  // The browser may take the context away (memory pressure, a driver reset, a tab long in the background). Cancelling
+  // the event is what allows it to come back; then everything the context owned is built again.
+  const onLost = (event: Event): void => { event.preventDefault(); lost = true; cancelAnimationFrame(raf); };
+  const onRestored = (): void => {
+    if (destroyed) return;
+    if (!build()) { gaveUp = true; return; }
+    lost = false;
+    start();
+  };
+  // Too slow even at half the pixels: the scene stops for the rest of the visit, and the page keeps its dark ground.
+  function giveUp(): void {
+    gaveUp = true;
+    cancelAnimationFrame(raf);
+    flag.set();
+    document.documentElement.classList.add('no-field');
+  }
 
   const field: Field = {
-    ok: true, cur, set: setTargets, frame,
+    get ok() { return !gaveUp; }, cur, set: setTargets, frame,
+    hold(on) { held = on; },
     get offsetY() { return offsetY; },
     set offsetY(value: number) { offsetY = value; },
     destroy() {
       destroyed = true;
       cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
       // A still field owns its throwaway canvas and frees the GPU memory at once. The page's canvas keeps its
       // context: a canvas hands out the same one again, and a lost context could not draw a second time.
       if (still) gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -288,8 +326,11 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
   };
   if (!still) {
     document.documentElement.classList.add('has-field');
+    document.documentElement.classList.remove('no-field');
     document.addEventListener('visibilitychange', onVisibility);
-    raf = requestAnimationFrame(loop);
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+    start();
   }
   return field;
 }

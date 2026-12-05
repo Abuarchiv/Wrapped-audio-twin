@@ -395,6 +395,7 @@ export const nl: Messages = {
   privacyLink: 'Wat er met je gegevens gebeurt',
   install: 'App installeren',
   installHint: 'Tik op Delen en daarna op Zet op beginscherm',
+  calm: 'Rustige achtergrond',
   f: { country: 'Land', place: 'Plaats', age: 'Leeftijd', sign: 'Sterrenbeeld', listen: 'Luistertijd', joined: 'Lid sinds', linkArtist0: 'Verbindingsartiest', linkArtist1: 'Verbindingsartiest', linkGenre: 'Gedeeld genre', linkSong: 'Gedeeld nummer', giftSong: 'Cadeaunummer', giftArtist: 'Artiest van het cadeaunummer', cardPair: 'Verbindingsartiesten', cardArtist: 'Verbindingsartiest', cardShared: 'Gedeelde topartiesten', cardGenre: 'Gedeeld genre', cardSong: 'Gedeeld nummer', sameCountry: 'Land van de twin' },
   signs: ['Ram', 'Stier', 'Tweelingen', 'Kreeft', 'Leeuw', 'Maagd', 'Weegschaal', 'Schorpioen', 'Boogschutter', 'Steenbok', 'Waterman', 'Vissen'],
   listens: ['’s Ochtends', '’s Middags', '’s Avonds', 'Laat in de nacht'],

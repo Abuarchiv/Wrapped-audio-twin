@@ -1265,3 +1265,127 @@ test('an address that has used up its mail limit says so on the first screen of 
   await expect(page.locator('#notify-in'), 'and the form is still there, so another address can be tried').toBeVisible();
   await context.close();
 });
+
+test('the one screen says which fields to check, names the pictures it could not open, and says what is still missing', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // no story: the card is the result
+  const SHOTS: Record<string, string> = {
+    // The city is on no map: it reads as a city, but must not look certain.
+    'unknown-city.png': 'Your audio twin is close to\nHinterwald am\nKleinbach, Germany\nAge Star sign\n29 Pisces\nUsually listens Joined Spotify\nAfternoon May 2021',
+    'barcelona.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n33 Virgo\nUsually listens Joined Spotify\nLate night June 2020',
+    // The row with the age and the sign alone: no city, so no twin to search for yet.
+    'cropped.png': 'Age Star sign\n29 Pisces\nUsually listens Joined Spotify\nAfternoon May 2021',
+  };
+  await page.addInitScript((shots) => {
+    globalThis.Tesseract = {
+      createWorker: async () => ({
+        recognize: async (image: Blob) => {
+          const name = (image as File).name;
+          if (name === 'broken.heic') throw new Error('Error attempting to read image');
+          return { data: { text: shots[name] ?? '' } };
+        },
+      }),
+    };
+  }, SHOTS);
+  const file = (name: string) => ({ name, mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
+  await page.goto('/#/add');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
+
+  // A cropped picture: what was read is named, and what is missing is said above where the card will be.
+  await page.setInputFiles('[data-scan=claim]', file('cropped.png'));
+  await expect(page.locator('[data-scan-problem]')).toHaveText(MESSAGES.en.scanPartial('Age, Star sign, Listening time, Joined'));
+  await expect(page.locator('[data-quick-save]')).toHaveCount(0);
+
+  // A city that is on no map is read, and the screen says to check it.
+  await page.setInputFiles('[data-scan=claim]', file('unknown-city.png'));
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle);
+  await expect(page.locator('[data-scan-problem]')).toHaveCount(0);
+  await expect(page.locator('[data-scan-check]')).toContainText(MESSAGES.en.scanUnclear('Place'));
+  await page.click('[data-scan-check-open]');
+  await expect(page.locator('#f-claim-place')).toHaveClass(/scan-check/);
+  await expect(page.locator('#f-claim-age')).not.toHaveClass(/scan-check/);
+  await page.click('[data-back]');
+
+  // Another card replaces the twin, and the hint goes with the city it was about.
+  await page.setInputFiles('[data-scan=claim]', [file('barcelona.png'), file('broken.heic')]);
+  await expect(page.locator('[data-scan-note]')).toHaveText(MESSAGES.en.scanSkipped(1, 2));
+  await expect(page.locator('[data-scan-check]')).toHaveCount(0);
+  await expect(page.locator('[data-quick-save]')).toBeVisible();
+
+  // Pictures only that cannot be opened say so, and do not claim the recognition failed to start.
+  await page.setInputFiles('[data-scan=claim]', file('broken.heic'));
+  await expect(page.locator('[data-scan-problem]')).toHaveText(MESSAGES.en.scanSkipped(1, 1));
+
+  // More pictures than are read: the rest is named.
+  await page.setInputFiles('[data-scan=claim]', Array.from({ length: 14 }, (_, i) => file(i === 0 ? 'barcelona.png' : `other-${i}.png`)));
+  await expect(page.locator('[data-scan-note]')).toHaveText(MESSAGES.en.scanLimit(12));
+  expect(problems).toEqual([]);
+});
+
+const PICTURE = { mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') };
+
+test('the full form marks a field that two pictures fill differently, and cannot be told the first picture was right', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // no story: each picture goes straight into the form
+  const SHOTS: Record<string, string> = {
+    'one.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n33 Virgo\nUsually listens Joined Spotify\nLate night June 2020',
+    'two.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n41 Leo\nUsually listens Joined Spotify\nMorning May 2019',
+  };
+  await page.addInitScript((shots) => {
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async (image: Blob) => ({ data: { text: shots[(image as File).name] ?? '' } }) }) };
+  }, SHOTS);
+  await page.goto('/#/add');
+  await page.click('[data-full]');
+  await page.setInputFiles('[data-scan=claim]', [{ name: 'one.png', ...PICTURE }, { name: 'two.png', ...PICTURE }]);
+  await expect(page.locator('#scan-status')).toContainText(MESSAGES.en.scanUnclear('Age, Star sign, Listening time, Joined'));
+  // Same city on both cards: sure. What the two cards say differently: not.
+  await expect(page.locator('#f-claim-place')).not.toHaveClass(/scan-check/);
+  for (const id of ['age', 'sign', 'listen']) await expect(page.locator(`#f-claim-${id}`)).toHaveClass(/scan-check/);
+});
+
+test('Cancel stops the reading in both forms: no further picture is read', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    (globalThis as unknown as { calls: string[] }).calls = calls;
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async (image: Blob) => { calls.push((image as File).name); await new Promise((resolve) => setTimeout(resolve, 400)); return { data: { text: '' } }; } }) };
+  });
+  const eight = Array.from({ length: 8 }, (_, i) => ({ name: `p${i}.png`, ...PICTURE }));
+  const readCalls = (): Promise<number> => page.evaluate(() => (globalThis as unknown as { calls: string[] }).calls.length);
+  await page.goto('/#/add');
+  for (const full of [false, true]) {
+    if (full) await page.click('[data-full]');
+    const before = await readCalls();
+    await page.setInputFiles('[data-scan=claim]', eight);
+    await page.locator('[data-scan-cancel]').click(); // the full form has the button too
+    await expect(page.locator('[data-scan-cancel]')).toHaveCount(0);
+    const atCancel = await readCalls();
+    await page.waitForTimeout(2000); // five pictures' worth
+    expect(await readCalls(), `${full ? 'full form' : 'one screen'}: nothing is read after Cancel`).toBeLessThanOrEqual(atCancel + 1 /* the picture under way */);
+    expect(await readCalls() - before).toBeLessThan(8);
+  }
+});
+
+test('Cancel stops the download of the reading tool, and the engine does not start', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const requested: string[] = [];
+  page.on('request', (request) => requested.push(new URL(request.url()).pathname));
+  // The downloads the page starts itself hang until they are aborted, so the test sees whether Cancel aborts them.
+  await page.addInitScript(() => {
+    const state = { started: 0, aborted: 0 };
+    (globalThis as unknown as { fetches: typeof state }).fetches = state;
+    const real = globalThis.fetch.bind(globalThis);
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input instanceof Request ? input.url : input).includes('/vendor/tesseract/')) return real(input, init);
+      state.started++;
+      return new Promise((_, reject) => init?.signal?.addEventListener('abort', () => { state.aborted++; reject(new DOMException('aborted', 'AbortError')); }));
+    }) as typeof fetch;
+  });
+  await page.goto('/#/add');
+  await page.setInputFiles('[data-scan=claim]', { name: 'a.png', ...PICTURE });
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { fetches: { started: number } }).fetches.started)).toBeGreaterThanOrEqual(3);
+  await page.locator('[data-scan-cancel]').click();
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { fetches: { started: number; aborted: number } }).fetches.aborted)).toBe(await page.evaluate(() => (globalThis as unknown as { fetches: { started: number } }).fetches.started));
+  await page.waitForTimeout(1500);
+  expect(requested.filter((path) => /worker\.min\.js|traineddata|wasm\.js/.test(path)), 'the engine and the models are not fetched after Cancel').toEqual([]);
+});

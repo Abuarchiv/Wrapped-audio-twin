@@ -9,7 +9,7 @@ import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
-import { parseSummary, parseWrapped, scanImages, warmScan } from '../client/scan.ts';
+import { MAX_SCAN_IMAGES, loadProgress, parseSummary, parseWrapped, scanImages, scanMegabytes, slowConnection, stopLoading, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
 import { pointsElsewhere } from '../domain/chat.ts';
@@ -56,6 +56,10 @@ export function Flow(props: FlowProps) {
   const [scanStatus, setScanStatus] = useState('');
   /** On the one-screen way a failed read is told at the top, where the card is: a line under the buttons goes unseen. */
   const [scanProblem, setScanProblem] = useState('');
+  /** Pictures that could not be opened or were left out: told above the card, next to what was read. */
+  const [scanNote, setScanNote] = useState('');
+  /** A reading is under way: it can be cancelled until it is done. */
+  const [scanning, setScanning] = useState(false);
   /** The step a person jumped from to "Save and start searching": the last step is then only consent, and Back returns there. */
   const [quickFrom, setQuickFrom] = useState<number | null>(null);
   const [birthdayStatus, setBirthdayStatus] = useState('');
@@ -208,58 +212,107 @@ export function Flow(props: FlowProps) {
     }
   };
 
+  const scanLabels: Partial<Record<string, string>> = {
+    place: t.f.place, country: t.f.country, age: t.f.age, sign: t.f.sign, listen: t.f.listen, jm: t.f.joined, jy: t.f.joined,
+    a1: t.scanLink, a2: t.scanLink, shared: t.scanLink, genre: t.f.linkGenre, songT: t.f.linkSong, songA: t.f.linkSong, giftT: t.f.giftSong, giftA: t.f.giftSong, plays: t.f.giftSong,
+    artists: t.myArtists, songs: t.mySongs, genres: t.myGenres,
+  };
+  const scanNames = (fieldNames: string[]): string => [...new Set(fieldNames.map((field) => scanLabels[field]).filter(Boolean))].join(', ');
+  /** The fields of the twin's card the reading was not sure of, until they are edited or replaced. */
+  const checkNames = scanNames((Object.keys(marks) as TextPath[]).filter((path) => path.startsWith('claim.') && marks[path] === 'check').map((path) => path.slice('claim.'.length)));
   // Screenshots instead of typing: the browser reads the cards itself, after that one only checks.
   // 'claim': the twin's three cards. 'self': the person's own Wrapped summary (top artists, top songs, top genre).
-  const live = useRef({ draft, step, open: true });
-  useEffect(() => { live.current = { draft, step, open: true }; return () => { live.current.open = false; }; });
+  const live = useRef<{ draft: Draft; step: number; open: boolean; scans: number; stop: AbortController | null }>({ draft, step, open: true, scans: 0, stop: null });
+  useEffect(() => { live.current = { ...live.current, draft, step, open: true }; return () => { live.current.open = false; }; });
   /** `fresh`: screenshots brought from the home page start a new card, whatever an earlier visit left in this tab. */
   const scan = async (who: 'claim' | 'self', files: File[], fresh = false): Promise<void> => {
     if (!files.length) return;
     setScanProblem('');
+    setScanNote('');
     const fail = (text: string): void => { if (full) setScanStatus(text); else { setScanStatus(''); setScanProblem(text); } };
     if (fresh) { live.current.draft = { ...live.current.draft, claim: blankDraft().claim }; setDraft(live.current.draft); }
-    const startedAt = step;
-    // Reading takes a while. A slow scan must not write into a step the person has moved on from.
-    const active = (): boolean => live.current.open && live.current.step === startedAt;
+    const startedAt = step, mine = ++live.current.scans, stop = new AbortController();
+    live.current.stop?.abort(); // an earlier reading that is still going no longer needs its remaining pictures read
+    live.current.stop = stop;
+    setScanning(true);
+    // Reading takes a while. A slow scan must not write into a step the person has moved on from, or after they cancelled.
+    const active = (): boolean => live.current.open && live.current.step === startedAt && live.current.scans === mine;
     const onStep = (i: number, n: number): void => { if (active()) { setScanStatus(t.scanStep(i, n)); stage.field.beat(0.7); } };
     setScanStatus(t.scanLoading);
+    // The first reading loads a few MB: say how far it is.
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+    const offProgress = loadProgress(({ loaded, total }) => { if (active()) setScanStatus(t.scanLoadingBytes(number.format(loaded / 1e6), number.format(total / 1e6))); });
     // A new twin card is told back as a story, the way Wrapped would. Everything else goes straight into the form.
     const tell = mode === 'new' && who === 'claim' && stage.field.ok && !prefersReducedMotion();
     if (tell) setTelling('reading');
-    try {
-      if (who === 'claim') await index.loadAll();
-      const { fields, unclear }: { fields: Partial<Record<string, string>>; unclear: string[] } = who === 'claim'
-        ? await scanImages(files.slice(0, 6), locale, (text, guessed) => parseWrapped(text, index, locale, guessed), onStep)
-        : await scanImages(files.slice(0, 1), locale, parseSummary, onStep);
-      if (!active()) return;
-      if (!Object.keys(fields).length) { fail(who === 'self' ? t.sumNone : t.scanNone); setTelling(null); return; }
+    /** Everything that was filled in, and what of it to check, over all the pictures. */
+    const touched = new Set<string>(), flagged = new Set<string>();
+    /** Puts what was read into the card. */
+    const apply = (fields: Partial<Record<string, string>>, unclear: string[]): Draft => {
       // Typed details win over the screenshot; in the music lists the screenshot adds what is new.
       const before = live.current.draft;
       const next: Draft = who === 'claim' ? { ...before, claim: (full ? mergeScan : replaceScan)(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
       const changed = (field: string): boolean => (next[who] as unknown as Record<string, unknown>)[field] !== (before[who] as unknown as Record<string, unknown>)[field];
       const filled = Object.keys(fields).filter(changed);
-      const fresh: Partial<Record<TextPath, ScanMark>> = {};
-      for (const field of filled) fresh[`${who}.${field}` as TextPath] = unclear.includes(field) ? 'check' : 'ok';
+      const marked: Partial<Record<TextPath, ScanMark>> = {};
+      for (const field of filled) marked[`${who}.${field}` as TextPath] = unclear.includes(field) ? 'check' : 'ok';
       // A place we cannot put on the map is worth a second look too.
-      if (who === 'claim' && filled.includes('place') && !index.resolve(next.claim.place, next.claim.country)) fresh['claim.place'] = 'check';
+      if (who === 'claim' && filled.includes('place') && !index.resolve(next.claim.place, next.claim.country)) marked['claim.place'] = 'check';
+      live.current.draft = next;
       setDraft(next);
-      setMarks((m) => ({ ...m, ...fresh }));
-      const labels: Partial<Record<string, string>> = {
-        place: t.f.place, country: t.f.country, age: t.f.age, sign: t.f.sign, listen: t.f.listen, jm: t.f.joined, jy: t.f.joined,
-        a1: t.scanLink, a2: t.scanLink, shared: t.scanLink, genre: t.f.linkGenre, giftT: t.f.giftSong, giftA: t.f.giftSong, plays: t.f.giftSong,
-        artists: t.myArtists, songs: t.mySongs, genres: t.myGenres,
+      // A marked field that the new card no longer holds (another twin replaced it) loses its mark.
+      setMarks((m) => {
+        const kept = { ...m };
+        for (const path of Object.keys(kept) as TextPath[]) if (path.startsWith(`${who}.`) && !getText(next, path).trim()) delete kept[path];
+        return { ...kept, ...marked };
+      });
+      for (const field of filled) { touched.add(field); if (marked[`${who}.${field}` as TextPath] === 'check') flagged.add(field); }
+      return next;
+    };
+    try {
+      const picked = files.slice(0, who === 'claim' ? MAX_SCAN_IMAGES : 1);
+      // The cards show as soon as the first picture is read, not after the last (the story, if there is one, waits for all).
+      const onRead = (read: { fields: Partial<Record<string, string>>; unclear: string[] }): void => {
+        // Not in the full form: `mergeScan` only fills what is empty, so a later picture that says something else would be dropped
+        // there without a mark. The full form takes everything once, at the end, where a field the pictures disagree on is marked.
+        if (active() && !tell && !full && Object.keys(read.fields).length) apply(read.fields, read.unclear);
       };
-      const names = (fieldNames: string[]): string => [...new Set(fieldNames.map((field) => labels[field]).filter(Boolean))].join(', ');
-      const check = filled.filter((field) => fresh[`${who}.${field}` as TextPath] === 'check');
-      // On the one-screen way the card itself shows what was read.
-      setScanStatus(!full ? '' : `${t.scanDone(names(filled.length ? filled : Object.keys(fields)))}${check.length ? ` ${t.scanUnclear(names(check))}` : ''}`);
+      const { fields, unclear, failed }: { fields: Partial<Record<string, string>>; unclear: string[]; failed: string[] } = who === 'claim'
+        ? await scanImages(picked, locale, (text, guessed) => parseWrapped(text, index, locale, guessed), { onStep, onRead, ready: () => index.loadAll(), signal: stop.signal })
+        : await scanImages(picked, locale, parseSummary, { onStep, onRead, signal: stop.signal });
+      offProgress();
+      if (!active()) return;
+      const notes = [files.length > picked.length ? t.scanLimit(picked.length) : '', failed.length ? t.scanSkipped(failed.length, picked.length) : ''].filter(Boolean).join(' ');
+      if (!Object.keys(fields).length) { fail(failed.length === picked.length ? notes : who === 'self' ? t.sumNone : [t.scanNone, notes].filter(Boolean).join(' ')); setTelling(null); return; }
+      const next = apply(fields, unclear), read = scanNames(touched.size ? [...touched] : Object.keys(fields));
+      // Some fields, but nothing that says who the twin is: the person must know what is still needed.
+      if (who === 'claim' && !hasTwinClue(next.claim)) fail(t.scanPartial(read));
+      // On the one-screen way the card itself shows what was read, and says above it what to check.
+      else if (!full) setScanStatus('');
+      else setScanStatus(`${t.scanDone(read)}${flagged.size ? ` ${t.scanUnclear(scanNames([...flagged]))}` : ''}`);
+      if (full) setScanStatus((status) => [status, notes].filter(Boolean).join(' '));
+      else setScanNote(notes);
       const clues = tell ? cluesOf(next.claim) : [];
       setTelling(clues.length ? clues : null);
     } catch (err) {
-      console.error(err);
+      offProgress();
+      // Cancelled: nothing to tell. A newer reading may be under way by now: it keeps its story.
+      if (!stop.signal.aborted) console.error(err);
       if (active()) fail(t.scanFail);
-      setTelling(null);
+      if (live.current.scans === mine) setTelling(null);
+    } finally {
+      if (live.current.scans === mine) setScanning(false);
     }
+  };
+  useEffect(() => () => live.current.stop?.abort(), []); // leaving the form ends a reading that is still going
+  /** Stops the reading: no further picture is read and the download stops, so a slow connection does not pay for the rest. What was read so far stays. */
+  const cancelScan = (): void => {
+    live.current.scans++;
+    live.current.stop?.abort();
+    stopLoading();
+    setScanning(false);
+    setScanStatus('');
+    setTelling(null);
   };
   /** The clues of a twin card, each as a picture of the story that tells them back. Only what the card carries. */
   const cluesOf = (c: Draft['claim']): Clue[] => {
@@ -279,6 +332,15 @@ export function Flow(props: FlowProps) {
     void scan('claim', files);
   });
   useEffect(() => { addEventListener('paste', pasted); return () => removeEventListener('paste', pasted); }, []);
+  // Someone who opens the page to pick screenshots will pick them: load the reading tool while they look for the pictures,
+  // unless the connection is one where 6 MB should wait for a tap.
+  useEffect(() => {
+    if (mode !== 'new' || slowConnection()) return;
+    const idle = (globalThis as { requestIdleCallback?: (run: () => void) => number }).requestIdleCallback;
+    const timer = idle ? undefined : setTimeout(() => warmScan(locale), 1500);
+    const handle = idle?.(() => warmScan(locale));
+    return () => { if (timer) clearTimeout(timer); if (handle !== undefined) (globalThis as { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback?.(handle); };
+  }, [mode, locale]);
   // Screenshots dropped on the home page: read them as soon as the form is open.
   useEffect(() => {
     const files = mode === 'new' ? takeScreenshots() : null;
@@ -293,6 +355,7 @@ export function Flow(props: FlowProps) {
         {who === 'self' ? t.sumBtn : t.scanBtn}
       </label>
       <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
+      {scanning && <button type="button" className="textlink" data-scan-cancel onClick={cancelScan}>{t.scanCancel}</button>}
     </div>
   );
 
@@ -336,7 +399,7 @@ export function Flow(props: FlowProps) {
     </>
   );
 
-  if (telling === 'reading') return <section className="story reading"><div className="story-text"><p className="say" role="status">{scanStatus}</p></div></section>;
+  if (telling === 'reading') return <section className="story reading"><div className="story-text"><p className="say" role="status">{scanStatus}</p><button type="button" className="textlink" data-scan-cancel onClick={cancelScan}>{t.scanCancel}</button></div></section>;
   if (telling) return <Reveal clues={telling} onDone={() => setTelling(null)} />;
 
   if (!full) {
@@ -351,6 +414,13 @@ export function Flow(props: FlowProps) {
           {!ready && <p className="quiet">{t.qPickText}</p>}
         </div>
         {scanProblem && <p className="error wide" role="alert" data-scan-problem>{scanProblem}</p>}
+        {scanNote && <p className="warn wide" role="status" data-scan-note>{scanNote}</p>}
+        {/* What the reading was not sure of is said right where the card is: a wrong city or song looks as certain as a right one. */}
+        {ready && checkNames && (
+          <p className="warn wide" role="status" data-scan-check>
+            {t.scanUnclear(checkNames)} <button type="button" className="textlink" data-scan-check-open onClick={() => { setError(''); setFull(true); scrollTo(0, 0); }}>{t.qEdit}</button>
+          </p>
+        )}
         {ready && <DraftCard draft={draft} />}
         <form className="form quick-form" noValidate data-quick onSubmit={(e) => void quickSave(e)}>
           {/* Two facts about oneself: the twin's card names them, so they are what lets the two cards find each other.
@@ -371,6 +441,8 @@ export function Flow(props: FlowProps) {
             {!ready ? t.scanBtn : linked ? t.qMore : t.qAddLink}
           </label>
           <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
+          {scanning && <button type="button" className="textlink" data-scan-cancel onClick={cancelScan}>{t.scanCancel}</button>}
+          {!ready && !scanStatus && slowConnection() && <p className="hint wide" data-scan-size>{t.scanSize(String(Math.round(scanMegabytes(locale))))}</p>}
           <p className="error" role="alert">{error}</p>
           <button type="button" className="textlink" data-full onClick={() => { setError(''); setFull(true); scrollTo(0, 0); }}>{ready ? t.qEdit : t.qType}</button>
           {!ready && <a className="textlink" href="https://www.spotify.com/wrapped/" target="_blank" rel="noopener noreferrer" data-open-wrapped>{t.qOpenWrapped}</a>}

@@ -715,7 +715,8 @@ function pulseOf(db: Snapshot): { entries: number; cells: PulseCell[] } {
     cell.n++;
     cells.set(key, cell);
   }
+  // The 40 fullest cells, told in the order of their place: an order by count would say which dot has more cards.
   const top = [...cells.values()].filter((cell) => cell.n >= MIN_PLACE).sort((a, b) => b.n - a.n).slice(0, 40)
-    .map(({ lon, lat }): PulseCell => [lon, lat, 1]);
+    .map(({ lon, lat }): PulseCell => [lon, lat, 1]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { entries: db.entries.size, cells: top };
 }

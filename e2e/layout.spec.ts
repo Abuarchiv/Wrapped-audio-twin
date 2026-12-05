@@ -439,3 +439,56 @@ test('an error on a twin step is a note, not more coral text that looks like the
   expect(colours.error, 'not the colour of the title').not.toBe(colours.title);
   expect(colours.ground, 'it has a ground of its own').not.toBe('rgba(0, 0, 0, 0)');
 });
+
+test('a key link on a throttled network shows a loading mark while the app starts', async ({ browser, request }) => {
+  const tag = `Wait${Date.now()}`;
+  const saved = await request.post('/api/entries/', { data: { alias: 'Waiting', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 62 }, claim: { country: 'NZ', age: 76, link: { artists: [`${tag} One`, `${tag} Two`] } } } });
+  expect(saved.status()).toBe(201);
+  const key = await keep(saved);
+  /** A page whose app scripts are held back (a slow phone, for as long as the test wants) or refused (`fail`). */
+  const open = async (path: string, options: { reducedMotion?: 'reduce'; fail?: boolean } = {}) => {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: options.reducedMotion ?? 'no-preference' })).newPage();
+    const held: (() => Promise<void>)[] = [];
+    let go = false;
+    await page.route(/\/_next\/static\/.*\.js/, (route) => { if (options.fail) void route.abort(); else if (go) void route.continue(); else held.push(() => route.continue()); });
+    await page.goto(path, { waitUntil: 'commit' });
+    await expect(page.locator('html')).toHaveAttribute('data-app', '');
+    return { page, release: async () => { go = true; for (const next of held.splice(0)) await next(); } };
+  };
+  /** The mark as the stylesheet draws it: whether it is shown inside the viewport, its text, and whether it moves. */
+  const mark = (page: Page) => page.evaluate(() => {
+    const s = getComputedStyle(document.body, '::after');
+    const x = parseFloat(s.left) + parseFloat(s.marginLeft), y = parseFloat(s.top) + parseFloat(s.marginTop), w = parseFloat(s.width), h = parseFloat(s.height);
+    const inView = w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= innerWidth && y + h <= innerHeight;
+    const shown = s.content !== 'none' && s.display !== 'none' && s.visibility === 'visible' && Number(s.opacity) > 0 && s.backgroundImage !== 'none' && inView;
+    const moves = document.getAnimations().some((a) => a.effect instanceof KeyframeEffect && a.effect.pseudoElement === '::after' && a.effect.getKeyframes().some((k) => 'backgroundSize' in k));
+    return { shown, text: s.content, moves };
+  });
+
+  // Every language path: the mark is there at the first paint, before any script of the app has run, and it says nothing.
+  for (const locale of LOCALES) {
+    const { page } = await open(`${homePath(locale)}#/me?k=${key}`);
+    await expect.poll(() => mark(page), { message: locale }).toEqual({ shown: true, text: '""', moves: true });
+    await page.context().close();
+  }
+
+  // The app takes over: the mark goes in the same step as the page's content comes back.
+  const slow = await open(`/#/me?k=${key}`);
+  await slow.release();
+  await expect(slow.page.locator('html')).not.toHaveAttribute('data-app', '');
+  expect((await mark(slow.page)).shown).toBe(false);
+  await expect(slow.page.locator('.me')).toBeVisible();
+  await slow.page.context().close();
+
+  // Reduced motion: still there, but still.
+  const calm = await open(`/#/me?k=${key}`, { reducedMotion: 'reduce' });
+  await expect.poll(() => mark(calm.page)).toEqual({ shown: true, text: '""', moves: false });
+  await calm.page.context().close();
+
+  // The app never arrives: the content comes back by itself, and the mark goes with the hiding, not stays forever.
+  const broken = await open(`/#/me?k=${key}`, { fail: true });
+  await expect(broken.page.locator('main')).toBeVisible();
+  expect((await mark(broken.page)).shown).toBe(false);
+  await expect(broken.page.locator('html')).toHaveAttribute('data-app', '');
+  await broken.page.context().close();
+});

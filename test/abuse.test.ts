@@ -500,3 +500,52 @@ test('the check question of a possible twin cannot be answered with anything a s
     await s.close();
   }
 });
+
+// The same person, but the hidden names sit in credits that a name comparison strips ("feat.", "ft.", "with", a remix
+// in brackets) or inside an artist entry that credits two artists, and once spelled one letter off.
+const CREDITS = {
+  ...OPEN_BOOK,
+  self: { ...OPEN_BOOK.self, artists: ['Trueno', 'Rosalía', 'Feid', 'Quevedo', 'Mora feat. Kacey Musgraves', 'Karol G & Kacey Musgravs'],
+    songs: ['Hielo (feat. Kacey Musgraves)', 'Duet ft. Kacey Musgraves - Trueno', 'Night Drive (with Kacey Musgravs) - Feid', 'Tusa [Kacey Musgraves Remix] - Karol G', 'Despechá - Rosalía'] },
+};
+
+test('a name in a credit, a remix or a shared artist entry gives the hidden artist away as well, and is left out wherever a stranger reads the person', async () => {
+  const s = await startApi();
+  try {
+    const owner = (await s.call<CreateEntryResponse>('POST', '/api/entries', CREDITS)).json.token;
+    const mine = { country: 'FR', age: 40, artists: ['Trueno', 'Feid', 'Rosalía'] };
+    const scout = (await s.call<CreateEntryResponse>('POST', '/api/entries', person('Scout', { self: mine }))).json.token;
+    const peek = (await s.call<CreateEntryResponse>('POST', '/api/entries', person('Peek', { visible: false, self: mine }))).json.token;
+    const hers = (people: readonly Person[] | undefined): Person[] => (people ?? []).filter((p) => p.alias === 'Ana');
+    const pair = (await s.call<PeopleResponse>('POST', '/api/me/people', {}, scout)).json.people.find((p) => p.alias === 'Ana')?.pair ?? '';
+    // Both say hi: the chat list shows the artists the two share.
+    await s.call('POST', '/api/me/hello', { pair }, scout);
+    await s.call('POST', '/api/me/hello', { pair }, owner);
+    const replies = {
+      list: hers((await s.call<PeopleResponse>('POST', '/api/me/people', {}, scout)).json.people),
+      search: hers((await s.call<PeopleResponse>('POST', '/api/me/people', { q: 'Mora' }, scout)).json.people),
+      firstLook: hers((await s.call<PeopleResponse>('POST', '/api/me/people', {}, peek)).json.teaser),
+      profile: (await s.call<PersonProfile>('POST', '/api/me/profile', { pair }, scout)).json,
+      chats: (await s.call<MeResponse>('GET', '/api/me', undefined, scout)).json.chats,
+    };
+    assert.equal(replies.firstLook.length, 1, 'the first look shows her');
+    assert.ok(replies.chats.some((c) => c.pair === pair), 'the two have a chat');
+    const secret = 'Kacey Musgraves', parts = (text: string): string[] => text.split(/[\s()[\],&-]+/).filter(Boolean);
+    for (const [where, reply] of Object.entries(replies)) {
+      for (const text of textsOf(reply)) {
+        // Every run of two words of the text, compared as the connection cards are: one letter off counts.
+        const words = parts(text), pairs = words.slice(1).map((w, i) => `${words[i]} ${w}`);
+        assert.equal(pairs.some((p) => sameOnCard(p, secret)), false, `${where}: "${text}" gives away "${secret}"`);
+      }
+    }
+    assert.deepEqual(replies.profile.songs.map((x) => x.title), ['Despechá'], 'the song with no credit stays');
+  } finally {
+    await s.close();
+  }
+});
+
+test('a short hidden artist hides any longer name that holds it as a word: more than needed, never too little', () => {
+  const card = stored('air', { ...OPEN_BOOK, self: { ...OPEN_BOOK.self, artists: ['Trueno', 'Air Supply', 'Fairground'] }, claim: { ...OPEN_BOOK.claim, link: { ...OPEN_BOOK.claim.link, artists: ['Trueno', 'Air'] } } });
+  // "Air Supply" could just as well be a credit of Air; a name that only holds the letters ("Fairground") stays.
+  assert.deepEqual(profileFor(stored('v', person('Viewer')), { ...card, visible: true }, new Map(), new Set())?.artists, ['Trueno', 'Fairground']);
+});

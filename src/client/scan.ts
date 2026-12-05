@@ -430,7 +430,7 @@ export const ASSET_SIZES: Record<string, { size: number; wire: number }> = {
   'worker.min.js': { size: 111_162, wire: 33_590 },
   'tesseract-core-simd-lstm.wasm.js': { size: 3_954_569, wire: 1_469_826 },
   'tesseract-core-lstm.wasm.js': { size: 3_954_181, wire: 1_469_939 },
-  'cities.txt': { size: 898_064, wire: 451_790 },
+  'cities.txt': { size: 974_796, wire: 486_929 },
 };
 /** The model files: compressed already, so this is what travels. */
 export const MODEL_BYTES: Record<string, number> = { eng: 2_937_650, deu: 1_331_558, spa: 2_100_190, por: 1_392_239, fra: 707_406, ita: 1_660_998, nld: 3_005_696, pol: 2_642_356, tur: 2_141_291 };

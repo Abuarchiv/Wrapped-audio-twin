@@ -521,17 +521,24 @@ function pointsAt(c: StoredEntry, target: StoredEntry, entries: readonly StoredE
 
 /**
  * A card that is or was listed for people like its owner counts as describing someone (towards a connection, an offer, or
- * "this could be you") only where it states at least this many of that person's own basics as they typed them. Such an
- * owner's facts, taste and first connection artist were readable, so a stranger can write a card that mirrors theirs in
- * everything but the second artist, one guess per card. Without this, a right guess showed on the guessing card's own
- * page (an offer, a connection, the person gone from its people list) before the person had answered anything, and a
- * card that guessed right was the person's twin, beyond doubt, from the two connection cards alone. What the listed card
- * says about its twin is the one thing the stranger cannot read (offers echo only what the viewer typed). Two, because the
- * shortest way in asks for one's own country and age. A real twin who typed less is still found from their own card's
- * side, as long as that card has not been listed, and the other person's answer then shows the pair to them too.
+ * "this could be you") only where the basics it states the way that person typed them are together as hard to guess as a
+ * country and an age (about 1 in 1,800, by the priors). Such an owner's facts, taste and first connection artist were
+ * readable, so a stranger can write a card that mirrors theirs in everything but the second artist, one guess per card.
+ * Without this, a right guess showed on the guessing card's own page (an offer, a connection, the person gone from its
+ * people list) before the person had answered anything, and a card that guessed right was the person's twin, beyond
+ * doubt, from the two connection cards alone. What the listed card says about its twin is the one thing the stranger
+ * cannot read (offers echo only what the viewer typed), so now they have to guess that too, all of it at once: nothing
+ * shows before. Two facts would not do: a listening time and a star sign are 48 guesses. A country and an age are what
+ * the shortest way in asks for. A real twin who typed less is still found from their own card's side, as long as that
+ * card has not been listed, and the other person's answer then shows the pair to them too.
  */
-export const OWN_FACTS = 2;
-export const cardCounts = (r: Score, describer: StoredEntry): boolean => describer.listedOnce !== true || r.demoAgree >= OWN_FACTS;
+const GUESS_BITS: Readonly<Record<string, number>> = {
+  country: -Math.log2(PRIOR_U.country), place: -Math.log2(PRIOR_U.place[0]), age: -Math.log2(PRIOR_U.age),
+  sign: -Math.log2(PRIOR_U.sign), listen: -Math.log2(PRIOR_U.listen), joined: -Math.log2(PRIOR_U.joinedY),
+};
+export const OWN_BITS = (GUESS_BITS.country ?? 0) + (GUESS_BITS.age ?? 0);
+const ownBits = (r: Score): number => r.fields.reduce((a, f) => a + (f.o === 'agree' ? GUESS_BITS[f.f] ?? 0 : 0), 0);
+export const cardCounts = (r: Score, describer: StoredEntry): boolean => describer.listedOnce !== true || ownBits(r) >= OWN_BITS - 1e-9;
 
 /**
  * Everything person `u` may see. Never another person's data, except what that person's Wrapped says about `u`,

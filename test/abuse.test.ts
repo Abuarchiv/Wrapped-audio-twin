@@ -662,6 +662,8 @@ test('guessing the second artist with one card per guess learns nothing: neither
     'the pair alone': (second) => ({ visible: false, self: {}, claim: { link: { artists: ['Trueno', second] } } }),
     ...Object.fromEntries([0, 2, 4, 6].map((k) => [`listed, ${k} of her facts as the twin's`, (second: string) => ({ self: { country: 'FR', age: 40, ...taste }, claim: { ...some(k), link: { artists: ['Trueno', second] } } })])),
     'her mirror': (second) => ({ self: taste, claim: { ...facts, link: { artists: ['Trueno', second], genre: 'latin r&b' } } }),
+    // Two of her twin's basics guessed right, the cheap ones (four listening times, twelve signs): still nothing to read.
+    'her mirror with her twin\'s listening time and sign': (second) => ({ self: { ...taste, listen: 'latenight', sign: 'virgo' }, claim: { ...facts, link: { artists: ['Trueno', second], genre: 'latin r&b' } } }),
   };
   for (const [shape, card] of Object.entries(shapes)) {
     const seen: string[] = [];

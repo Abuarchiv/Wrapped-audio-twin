@@ -421,6 +421,139 @@ test('candidates: the right second artist confirms for Una, Xavi then sees her a
   }
 });
 
+// Twins are not necessarily mutual: Gus's Wrapped describes Olga, but Olga's own Wrapped describes somebody else, so the
+// second artist on Gus's connection card is on no card of Olga's. What she can name is the song Gus was gifted from her
+// own top tracks.
+const OLGA = {
+  alias: 'Olga', contact: '', lang: 'en', consent: { adult: true, store: true },
+  self: { country: 'DE', place: { label: 'Berlin', lat: 52.4, lon: 13.1 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 } },
+  claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'Latin R&B', song: { title: 'Other Song', artist: 'Trueno' } } },
+};
+const GUS = {
+  alias: 'Gus-private', contact: '', lang: 'en', consent: { adult: true, store: true },
+  self: { country: 'ES', age: 40 },
+  claim: {
+    country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 },
+    link: { artists: ['Neon Heron', 'Paper Orbit'], shared: 7, genre: 'Indie', song: { title: 'Shared Song', artist: 'Paper Orbit' } },
+    gift: { title: 'Afterlight', artist: 'Neon Heron', plays: 40 },
+  },
+};
+async function oneWaySetup(send?: (m: Mail) => Promise<void>) {
+  const s = await startApi(send ? { send } : {});
+  const tg = (await s.call<CreateEntryResponse>('POST', '/api/entries', GUS)).json.token;
+  const to = (await s.call<CreateEntryResponse>('POST', '/api/entries', OLGA)).json.token;
+  const me = (await s.call<MeResponse>('GET', '/api/me', undefined, to)).json;
+  return { s, tg, to, me };
+}
+
+test('one-way: Olga is told that a card describes her and is asked for the gifted song; Gus hears nothing until she answers it, and then both still have to say yes', async () => {
+  const { s, tg, to, me } = await oneWaySetup();
+  try {
+    assert.equal(me.status.links.length, 0, 'a card with another connection card is not a connection');
+    assert.equal(me.status.candidates.length, 1);
+    const [c] = me.status.candidates;
+    assert.equal(c?.ask, 'song');
+    assert.equal(c?.artist, '');
+    const shown = JSON.stringify(me.status.candidates, (key, value: unknown) => (key === 'pair' ? undefined : value));
+    for (const secret of ['Afterlight', 'Neon Heron', 'Paper Orbit', 'Gus', 'Indie', 'Shared Song', '"shared"', 'plays', '40']) assert.ok(!shown.includes(secret), `no ${secret} in the offer`);
+    const pair = c?.pair ?? '';
+    const gus = (): Promise<MeResponse> => s.call<MeResponse>('GET', '/api/me', undefined, tg).then((r) => r.json);
+    assert.deepEqual([(await gus()).status.links, (await gus()).status.candidates], [[], []], 'Gus is told nothing before the check is passed');
+
+    // The hidden artist of the connection card is not the question here, and a wrong answer shows nothing.
+    for (const wrong of ['Paper Orbit', 'Neon Heron', 'Other Song', 'Afterlight – Trueno']) {
+      const r = await tryName(s, to, pair, wrong);
+      assert.deepEqual([r.code, r.json.correct, r.json.status.candidates.length, r.json.status.links.length], [200, false, 1, 0], wrong);
+    }
+    assert.deepEqual([(await gus()).status.links, (await gus()).status.candidates], [[], []], 'wrong answers tell Gus nothing either');
+
+    const right = await tryName(s, to, pair, ' afterlight ');
+    assert.equal(right.json.correct, true);
+    assert.deepEqual(right.json.status.candidates, []);
+    assert.deepEqual([right.json.status.links[0]?.kind, right.json.status.links[0]?.me.confirm, right.json.status.links[0]?.connected], ['inbound', 1, false]);
+
+    // Gus now sees that she said "that is me", and still has to say yes himself; the chat opens after both.
+    const seen = (await gus()).status.links[0];
+    assert.deepEqual([seen?.kind, seen?.them.confirm, seen?.me.confirm, seen?.connected, seen?.alias], ['outbound', 1, null, false, null]);
+    assert.equal((await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tg)).json.status.links[0]?.connected, false, 'she has not said she is open to contact yet');
+    const done = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, to);
+    assert.equal(done.json.status.links[0]?.connected, true);
+  } finally {
+    await s.close();
+  }
+});
+
+test('one-way: a twin who typed one artist of her own connection card is asked the artist her card shows, and a person without a card is never asked an artist nobody could name', async () => {
+  const una = (artists: string[]) => ({ alias: 'Una', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'DE', age: 29, sign: 'pisces' }, claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, link: { artists } } });
+  const xavi = {
+    alias: 'Xavi', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'FR', age: 44, artists: ['Xavi Own Band'] },
+    claim: { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7, genre: 'Indie' }, gift: { title: 'Xavi Gift', artist: 'Neon Heron', plays: 3 } },
+  };
+  for (const artists of [['Neon Heron', 'Paper Orbit'], ['Neon Heron', 'Papr Orbt'], ['Neon Heron']]) {
+    const s = await startApi();
+    try {
+      await s.call('POST', '/api/entries', xavi);
+      const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', una(artists))).json.token;
+      const [c] = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.status.candidates;
+      assert.deepEqual([c?.ask, c?.artist], ['artist', 'Paper Orbit'], `her own card (${artists.join(', ')}) holds the answer`);
+      assert.equal((await tryName(s, token, c?.pair ?? '', 'Xavi Gift')).json.correct, false, 'the gifted song is not what is asked');
+      assert.equal((await tryName(s, token, c?.pair ?? '', 'neon heron')).json.correct, true);
+    } finally {
+      await s.close();
+    }
+  }
+  // Olga typed no connection card; Gus's card names one artist, so no question about its second artist can be answered.
+  const s = await startApi();
+  try {
+    await s.call('POST', '/api/entries', { ...GUS, claim: { ...GUS.claim, link: { artists: ['Neon Heron'], shared: 7, genre: 'Indie' } } });
+    const to = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...OLGA, claim: { ...OLGA.claim, link: { artists: [] } } })).json.token;
+    const [c] = (await s.call<MeResponse>('GET', '/api/me', undefined, to)).json.status.candidates;
+    assert.deepEqual([c?.ask, c?.artist], ['song', '']);
+    assert.equal((await tryName(s, to, c?.pair ?? '', 'Neon Heron')).json.correct, false);
+    assert.equal((await tryName(s, to, c?.pair ?? '', 'Afterlight')).json.correct, true);
+  } finally {
+    await s.close();
+  }
+});
+
+test('one-way: the tries are the same five an hour as for every check question, and "not me" hides the card for good', async () => {
+  const { s, to, me } = await oneWaySetup();
+  try {
+    const pair = me.status.candidates[0]?.pair ?? '';
+    const codes: number[] = [];
+    for (const guess of ['Drake', 'Tití Me Preguntó', 'Blinding Lights', 'Houdini', 'Espresso', 'Afterlight']) codes.push((await tryName(s, to, pair, guess)).code);
+    assert.deepEqual(codes, [200, 200, 200, 200, 200, 429], 'the sixth is refused even though it is right');
+    assert.equal((await s.call('POST', '/api/me/candidate', { pair, notMe: true }, to)).code, 200);
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, to)).json.status.candidates, []);
+    assert.equal((await s.call('POST', '/api/me/candidate', { pair, answer: 'Afterlight' }, to)).code, 404, 'a card that is not offered cannot be claimed');
+  } finally {
+    await s.close();
+  }
+});
+
+test('one-way: nobody is mailed about a card that only might describe them, and Gus is mailed once Olga has said that it is her', async () => {
+  const sent: Mail[] = [];
+  const { s, tg, to, me } = await oneWaySetup(async (m) => { sent.push(m); });
+  try {
+    const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
+    for (const [token, email] of [[tg, 'gus@example.org'], [to, 'olga@example.org']] as const) {
+      assert.equal((await s.call('PUT', '/api/me/email', { email }, token)).code, 200);
+      await s.call('POST', '/api/mail', { code: codeOf(sent.at(-1)), action: 'ok' });
+    }
+    const before = sent.length;
+    assert.equal(me.status.candidates.length, 1);
+    await s.call('PUT', '/api/me', OLGA, to);
+    assert.equal(sent.length, before, 'a possible twin of this kind gets no "someone fits your card" mail');
+    const pair = me.status.candidates[0]?.pair ?? '';
+    assert.equal((await tryName(s, to, pair, 'Afterlight')).json.correct, true);
+    assert.equal(sent.length, before + 1);
+    assert.equal(sent.at(-1)?.to, 'gus@example.org');
+    assert.doesNotMatch(JSON.stringify(sent.at(-1)), /Olga|Afterlight|Berlin|Trueno/i, 'no card data in the mail');
+  } finally {
+    await s.close();
+  }
+});
+
 test('candidates: wrong answers are rate limited, the right one does not get through afterwards', async () => {
   const { s, tu, me } = await candidateSetup();
   try {

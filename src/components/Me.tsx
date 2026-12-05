@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { attention, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
+import { attention, candidatesTitle, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
 import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
@@ -300,7 +300,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
     <section className="me">
       <div className="duo" aria-hidden="true" ref={duo} />
       <header className="me-head">
-        <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : asking ? t.candTitle : t.openTitle}</h1>
+        <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : asking ? candidatesTitle(status.candidates, t) : t.openTitle}</h1>
         {lede && <p className="lede">{lede}</p>}
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>

@@ -77,13 +77,20 @@ export interface Link {
 }
 /**
  * A card that might describe the viewer but is not shown as a connection. The viewer sees what that card says about
- * them (data about the viewer) and its first connection artist; the second one is the check question.
+ * them (data about the viewer) and, for `ask: 'artist'`, its first connection artist; what is asked is the check question.
  */
 export interface Candidate {
   /** Same pair id as for links. */
   pair: string;
   card: Pick<PublicCard, 'country' | 'place' | 'age' | 'sign' | 'listen' | 'joined'>;
-  /** The first artist of the connection card. */
+  /**
+   * What the viewer has to name. `artist`: the second artist of the connection card, which the viewer's own card shows
+   * when the two twins see one card. `song`: the song Wrapped gifted from the viewer's own top tracks, for a card whose
+   * connection card is not the viewer's own (twins are not necessarily mutual), where only the viewer's own listening
+   * can answer.
+   */
+  ask: 'artist' | 'song';
+  /** The first artist of the connection card; empty for `ask: 'song'`, which shows nothing of the card's music. */
   artist: string;
   /** Only the basics, compared with the viewer's own card. */
   checks: Checks;

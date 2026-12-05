@@ -6,6 +6,8 @@ import type { EntryInput } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { monthName } from './cards.ts';
 import { placeText } from './places.ts';
+import { cluesOfClaim } from './recognition.ts';
+import type { Clues } from './recognition.ts';
 
 export type PosterClaim = NonNullable<EntryInput['claim']>;
 export type PosterTexts = Pick<Messages, 'twinPlace' | 'age' | 'sign' | 'listen' | 'joined' | 'signs' | 'listens' | 'storyHop'>;
@@ -22,19 +24,23 @@ export interface PosterClues {
  * real twin knows it: it is the secret that proves who is who. Other fields (genre, shared song, gift) stay off as well.
  */
 export function posterClues(claim: PosterClaim, t: PosterTexts, locale: Locale): PosterClues {
+  return clueRows(cluesOfClaim(claim) ?? NO_CLUES, t, locale);
+}
+
+const NO_CLUES: Clues = { place: null, country: null, age: null, sign: null, listen: null, joined: null, artist: null };
+
+/** The same rows for clues that arrived in a link: the poster, the post and the page that asks "Is this you?" read alike. */
+export function clueRows(clues: Clues, t: PosterTexts, locale: Locale): PosterClues {
   const rows: PosterRow[] = [];
-  const place = placeText(claim.place?.label, claim.country, locale);
+  const place = placeText(clues.place, clues.country, locale);
   if (place) rows.push({ label: t.twinPlace, value: place });
-  if (claim.age != null) rows.push({ label: t.age, value: String(claim.age) });
-  const sign = claim.sign ? t.signs[SIGNS.indexOf(claim.sign)] : undefined;
+  if (clues.age !== null) rows.push({ label: t.age, value: String(clues.age) });
+  const sign = clues.sign ? t.signs[SIGNS.indexOf(clues.sign)] : undefined;
   if (sign) rows.push({ label: t.sign, value: sign });
-  const listen = claim.listen ? t.listens[LISTEN_TIMES.indexOf(claim.listen)] : undefined;
+  const listen = clues.listen ? t.listens[LISTEN_TIMES.indexOf(clues.listen)] : undefined;
   if (listen) rows.push({ label: t.listen, value: listen });
-  if (claim.joined) rows.push({ label: t.joined, value: `${claim.joined.m ? `${monthName(claim.joined.m, locale)} ` : ''}${claim.joined.y}` });
-  // Storage drops empty artist slots, so a lone artist could be the second one.
-  const artists = claim.link?.artists ?? [];
-  const first = artists.length >= 2 ? artists[0]?.trim() : undefined;
-  return { rows, hop: first ? t.storyHop(first) : null };
+  if (clues.joined) rows.push({ label: t.joined, value: `${clues.joined.m ? `${monthName(clues.joined.m, locale)} ` : ''}${clues.joined.y}` });
+  return { rows, hop: clues.artist ? t.storyHop(clues.artist) : null };
 }
 
 export const hasClues = (clues: PosterClues): boolean => clues.rows.length > 0 || clues.hop !== null;

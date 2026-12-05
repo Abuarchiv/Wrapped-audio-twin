@@ -142,6 +142,9 @@ export function fromEntry(entry: Entry): Draft {
   };
 }
 
+/** The years someone can have joined Spotify in the form; a link that carries a join year is held to the same range. */
+export const JOIN_YEARS = { first: 2008, last: 2026 } as const;
+
 /** The six steps of the form. Steps 0 to 2 are about the twin, 3 and 4 about the person, 5 about reaching them. */
 export const STEP_COUNT = 6;
 /** The private comparison uses the same form up to the person's music: consent is only for the search. */

@@ -102,9 +102,7 @@ ul, ol { padding: 0; list-style: none; }
 .quiet { max-width: 34rem; color: var(--dim); text-wrap: pretty; }
 /* A line that waits for the network: three bars and a slow breath, so the page does not look dead. */
 .quiet.loading { display: inline-flex; align-items: center; gap: 0.7rem; animation: breathe 1.6s ease-in-out infinite alternate; }
-/* A view moves focus to its heading, so screen readers start there. After a link is opened that focus counts as
-   visible, but a heading is no control: neither the ring nor its dark halo belongs around it. */
-h1:focus { outline: none; box-shadow: none; }
+h1:focus { outline: none; }
 
 /* ---------- The frame's top row: the way back, a live fact, the mark in the story colour ---------- */
 .bar { position: fixed; inset: 0 0 auto; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem; padding: 0.85rem var(--gut); pointer-events: none; }

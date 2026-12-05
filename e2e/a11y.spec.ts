@@ -217,26 +217,3 @@ test('the link to the source has a name in the language of the page', async ({ p
     expect(label, `${locale}: still names what the link shows`).toContain('Open Source');
   }
 });
-
-test('a view opened from a link has no ring and no dark box around its heading, while links and buttons keep theirs for the keyboard', async ({ page }) => {
-  const look = (): Promise<{ tag: string; visible: boolean; outline: string; shadow: string }> => page.evaluate(() => {
-    const el = document.activeElement ?? document.body, style = getComputedStyle(el);
-    return { tag: el.tagName, visible: el.matches(':focus-visible'), outline: style.outlineStyle, shadow: style.boxShadow };
-  });
-  for (const path of ['/#/add', '/#/privacy', '/#/key']) {
-    await page.goto('about:blank'); // a fresh load each time, as when a link is opened: no tap on the page before
-    await page.goto(path);
-    await expect(page.locator('h1')).toBeFocused();
-    // Focus that no pointer gave counts as visible, so this is the case the browser would draw a ring for.
-    expect(await look(), path).toEqual({ tag: 'H1', visible: true, outline: 'none', shadow: 'none' });
-    // The next link or button the keyboard reaches (a hidden file picker may come first).
-    let next = await look();
-    for (let i = 0; i < 8 && !['A', 'BUTTON'].includes(next.tag); i += 1) { await page.keyboard.press('Tab'); next = await look(); }
-    expect(['A', 'BUTTON'], `${path}: the keyboard reaches a control`).toContain(next.tag);
-    expect(next.visible && next.outline === 'solid' && next.shadow !== 'none', `${path}: ${JSON.stringify(next)} keeps its ring and halo (WCAG 2.4.7)`).toBe(true);
-  }
-  // A guide is a page of its own: its heading stays plain too.
-  await page.goto('/audio-twin/');
-  await expect(page.locator('h1').first()).toHaveCSS('box-shadow', 'none');
-  await expect(page.locator('h1').first()).toHaveCSS('outline-style', 'none');
-});

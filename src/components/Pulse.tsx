@@ -123,10 +123,11 @@ export function StandMoments() {
         </Moment>
       )}
       {stand.places.length >= 2 && (
-        <Moment story="you" scene={(s) => momentScene(s, 'places')} className="m-places" aria-labelledby="pulse-where">
+        <Moment story="you" scene={(s) => momentScene(s, 'places')} className="m-places" aria-labelledby="pulse-where-n pulse-where">
           {(seen) => (
             <>
-              <CountUp to={stand.countries} locale={locale} run={seen} />
+              {/* The region is named with its number: "countries are in." alone says nothing. */}
+              <CountUp to={stand.countries} locale={locale} run={seen} id="pulse-where-n" />
               <Words as="h2" className="say" id="pulse-where" text={t.state.inPlaces} />
               {/* Each bar is as long as its share of the country with the most cards. */}
               <ol className="bars">

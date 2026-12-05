@@ -250,3 +250,12 @@ for (const how of ['calm', 'reduced motion'] as const) {
     await context.close();
   });
 }
+
+test('the places region is named with its number', async ({ page }) => {
+  await busyPulse(page);
+  for (const path of ['/', '/#/pulse']) {
+    await page.goto(path);
+    await expect(page.locator('.m-places'), path).toHaveAccessibleName(`4 ${en.state.inPlaces}`);
+    await expect(page.getByRole('region', { name: `4 ${en.state.inPlaces}` }), path).toHaveCount(1);
+  }
+});

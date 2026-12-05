@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Entry } from '../src/domain/types.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
-import { openStore, pgDriver, pooledUrl, REPORTER_AGE_MS, sqliteDriver } from '../src/server/store.ts';
+import { openStore, pgDriver, pooledUrl, REPORTER_AGE_MS, SAVE_RETRY_MS, sqliteDriver } from '../src/server/store.ts';
 import type { Driver } from '../src/server/store.ts';
 import { ownSchema, TEST_DATABASE_URL } from './helpers/database.ts';
 
@@ -325,4 +325,14 @@ test(`Store (${backend}): a visit keeps a card out of the purge, once a day, wit
   } finally {
     await one.close(); await two.close();
   }
+});
+
+test(`Store (${backend}): a request id is kept for its day only: the next save on any instance clears what is older`, async () => {
+  const raw = await driver(), store = await openStore(raw);
+  try {
+    const old = `old-${Date.now()}`, fresh = `new-${Date.now()}`, now = Date.now();
+    assert.equal(await store.claimSave(old, { id: 'card-old', sealed: 's', digest: 'd' }, now - SAVE_RETRY_MS - 1000), null);
+    assert.equal(await store.claimSave(fresh, { id: 'card-new', sealed: 's', digest: 'd' }, now), null);
+    assert.deepEqual((await raw.all<{ rid: string }>('SELECT rid FROM saves WHERE rid IN (?, ?)', [old, fresh])).map((r) => r.rid), [fresh], 'no purge needed');
+  } finally { await store.close(); }
 });

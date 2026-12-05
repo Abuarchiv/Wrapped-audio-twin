@@ -1971,6 +1971,45 @@ test('the typed screen says when a place is unknown, names an artist that is too
   await expect(page.locator('.error')).toHaveText(MESSAGES.en.errLong(MESSAGES.en.f.cardPair, 80));
 });
 
+test('a save whose answer never arrived is pressed again: one card, and "my search" opens with its key', async ({ page, request }) => {
+  const problems = watch(page);
+  const cards = async (): Promise<number> => ((await (await request.get('/api/pulse/')).json()) as { entries: number }).entries;
+  const before = await cards();
+  const tag = `S${Date.now().toString(36)}`;
+  // The first save reaches the server and is stored, but its answer is lost on the way back (a dropped connection).
+  const sent: string[] = [];
+  let lost = false;
+  await page.route(/\/api\/entries\/?$/, async (route) => {
+    sent.push(route.request().postData() ?? '');
+    if (lost) { await route.continue(); return; }
+    lost = true;
+    await route.fetch();
+    await route.abort('connectionreset');
+  });
+  await page.goto('/#/add?type');
+  await page.fill('#f-claim-place', 'Reykjav');
+  const option = page.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await page.fill('#f-claim-a1', `${tag} Glass Ferry`);
+  await page.fill('#f-claim-a2', `${tag} Quiet Comet`);
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.netError);
+  expect(await cards(), 'the card was stored all the same').toBe(before + 1);
+  // The person presses save again: the same request id brings back that card and its key.
+  await page.click('[data-typed-save]');
+  await expect(page).toHaveURL(/#\/saved$/);
+  const ids = sent.map((body) => (JSON.parse(body) as { request?: string }).request);
+  expect(ids).toHaveLength(2);
+  expect(ids[0]).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  expect(ids[1], 'the retry names the same save').toBe(ids[0]);
+  expect(await cards(), 'one card, not two').toBe(before + 1);
+  await page.goto('/#/me');
+  await expect(page.locator('.me h1')).toHaveText(MESSAGES.en.openTitle);
+  expect(await page.evaluate(() => sessionStorage.getItem('wat.draft.request')), 'saved: the next card gets an id of its own').toBeNull();
+  expect(problems.filter((p) => !/ERR_CONNECTION_RESET|Failed to load resource/.test(p))).toEqual([]);
+});
+
 test('the first screen shows which screenshots are meant, and the fields people get wrong say what they want', async ({ page }) => {
   await page.goto('/#/add');
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);

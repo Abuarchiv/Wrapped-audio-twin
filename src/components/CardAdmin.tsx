@@ -7,12 +7,13 @@ import type { MeResponse, PersonProfile } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy, useTitleFocus } from './hooks.ts';
 import { usePlainScene } from './Me.tsx';
+import { Notify } from './Notify.tsx';
 import { OtherCards } from './OtherCards.tsx';
 import { PhotoPicker, ProfileView } from './Profile.tsx';
 
 /** Behind one's own mark: the profile (photo, bio, who sees it) and everything that manages the card. */
 export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; onDeleted(): void; onChanged(): void }) {
-  const { t, locale, sessionKey, refreshPulse } = useApp();
+  const { t, locale, sessionKey, pulse, refreshPulse } = useApp();
   const titleRef = useTitleFocus();
   usePlainScene();
   const [profile, setProfile] = useState<PersonProfile | null>(null);
@@ -55,7 +56,9 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
   };
   const link = keyLink(location.origin, locale, sessionKey ?? '');
   const { entry } = data;
-  const mailLine = data.mail === 'ok' ? t.mailOn(entry.email ?? '') : data.mail === 'asked' ? t.mailWait(entry.email ?? '') : t.mailOff;
+  // A confirmed address is a line; anything short of that is an action: leave an address, send its mail again, or correct it.
+  const mailLine = data.mail === 'ok' ? t.mailOn(entry.email ?? '') : t.mailOff;
+  const mailAction = data.mail !== 'ok' && pulse?.mail !== false;
   return (
     <section className="home-tab card-admin" aria-labelledby="card-title">
       <h1 className="title" id="card-title" tabIndex={-1} ref={titleRef}>{t.manage}</h1>
@@ -80,6 +83,7 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
         {profile?.photo && <button type="button" className="btn-line" data-photo-remove disabled={busy} onClick={() => run(() => api.deletePhoto(), '')}>{t.profPhotoRemove}</button>}
       </div>
       <p className="hint">{t.profPhotoHint}</p>
+      {mailAction && <Notify stored={data.mail != null} pending={data.mail === 'asked' ? entry.email : null} onStored={() => onChanged()} />}
       <section className="panel" aria-label={t.edit}>
         <div className="row">
           <a className="btn-line" href="#/edit">{t.edit}</a>
@@ -100,7 +104,7 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
           <div className="row"><button type="button" className="btn-line" data-copy onClick={() => void copyKey(link)}>{t.copyKey}</button></div>
           <p className="hint">{t.keyWarning}</p>
         </details>
-        <p className="hint mail-line">{mailLine}</p>
+        {!mailAction && <p className="hint mail-line">{mailLine}</p>}
       </section>
       <p className="status-live" aria-live="polite">{status}</p>
     </section>

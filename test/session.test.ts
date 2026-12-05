@@ -81,3 +81,18 @@ test('a link with a key opens a card on a bare device at once, but asks first wh
   session.arrive(D);
   assert.equal(session.offered(), null, 'a key the server refused is never offered');
 });
+
+test('storage that refuses a write does not make set() or clear() throw: the cookie still carries the card', () => {
+  const d = device(`wat_key=${A}`);
+  // A full or blocked storage: every write throws, as a QuotaExceededError or a SecurityError does.
+  const refuse = (): never => { throw new DOMException('full', 'QuotaExceededError'); };
+  Object.assign(localStorage, { setItem: refuse, removeItem: refuse });
+  Object.assign(globalThis, { addEventListener: () => undefined, removeEventListener: () => undefined });
+  const heard: number[] = [];
+  const stop = session.subscribe(() => heard.push(1));
+  assert.doesNotThrow(() => session.set(B), 'a card that was just created must not be reported as a failure');
+  assert.equal(heard.length, 1, 'the page still hears of the new card');
+  assert.doesNotThrow(() => session.clear());
+  assert.equal(d.jar(), '', 'signing out still removes the cookie');
+  stop();
+});

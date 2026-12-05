@@ -3,7 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api } from '../client/api.ts';
+import { api, ApiError } from '../client/api.ts';
 import { attention } from '../client/cards.ts';
 import { hashStore, isHomeView } from '../client/hash-route.ts';
 import type { View } from '../client/hash-route.ts';
@@ -78,6 +78,13 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     return () => { created.destroy(); setStage(null); };
   }, []);
 
+  // public/route.js held the page's own content back for a link into the app. Once the stage exists the views decide what shows,
+  // unless a card's home is still about to replace it: then the mark stays until it has. A layout effect on purpose: it runs before
+  // the views' own effects, which move focus to their heading, and a heading inside hidden content cannot take focus.
+  useLayoutEffect(() => {
+    if (stage && (view !== null || !sessionKey || !home)) document.documentElement.removeAttribute('data-app');
+  }, [stage, view, sessionKey, home]);
+
   // A link that carries the key ("#/me?k=…") signs this device in. The key then leaves the address bar.
   useEffect(() => {
     const key = keyFromHash(hashStore.get());
@@ -102,7 +109,13 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     let live = true;
     const look = (): void => {
       if (document.visibilityState !== 'visible') return;
-      api.me().then((data) => { if (live) { setWaiting(attention(data)); setMarkText(initialsOf(data.entry.alias, data.entry.self.artists)); } }, () => { /* no dot is the quiet default */ });
+      api.me().then((data) => { if (live) { setWaiting(attention(data)); setMarkText(initialsOf(data.entry.alias, data.entry.self.artists)); } }, (err: unknown) => {
+        // Away from "my search" nothing else asks: a card that is gone must not stay signed in behind the open page. Any other problem: no dot is the quiet default.
+        if (!live || !away || !(err instanceof ApiError && err.status === 401)) return;
+        setWaiting(0);
+        setMarkText('');
+        session.refuse(sessionKey);
+      });
     };
     look();
     const timer = away ? setInterval(look, AWAY_MS) : undefined;
@@ -113,8 +126,9 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   const refreshPulse = useCallback(() => {
     api.pulse().then((data) => {
       // Counted honestly: how many cards were added since the last visit on this device.
-      const last = Number(localStorage.getItem(PULSE_SEEN)) || 0;
-      localStorage.setItem(PULSE_SEEN, String(data.entries));
+      let last = 0;
+      // Blocked storage only means "new since the last visit" cannot be told: the count itself still shows.
+      try { last = Number(localStorage.getItem(PULSE_SEEN)) || 0; localStorage.setItem(PULSE_SEEN, String(data.entries)); } catch { /* no memory of earlier visits */ }
       setPulse((prev) => ({ data, fresh: last && data.entries > last ? data.entries - last : prev.fresh }));
     }).catch(() => { /* the line stays at "nobody yet" */ });
   }, []);

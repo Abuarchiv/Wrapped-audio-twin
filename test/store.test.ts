@@ -39,10 +39,10 @@ test(`Store (${backend}): two instances see each other's changes`, async () => {
     assert.equal(c.entries.get(other)?.alias, 'B', 'whoever writes from a stale view reloads afterwards');
     assert.deepEqual(c.verdicts.get(`${pair}|${id}`), { confirm: 1, share: 1 });
 
-    await one.setMail({ id, email: 'a@b.de', code: `c-${id}`, ok: 0, asked: now, told: '' });
+    await one.askMail(id, 'a@b.de', `c-${id}`);
     const row = await two.mailByCode(`c-${id}`);
     assert.ok(row);
-    await one.setMail({ ...row, ok: 1 });
+    assert.equal(await one.confirmMail(row.code), id);
     assert.equal((await two.mail(id))?.ok, 1);
 
     const k = `k-${id}`;
@@ -324,5 +324,108 @@ test(`Store (${backend}): a visit keeps a card out of the purge, once a day, wit
     assert.equal((await one.sync()).entries.has(id), false, 'and expires, like any card, once the visit is old enough');
   } finally {
     await one.close(); await two.close();
+  }
+});
+
+test(`Store (${backend}): the purge removes what is left of a card that is gone, and nothing of a card that is still there`, async () => {
+  const raw = await driver(), store = await openStore(raw);
+  const gone = `gone-${Date.now()}`, kept = `kept-${Date.now()}`, third = `third-${Date.now()}`, now = Date.now();
+  try {
+    await store.insert(kept, `h-${kept}`, card('K'), now);
+    await store.insert(third, `h-${third}`, card('T'), now);
+    // As a request still running during a deletion left them (before this was fixed, a mail wrote its row back).
+    const lost = `${gone}:${kept}`, live = `${kept}:${third}`;
+    await raw.all("INSERT INTO mail VALUES (?, 'gone@example.org', ?, 1, 0, '')", [gone, `c-${gone}`]);
+    await raw.all("INSERT INTO photos VALUES (?, 't', 'f', 0)", [gone]);
+    for (const [pair, person] of [[lost, gone], [lost, kept]] as const) {
+      await raw.all('INSERT INTO verdicts VALUES (?, ?, 1, 1, ?)', [pair, person, now]);
+      await raw.all('INSERT INTO advances VALUES (?, ?)', [pair, person]);
+      await raw.all('INSERT INTO hellos VALUES (?, ?, 1, ?)', [pair, person, now]);
+      await raw.all("INSERT INTO flags VALUES (?, ?, 'other', ?)", [pair, person, now]);
+      await raw.all("INSERT INTO messages VALUES (?, ?, ?, 'hi', ?, NULL)", [`m-${pair}-${person}`, pair, person, now]);
+    }
+    await raw.all("INSERT INTO mail VALUES (?, 'kept@example.org', ?, 1, 0, '')", [kept, `c-${kept}`]);
+    await store.setVerdict(live, kept, 1, 1, now);
+    await store.setHello(live, third, 1, now);
+    await store.addMessage({ id: `m-${live}`, pair: live, sender: third, body: 'hi', at: now, seen: null });
+    assert.equal((await store.sync()).verdicts.has(`${lost}|${kept}`), true);
+
+    assert.equal(await store.purge(now - 180 * 86_400_000), 0, 'no card is old enough');
+    for (const table of ['mail', 'photos', 'verdicts', 'advances', 'hellos', 'flags', 'messages']) {
+      const left = await raw.all(`SELECT * FROM ${table} WHERE ${table === 'mail' || table === 'photos' ? 'id' : 'pair'} LIKE ?`, [`%${gone}%`]);
+      assert.deepEqual(left, [], `${table}: nothing of the deleted card`);
+    }
+    assert.equal((await store.sync()).verdicts.has(`${lost}|${kept}`), false, 'and the instance forgets the verdict');
+    assert.equal((await store.mail(kept))?.email, 'kept@example.org');
+    assert.equal((await store.sync()).verdicts.has(`${live}|${kept}`), true);
+    assert.equal((await store.hellos(kept)).size, 1);
+    assert.equal((await store.messages(live)).length, 1);
+  } finally {
+    await store.remove(kept); await store.remove(third);
+    await store.close();
+  }
+});
+
+test(`Store (${backend}): writes that arrive after a card was deleted leave nothing of it`, async () => {
+  const store = await openStore(await driver());
+  const id = `late-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`, now = Date.now();
+  try {
+    await store.insert(id, `h-${id}`, card('A'), now);
+    await store.insert(other, `h-${other}`, card('B'), now);
+    await store.askMail(id, 'a@example.org', `c-${id}`);
+    assert.equal(await store.confirmMail(`c-${id}`), id);
+    const row = await store.mail(id);
+    assert.ok(row);
+    assert.equal(await store.markTold(id, row.email, row.told, 'x:match'), true, 'a mark goes onto the row as it was read');
+    assert.equal(await store.markTold(id, row.email, row.told, 'x:yes'), false, 'but not twice: the first one changed it');
+    await store.remove(id);
+    // What a request that began before the deletion still writes afterwards.
+    assert.equal(await store.markTold(id, row.email, 'x:match', 'x:match y:yes'), false);
+    assert.equal(await store.confirmMail(`c-${id}`), null);
+    assert.equal(await store.askMail(id, 'a@example.org', `c-${id}`), null);
+    await store.addMessage({ id: `m-${id}`, pair, sender: other, body: 'are you there', at: now, seen: null });
+    assert.equal(await store.mail(id), null);
+    assert.equal((await store.messages(pair)).length, 0);
+  } finally {
+    await store.remove(other);
+    await store.close();
+  }
+});
+
+test(`Store (${backend}): an address is only ever written as the request that read it expects`, async () => {
+  const store = await openStore(await driver());
+  const id = `addr-${Date.now()}`, now = Date.now();
+  try {
+    await store.insert(id, `h-${id}`, card('A'), now);
+    await store.askMail(id, 'a@example.org', `c1-${id}`);
+    await store.confirmMail(`c1-${id}`);
+    const read = await store.mail(id);
+    assert.ok(read);
+    assert.equal(await store.markTold(id, 'a@example.org', '', 'x:match'), true);
+    // The same address saved again keeps what it has: its code (the mail already sent stays valid), its confirmation, its marks.
+    assert.deepEqual(await store.askMail(id, 'a@example.org', `c2-${id}`), { id, email: 'a@example.org', code: `c1-${id}`, ok: 1, asked: 0, told: 'x:match' });
+
+    // Unsubscribed, then the same address given again: a request that read the confirmed row must not mail the new,
+    // unconfirmed one.
+    assert.equal(await store.stopMail(`c1-${id}`), true);
+    await store.askMail(id, 'a@example.org', `c3-${id}`);
+    assert.equal(await store.markTold(id, 'a@example.org', '', 'y:yes'), false, 'not confirmed');
+    // Another address, confirmed meanwhile: a request that read the old one must not write onto it (it would mail the old one).
+    await store.askMail(id, 'b@example.org', `c4-${id}`);
+    await store.confirmMail(`c4-${id}`);
+    assert.equal(await store.markTold(id, 'a@example.org', '', 'y:yes'), false, 'another address');
+    assert.equal(await store.markTold(id, 'b@example.org', '', 'y:yes'), true);
+
+    // The confirmation mail of an old address went out after the address was changed: the new one is not "asked".
+    await store.askMail(id, 'c@example.org', `c5-${id}`);
+    await store.markAsked(id, `c4-${id}`, now);
+    assert.equal((await store.mail(id))?.asked, 0);
+    await store.markAsked(id, `c5-${id}`, now);
+    assert.equal((await store.mail(id))?.asked, now);
+    assert.equal(await store.stopMail(`c4-${id}`), false, 'the old link stops nothing');
+    assert.equal((await store.mail(id))?.email, 'c@example.org');
+  } finally {
+    await store.remove(id);
+    await store.close();
   }
 });

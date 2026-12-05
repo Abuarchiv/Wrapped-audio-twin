@@ -443,9 +443,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const row = typeof b.code === 'string' && b.code.length < 80 ? await store.mailByCode(b.code) : null;
       if (!row) return error(404, 'mail_link_invalid', 'This link is no longer valid.');
       if (b.action === 'stop') {
-        await store.delMail(row.id);
+        // By the code of the link: a newer address set meanwhile has another code, and stays with the card.
+        const stopped = await store.stopMail(row.code);
         const u = db.entries.get(row.id);
-        if (u) { const { id, ...own } = u; await store.update(id, { ...own, email: null }, now); }
+        if (u && stopped) { const { id, ...own } = u; await store.update(id, { ...own, email: null }, now); }
         return reply(200, { state: 'stopped' });
       }
       // Only the row that has this code, and never brought back: unsubscribed or deleted meanwhile, the link is gone.

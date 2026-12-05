@@ -207,6 +207,8 @@ export interface Store {
    */
   markTold(id: string, email: string, before: string, after: string): Promise<boolean>;
   delMail(id: string): Promise<void>;
+  /** Unsubscribes the address that has this code, and only that one. Returns whether there was such a row. */
+  stopMail(code: string): Promise<boolean>;
   close(): Promise<void>;
 }
 
@@ -473,6 +475,7 @@ export async function openStore(db: Driver): Promise<Store> {
     markTold: async (id, email, before, after) =>
       (await db.all('UPDATE mail SET told = ? WHERE id = ? AND email = ? AND ok = 1 AND told = ? RETURNING id', [after, id, email, before])).length > 0,
     async delMail(id) { await db.all('DELETE FROM mail WHERE id = ?', [id]); },
+    stopMail: async (code) => (await db.all('DELETE FROM mail WHERE code = ? RETURNING id', [code])).length > 0,
     close: () => db.close(),
   };
 }

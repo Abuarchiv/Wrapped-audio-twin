@@ -72,6 +72,8 @@ function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit
   const [typing, setTyping] = useState(!known);
   const [noArmed, setNoArmed] = useState(false);
   const [status, setStatus] = useState('');
+  // Once the tries are used up, "That's me" waits: another tap is refused too, and "That's not me" is no try, so it stays.
+  const [limited, setLimited] = useState(false);
   const inputId = `cand-${candidate.pair}`;
   const rows = factRows(
     { ...candidate.card, link: { artists: [], shared: null, genre: null, song: null }, gift: { title: null, artist: null, plays: null } },
@@ -83,7 +85,8 @@ function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit
     setStatus('');
     call().then((res) => { onDone(res.correct); onStatus(res.status); }, (err: unknown) => {
       if (err instanceof ApiError && (err.status === 404 || err.status === 401)) onGone();
-      else setStatus(err instanceof ApiError && err.code === 'rate_limited' ? t.candLimit : errorText(err, t));
+      else if (err instanceof ApiError && err.code === 'rate_limited') { setStatus(t.candLimit); setLimited(true); }
+      else setStatus(errorText(err, t));
     }).finally(() => setBusy(false));
   };
   const submit = (e: FormEvent): void => {
@@ -93,18 +96,19 @@ function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit
   };
   return (
     <article className="link-card" aria-label={song ? t.candOneTitle : t.candTitle}>
-      <FactList rows={rows} />
+      {/* The question comes before the evidence, as on a connection: with the rows above it, the field sat two screens down on a phone. */}
       <form className="notify" noValidate onSubmit={submit}>
         <p className="quiet">{song ? t.candSongAsk : typing ? t.candAsk(candidate.artist) : t.candOwnAsk(candidate.artist, known)}</p>
         <div className="row">
           {typing && <label className="sr" htmlFor={inputId}>{song ? t.candSongLabel : t.candLabel}</label>}
           {typing && <input className="input" id={inputId} type="text" autoComplete="off" maxLength={120} placeholder={song ? t.candSongLabel : t.candLabel} value={answer} disabled={busy} onChange={(e) => setAnswer(e.target.value)} />}
-          <button type="submit" className="btn" data-cand-yes disabled={busy || !answer.trim()}>{t.candYes}</button>
+          <button type="submit" className="btn" data-cand-yes disabled={busy || limited || !answer.trim()}>{t.candYes}</button>
           {/* Saying no is final, so it takes a second click. */}
           <button type="button" className="btn-line btn-danger" data-cand-no disabled={busy} onClick={() => (noArmed ? run(() => api.rejectCandidate(candidate.pair), () => undefined) : setNoArmed(true))}>{noArmed ? t.noSure : t.no}</button>
         </div>
       </form>
       <p className="status-live" role="status" aria-live="polite">{status}</p>
+      <FactList rows={rows} />
     </article>
   );
 }

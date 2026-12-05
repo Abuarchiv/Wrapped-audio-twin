@@ -179,12 +179,13 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     // The hash of a mailbox, for limits that count what one receiver gets. Salted like the connection hash and never stored in the clear.
     const receiver = (address: string): string => hash(`${salt}|to|${mailbox(address)}`).slice(0, 24);
     // New or changed address: send a confirmation link. Without a click on it no further mail ever goes out.
-    async function syncMail(u: StoredEntry): Promise<MailState> {
+    async function syncMail(u: StoredEntry, again = false): Promise<MailState> {
       const row = await store.mail(u.id);
       if (!u.email) { if (row) await store.delMail(u.id); return null; }
       if (row?.email === u.email && row.ok) return 'ok';
-      // A link is already on its way to this address: asking again changes nothing for the person and costs the receiver a mail.
-      if (row?.email === u.email && row.asked > 0 && now - row.asked < HOUR_MS) return 'asked';
+      // A link is already on its way to this address: saving the card again changes nothing for the person and costs the
+      // receiver a mail. Only "Send the mail again" (`again`) goes past this, and the caps below still count it.
+      if (!again && row?.email === u.email && row.asked > 0 && now - row.asked < HOUR_MS) return 'asked';
       const m = { id: u.id, email: u.email, code: row?.email === u.email ? row.code : randomBytes(24).toString('base64url'), ok: 0, asked: 0, told: '' };
       await store.setMail(m);
       // The receiver's cap comes first: a mail that is refused there must not use up the sender's five an hour.
@@ -372,7 +373,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const { id, ...own } = u;
       const fresh = { ...own, email: normalizeEmail(isRecord(req.body) ? req.body.email : undefined) };
       await store.update(id, fresh, now);
-      return reply(200, { mail: await syncMail({ ...fresh, id }) } satisfies EmailResponse);
+      return reply(200, { mail: await syncMail({ ...fresh, id }, isRecord(req.body) && req.body.again === true) } satisfies EmailResponse);
     }
     if (route === 'POST /api/me/verdict') {
       const b = isRecord(req.body) ? req.body : {};

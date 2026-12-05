@@ -254,10 +254,10 @@ test('an address that did not answer can be sent its mail again, or be corrected
   const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
   try {
     const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
-    const put = (email: string) => s.call<EmailResponse>('PUT', '/api/me/email', { email }, token);
+    const put = (email: string, again = false) => s.call<EmailResponse>('PUT', '/api/me/email', { email, again }, token);
     const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
     assert.equal((await put('typo@example.org')).json.mail, 'asked');
-    assert.equal((await put('typo@example.org')).json.mail, 'asked', '"send again": the same address is asked once more');
+    assert.equal((await put('typo@example.org', true)).json.mail, 'asked', '"send again": the same address is asked once more');
     assert.equal(sent.length, 2);
     assert.equal(codeOf(sent[1]), codeOf(sent[0]), 'the first mail stays valid: whichever arrives first confirms');
     assert.equal((await put('right@example.org')).json.mail, 'asked', '"wrong address": the correction is asked at once');

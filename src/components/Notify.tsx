@@ -43,10 +43,10 @@ export function Notify({ stored, pending = null, onStored, about = 'twin' }: Not
   if (confirmed !== null) return <section className="panel sheet"><p className="quiet" role="status">{t.mailOn(confirmed)}</p></section>;
   const title = about === 'chat' ? t.notifyChatTitle : about === 'answer' ? t.notifyAnswerTitle : t.notifyTitle;
   /** Stores `email` (again) and sends its confirmation mail. A typo costs one tap, not a new card. */
-  const send = (email: string, done: string): void => {
+  const send = (email: string, done: string, again = false): void => {
     setBusy(true);
     setStatus('');
-    api.setEmail(email).then(({ mail }) => {
+    api.setEmail(email, again).then(({ mail }) => {
       setBusy(false);
       // Only a mail that went out counts as "an address is stored": the page above this form hides it on that, and it
       // would take the form and the reason it just showed away together.
@@ -71,7 +71,7 @@ export function Notify({ stored, pending = null, onStored, about = 'twin' }: Not
         <div className="notify">
           <h2 id="ntf">{title}</h2><p className="quiet" role="status">{t.mailWait(waiting)}</p>
           <div className="row">
-            <button type="button" className="btn-line" data-mail-again ref={again} disabled={busy} onClick={() => send(waiting, t.mailSent)}>{t.mailAgain}</button>
+            <button type="button" className="btn-line" data-mail-again ref={again} disabled={busy} onClick={() => send(waiting, t.mailSent, true)}>{t.mailAgain}</button>
             <button type="button" className="textlink" data-mail-change disabled={busy} onClick={() => { setStatus(''); toggled.current = true; setChanging(true); }}>{t.mailChange}</button>
           </div>
           <p className="status-live" aria-live="polite">{status}</p>

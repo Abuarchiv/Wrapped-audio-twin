@@ -65,3 +65,74 @@ Neu messen:
 ```sh
 npx -y lighthouse@12 https://wrappedaudiotwin.com/ --form-factor=mobile --only-categories=seo,performance,accessibility --chrome-flags="--headless=new" --view
 ```
+
+## Produkt: Messpunkte der Verbesserungs-Mission
+
+Ausgangswerte vom 2026-12-05 aus `01-baseline.md` und den Audits (gemessen auf `0132d91`, vor #133), Konkurrenz aus
+`competitors.md` (Abruf 2026-12-05, ihre eigenen Angaben, ungeprüft, Zeilennummern als „Z.“). Die Punkte im Backlog
+stehen in `BACKLOG.md`. „Besser“ ist hier noch nirgends behauptet. Es gilt nur je Zeile und nur, wenn beide Zahlen auf
+dieselbe Weise gemessen wurden; was das je Zeile heißt, steht in der vorletzten Spalte. Die Spalte „Nach den Fixes“
+bleibt leer, bis neu gemessen wird (Datum und Commit dazuschreiben).
+
+### Befunde, Tests, Abdeckung
+
+| Messgröße | Einheit | Wie gemessen | Ausgangswert 2026-12-05 | Konkurrenz | Ziel | Was als „besser“ zählt | Nach den Fixes |
+|---|---|---|---|---|---|---|---|
+| Offene Befunde kritisch | Anzahl | Feld „Schwere“ in `docs/improvement/audit-*.md`, Stand in `BACKLOG.md` | 3 (BE-01, DB-01, SEC-01; in Arbeit als B-001, B-002) | nicht vergleichbar | 0 | Weniger offene Befunde nach einem neuen Audit mit denselben sieben Rollen und Methoden | |
+| Offene Befunde hoch | Anzahl | wie oben | 10 | nicht vergleichbar | 0 | wie oben | |
+| Offene Befunde mittel | Anzahl | wie oben | 17 (ohne 3 durch #133 erledigte) | nicht vergleichbar | höchstens 3 | wie oben | |
+| Offene Befunde niedrig | Anzahl | wie oben | 31 | nicht vergleichbar | höchstens 10 | wie oben | |
+| Unit- und API-Tests | bestanden / rot / übersprungen | `node --test --experimental-test-coverage "test/*.test.ts"` | 290 / 0 / 1 von 291, 221 s | – | 0 rot; übersprungen nur der Postgres-Test ohne `TEST_DATABASE_URL` | Mehr Tests bei 0 rot | |
+| E2E-Tests lokal | bestanden / rot | `npm run test:e2e` (desktop + Pixel 7) | 120 / 0, 15,4 min | – | 0 rot, zusätzlich Projekt `iphone` (WebKit) grün (B-028) | Mehr Tests und mehr Browser bei 0 rot | |
+| E2E-Job in der CI | Sekunden je Job / Limit | `gh run view <id> --json jobs`, Job `e2e` bzw. die drei Shards | 1.256 und 1.319 s von 1.500 s (84 bis 88 %), 138 Tests | – | jeder Shard höchstens 750 s (50 %) (B-021) | Längster Job kürzer bei gleicher oder größerer Testzahl | |
+| Abdeckung Zeilen | % | Coverage-Bericht von `node --test --experimental-test-coverage`; zählt nur Dateien, die ein Unit-Test lädt, **keine der 55 Komponenten** in `src/components/` | 98,69 % | – | mindestens 98,69 % | Höher bei gleicher Zählweise | |
+| Abdeckung Verzweigungen | % | wie oben | 90,86 % | – | mindestens 92 % | wie oben | |
+| Abdeckung Funktionen | % | wie oben | 74,16 % (`tr.ts` 12,70 %, `it.ts` und `nl.ts` 14,29 %, `pl.ts` 15,63 %) | – | mindestens 80 %, jede Sprachdatei über 90 % (B-037) | wie oben | |
+| Abdeckung Oberfläche | % Bytes je Chunk | `page.coverage.startJSCoverage()` im Playwright-Fixture (B-041), CI-Artefakt | nicht gemessen | – | gemessen; der erste Wert wird Ausgangspunkt | Höher bei gleicher Testauswahl | |
+
+### Geschwindigkeit und Datenmenge
+
+| Messgröße | Einheit | Wie gemessen | Ausgangswert 2026-12-05 | Konkurrenz | Ziel | Was als „besser“ zählt | Nach den Fixes |
+|---|---|---|---|---|---|---|---|
+| Lighthouse Performance, Median aus 5 | Punkte | `npx -y lighthouse@12 <url> --form-factor=mobile --only-categories=performance --chrome-flags="--headless=new --lang=en-US --accept-lang=en-US"`, fünf Läufe, lokaler Produktions-Build (`next start`) | `/` 93, `/de/` 94, `/audio-twin/` 94 | nicht gemessen | mindestens 95 auf allen drei | Höherer Median, gleiche Seite, gleicher Befehl, gleiche Maschine | |
+| LCP (simuliert), Median aus 5 | s | wie oben | `/` 3,01, `/de/` 3,02, `/audio-twin/` 3,04 (echter gedrosselter Lauf: 0,94 und 1,59) | nicht gemessen | höchstens 2,5 auf allen drei | Kleinerer Median, gleiche Messung | |
+| TBT, Median aus 5 | ms | wie oben | `/` 129, `/de/` 97, `/audio-twin/` 43 | nicht gemessen | höchstens 100 auf allen drei | Kleinerer Median, gleiche Messung | |
+| Ungenutztes JavaScript | KiB | Lighthouse `unused-javascript`, Lauf wie oben | `/` 84, `/audio-twin/` 90 | nicht gemessen | unter 40 (B-027) | Kleiner, gleiche Messung | |
+| Download beim Eintippen einer Karte von Hand | Bytes | Playwright, Pixel 7, frischer Kontext, alle Antworten nach `/#/add?type` bis zum Speichern zählen (Skript aus `audit-frontend.md`, nach B-009 als E2E-Test) | 4.941.020 (`/#/add?type`), 6.271.936 (`/de/#/add?type`), fast alles aus `/vendor/tesseract/`, dazu `cities.txt` 487.289 | nicht gemessen | 0 Bytes aus `/vendor/` | Weniger Bytes, gleiche Seite und Sprache | |
+| Antwortzeit `POST /api/entries` mit langsamem Mailer | ms | In-Process-Test mit Mailer, der je Mail 2 s wartet, vier passende bestätigte Karten (`be/slow.ts`, nach B-034 als Test) | 8.036 | – | unter 1.000 (B-034) | Kürzer bei gleichem Aufbau | |
+| `GET /api/me` beim Wechsel durch Twin, People, Nachrichten, Karte | Anfragen | Playwright, Anfragen auf `/api/me/` zählen (nach B-026 als E2E-Test) | 3 | – | 0 | Weniger bei gleichem Ablauf | |
+| Purge innerhalb einer Nutzeranfrage | s | `db/purge.ts` mit 10.000 Karten, Postgres 17 lokal | 17 bis 80 | – | 0 (kein Purge im Anfragepfad, B-005) | Kürzer bei gleicher Datenmenge | |
+
+### Weg zur Karte, Sprachen, Datenschutz, Größe
+
+| Messgröße | Einheit | Wie gemessen | Ausgangswert 2026-12-05 | Konkurrenz | Ziel | Was als „besser“ zählt | Nach den Fixes |
+|---|---|---|---|---|---|---|---|
+| Weg mit Screenshots bis zur gespeicherten Karte | Aktionen / getippte Felder | Playwright, Pixel 7, von der Startseite bis „gespeichert“ (`audit-ux-ui.md`); dazu der Code (`competitors.md` Z. 19–23) | 3 Taps + Dateiauswahl, 1 getipptes Feld + 1 Auswahl (Land vorgeschlagen) | siehe Tabelle unten | höchstens 4 Aktionen, höchstens 2 Angaben | Weniger Aktionen und Felder als eine Seite, deren Weg genauso durchgeklickt wurde; das ist heute für keine Seite geschehen | |
+| Weg ohne Screenshot bis zur gespeicherten Karte | Aktionen / getippte Felder | wie oben | 5 Taps, 4 Felder (auf `0132d91`, vor #121); auf `b443357` (Ein-Bildschirm-Weg) nicht gemessen | siehe Tabelle unten | neu messen nach #121, dann höchstens 4 Felder | wie oben | |
+| Sprachen | Anzahl | `LOCALES` in `src/domain/locales.ts`; interaktiv geöffnet: Sprach-Präfixe in `e2e/*.ts` | 9 vollständig; Formular, Chat und Fehler interaktiv geprüft in 3 (en, de, fr) | wrappedtwinfinder.de 12, twin-finder.com 9, audiotwin.co 1 sichtbar (12 laut SEO-Doku), alle anderen in der Matrix 1 (Z. 59), aus Seitentext | 9 vollständig, alle 9 interaktiv geprüft (B-037) | Mehr Sprachen mit vollständigem Formular, bei beiden Seiten gleich gezählt (durchgeklickt, nicht nur Startseite) | |
+| Fremd-Requests | Hosts außer dem eigenen | Playwright-Netzwerklog in 16 Ansichten und Seiten, CSP `default-src 'self'` (`audit-frontend.md`) | 0 | nicht gemessen: der Textabruf zeigt keine Skripte (Z. 268–270); meetmyaudiotwin.com fragt nach einem Analytics-Cookie (Z. 103–104) | 0 | Gleich oder weniger, nur mit demselben Netzwerklog auf beiden Seiten | |
+| Kontakt nach einem Treffer ohne Konto | ja / nein | Code und `e2e/site.spec.ts` „the chat only after two yeses“ | ja: Chat auf der Seite nach zwei Ja, kein Konto, E-Mail freiwillig | Chat ohne Konto: audiotwin.co ja, aber Name und E-Mail Pflicht (Z. 46, Z. 47, Z. 108–110); twin-finder.com Chat, Konto unklar (Z. 46, Z. 129–130); audiotwin.app Chat mit Login (Z. 165–166); die übrigen geben Handles weiter (Z. 55) | bleibt ja | Kein Rang: nur „gleich“ oder „anders“ je Seite | |
+| Funktionsmatrix: voll erfüllte Fähigkeiten | Zeilen mit ✔ von 14 | Zeilen Z. 46, 48 bis 58, 61, 62 der Matrix in `competitors.md`; „?“ zählt nicht | 12 ✔, 1 ◐ (Kandidaten), 1 – (eigene Angaben, bewusst) | findmyaudiotwin.com 8, meetmyaudiotwin.com 6, audiotwinapp.com 4 (aus Seitentext) | 12 halten; B-039 betrifft Z. 52 | Nur gleich gelesene Zeilen; eine Zahl ist kein Urteil, weil Z. 49 uns bewusst fehlt | |
+| Karten | Anzahl, mit Datum | `curl -s https://wrappedaudiotwin.com/api/health/` → `entries` | 1.531 (15:00), 1.535 (Abruf für `competitors.md`) | findmyaudiotwin.com 981.745 Poster, audiotwinapp.com 458.525, meetmyaudiotwin.com 357.020, spotifytwin.fly.dev 17.425, audiotwins.com 2.609, whoismyaudiotwin.com 170 (Z. 216–223, ungeprüft) | 20.000 (ab hier zählen andere Seiten nennenswert Paare, Z. 229–230); kein Code-Ziel, siehe „Braucht den Betreiber“ in `BACKLOG.md` | Nur die eigene Zahl über die Zeit; fremde Zähler sind ungeprüft | |
+| Bestätigte Twins (beide sagten Ja) | Paare, mit Datum | `curl -s https://wrappedaudiotwin.com/api/pulse/` → `twins` (aus `standOf`); dazu `events.chat` aus `/api/health/` | 4 Chats (`events.chat`); `twins` am 2026-12-05 nicht abgelesen | audiotwinapp.com 6.155 Paare, meetmyaudiotwin.com 8.512, spotifytwin.fly.dev 3, audiotwins.com 1, whoismyaudiotwin.com 0 (Z. 216–223, ungeprüft) | `twins` täglich ablesen; Ziel ist eine steigende Zahl, keine feste | Nur die eigene Zahl über die Zeit | |
+| Anteil der Karten in einem Paar | % | 2 × `twins` / `entries` | nicht gemessen | audiotwinapp.com 2,7 %, meetmyaudiotwin.com etwa 4,8 %, spotifytwin.fly.dev 0,03 % (Z. 219–221, eigene Rechnung von `competitors.md`) | messen, sobald `twins` abgelesen ist | Nur gegen eine Seite derselben Größenordnung, weil die Quote mit der Größe wächst (Z. 229–230) | |
+
+### Schritte bis zur gespeicherten Karte je Seite
+
+Aus dem Text der Seiten, nicht durchgeklickt (`competitors.md` Abschnitt 2). Formulare hinter dem ersten Knopf waren
+oft nicht lesbar; diese Zahlen sind deshalb nicht mit unseren gemessenen vergleichbar.
+
+| Seite | Schritte bzw. Aktionen | Angaben, die man tippt oder wählt | Quelle |
+|---|---|---|---|
+| wrappedaudiotwin.com (wir) | Screenshot-Weg: 4 Aktionen (Code), 3 Taps + Dateiauswahl (gemessen) | 1 getippt (Alter) + 1 Auswahl (Land), E-Mail freiwillig | Z. 19–23, `audit-ux-ui.md` |
+| findmyaudiotwin.com | 4 Aktionen | 0 über sich selbst, keine E-Mail | Z. 72–76 |
+| twinify.live | 1 Bildschirm | 4 Pflichtantworten, E-Mail freiwillig | Z. 149–150 |
+| audiotwin.co | 2 Screenshots, prüfen | Name + E-Mail Pflicht | Z. 108 |
+| spotifytwin.fly.dev | 3 Screenshots, prüfen, Du | Stadt, Alter, Sternzeichen | Z. 155–156 |
+| findaudiotwin.co | 3 Schritte | 6 Pflichtfelder (Twin-Stadt und -Land; eigene Stadt, Land, Alter, Sternzeichen) | Z. 170 |
+| audiotwin.app | 3 Schritte | Stadt + Geburtstag, Login | Z. 165 |
+| whoismyaudiotwin.com | 3 Schritte | mindestens 6 Twin-Angaben, 4 eigene, E-Mail, Spitzname, Kontaktweg | Z. 142–143 |
+| audiotwinapp.com | 3 Schritte | Felder hinter `/find` nicht lesbar | Z. 89–90 |
+| meetmyaudiotwin.com | 4 Schritte | mindestens 8 getippte Angaben, ein Social, Name, E-Mail | Z. 99–101 |
+| wrappedtwinfinder.com | 2 Schritte | 10 Pflichtfelder | Z. 134–135 |
+| wrappedtwinfinder.de | 3 Schritte | etwa 10 Angaben, E-Mail zweimal | Z. 115–118 |

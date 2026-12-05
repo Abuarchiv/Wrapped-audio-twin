@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createApi } from '../src/server/api.ts';
 import { openStore, sqliteDriver } from '../src/server/store.ts';
-import type { Store } from '../src/server/store.ts';
+import type { Driver, Store } from '../src/server/store.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
 
@@ -1897,5 +1897,46 @@ test('Deleting: a hello written while the other card is deleted leaves no row, n
     assert.equal(await t.rows('hellos'), 0);
   } finally {
     await t.close();
+  }
+});
+
+test('Email: two simultaneous yeses on two instances send at least one "open" mail, and each person one mail', async () => {
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'wat-yes-')), 'y.db');
+  const raw = await sqliteDriver(file);
+  // Both yeses reach the database together: each instance's INSERT waits until the other one's has arrived.
+  let gating = false, arrived = 0, both = (): void => {};
+  const met = new Promise<void>((resolve) => { both = resolve; });
+  const gated = async (): Promise<Driver> => {
+    const inner = await sqliteDriver(file);
+    return { all: async (sql, params) => { if (gating && sql.startsWith('INSERT INTO verdicts')) { if (++arrived === 2) both(); await met; } return inner.all(sql, params) as never; }, close: () => inner.close() };
+  };
+  const sent: Mail[] = [];
+  const stores = [await openStore(await gated()), await openStore(await gated())];
+  const apis = stores.map((store) => createApi({ store, send: Object.assign(async (m: Mail) => { sent.push(m); }, { ready: true }), publicUrl: 'https://twin.example' }));
+  let n = 0;
+  const call = async <T = Record<string, unknown>>(i: number, method: string, path: string, body?: unknown, token?: string) =>
+    (await apis[i]!({ method, path, body, ip: `10.5.0.${(n++ % 250) + 1}`, authorization: token ? `Bearer ${token}` : undefined })).body as T;
+  try {
+    const save = async (card: object, email: string): Promise<{ token: string; id: string }> => {
+      const { token } = await call<CreateEntryResponse>(0, 'POST', '/api/entries', { ...card, email });
+      const code = /[?&]c=([A-Za-z0-9_-]+)/.exec(sent.findLast((m) => m.to === email)?.text ?? '')?.[1];
+      await call(0, 'POST', '/api/mail', { code, action: 'ok' });
+      return { token, id: (await stores[0]!.idByToken(hashOf(token))) ?? '' };
+    };
+    const ana = await save(ANA, 'ana@example.org'), bea = await save(BEA, 'bea@example.org');
+    const pair = (await call<MeResponse>(0, 'GET', '/api/me', undefined, ana.token)).status.links[0]?.pair ?? '';
+    await call(1, 'GET', '/api/me', undefined, bea.token);
+    gating = true;
+    await Promise.all([
+      call(0, 'POST', '/api/me/verdict', { pair, confirm: true, share: true }, ana.token),
+      call(1, 'POST', '/api/me/verdict', { pair, confirm: true, share: true }, bea.token),
+    ]);
+    const told = new Map((await raw.all<{ id: string; told: string }>('SELECT id, told FROM mail')).map((r) => [r.id, r.told.split(' ').filter((m) => m === `${pair}:open` || m === `${pair}:yes`)]));
+    const got = [told.get(ana.id) ?? [], told.get(bea.id) ?? []];
+    assert.ok(got.flat().includes(`${pair}:open`), `"you found each other" reaches someone (${JSON.stringify(got)})`);
+    for (const marks of got) assert.equal(marks.length, 1, `each person one mail about the yes (${JSON.stringify(got)})`);
+  } finally {
+    for (const st of stores) await st.close();
+    await raw.close();
   }
 });

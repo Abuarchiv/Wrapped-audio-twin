@@ -332,6 +332,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (!(await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, Date.now()))) return null;
       // Without both yeses there is no chat, and what was written goes with it.
       if (!(confirm && share)) await store.dropMessages(pair);
+      // The other person's yes may have just been written on another instance: read what changed since this request began,
+      // so that of two yeses given at the same moment at least the later one sees the earlier and says "you found each
+      // other" (tell() checks the pair on this same snapshot).
+      await store.sync();
       const st = status(u);
       if (confirm) await tell(other(pair, u.id), pair, st.links.find((l) => l.pair === pair)?.connected ? 'open' : 'yes');
       return st;

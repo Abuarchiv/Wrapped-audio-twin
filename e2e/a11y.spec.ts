@@ -217,3 +217,36 @@ test('the link to the source has a name in the language of the page', async ({ p
     expect(label, `${locale}: still names what the link shows`).toContain('Open Source');
   }
 });
+
+/** The real numbers, with enough facts that the pill in the top row has several to tell and the places have a screen of their own. */
+async function busyPulse(page: Page): Promise<void> {
+  await page.route('**/api/pulse/', async (route) => {
+    const real = (await (await route.fetch()).json()) as { entries: number; stand: Record<string, unknown> };
+    const places = [['DE', 9], ['ES', 6], ['FR', 4], ['IT', 2]];
+    await route.fulfill({ json: { ...real, entries: Math.max(real.entries, 40), stand: { ...real.stand, day: 3, twins: 2, countries: places.length, places } } });
+  });
+}
+
+for (const how of ['calm', 'reduced motion'] as const) {
+  test(`calm background stops the pill and the equalizer (${how})`, async ({ browser }) => {
+    const context = await browser.newContext({ locale: 'en-US', reducedMotion: how === 'calm' ? 'no-preference' : 'reduce' }), page = await context.newPage();
+    await busyPulse(page);
+    await page.clock.install();
+    await page.goto('/');
+    const fact = page.locator('.nowp-fact');
+    await expect(fact).toBeVisible();
+    await page.clock.pauseAt(new Date(Date.now() + 1000)); // from here on only the test moves time
+    if (how === 'calm') {
+      await page.getByRole('button', { name: en.calm }).click();
+      await expect(page.getByRole('button', { name: en.calm })).toHaveAttribute('aria-pressed', 'true');
+    }
+    const before = await fact.textContent();
+    await page.clock.fastForward(10_000); // the pill turns every 3.6 s
+    await expect(fact, 'the pill holds its fact').toHaveText(before ?? '');
+    const endless = await page.evaluate(() => document.getAnimations()
+      .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity)
+      .map((a) => `${(a as CSSAnimation).animationName} on ${((a.effect as KeyframeEffect).target as Element | null)?.parentElement?.className}`));
+    expect(endless, 'nothing moves without end').toEqual([]);
+    await context.close();
+  });
+}

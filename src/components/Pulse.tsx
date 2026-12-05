@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, MouseEvent } from 'react';
+import { calmStore } from '../client/calm.ts';
 import { regionName } from '../client/places.ts';
 import { isGuideSlug, isSearchGuideSlug, pagePath } from '../domain/locales.ts';
 import { momentScene, storyScene } from '../client/scenes.ts';
@@ -28,11 +29,13 @@ export function NowPill({ pulse, t, locale }: { pulse: PulseResponse; t: Message
   if (stand && stand.countries >= 3) facts.push([stand.countries, t.state.pill.countries(stand.countries)]);
   const [turn, setTurn] = useState(0);
   const many = facts.length > 1;
+  // "Calm background" holds the pill as reduced motion does: it is the page's own way to stop what moves (WCAG 2.2.2).
+  const calm = useSyncExternalStore(calmStore.subscribe, calmStore.get, () => false);
   useEffect(() => {
-    if (!many || prefersReducedMotion()) return;
+    if (!many || calm || prefersReducedMotion()) return;
     const timer = setInterval(() => setTurn((n) => n + 1), 3600);
     return () => clearInterval(timer);
-  }, [many]);
+  }, [many, calm]);
   const [count, label] = facts[turn % facts.length] ?? [pulse.entries, t.nowWaiting];
   // On the home page the state of the search is further down the same page: the pill scrolls there.
   const down = (e: MouseEvent): void => {

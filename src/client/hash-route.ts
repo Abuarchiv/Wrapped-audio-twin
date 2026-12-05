@@ -1,7 +1,7 @@
 // The app's views live behind the "#": the server never sees which view is open, and the key in "#/me?k=…" never
 // reaches it either. The page itself (home or a guide) shows when the hash names no view.
 
-export const VIEWS = ['add', 'edit', 'me', 'people', 'messages', 'card', 'key', 'saved', 'mail', 'imprint', 'privacy', 'compare', 'compare/card', 'profile', 'pulse'] as const;
+export const VIEWS = ['add', 'edit', 'me', 'people', 'messages', 'card', 'key', 'saved', 'mail', 'imprint', 'privacy', 'compare', 'compare/card', 'profile', 'pulse', 'peek'] as const;
 export type View = (typeof VIEWS)[number];
 
 /** The home of someone who has a card: Twin, People, Messages, and the card itself behind one's own mark. */

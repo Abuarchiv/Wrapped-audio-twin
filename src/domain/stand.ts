@@ -6,7 +6,9 @@ import { norm } from './match.ts';
 import type { Verdicts } from './match.ts';
 import type { Stand, StoredEntry } from './types.ts';
 
-const DAY = 86_400_000, MIN_PLACE = 3, MIN_NAME = 5, MIN_CROWD = 10, TOP = 5, NAME_MAX = 40;
+/** The least number of cards any public total may rest on: below it a total could be one card. */
+export const MIN_PLACE = 3;
+const DAY = 86_400_000, MIN_NAME = 5, MIN_CROWD = 10, TOP = 5, NAME_MAX = 40;
 
 type Tally = Map<string, { n: number; spellings: Map<string, number> }>;
 const small = (s: string): number => Number(s === s.toLowerCase());

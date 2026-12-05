@@ -505,6 +505,19 @@ export const it: Messages = {
     rowTop: 'Più schede da',
     pill: { day: () => 'nuove in 24 h', twins: (n: number) => n === 1 ? 'coppia trovata' : 'coppie trovate', countries: () => 'paesi' },
   },
+  peek: {
+    title: 'C’è già una scheda che ti descrive?',
+    sub: 'Il tuo paese, la tua età e il tuo segno, come Wrapped li mostra al tuo twin. Non viene salvato nulla.',
+    go: 'Controlla',
+    checking: 'Controllo…',
+    need: 'Scegli il tuo paese e il tuo segno e indica la tua età (da 18 a 110).',
+    none: 'Per ora ti descrivono poche schede, o nessuna.',
+    noneSub: 'Aggiungi la tua scheda, così il tuo twin ti trova per primo.',
+    some: (n) => (n === 1 ? 'scheda corrisponde a questa descrizione.' : 'schede corrispondono a questa descrizione.'),
+    someSub: 'Descrivono qualcuno come te. Se una di loro è il tuo twin, lo vedrai appena ci sarà anche la tua scheda.',
+    add: 'Aggiungi la mia scheda',
+    again: 'Cambia i miei dati',
+  },
   savedCount: 'schede sono già dentro. La tua è una di queste.',
   // Connecting with the twin, and the chat.
   cn: {

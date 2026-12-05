@@ -311,7 +311,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   const share = wantsPoster && (
     <section className={first ? 'panel share' : 'panel share first'} aria-label={first ? undefined : t.postCard} aria-labelledby={first ? 'inv' : undefined}>
       <PosterCard offer={offer} bare={!first} />
-      <Invitation poster={offer.poster} bare={!first} claim={entry.claim} />
+      <Invitation poster={offer.poster} bare={!first} claim={entry.claim} finders />
     </section>
   );
   // What waits for an answer comes first, before any search content: a twin to decide about, a possible twin, a hello.

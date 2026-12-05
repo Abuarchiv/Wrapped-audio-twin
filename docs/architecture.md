@@ -153,6 +153,10 @@ flowchart LR
   the post to WhatsApp, Telegram, Reddit and X as plain links, written in the language of the twin's country
   (`twinLocale`), English where it is none of ours. It follows the poster's clue switch (`src/client/poster-pref.ts`):
   with the clues off, text, links, copy and picture carry nothing about the twin, not even its language.
+  On "my search", while no twin is connected, "Copy for other finders" (`findersText`) puts the same clues on the
+  clipboard as plain text in the person's own language, ending in the recognition link, to paste into another finder
+  or a post. It is built from `cluesOfClaim` like the link, so it never carries more (never the second artist, which is
+  the check question's answer, nor the song or anything about the owner). It is made in the browser; nothing is sent.
 - **Links in emails come from configuration** (`PUBLIC_URL`), never from a request header.
 - **Storage under concurrency.** Each instance keeps a snapshot of all cards in memory. It is read once at a time
   (requests that arrive meanwhile wait for that read), built aside and swapped in whole, so no request ever sees a

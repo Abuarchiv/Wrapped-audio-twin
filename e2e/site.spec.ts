@@ -1281,7 +1281,7 @@ test('a link with the key of a card this device does not know asks before it swa
 
 test('an address that has used up its mail limit says so on the first screen of a new card, and the form stays', async ({ browser, request }) => {
   test.setTimeout(240_000);
-  // The connection allows five confirmation mails an hour for the whole run, so this test spends exactly three and one refusal that costs none.
+  // One address gets three confirmation mails a day, however many cards name it: this test spends those three, and the form's fourth is refused.
   const address = `limited-${Date.now()}@e2e.example`;
   for (let i = 0; i < 3; i++) {
     const made = await request.post('/api/entries/', { data: {

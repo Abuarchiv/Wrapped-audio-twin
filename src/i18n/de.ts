@@ -539,6 +539,7 @@ export const de: Messages = {
   pplReportSure: 'Melden und für immer ausblenden?',
   errors: {
     rate_limited: 'Zu viele Anfragen von dieser Verbindung in kurzer Zeit. Versuch es in einer Stunde wieder.',
+    rate_limited_day: 'Das war das Limit für heute. Versuch es morgen wieder.',
     unauthorized: 'Dieser Link ist ungültig oder die Karte wurde gelöscht.',
     mail_link_invalid: 'Dieser Link ist nicht mehr gültig.',
     link_gone: 'Diese Verbindung ist nicht mehr sichtbar.',

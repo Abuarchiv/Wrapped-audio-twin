@@ -534,6 +534,7 @@ export const es: Messages = {
   pplReportSure: '¿Denunciar y ocultar para siempre?',
   errors: {
     rate_limited: 'Demasiadas peticiones desde esta conexión en poco tiempo. Inténtalo de nuevo en una hora.',
+    rate_limited_day: 'Has llegado al límite de hoy. Inténtalo de nuevo mañana.',
     unauthorized: 'Este enlace no es válido o la tarjeta fue eliminada.',
     mail_link_invalid: 'Este enlace ya no es válido.',
     link_gone: 'Esta conexión ya no está visible.',

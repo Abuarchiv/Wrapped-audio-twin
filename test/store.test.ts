@@ -327,6 +327,45 @@ test(`Store (${backend}): a visit keeps a card out of the purge, once a day, wit
   }
 });
 
+test(`Store (${backend}): the purge removes what is left of a card that is gone, and nothing of a card that is still there`, async () => {
+  const raw = await driver(), store = await openStore(raw);
+  const gone = `gone-${Date.now()}`, kept = `kept-${Date.now()}`, third = `third-${Date.now()}`, now = Date.now();
+  try {
+    await store.insert(kept, `h-${kept}`, card('K'), now);
+    await store.insert(third, `h-${third}`, card('T'), now);
+    // As a request still running during a deletion left them (before this was fixed, a mail wrote its row back).
+    const lost = `${gone}:${kept}`, live = `${kept}:${third}`;
+    await raw.all("INSERT INTO mail VALUES (?, 'gone@example.org', ?, 1, 0, '')", [gone, `c-${gone}`]);
+    await raw.all("INSERT INTO photos VALUES (?, 't', 'f', 0)", [gone]);
+    for (const [pair, person] of [[lost, gone], [lost, kept]] as const) {
+      await raw.all('INSERT INTO verdicts VALUES (?, ?, 1, 1, ?)', [pair, person, now]);
+      await raw.all('INSERT INTO advances VALUES (?, ?)', [pair, person]);
+      await raw.all('INSERT INTO hellos VALUES (?, ?, 1, ?)', [pair, person, now]);
+      await raw.all("INSERT INTO flags VALUES (?, ?, 'other', ?)", [pair, person, now]);
+      await raw.all("INSERT INTO messages VALUES (?, ?, ?, 'hi', ?, NULL)", [`m-${pair}-${person}`, pair, person, now]);
+    }
+    await raw.all("INSERT INTO mail VALUES (?, 'kept@example.org', ?, 1, 0, '')", [kept, `c-${kept}`]);
+    await store.setVerdict(live, kept, 1, 1, now);
+    await store.setHello(live, third, 1, now);
+    await store.addMessage({ id: `m-${live}`, pair: live, sender: third, body: 'hi', at: now, seen: null });
+    assert.equal((await store.sync()).verdicts.has(`${lost}|${kept}`), true);
+
+    assert.equal(await store.purge(now - 180 * 86_400_000), 0, 'no card is old enough');
+    for (const table of ['mail', 'photos', 'verdicts', 'advances', 'hellos', 'flags', 'messages']) {
+      const left = await raw.all(`SELECT * FROM ${table} WHERE ${table === 'mail' || table === 'photos' ? 'id' : 'pair'} LIKE ?`, [`%${gone}%`]);
+      assert.deepEqual(left, [], `${table}: nothing of the deleted card`);
+    }
+    assert.equal((await store.sync()).verdicts.has(`${lost}|${kept}`), false, 'and the instance forgets the verdict');
+    assert.equal((await store.mail(kept))?.email, 'kept@example.org');
+    assert.equal((await store.sync()).verdicts.has(`${live}|${kept}`), true);
+    assert.equal((await store.hellos(kept)).size, 1);
+    assert.equal((await store.messages(live)).length, 1);
+  } finally {
+    await store.remove(kept); await store.remove(third);
+    await store.close();
+  }
+});
+
 test(`Store (${backend}): writes that arrive after a card was deleted leave nothing of it`, async () => {
   const store = await openStore(await driver());
   const id = `late-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`, now = Date.now();

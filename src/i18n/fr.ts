@@ -252,7 +252,7 @@ export const fr: Messages = {
   copyPost: 'Copier le texte et le lien',
   shareAdvice: 'Publie là où vit ton twin. Le lien montre seulement ce que Wrapped a déjà imprimé sur la carte de ton twin. Il ne porte ni ton nom, ni ton lieu, ni ta carte.',
   shareLangNote: (l) => `Le texte et l’image sont en ${l}, pour que ton twin puisse les lire.`,
-  shareLangFailed: (w, o) => `Le ${w} n’a pas pu être chargé\u00a0: le texte et l’image sont en ${o}. Ton twin ne pourra peut-être pas les lire.`,
+  shareLangFailed: (w, o) => `La langue ${w} n’a pas pu être chargée\u00a0: le texte et l’image sont en ${o}. Ton twin ne pourra peut-être pas les lire.`,
   shareCluesOff: 'Les indices sont désactivés\u00a0: ce message ne dit rien de ton twin et son lien ouvre le moteur normal. Touche l’affiche pour les activer.',
   recTitle: 'C’est toi\u00a0?',
   recLede: 'Quelqu’un cherche son Audio Twin. Voilà ce que Wrapped lui a montré\u00a0:',

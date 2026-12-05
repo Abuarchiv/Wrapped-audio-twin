@@ -72,7 +72,14 @@ test('a language is named in the reader\'s language, not in its own spelling', (
   }
   // The sentence is built from it: the German note no longer says "auf Français".
   assert.equal(MESSAGES.de.shareLangNote(languageName('fr', 'de')), 'Text und Bild sind auf Französisch, damit dein Twin sie lesen kann.');
-  assert.match(MESSAGES.fr.shareLangFailed(languageName('it', 'fr'), languageName('fr', 'fr')), /^Le italien n’a pas pu être chargé/);
+  // French has no article that fits every name: "Le allemand", "Le anglais", "Le espagnol" and "Le italien" lack the elision, so the sentence names the thing ("la langue") and the name stands as its apposition.
+  for (const wanted of LOCALES) {
+    if (wanted === 'fr') continue;
+    const text = MESSAGES.fr.shareLangFailed(languageName(wanted, 'fr'), languageName('fr', 'fr'));
+    assert.ok(text.startsWith(`La langue ${languageName(wanted, 'fr')} n’a pas pu être chargée`), `fr: ${text}`);
+    assert.doesNotMatch(text.split(':')[0] ?? '', /(?:^|\s)(?:Le|le|L’|l’)\p{L}/u, `fr: no bare article before a language name: ${text}`);
+  }
+  assert.match(MESSAGES.fr.shareLangFailed(languageName('de', 'fr'), languageName('fr', 'fr')), /^La langue allemand n’a pas pu être chargée/);
 });
 
 test('the mail about a yes given in advance says it once, and in Brazilian Portuguese', () => {

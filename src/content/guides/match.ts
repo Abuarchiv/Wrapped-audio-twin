@@ -119,12 +119,12 @@ export const MATCH: Record<Locale, MatchGuide> = {
     next: 'Quais pistas vale digitar',
   },
   fr: {
-    title: 'Ton Audio Twin Spotify te voit-il aussi ? Test de recherche',
-    desc: 'Apparais-tu dans le Wrapped de ton Audio Twin ? Compare deux cartes en privé et découvre quels indices concordent à travers quatre exemples.',
-    h1: 'Ton Audio Twin Spotify te voit-il aussi ?',
+    title: 'Ton Audio Twin Spotify te voit-il aussi\u00a0? Test de recherche',
+    desc: 'Apparais-tu dans le Wrapped de ton Audio Twin\u00a0? Compare deux cartes en privé et découvre quels indices concordent à travers quatre exemples.',
+    h1: 'Ton Audio Twin Spotify te voit-il aussi\u00a0?',
     link: 'Teste la comparaison des cartes',
     lede: 'Spotify te présente une personne anonyme d’un autre pays. Spotify n’a pas confirmé que les deux stories montrent toujours la même paire. Ici, on compare seulement les cartes que les personnes choisissent de saisir.',
-    compareTitle: 'Comment comparer deux cartes Audio Twin Spotify ?',
+    compareTitle: 'Comment comparer deux cartes Audio Twin Spotify\u00a0?',
     compareIntro: 'Si tu as déjà une personne en tête, comparez vos cartes en privé. La comparaison vérifie les indices dans les deux sens dans ton navigateur, sans ajouter les cartes à la recherche générale.',
     compareSteps: [
       'Ouvre la comparaison et remplis ta carte, ou utilise une carte que tu as déjà enregistrée.',

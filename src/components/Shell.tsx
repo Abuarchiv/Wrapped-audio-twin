@@ -24,6 +24,7 @@ import { useHashRoute, useLayoutTick, useOfferedKey, useSessionKey } from './hoo
 import { InstallButton } from './InstallButton.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { MailAction } from './MailAction.tsx';
+import { Peek } from './Peek.tsx';
 import { NowPill, Pulse } from './Pulse.tsx';
 import { Mark } from './Mark.tsx';
 import { Me } from './Me.tsx';
@@ -35,6 +36,8 @@ import { SavedStory } from './SavedStory.tsx';
 // with the matching code it runs in the browser.
 const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });
 const Compare = dynamic(() => import('./Compare.tsx').then((m) => m.Compare), { ssr: false });
+// The page a recognition link opens needs none of that until someone follows such a link.
+const Recognise = dynamic(() => import('./Recognise.tsx').then((m) => m.Recognise), { ssr: false });
 
 export interface ShellProps {
   locale: Locale;
@@ -51,7 +54,7 @@ export interface ShellProps {
 const PULSE_SEEN = 'wat.pulse';
 const AWAY_MS = 60_000;
 // The footer leads to every guide, on every page: this is how search engines reach them from the home page.
-const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026'] as const;
+const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026', 'audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
 
 /** Everything around the content: the scene behind it, header and footer, and the views that live behind the "#". */
 export function Shell({ locale, t, home, slug, children }: ShellProps) {
@@ -221,6 +224,8 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
                         : view === 'compare' ? <Compare code={route.params.get('c')} />
                           : view === 'compare/card' ? <Flow key="compare" mode="compare" />
                             : view === 'pulse' ? <Pulse />
+                            : view === 'peek' ? <Peek />
+                            : view === 'you' ? <Recognise params={route.params} />
                             : <LegalPage page={view} />}
         </main>
         <footer className="legal">

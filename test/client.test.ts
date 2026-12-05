@@ -7,7 +7,7 @@ import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { canonicalArtist, didYouMean, suggestArtists } from '../src/client/artists.ts';
 import { limitProblem } from '../src/client/limits.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, typedProblem } from '../src/client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, typedProblem, withOwnFacts } from '../src/client/draft.ts';
 import { hasTwinClue } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
@@ -209,10 +209,22 @@ test('own Wrapped summary: typed music stays, the screenshot adds what is new', 
   assert.equal(COMPARE_STEP_COUNT, STEP_COUNT - 1, 'the comparison stops before contact and consent');
 });
 
+test('"Is a card already describing you?" hands its three facts to the person\'s own half of the card and touches nothing else', () => {
+  const draft = filledDraft();
+  const carried = withOwnFacts(draft, { country: 'NO', age: '41', sign: 'leo' });
+  assert.deepEqual([carried.self.country, carried.self.age, carried.self.sign], ['NO', '41', 'leo']);
+  assert.deepEqual({ ...carried.self, country: 'DE', age: '29', sign: 'pisces' }, draft.self, 'the rest of the own half is as it was');
+  assert.deepEqual(carried.claim, draft.claim, 'what was typed about the twin stays');
+  // And the card that comes out of it says so to the server.
+  const payload = toPayload(withOwnFacts(blankDraft(), { country: 'NO', age: '41', sign: 'leo' }), 'en', fileIndex().index);
+  assert.deepEqual([payload.self?.country, payload.self?.age, payload.self?.sign], ['NO', 41, 'leo']);
+});
+
 test('views behind the "#": English names, and the German ones from links already sent', () => {
   assert.equal(parseHash('').view, null);
   assert.equal(parseHash('#/').view, null);
   assert.equal(parseHash('#/add').view, 'add');
+  assert.equal(parseHash('#/peek').view, 'peek');
   assert.equal(parseHash('#/nonsense').view, null);
   for (const [old, view] of [['eintragen', 'add'], ['bearbeiten', 'edit'], ['ich', 'me'], ['schluessel', 'key'], ['gespeichert', 'saved'], ['impressum', 'imprint'], ['datenschutz', 'privacy'], ['vergleichen', 'compare'], ['vergleichen/karte', 'compare/card']] as const) {
     assert.equal(parseHash(`#/${old}`).view, view, old);
@@ -359,10 +371,10 @@ test('the Twin tab dot counts unanswered twins and possible twins, but not possi
 });
 
 test('invite: the post on X carries the text, the public link and the tag, and nothing else', () => {
-  const u = new URL(xIntent(MESSAGES.de.inviteFrom('Lima, Peru'), PUBLIC_INVITE_URL));
+  const u = new URL(xIntent(MESSAGES.de.inviteMsg, PUBLIC_INVITE_URL));
   assert.equal(u.origin + u.pathname, 'https://x.com/intent/post');
   assert.deepEqual([...u.searchParams.keys()], ['text', 'url', 'hashtags']);
-  assert.match(u.searchParams.get('text') ?? '', /Lima, Peru/);
+  assert.equal(u.searchParams.get('text'), MESSAGES.de.inviteMsg);
   assert.equal(u.searchParams.get('url'), 'https://wrappedaudiotwin.com/#/add');
 });
 

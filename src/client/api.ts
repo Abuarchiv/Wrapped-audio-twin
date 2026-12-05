@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MessagesResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
+import type { ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -60,6 +60,8 @@ export const api = {
   pulse: () => request<PulseResponse>('GET', '/api/pulse'),
   /** The artists the cards name often enough to suggest. */
   artists: () => request<ArtistsResponse>('GET', '/api/artists'),
+  /** How many cards describe someone with this country, age and star sign. Stores nothing. */
+  peek: (country: string, age: number, sign: string) => request<PeekResponse>('POST', '/api/peek', { country, age, sign }),
   where: () => request<{ country: string | null }>('GET', '/api/where'),
   /** Cookieless funnel step: only the name is sent. */
   count: (event: 'start' | 'saved' | 'match' | 'chat') => request<{ ok: true }>('POST', '/api/count', { event }),

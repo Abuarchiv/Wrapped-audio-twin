@@ -4,12 +4,13 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, JOIN_YEARS, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { limitProblem } from '../client/limits.ts';
 import { COUNTRIES, fold, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
+import { forgetCarried, ownFacts, peekCarried } from '../client/recognition.ts';
 import { MAX_SCAN_IMAGES, loadProgress, parseSummary, parseWrapped, scanImages, scanMegabytes, slowConnection, stopLoading, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
@@ -27,7 +28,7 @@ import { Reveal } from './Reveal.tsx';
 import type { Clue } from './Reveal.tsx';
 import { Typed } from './Typed.tsx';
 
-const YEARS: [string, string][] = Array.from({ length: 2026 - 2008 + 1 }, (_, i) => { const y = String(2026 - i); return [y, y]; });
+const YEARS: [string, string][] = Array.from({ length: JOIN_YEARS.last - JOIN_YEARS.first + 1 }, (_, i) => { const y = String(JOIN_YEARS.last - i); return [y, y]; });
 
 /** `initial` pre-fills a new card, e.g. after screenshots were read elsewhere. The step to start on is `setNewCardStep` of the app. */
 type FlowProps = { mode: 'new' | 'compare'; initial?: Draft } | { mode: 'edit'; initial: Draft };
@@ -48,6 +49,9 @@ export function Flow(props: FlowProps) {
   const [typing] = useState(() => parseHash(hashStore.get()).params.has('type'));
   /** Typing a new card is one screen of its own: the twin's place and the two artists. The six steps stay for changing a card. */
   const [oneScreen, setOneScreen] = useState(mode === 'new' && typing && newCardStep === 0);
+  /** "#/add?from=you": "That's me" on a recognition link brought details of the person; they are told which, and only those. */
+  const [carried] = useState(() => (mode === 'new' && parseHash(hashStore.get()).params.get('from') === 'you' ? peekCarried() : null));
+  useEffect(() => { forgetCarried(); }, []);
   // Changing a card starts the same way: more screenshots are the usual reason to come back.
   const [full, setFull] = useState(mode === 'compare' || (mode === 'new' && newCardStep > 0));
   const stepCount = mode === 'compare' ? COMPARE_STEP_COUNT : STEP_COUNT;
@@ -455,6 +459,7 @@ export function Flow(props: FlowProps) {
         <div className="step">
           <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{ready ? t.qTitle : t.qPick}</h1>
           {!ready && <p className="quiet">{t.qPickText}</p>}
+          {carried && <p className="hint" data-carried>{t.recCarried(ownFacts(carried, t, locale))}</p>}
         </div>
         {!ready && <CardsExample />}
         {scanProblem && <p className="error wide" role="alert" data-scan-problem>{scanProblem}</p>}
@@ -655,7 +660,7 @@ function DraftPosterPanel({ draft }: { draft: Draft }) {
     <>
       <p className="quiet">{t.draftPosterHint}</p>
       <PosterCard offer={offer} />
-      <Invitation poster={offer.poster} />
+      <Invitation poster={offer.poster} claim={claim} />
     </>
   );
 }

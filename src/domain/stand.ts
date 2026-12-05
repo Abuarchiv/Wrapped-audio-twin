@@ -4,7 +4,7 @@
 // ponytail: one pass over all cards per request, behind the CDN's five minutes. Keep running totals if that ever shows.
 import { norm } from './match.ts';
 import type { Verdicts } from './match.ts';
-import type { Stand, StoredEntry } from './types.ts';
+import type { NewsResponse, Stand, StoredEntry } from './types.ts';
 
 const DAY = 86_400_000, MIN_PLACE = 3, MIN_NAME = 5, MIN_CROWD = 10, TOP = 5, NAME_MAX = 40;
 
@@ -66,4 +66,20 @@ export function standOf(entries: Iterable<StoredEntry>, created: ReadonlyMap<str
     sign: favourite(signs), listen: favourite(listens),
     age: ages.length >= MIN_CROWD ? ages[Math.floor(ages.length / 2)] ?? null : null,
   };
+}
+
+/**
+ * What is new for one person since a time, from totals only: cards added since then, and how many of them name the
+ * country the person's twin lives in. Like the public numbers, a country is named from three cards on: below that the
+ * answer is null, so no single card can be told from the difference of two visits.
+ */
+export function newsSince(entries: Iterable<StoredEntry>, created: ReadonlyMap<string, number>, viewer: StoredEntry, since: number): NewsResponse {
+  const country = viewer.claim.country;
+  let added = 0, inCountry = 0;
+  for (const e of entries) {
+    if (e.id === viewer.id || (created.get(e.id) ?? 0) <= since) continue;
+    added++;
+    if (country && e.self.country === country) inCountry++;
+  }
+  return { added, inCountry: inCountry >= MIN_PLACE ? inCountry : null, country };
 }

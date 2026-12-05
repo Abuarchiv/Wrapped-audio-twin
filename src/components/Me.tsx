@@ -1,13 +1,16 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
+import { nextDetail } from '../client/next-detail.ts';
 import { attention, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
 import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
 import type { Stage as SearchStage, Story as StoryName } from '../client/scenes.ts';
+import { regionName } from '../client/places.ts';
 import { session } from '../client/session.ts';
 import { markStorySeen, storyDue } from '../client/story.ts';
-import type { ChatSummary, ClaimCard, Entry, Link, MeResponse, Status } from '../domain/types.ts';
+import { enterVisit } from '../client/visit.ts';
+import type { ChatSummary, ClaimCard, Entry, Link, MeResponse, NewsResponse, Status } from '../domain/types.ts';
 import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
@@ -18,6 +21,7 @@ import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { KeyLink } from './KeyLink.tsx';
+import { NextDetail } from './NextDetail.tsx';
 import { Notify } from './Notify.tsx';
 import { People } from './People.tsx';
 import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
@@ -75,6 +79,16 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   const [attempt, setAttempt] = useState(0);
   const [checking, setChecking] = useState(true);
   const [refreshProblem, setRefreshProblem] = useState('');
+  // What is new since the last visit to this page on this device (a time only this device knows), asked once the card is here.
+  const [since] = useState(() => enterVisit(session.key(), Date.now()));
+  const [news, setNews] = useState<NewsResponse | null>(null);
+  const cardHere = loaded.kind === 'ready';
+  useEffect(() => {
+    if (since === null || !cardHere) return;
+    let live = true;
+    api.news(since).then((answer) => { if (live) setNews(answer); }, () => { /* no news is the quiet default */ });
+    return () => { live = false; };
+  }, [since, cardHere]);
 
   // A new match (or a contact that just opened) is told as a story first, once.
   const playIfDue = (data: Pick<MeResponse, 'status' | 'chats'>): void => {
@@ -177,7 +191,7 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
         onStatus={(status) => { setStatus(status); playIfDue({ ...data, status }); }}
         onEmail={(email) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', entry: { ...data.entry, email } } })}
         onRefresh={refresh} checking={checking} refreshNote={checking ? t.checkingSearch : refreshProblem}
-        onChat={setChat}
+        onChat={setChat} news={news}
       />
     )}
     {tab === 'people' && <People onChat={setChat} onMutual={refresh} />}
@@ -250,10 +264,12 @@ interface OverviewProps {
   checking: boolean;
   /** What to say next to the refresh button: that it is looking, or why it could not. */
   refreshNote: string;
+  /** What is new since this device last looked, if it asked. */
+  news: NewsResponse | null;
 }
 
-function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checking, refreshNote }: OverviewProps) {
-  const { t, stage, layout } = useApp();
+function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checking, refreshNote, news }: OverviewProps) {
+  const { t, stage, layout, locale } = useApp();
   const { entry, status } = data;
   const links = byStage(status.links);
   const first = links[0];
@@ -265,8 +281,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
 
   // An address that has not answered its confirmation mail yet: it can be sent again or changed on this page.
   const pending = data.mail === 'asked' ? entry.email : null;
-  const wantsPoster = searchStage < 3;
-  const offer = usePosterOffer(wantsPoster ? entry.claim : undefined);
+  // Once a twin is shown, the card to post and the state of the search are no longer what this page is for.
+  const offer = usePosterOffer(first ? undefined : entry.claim);
 
   // A look that is under way shows in the cells: they fly apart among the waiting cards and gather again.
   const searching = checking;
@@ -287,15 +303,27 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
 
   // A possible twin is the question of the page: it takes the heading, and "post your card" waits below it.
   const asking = !first && searchStage < 3 && status.candidates.length > 0;
-  const lede = searchStage === 0 && !asking ? t.openText : '';
+  // Coming back, the news comes before the advice to post the card: it is what the person came to see.
+  const fresh = !first && news && news.added > 0 ? `${t.newSince(news.added)}${news.inCountry && news.country ? ` ${t.newSinceIn(news.inCountry, regionName(news.country, locale))}` : ''}` : '';
+  const lede = fresh || (searchStage === 0 && !asking ? t.openText : '');
   // The connection card is the one both twins see alike. A card without it is hard to recognise, and finds no people.
   const needsLink = searchStage === 0 && entry.claim.link.artists.length < 2;
-  const share = wantsPoster && (
-    <section className={first ? 'panel share' : 'panel share first'} aria-label={first ? undefined : t.postCard} aria-labelledby={first ? 'inv' : undefined}>
-      <PosterCard offer={offer} bare={!first} />
-      <Invitation poster={offer.poster} bare={!first} claim={entry.claim} />
+  const share = !first && (
+    <section className="panel share first" aria-label={t.postCard}>
+      <PosterCard offer={offer} bare />
+      <Invitation poster={offer.poster} bare claim={entry.claim} />
     </section>
   );
+  // What waits for an answer comes first, before any search content: a twin to decide about, a possible twin, a hello.
+  // A twin is decided right under the headline, so the hello and the ask for the next detail follow it.
+  const hello = data.people.hi > 0 && (
+    <div className="callout" data-hello-waits>
+      <p>{t.pplHiCount(data.people.hi)}</p>
+      <div className="row"><a className="btn" href="#/people">{t.hiSee}</a></div>
+    </div>
+  );
+  const ask = searchStage < 3 && <NextDetail key={nextDetail(entry.self) ?? 'none'} entry={entry} onSaved={onRefresh} />;
+  const waiting = <>{hello}{ask}</>;
   return (
     <section className="me">
       <div className="duo" aria-hidden="true" ref={duo} />
@@ -306,20 +334,21 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       </header>
       {/* Someone who might be the twin comes before everything else: one tap claims it. */}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} own={entry.claim.link.artists} titled={!asking} />}
+      {!first && waiting}
       {/* While nobody is found, the card to post is the one thing to do here. */}
-      {!first && share}
+      {share}
       {needsLink && <div className="callout" data-need-link><p>{t.qNeedLink}</p><a className="textlink" href="#/edit">{t.qAddLink}</a></div>}
       {links.map((l, i) => l.connected
         ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
+      {first && waiting}
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
       {searchStage === 3 && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about="chat" />}
-      {/* While waiting there is something to watch: how the whole search is going. */}
-      {searchStage < 3 && <PulseGlance />}
+      {/* While nobody is found there is something to read: how the search stands, and what to do about the odds. */}
+      {!first && <PulseGlance />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {/* A found twin who has not said yes yet: the mail is about that answer, not about a twin showing up. */}
-      {wantsPoster && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
-      {first && share}
+      {searchStage < 3 && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
       {/* The only way back from another browser or device, so it is always at hand and not behind a menu. */}
       <KeyLink />
     </section>
@@ -381,13 +410,8 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
     <article className="link-card" aria-label={title}>
       {showTitle && <h2>{title}</h2>}
       {/* Checking the facts is for deciding. Once this person said yes, only the wait is left; the story still replays them. */}
-      {link.me.confirm !== 1 && (
-        <>
-          <p className="quiet">{introOf(link, t)}</p>
-          <FactList rows={linkRows(link, ownClaim, t, locale)} />
-          {link.kind === 'mutual' && <p className="note">{t.myCardFits}</p>}
-        </>
-      )}
+      {link.me.confirm !== 1 && <p className="quiet">{introOf(link, t)}</p>}
+      {/* The question comes before the evidence: with eleven rows above it, the answer sat two screens down on a phone. */}
       {link.me.confirm == null ? (
         <>
           {link.contradictions > 0 && <p className="callout">{t.contradiction}</p>}
@@ -413,6 +437,12 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
         </>
       )}
       <p className="status-live" aria-live="polite">{status}</p>
+      {link.me.confirm !== 1 && (
+        <>
+          <FactList rows={linkRows(link, ownClaim, t, locale)} />
+          {link.kind === 'mutual' && <p className="note">{t.myCardFits}</p>}
+        </>
+      )}
       <button type="button" className="textlink replay" data-replay onClick={onReplay}>{t.yReplay}</button>
     </article>
   );

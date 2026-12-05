@@ -1139,3 +1139,62 @@ test('Email: a card that describes someone strongly tells that person even when 
     await s.close();
   }
 });
+
+/** An API over its own in-memory store, with the clock under the test's control. */
+async function clocked(t: import('node:test').TestContext, start: number) {
+  const store = await openStore(await sqliteDriver(':memory:'));
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  const touches: string[] = [];
+  const api = createApi({ store: { ...store, touch: async (id, now) => { touches.push(id); await store.touch(id, now); } }, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost', cardsPerHour: 1000 });
+  let n = 0;
+  const call = (method: string, path: string, body?: unknown, key?: string) => api({ method, path, ip: `10.0.0.${++n % 250}`, body, ...(key ? { authorization: `Bearer ${key}` } : {}) });
+  return { store, touches, call, close: () => store.close() };
+}
+const DAY = 86_400_000;
+
+test('API: a visit keeps the card: the 180 days count from the last visit, not from the last change', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  const s = await clocked(t, start);
+  try {
+    const key = ((await s.call('POST', '/api/entries', ANA)).body as CreateEntryResponse).token;
+    t.mock.timers.setTime(start + 170 * DAY);
+    assert.equal((await s.call('GET', '/api/me', undefined, key)).status, 200, 'a visit on day 170');
+    t.mock.timers.setTime(start + 200 * DAY);
+    assert.equal((await s.call('GET', '/api/me', undefined, key)).status, 200, 'still there on day 200: 30 days since the visit, 200 since the change');
+    t.mock.timers.setTime(start + 400 * DAY);
+    assert.equal((await s.call('GET', '/api/me', undefined, key)).status, 401, 'a year without a visit: gone');
+  } finally { await s.close(); }
+});
+
+test('API: a visit is noted at most once a day, so polling writes nothing', async (t) => {
+  const s = await clocked(t, Date.UTC(2026, 11, 1));
+  try {
+    const key = ((await s.call('POST', '/api/entries', ANA)).body as CreateEntryResponse).token;
+    for (let i = 0; i < 5; i++) { t.mock.timers.tick(10 * 60_000); await s.call('GET', '/api/me', undefined, key); }
+    assert.equal(s.touches.length, 1, 'five looks within an hour');
+    assert.equal((await s.call('GET', '/api/me', undefined, 'x'.repeat(43))).status, 401);
+    assert.equal(s.touches.length, 1, 'a wrong key notes nothing');
+    t.mock.timers.tick(DAY + 1);
+    await s.call('GET', '/api/me', undefined, key);
+    assert.equal(s.touches.length, 2, 'the next day it is noted again');
+  } finally { await s.close(); }
+});
+
+test('API: news since the last visit counts cards from totals only, floors the country at three, and asks for a time', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  const s = await clocked(t, start);
+  try {
+    const add = async (day: number, country: string) => { t.mock.timers.setTime(start + day * DAY); return ((await s.call('POST', '/api/entries', { ...BEA, self: { ...BEA.self, country } })).body as CreateEntryResponse).token; };
+    const mine = await add(0, 'ES');
+    await add(1, 'DE');
+    for (const day of [3, 4, 5]) await add(day, 'DE');
+    await add(5, 'FR');
+    t.mock.timers.setTime(start + 6 * DAY);
+    const news = (since: unknown) => s.call('POST', '/api/me/news', { since }, mine);
+    assert.deepEqual((await news(start + 2 * DAY)).body, { added: 4, inCountry: 3, country: 'DE' });
+    assert.deepEqual((await news(start + 4.5 * DAY)).body, { added: 2, inCountry: null, country: 'DE' });
+    assert.deepEqual((await news(start + 6 * DAY)).body, { added: 0, inCountry: null, country: 'DE' });
+    for (const bad of [undefined, 'yesterday', -1, 1.5, null, Number.NaN]) assert.equal((await news(bad)).status, 400, String(bad));
+    assert.equal((await s.call('POST', '/api/me/news', { since: start })).status, 401, 'no key, no news');
+  } finally { await s.close(); }
+});

@@ -12,7 +12,7 @@ import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
 import { answersCandidate, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
 import { listed, MAX_OFFSET, MAX_QUERY, peopleFor, profileFor } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
-import { standOf } from '../domain/stand.ts';
+import { newsSince, standOf } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
 
 const RETENTION_DAYS = 180;
@@ -40,6 +40,8 @@ const CONFIRM_MAILS_PER_ADDRESS_DAY = 3, HELLO_MAILS_PER_ADDRESS_DAY = 3, MAILS_
 const ANSWER_TRIES_PER_CARD_DAY = 10;
 /** Saves of the whole card per card and hour. Anyone who changes their own facts and reads back what that shows is probing other people's cards. */
 const SAVES_PER_HOUR = 10;
+/** Looks at "what is new" per card and hour: the page asks once when it opens. */
+const NEWS_PER_HOUR = 60;
 /** Reports per person and day. */
 const REPORTS_PER_DAY = 10;
 
@@ -149,6 +151,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
   // Derived data, valid for one generation of the snapshot.
   let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
   let lastPurge = 0;
+  // Cards whose visit this instance noted, and when: the page looks every few seconds, the database hears of it once a day.
+  const visited = new Map<string, number>();
 
   async function handle(req: ApiRequest): Promise<ApiResponse> {
     const now = Date.now();
@@ -349,10 +353,25 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (userId && !u) return error(503, 'unavailable', 'Your card is not loaded yet. Try again in a moment.');
     if (!u) return error(401, 'unauthorized', 'This key is invalid or the card has been deleted.');
 
+    // A visit keeps the card: retention counts from the last one. Noted at most once a day, so looking again writes nothing.
+    if (route === 'GET /api/me' && now - (visited.get(u.id) ?? 0) > DAY_MS) {
+      if (visited.size > 5000) visited.clear();
+      visited.set(u.id, now);
+      // Noting a visit must not fail the look at the card; the next look tries again.
+      try { await store.touch(u.id, now); } catch (e) { visited.delete(u.id); console.error('Noting a visit failed:', e instanceof Error ? e.message : e); }
+    }
     if (route === 'GET /api/me') {
       const { id, ...own } = u, row = await store.mail(id);
       const p = await people(u, {});
       return reply(200, { entry: own, status: status(u), mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, people: { visible: p.visible, total: p.total, hi: p.hi }, unread: await store.unread(id), chats: await chats(u) });
+    }
+    // What is new since the person's last visit (a time only this device knows), from totals only. Counted from the hour before,
+    // so that two asks cannot single out one card by the minute it came.
+    if (route === 'POST /api/me/news') {
+      const since = isRecord(req.body) ? req.body.since : undefined;
+      if (typeof since !== 'number' || !Number.isInteger(since) || since < 0) return error(400, 'invalid', 'since (milliseconds) expected');
+      if (!(await store.allow(`news:${u.id}`, NEWS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests. Try again in an hour.');
+      return reply(200, newsSince(db.entries.values(), db.created, u, Math.max(now - RETENTION_DAYS * DAY_MS, Math.floor(Math.min(since, now) / HOUR_MS) * HOUR_MS)));
     }
     if (route === 'PUT /api/me') {
       // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it

@@ -58,3 +58,20 @@ test('Stand: star sign, listening time and age only speak for a crowd', () => {
   assert.deepEqual([crowd.sign, crowd.age, crowd.listen], ['leo', 25, null]);
 });
 const SIGN_REST: Sign[] = ['aries', 'taurus', 'gemini', 'cancer', 'libra', 'scorpio'];
+
+test('News since a visit: cards added since then, and how many name the twin\'s country, from three on', async () => {
+  const { newsSince } = await import('../src/domain/stand.ts');
+  const me = { ...card('me', { country: 'DE' }), claim: { ...card('me').claim, country: 'IS' } };
+  const day = 24 * HOUR;
+  const cards = [
+    me, card('old', { country: 'IS' }),
+    ...many(3, (i) => card(`is${i}`, { country: 'IS' })), ...many(2, (i) => card(`no${i}`, { country: 'NO' })),
+  ];
+  const created = new Map<string, number>([['me', NOW - 9 * day], ['old', NOW - 8 * day], ['is0', NOW - 3 * day], ['is1', NOW - 2 * day], ['is2', NOW - day / 2], ['no0', NOW - 2 * day], ['no1', NOW - HOUR]]);
+  assert.deepEqual(newsSince(cards, created, me, NOW - 5 * day), { added: 5, inCountry: 3, country: 'IS' }, 'the own card and older cards are not news');
+  assert.deepEqual(newsSince(cards, created, me, NOW - 2.5 * day), { added: 4, inCountry: null, country: 'IS' }, 'two cards from Iceland are too few to name: no number at all');
+  assert.deepEqual(newsSince(cards, created, me, NOW), { added: 0, inCountry: null, country: 'IS' });
+  const noCountry = { ...me, claim: { ...me.claim, country: null } };
+  assert.deepEqual(newsSince(cards, created, noCountry, NOW - 5 * day), { added: 5, inCountry: null, country: null }, 'a twin card without a country has no country to count');
+  assert.equal(JSON.stringify(newsSince(cards, created, me, NOW - 5 * day)).includes('name-'), false);
+});

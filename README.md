@@ -54,7 +54,7 @@ iPad tap Share, then Add to Home Screen. See [docs/architecture.md](docs/archite
 - Screenshots are read in your browser and never uploaded.
 - Nobody can browse or search the cards.
 - Your location is stored rounded to about 10 km.
-- Cards expire after 180 days. No analytics, no third-party requests.
+- Cards expire after 180 days without a visit. No analytics, no third-party requests.
 
 ## Development
 

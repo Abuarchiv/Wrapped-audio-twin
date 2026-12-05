@@ -223,3 +223,25 @@ test(`Store (${backend}): a photo reported by three different people is hidden u
     await store.close();
   }
 });
+
+test(`Store (${backend}): a visit keeps a card out of the purge, once a day, without changing what other instances see`, async () => {
+  const one = await openStore(await driver()), two = await openStore(await driver());
+  const day = 86_400_000, id = `visit-${Date.now()}`, then = Date.now() - 170 * day, now = Date.now();
+  try {
+    await one.sync(); await two.sync();
+    await one.insert(id, `h-${id}`, card('Visit'), then);
+    await two.sync();
+    const rev = (await two.sync()).rev;
+    await one.touch(id, now - 3_600_000);
+    await one.touch(id, now); // within a day of the first: nothing is written
+    assert.equal((await two.sync()).rev, rev, 'a visit is no change: no other instance has to read anything again');
+    await two.purge(now - 100 * day);
+    assert.equal((await two.sync()).entries.has(id), true, 'a card visited an hour ago is not 100 days old, whatever its last change');
+    await one.purge(now - 7_200_000);
+    assert.equal((await one.sync()).entries.has(id), true, 'visited an hour ago: kept by a cutoff of two hours ago');
+    await one.purge(now + 1_000);
+    assert.equal((await one.sync()).entries.has(id), false, 'and expires, like any card, once the visit is old enough');
+  } finally {
+    await one.close(); await two.close();
+  }
+});

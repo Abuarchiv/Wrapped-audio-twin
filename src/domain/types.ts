@@ -115,6 +115,8 @@ export interface Stand {
   /** The median age. */
   age: number | null;
 }
+/** What is new for one person since a time: cards added, and those from the country their twin lives in (null below three). */
+export interface NewsResponse { added: number; inCountry: number | null; country: string | null }
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean; stand: Stand }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */

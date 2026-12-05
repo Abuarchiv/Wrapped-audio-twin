@@ -316,6 +316,17 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
   .rows :is(a, button):hover::after { color: var(--story); transform: translateX(0.3rem); }
 }
 .sheet .hint:empty { display: none; }
+/* "My search": what waits for an answer is a short block of its own, a sentence and one button; the ask for the next detail is one field. */
+.callout[data-hello-waits] { justify-items: center; margin: 0 0 1.5rem; text-align: center; font-weight: 600; }
+.callout[data-hello-waits] .row { justify-content: center; }
+.sheet.next { margin-top: 0; margin-bottom: 1.5rem; }
+.sheet.next .quiet { margin-inline: auto; text-align: center; font-size: 0.95rem; }
+.next-form { display: grid; justify-items: center; gap: 0.8rem; }
+.next-form .field, .next-form .pair { width: min(100%, 22rem); }
+.next-form .pair { gap: 0.8rem; }
+.next-form .fieldset { display: grid; gap: 0.3rem; }
+.next-form legend { padding: 0; color: var(--dim); font-size: 0.8125rem; }
+.sheet.next .error { text-align: center; }
 .rows :is(a, button):active { opacity: 0.7; }
 .rows .danger, .rows .danger:hover { color: var(--coral); }
 /* Inviting the twin: the search poster as a card in the hand, the one action below it. */

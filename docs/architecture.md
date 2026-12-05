@@ -8,12 +8,12 @@ How Wrapped Audio Twin is built and why. The [README](../README.md) has the shor
 |---|---|---|
 | Screenshots never leave the device | Tesseract.js reads them in the browser. The Content Security Policy allows connections to the site's own origin only. | [`src/client/scan.ts`](../src/client/scan.ts), [`src/server/headers.ts`](../src/server/headers.ts) |
 | No accounts | Saving returns a random 32-byte key that the server stores only as a SHA-256 hash. In the link the key sits after the `#`, so the address itself never reaches a server. The browser does send the key to the site to open the card: in an `Authorization` header, and in a first-party `wat_key` cookie that the server sets (400 days, not `HttpOnly`) so that the card survives a browser that clears its storage. | [`src/server/api.ts`](../src/server/api.ts), [`src/client/session.ts`](../src/client/session.ts) |
-| Cards cannot be browsed unless their owner opts in | Only people who switched on “Show me to people like me” appear in the people list, and only people who switched it on see it. Someone who is not listed still gets a first look: up to three listed people who share artists, with name, photo and those artists, nothing else. It never shows a contact before both said hi, never an email, never coordinates (a profile shows a distance rounded to 10, 50 or 100 km, and only for a card that names a place). The name and the short profile text follow the chat's rule: no links, handles or phone numbers. Photos are re-encoded in the browser; the server checks that a file is a whole JPEG or WebP and keeps only the picture's own segments (a JPEG's EXIF, XMP, ICC profile, vendor and comment segments go), without decoding the picture. The public `/api/pulse` returns totals only: counts, at most 40 centres of a 5° grid, and what the cards name most often (a country from 3 cards, an artist or genre from 5; see [`src/domain/stand.ts`](../src/domain/stand.ts)). | [`src/domain/people.ts`](../src/domain/people.ts), [`src/server/api.ts`](../src/server/api.ts) |
-| A question about yourself shows no card | “Is a card already describing you?” (`POST /api/peek`) takes a country, an age and a star sign and answers with one number: how many stored cards describe a twin with that country, that sign and an age within a year of it, **told only from three cards on** (the floor of `MIN_PLACE` in [`src/domain/stand.ts`](../src/domain/stand.ts), as for a country on the public totals). Below three the answer is `null`, the same for none, one or two, so asking around a card (the next ages, the neighbouring years) cannot show that one exists. No card, place, name or list comes back, and the three facts are only compared and never stored. An address gets 30 questions an hour (an IPv6 network of 64 bits counts as one address). What this does not do: the limit is per network, not per person, so a crowd of addresses can still ask more, and anyone who writes cards into a bucket can lift it over the floor, as with every threshold (`/api/pulse` has the same limit); what that reads is a table of country, sign and age of the cards, without a link to any card or person. The count includes cards whose owner is not listed in the people list, like the totals of `/api/pulse`. | [`src/server/api.ts`](../src/server/api.ts), [`src/components/Peek.tsx`](../src/components/Peek.tsx) |
+| Cards cannot be browsed unless their owner opts in | Only people who switched on “Show me to people like me” appear in the people list, and only people who switched it on see it. Someone who is not listed still gets a first look: up to three listed people who share artists, with name, photo and those artists, nothing else. It never shows a contact before both said hi, never an email, never coordinates (a profile shows a distance rounded to 10, 50 or 100 km, and only for a card that names a place). The name and the short profile text follow the chat's rule: no links, handles or phone numbers. Photos are re-encoded in the browser; the server checks that a file is a whole JPEG or WebP and keeps only the picture's own segments (a JPEG's EXIF, XMP, ICC profile, vendor and comment segments go), without decoding the picture. The public `/api/pulse` returns totals only: counts, at most 40 centres of a 5° grid, and what the cards name most often (a country from 3 cards, an artist or genre from 5; see [`src/domain/stand.ts`](../src/domain/stand.ts)). The public `/api/artists` lists the 100 artists that at least five cards name most, in the spelling the totals use and with no count, so that the form can suggest them. A name that points elsewhere (a link, a handle, an address, a number to call) gets no votes, in the list and in the totals. What stays: a plain-text name that five cards agree on reaches the list, and the list tells that at least four other cards name each of its artists; that is as much as the totals say. | [`src/domain/people.ts`](../src/domain/people.ts), [`src/server/api.ts`](../src/server/api.ts) |
+| A question about yourself shows no card | “Is a card already describing you?” (`POST /api/peek`) takes a country, an age and a star sign and answers with one number: how many stored cards describe a twin with that country, that sign and an age within a year of it, **told only from ten cards on** (`MIN_CROWD` in [`src/domain/stand.ts`](../src/domain/stand.ts), the floor at which the public totals name a star sign, a listening time or an age; the floor of three that a country has would let a person who chooses the country, age and sign ask for a smaller crowd than any total names). Below ten the answer is `null`, the same for none and for nine, so asking around a card (the next ages, the neighbouring years) cannot show that one exists. No card, place, name or list comes back, and the three facts are only compared and never stored. An address gets 30 questions an hour (an IPv6 network of 64 bits counts as one address). What this does not do: the limit is per network, not per person, so a crowd of addresses can still ask more, and anyone who writes cards into a bucket can lift it over the floor, as with every threshold (`/api/pulse` has the same limit); what that reads is a table of country, sign and age of the cards, without a link to any card or person. The count includes cards whose owner is not listed in the people list, like the totals of `/api/pulse`. | [`src/server/api.ts`](../src/server/api.ts), [`src/components/Peek.tsx`](../src/components/Peek.tsx) |
 | Your own location stays coarse | It is rounded to 0.1° (about 10 km) before it is stored. | [`src/server/entry.ts`](../src/server/entry.ts) |
-| Contact needs two yeses | Both sides confirm the match and both say they are open to be contacted before the chat opens or either sees a name or contact detail. | [`src/domain/match.ts`](../src/domain/match.ts) |
+| Contact needs two yeses | Both sides confirm the match and both say they are open to be contacted before the chat opens or either sees a name or contact detail. A yes can be given in advance: a person who switched on “If a card mirrors mine without doubt, say yes for me and open the chat” (off by default, in the form when saving and in the card's settings) says yes, open to be contacted, at the moment a pair appears that is found in both directions with the two connection cards naming the same two artists and nothing contradicting (`Link.sure`). Never a possible twin, never a one-way pair, never a pair the matcher merely forgives. The chat still opens only when the other person has said yes too, in advance or by hand. An answer already given stands, taking the yes back is a no as ever (the chat and what was written go), and switching the choice off applies to pairs that appear later (switching it on also covers pairs that wait now). An advance yes counts only while the pair still is beyond doubt: it is judged again whenever a pair is read, so a card changed afterwards to something that no longer mirrors keeps nobody's yes and the chat closes until the person says yes by hand. | [`src/domain/match.ts`](../src/domain/match.ts) |
 | The chat stays between the two | Text only: links, handles, mail addresses and phone numbers are refused in the browser and on the server (after Unicode normalisation, so full-width and Arabic-Indic digits count). It is a best-effort filter in both directions: a contact spelled out in words nobody foresaw gets through ("insta bealistens", "bea at gmail", "spotify:user:…"), and a few plain texts are refused (a run of years such as "Class of 2015 2016 2017 2018"). 30 messages an hour. Taking back the yes, blocking or deleting a card deletes the chat; "Block & report" keeps one copy for review. Mails say only that the twin wrote. | [`src/domain/chat.ts`](../src/domain/chat.ts), [`src/server/api.ts`](../src/server/api.ts) |
-| Nothing is kept forever | A card is deleted after 180 days without a change, or at once by its owner. | [`src/server/api.ts`](../src/server/api.ts) |
+| Nothing is kept forever | A card is deleted after 180 days without a visit, or at once by its owner. Opening it (`GET /api/me`) is a visit and so is a change; a visit is written at most once a day (`entries.updated`, not part of the snapshot), so polling writes nothing. | [`src/server/api.ts`](../src/server/api.ts), [`src/server/store.ts`](../src/server/store.ts) |
 | Email is opt-in | The address is confirmed first, and no card detail appears in a mail. Each event is mailed once per pair; a possible twin (a card naming the same two artists, no more than five people per new card, one such mail per person and day) gets the same "someone fits your card" mail as a match. | [`src/server/mail.ts`](../src/server/mail.ts) |
 | No tracking | No analytics and no third-party requests. Two first-party cookies: the language picked in the footer, and the card's key (`wat_key`, set by the server so the card survives a browser wiping script storage). Neither is read for anything else. | [`src/server/headers.ts`](../src/server/headers.ts), [`src/proxy.ts`](../src/proxy.ts) |
 
@@ -44,11 +44,48 @@ than “lives in Tromsø”. A missing field adds nothing; it is never a contrad
   Cards whose artist pairs differ still count against the pair, so B sees A's card as a connection only if B told the
   site enough about themselves (full details: 88 % in the stress test; country and age only: not shown). Letting a
   differing card weigh nothing was measured and refused: it raised false connections (one stranger pair at 5,000
-  cards that shares every basic and the genre) and false offers from 0.03 to 0.35 per person.
+  cards that shares every basic and the genre) and false offers from 0.03 to 0.35 per person. Such a card is offered
+  behind a check instead, see the one-way offer below.
+- A yes can be given in advance (see the promise “Contact needs two yeses”) only for the strongest class of pair: found
+  in both directions (`mutual`), both connection cards naming the same two artists, and no contradicting field in
+  either direction. The matcher also shows pairs where two own details were typed wrongly and the cards agree
+  anyway; they stay with the people. The mark that a yes came from the choice
+  lives in the `advances` table beside the verdict.
+- A yes in advance is a yes only as long as the pair is still the strongest class. The server judges that again each time a
+  person's verdicts are read (`verdictsFor` in `src/server/api.ts`: both people's own search, with only the blocks as
+  verdicts, so that a pinned link is no evidence) and drops an advance yes that does not stand from the page, the
+  connection and the chat alike. Nothing is deleted: if the cards fit again the yes holds again. The one person who
+  never looked at a changed card is asked as for any pair, and a yes in advance is written only if the person has no answer
+  yet (`setVerdict` with `early` does nothing on a conflict). One more mail, "Your yes is waiting", goes to a person
+  whose yes was given in advance when the other card arrives; the usual "you found each other" goes when it opens at once.
 - Twins almost never live in the same country, so two people from one country count against a match unless their
   connection cards agree completely.
-- A plausible card below the bar is offered behind a check question: name the second artist on the connection
-  card. A wrong answer reveals nothing about the other person. Tries are limited to five an hour per person and ten a day per card, whoever asks: a new card costs nothing, so a limit per person alone would not stop a list of names.
+- A plausible card below the bar is offered behind a check question. The question is the second artist on the
+  connection card, which the person's own card shows, whenever that card is the same one: also when they typed only one
+  of its two artists, and when they typed none (they may have it in Wrapped). Only when the person's own connection
+  card is typed and is another one (twins are not necessarily mutual) is that artist on no card of theirs, and the
+  question is the song Wrapped gifted: the card in the app says it is "selected from your Twin's top tracks" (as in the
+  card guide, `src/content/guides/search-en.ts`, read from the app's card in December 2026, not from a Spotify
+  statement), so only the person described can name it, from their own listening. Should Spotify gift differently,
+  real one-way twins fail the check more often; a stranger is not helped by it. The offer shows what the card says about
+  them and, for the artist question, the first artist; for the song question nothing of the card's music at all. A
+  page that carries a song offer reads "a card describes someone like you" and keeps those offers in a panel of their
+  own, never under "could this be your twin?". A wrong answer reveals nothing about the other person. Tries are limited to five an hour per person and ten a day per card, whoever asks: a new card costs nothing, so a limit per person alone would not stop a list of names. A real person with a long list of top songs can use up the five tries; the page does not say how long that list is.
+- The one-way offer (`oneWayFits`, `ONE_WAY_OFFERS`): a card with a gifted song whose connection card is not the
+  viewer's own is offered when the evidence *without* the comparison of the two connection cards reaches the bar of a
+  connection (three matching basics, one rare detail, at most one deviating field), the card points at the viewer
+  and at nobody else (the viewer leads every other person by 8 bits on that count), and the viewer has not said no.
+  At most two such cards are offered to one person, best fit first, and never as a link: it stays an offer until
+  the person has named the gifted song, then the pair continues like every other pair (the card's owner first hears
+  of it then, and the chat opens only after both said yes). No mail goes out for an offer. Measured on invented
+  populations (`test/stress.test.ts`, and the numbers in the pull request): a person who gave only country and age
+  cannot be found this way, because those two facts are worth about 7 bits and no honest bar is below that; the
+  answer for them is to add more of their own details. The chance to name the gifted song by luck, with the best
+  guesses first, is about 0.8 % a try and 3.4 % over the ten tries one card allows a day (the second artist: 2.1 % and
+  8.5 %), measured on a Zipf-shaped list of songs, an assumption, not a fact about real listening. How often a real
+  one-way twin names the song is not measured. Only the best eight cards by fit are looked at for the "points at nobody
+  else" test (it is the expensive part), so a genuine ninth card is not found; and a person who saved their card
+  twice has a rival with the same details, whom no card leads by 8 bits, so neither copy is offered a one-way card.
 
 The rules live in [`src/domain/match.ts`](../src/domain/match.ts) and run unchanged on the server and in the browser.
 [`test/stress.test.ts`](../test/stress.test.ts) measures false and missed matches on thousands of invented cards, and
@@ -97,6 +134,12 @@ flowchart LR
 - **App views live behind the `#`.** The form, “my search” and the legal texts are views of the page you are on
   (`#/add`, `#/me`, `#/compare`, `#/privacy`, …), so the server never learns which one is open. The German names
   the site started with (`#/eintragen`, `#/ich`, …) keep working, because emails with those links are out there.
+- **Typing is one screen.** The typed way asks for the twin's place and the two artists of the connection card, which is
+  all a card needs to be found; the six-step form stays for changing a card. What else makes a match surer (own country
+  and age, the twin's age and join date, ...) is asked after saving, one piece at a time, and each answer is one
+  `PUT /api/me` that puts the piece on the card as the server holds it at that moment (the notification address, the
+  listing switch and the card's language are kept by routes of their own and must survive an answer). A guess of the person's own country that nobody was shown is not stored. The form checks the server's
+  limits itself (`src/client/limits.ts`) and names the field that is wrong.
 - **Private comparison.** Two people who already found each other can compare cards at `#/compare`. The card
   travels in the link fragment and is scored in the browser; nothing is sent or stored.
 - **Recognition link.** A twin card's clues (place, age, star sign, listening time, join date and the first connection
@@ -116,6 +159,21 @@ flowchart LR
   half-filled set. Rate limits are one counter row per key, updated by a single statement, which holds across instances
   and behind a transaction-mode pooler. Schema changes are additive (`CREATE ... IF NOT EXISTS`), because old and new
   instances run side by side during a deploy. CI runs the store and API tests on SQLite and on a real Postgres.
+- **Search at scale.** `statusFor` compares a card with every other card, in both directions: that plain version stays the
+  reference (`plainScan`). The server runs it through an index (`src/domain/crowd.ts`) that is kept up to date as the
+  cards change and skips a card only when the most its fields could add stays below the bars (shown, offered, mailed) and
+  it cannot agree with the whole connection card, so the answer is the same card for card. `test/crowd.test.ts` holds the
+  two to that on thousands of random populations and the scenarios of the stress test, using only the public functions
+  of the matcher, so a new rule that lets in cards with fewer bits (`candidateBar`) fails there until the index knows it.
+  What does not depend on who asks (the list of cards, the statistics, the index, the twin search of each person, the people
+  list's pool) is built once per change of the data, and a look at one's card runs the twin search once. The page names
+  the revision it has (`GET /api/me?rev=`); with the same revision the answer leaves out `entry` and `status`, and the
+  client keeps its last full answer per key and fills them in (never replacing a newer one with an older one). That
+  saves building and sending them, not every search: the counts and the chats of the answer need the person's twin
+  search, which is kept per generation of the data on one server instance, so the first look of a person at a generation
+  on an instance (a cold or another serverless instance, or the first look after any card was saved) runs it even when
+  the answer is "unchanged" (4 ms median, 13 ms at most at 10,000 cards, against 1 s before). `rev` is only as good as
+  the rule that every change of cards or verdicts goes through `bump()` in `store.ts`; a test reads the source for it.
 - **One matcher.** Server and browser import the same module, so the demo and the comparison cannot drift from
   what the search does.
 
@@ -131,7 +189,8 @@ across instances; connections count by IPv4 address or IPv6 /64.
 | Mails to one mailbox | 10 a day in all (not counting confirmations), 3 a day of them "someone said hi". A hello that the narrow cap refuses uses no slot of the wide one, so a flood of hellos cannot silence "yes", "mutual" or "message"; a mail that fails to send does use its slot |
 | What a mailbox is | The address in lower case without a `+tag`; at Gmail and Googlemail also without dots. Other providers keep their dots |
 | Saving a whole card (`PUT /api/me`) | 10 an hour per card |
-| Check-question answers | 5 an hour per person, 10 a day per target card |
+| Check-question answers (the second artist or the gifted song) | 5 an hour per person, 10 a day per target card |
+| Artist list (`GET /api/artists`) | 120 an hour per connection; the page asks once per visit |
 | Hellos, reports | 30 an hour, 10 a day per person |
 | A photo hides after | 3 reports from cards that were a day old when they reported |
 
@@ -146,20 +205,23 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | Route | Purpose |
 |---|---|
 | `POST /api/entries` | Save a card. Returns the key. |
-| `GET` / `PUT` / `DELETE /api/me` | Read, change or delete your card and see its matches |
+| `GET` / `PUT` / `DELETE /api/me` | Read, change or delete your card and see its matches. `GET` answers `rev` (the revision of the cards that `entry` and `status` are from); asked with `?rev=` of the current one it answers `unchanged: true` and leaves those two out. Mail, counts, unread and chats are always sent: they come from tables that do not move the revision |
 | `PUT /api/me/email` | Set or remove the address for notifications |
 | `POST /api/me/verdict` | Confirm or reject a match, and say whether you are open to be contacted |
 | `POST /api/me/chat` | Read the chat with a connected twin (marks it read), and send a message if `body` is given |
 | `POST /api/me/block` | End a connection for good; `report: true` keeps a copy of the chat for review |
-| `POST /api/me/candidate` | Answer the check question of a possible match, or dismiss it |
+| `POST /api/me/candidate` | Answer the check question of a possible match (its `ask` says which: the second `artist` or the gifted `song`), or dismiss it |
+| `POST /api/me/news` | What is new since a time this device remembers (`since`, in milliseconds): how many cards were added since then (exactly: the count of all cards is public), and `inCountry`, a yes or no for whether five or more of the recent ones name the country of the person's twin. The country part counts whole UTC days before today only, so its answer changes at most once a day, at midnight, and is the same for everybody who asks: no card can be told from asking again, from another `since` or from another twin country (which anyone can set on their own card). 60 an hour per card |
 | `POST /api/me/people` | People like you: filtered (`by`), searched (`q`, `country`), 20 at a time (`offset`) |
 | `PUT /api/me/visible` | Switch “Show me to people like me” on or off |
+| `PUT /api/me/advance` | Switch “say yes for me when a card mirrors mine without doubt” on or off. On also covers pairs that wait now; off takes back nothing |
 | `POST /api/me/hello` | Say hi to someone in the list, hide them for good (`hide: true`), or report them (`report: 'photo' \| 'profile'`: hides like `hide` and stores a row in `flags` for review) |
 | `POST /api/me/profile` | One person's profile (`pair`), or one's own as others see it (no `pair`): the list entry plus bio, genres, top songs, join date, a rounded distance and the twin card without the second connection artist |
 | `PUT /api/me/photo` / `DELETE /api/me/photo` | Profile photo: a WebP or JPEG data URL, cropped and re-encoded in the browser (no EXIF), checked to be a whole JPEG or WebP of limited length, every segment but the picture itself and two small colour headers (JFIF, Adobe) cut out of a JPEG, EXIF and XMP out of a WebP; kept in `photos`, outside the card and the snapshot |
 | `POST /api/mail` | Confirm an email address or unsubscribe |
 | `GET /api/pulse` | Public: number of cards, coarse grid cells and the totals behind the `#/pulse` view |
-| `POST /api/peek` | Public: `{ country, age, sign }` in, `{ count }` out: the cards that describe a twin with that country, that sign and an age within a year of `age` (18 to 110); `count` is `null` below three cards, so none, one and two read the same. Needs no key, stores nothing, 30 an hour per address (an IPv6 /64 is one address; 429 `rate_limited`), 400 `invalid` for anything else. Behind the `#/peek` view and the home page's “Is a card already describing you?” |
+| `GET /api/artists` | Public: the artists that at least five cards name (the floor of the public totals), one spelling each, the most named first, at most 100; a name that points elsewhere never counts. The form filters the list in the browser, so what a person types is never sent; the CDN may cache it |
+| `POST /api/peek` | Public: `{ country, age, sign }` in, `{ count }` out: the cards that describe a twin with that country, that sign and an age within a year of `age` (18 to 110); `count` is `null` below ten cards (`MIN_CROWD`, as for the public totals of an age or a star sign), so none and up to nine read the same. Needs no key, stores nothing, 30 an hour per address (an IPv6 /64 is one address; 429 `rate_limited`), 400 `invalid` for anything else. Behind the `#/peek` view and the home page's “Is a card already describing you?” |
 | `GET /api/health` | Public uptime check: `{ok, entries, rev, events}`; reads the database and answers only while it does |
 | `POST /api/count` | Public funnel counter for `start`, `saved`, `match` or `chat`: only the event name is stored, never the caller; the totals appear in `/api/health` |
 

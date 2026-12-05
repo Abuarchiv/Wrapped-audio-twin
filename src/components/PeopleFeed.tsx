@@ -201,9 +201,12 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
       onHide={() => void act(() => api.hidePerson(p.pair))} onReport={(reason) => void act(() => api.report(p.pair, reason))}
     />
   );
+  // Whoever said hi to this person waits for an answer: their screens come before the ranking, which is only a look at the rest.
+  let pinned = 0;
   people.forEach((p, i) => {
     if (gate && i === gateAt) screens.push(<GateScreen key="gate" listed={listed} busy={busy} people={people} onShow={show} />);
     screens.push(person(p, i));
+    if (listed && p.hi.them && !p.hi.me) pinned = screens.length;
   });
   if (gate && gateAt >= people.length) screens.push(<GateScreen key="gate" listed={listed} busy={busy} people={people} onShow={show} />);
   return (
@@ -211,8 +214,9 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
       {lead?.(people)}
       {data !== null && people.length === 0 && !listed && !q && <GateScreen listed={false} busy={busy} people={people} title={t.gateEmptyTitle} onShow={show} />}
       {data !== null && people.length === 0 && (listed || q !== '') && <section className="screen" style={auraStyle('empty')}><div className="aura" /><div className="plain"><p className="say" data-ppl-empty>{q ? t.pplNoHit : t.pplEmpty}</p></div></section>}
+      {screens.slice(0, pinned)}
       {ranked.length > 0 && <TopScreen people={ranked} onPick={(pair) => screenOf(`[data-person="${pair}"]`)} />}
-      {screens}
+      {screens.slice(pinned)}
       {hasMore && <div ref={sentinel} data-more aria-hidden="true" />}
       {data !== null && people.length > 0 && (
         <section className="screen end" data-feed-end style={auraStyle('end', ['#b4ccfc', '#ccfcfc'])}>

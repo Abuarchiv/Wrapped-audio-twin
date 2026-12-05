@@ -20,10 +20,10 @@ test('ranks by what two people share and names the reasons, strongest first', ()
   const all = [me, music, local, nobody];
   const r = peopleFor(me, all, none, new Set(), {});
   assert.deepEqual(r.people.map((p) => p.pair), ['a:m', 'b:m', 'c:m'], 'everyone listed shows, the one who shares nothing last');
-  assert.equal(r.people[0]?.score, 11);
+  assert.equal(r.people[0]?.score, 21, 'three artists and a genre that nobody else has');
   assert.deepEqual(r.people[0]?.reasons, ['artists', 'genres']);
-  assert.equal(r.people[1]?.score, 9);
-  assert.deepEqual(r.people[1]?.reasons, ['city', 'country', 'age', 'sign', 'listen', 'joined']);
+  assert.equal(r.people[1]?.score, 1.25, 'city, country, age and year add up to little; star sign and listening time are named, not counted');
+  assert.deepEqual(r.people[1]?.reasons, ['city', 'country', 'age', 'joined', 'sign', 'listen']);
   assert.equal(r.total, 3);
   assert.deepEqual(r.countries, ['DE', 'JP', 'PT']);
   assert.deepEqual(r.people[2]?.reasons, [], 'and says no reason');
@@ -37,7 +37,7 @@ test('one artist counts once, however it is written or repeated', () => {
   const p = peopleFor(me, [me, x], none, new Set(), {}).people[0];
   assert.deepEqual(p?.sharedArtists, ['Beyoncé']);
   assert.deepEqual(p?.artists, ['beyonce']);
-  assert.equal(p?.score, 3);
+  assert.equal(p?.score, 3, 'one artist, shared with everybody listed: the base points');
 });
 
 test('shows only what the spec allows', () => {
@@ -63,6 +63,16 @@ test('both directions: an invisible card is not listed, and an invisible viewer 
     assert.deepEqual([off.visible, off.total, off.hi, off.people, off.countries], [false, 1, 0, [], []]);
     assert.deepEqual(off.teaser?.map((p) => [p.pair, p.age, p.place, p.sign, p.reasons, p.sharedArtists]), [['a:m', null, null, null, [], ['Radiohead']]], 'a first look: name and shared artists, nothing else');
   }
+});
+
+test('the first look of someone who is not listed carries no score: it would tell how many listed people have an artist', () => {
+  // The score weighs a shared artist by how rare it is among the listed. For a person who did not opt in, one number per
+  // artist could be turned back into that count, with no floor.
+  const spy = card('s', { artists: ['Rare Name', 'Common Name'] }, { visible: false });
+  const crowd = [card('a', { artists: ['Rare Name', 'Common Name'] }), ...Array.from({ length: 9 }, (_, i) => card(`c${i}`, { artists: ['Common Name'] }))];
+  const teaser = peopleFor(spy, [spy, ...crowd], none, new Set(), {}).teaser ?? [];
+  assert.ok(teaser.length > 0);
+  assert.deepEqual(teaser.map((p) => p.score), teaser.map(() => 0));
 });
 
 test('twins, hidden pairs and the viewer are left out', () => {
@@ -199,4 +209,33 @@ test('a person with nothing to show is not listed, unless they said hi', () => {
   assert.deepEqual(peopleFor(me, [me, blank, named], none, new Set(), {}).people.map((p) => p.alias), ['Yan']);
   const hi = new Map<string, HelloState>([['m:x|x', 1]]);
   assert.equal(peopleFor(me, [me, blank], hi, new Set(), {}).people.length, 1);
+});
+
+test('a rare shared artist ranks above a common one', () => {
+  const me = card('m', { artists: ['Taylor Swift', 'Beach House'] });
+  const crowd = Array.from({ length: 30 }, (_, i) => card(`c${String(i).padStart(2, '0')}`, { artists: ['Taylor Swift'] }));
+  const rare = card('z', { artists: ['Beach House'] });
+  const r = peopleFor(me, [me, ...crowd, rare], none, new Set(), {}).people;
+  assert.equal(r[0]?.pair, 'm:z', 'sorted by pair id the rare one would come last: only its rarity puts it first');
+  assert.ok((r[0]?.score ?? 0) > (r[1]?.score ?? 0) + 2);
+  assert.ok((r[1]?.score ?? 0) >= 3 && (r[1]?.score ?? 0) < 3.5, 'a common artist is still worth its base points');
+});
+
+test('one shared artist beats a stranger with the same country, age, year, sign and listening time', () => {
+  const me = card('m', { country: 'DE', age: 24, sign: 'leo', listen: 'latenight', joined: { y: 2019, m: 3 }, artists: ['Radiohead'] });
+  const music = card('a', { country: 'JP', age: 50, artists: ['Radiohead'] });
+  const life = card('b', { country: 'DE', place: { label: 'Kehl', lat: 48.57, lon: 7.82 }, age: 24, sign: 'leo', listen: 'latenight', joined: { y: 2019, m: 9 } });
+  const withCity = { ...me, self: { ...me.self, place: { label: 'Offenburg', lat: 48.47, lon: 7.94 } } };
+  const r = peopleFor(withCity, [withCity, music, life], none, new Set(), {}).people;
+  assert.deepEqual(r.map((p) => p.pair), ['a:m', 'b:m']);
+  assert.deepEqual(r[1]?.reasons.slice(0, 4), ['city', 'country', 'age', 'joined'], 'and still says why');
+  assert.ok((r[1]?.score ?? 9) < 1.5);
+});
+
+test('sign and listening time still filter, though they do not rank', () => {
+  const me = card('m', { sign: 'leo', listen: 'latenight', artists: ['Radiohead'] });
+  const x = card('x', { sign: 'leo', listen: 'latenight', artists: ['Fishmans'] });
+  assert.deepEqual(peopleFor(me, [me, x], none, new Set(), { by: 'sign' }).people.map((p) => p.pair), ['m:x']);
+  assert.deepEqual(peopleFor(me, [me, x], none, new Set(), { by: 'listen' }).people.map((p) => p.pair), ['m:x']);
+  assert.equal(peopleFor({ ...me, visible: false }, [me, x], none, new Set(), {}).total, 1, 'the count before listing still counts a shared sign');
 });

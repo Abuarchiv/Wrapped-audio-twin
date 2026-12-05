@@ -4,6 +4,7 @@
 // wipes script storage after seven days without a visit, and the cookie brings the card back.
 import { homePath } from '../domain/locales.ts';
 import type { Locale } from '../domain/locales.ts';
+import { forgetVisit } from './visit.ts';
 
 const STORAGE_KEY = 'wat.key';
 const LIST_KEY = 'wat.keys';
@@ -80,6 +81,8 @@ export const session = {
   use(key: string): void { if (this.keys().includes(key)) this.set(key); },
   /** Sign the current card out of this device (its cookie too); the next card, if any, becomes current. */
   clear(): void {
+    const current = this.key();
+    if (current) forgetVisit(current);
     const rest = this.keys().slice(1);
     try { document.cookie = `${KEY_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`; } catch { /* no document: nothing to clear */ }
     save(rest);

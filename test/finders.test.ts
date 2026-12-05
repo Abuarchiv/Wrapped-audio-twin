@@ -116,7 +116,7 @@ test('comparison: the row about this site is true in the code', () => {
   const us = FINDERS[0]!;
   assert.equal(us.languages, LOCALES.length, 'nine languages');
   assert.equal(us.age, 18, 'the form asks for 18 or older');
-  assert.match(MESSAGES.en.errAge, /18/);
+  assert.match(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110), /18/);
   const csp = securityHeaders(false).find((h) => h.key === 'content-security-policy')!.value;
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /connect-src 'self'/, 'screenshots are read in the browser and the page may connect to its own address only');

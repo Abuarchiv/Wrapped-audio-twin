@@ -1,8 +1,12 @@
 // The draft of a card while it is being typed: every field is a string, exactly as it sits in the form.
 // `toPayload` turns it into the request body, `fromEntry` turns a stored card back into a draft for editing.
 import type { Locale } from '../domain/locales.ts';
+import { norm } from '../domain/match.ts';
+import { tidyPlace } from '../domain/people.ts';
 import type { Entry, EntryInput, GeoPoint, Place, Sign } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
+import { limitProblem } from './limits.ts';
+import type { Problem } from './limits.ts';
 import { fold } from './places.ts';
 import type { City, PlaceIndex } from './places.ts';
 
@@ -27,6 +31,8 @@ export interface Draft {
   alias: string; email: string; adult: boolean; store: boolean;
   /** "Show me to people like me": never pre-selected. */
   visible: boolean;
+  /** "Say yes for me when a card mirrors mine without doubt": never pre-selected. */
+  advance: boolean;
   /** A few words for the profile. */
   bio: string;
   /**
@@ -45,7 +51,7 @@ export type ScanMark = 'ok' | 'check';
 export const blankDraft = (): Draft => ({
   claim: { place: '', country: '', age: '', sign: '', listen: '', jm: '', jy: '', a1: '', a2: '', shared: '', genre: '', songT: '', songA: '', giftT: '', giftA: '', plays: '' },
   self: { place: '', country: '', geo: null, age: '', sign: '', listen: '', jm: '', jy: '', artists: '', genres: '', songs: '' },
-  alias: '', email: '', adult: false, store: false, visible: false, bio: '',
+  alias: '', email: '', adult: false, store: false, visible: false, advance: false, bio: '',
   guessed: { claim: false, self: false },
 });
 
@@ -108,6 +114,7 @@ export function toPayload(draft: Draft, locale: Locale, index: PlaceIndex): Entr
     alias: draft.alias, email: draft.email.trim() || null, lang: locale,
     consent: { adult: draft.adult, store: draft.store },
     visible: draft.visible,
+    advance: draft.advance,
     bio: draft.bio.trim() || null,
     self: {
       country: country(s.country, draft.guessed.self, selfCity), place: placeFor(s.place, selfCity, s.geo), age: num(s.age), sign: (s.sign || null) as Entry['self']['sign'], listen: (s.listen || null) as Entry['self']['listen'],
@@ -137,7 +144,7 @@ export function fromEntry(entry: Entry): Draft {
       age: v(s.age), sign: v(s.sign), listen: v(s.listen), jm: v(s.joined?.m), jy: v(s.joined?.y),
       artists: s.artists.join('\n'), genres: s.genres.join('\n'), songs: s.songs.map((x) => (x.artist ? `${x.title} – ${x.artist}` : x.title)).join('\n'),
     },
-    alias: v(entry.alias), email: v(entry.email), adult: true, store: true, visible: entry.visible === true, bio: v(entry.bio),
+    alias: v(entry.alias), email: v(entry.email), adult: true, store: true, visible: entry.visible === true, advance: entry.advance === true, bio: v(entry.bio),
     guessed: { claim: false, self: false },
   };
 }
@@ -149,7 +156,6 @@ export const JOIN_YEARS = { first: 2008, last: 2026 } as const;
 export const STEP_COUNT = 6;
 /** The private comparison uses the same form up to the person's music: consent is only for the search. */
 export const COMPARE_STEP_COUNT = 5;
-const ageInRange = (v: string): boolean => v === '' || (/^\d+$/.test(v) && Number(v) >= 18 && Number(v) <= 110);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Whether the text has the shape of an email address. The server checks again. */
 export const isEmail = (text: string): boolean => EMAIL.test(text);
@@ -189,10 +195,17 @@ export function mergeSummary(self: SelfDraft, found: Partial<Record<SummaryField
   return next;
 }
 
-/** A card can be saved without a location, but not without a clue that can single someone out. */
+/** Text as the server stores it (src/server/entry.ts `str`): control characters become spaces, runs of spaces one, and the ends go. */
+const said = (v: string): string => v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * A card can be saved without a location, but not without a clue that can single someone out. The same rule as the
+ * server's (`normalizeEntry`), down to how it reads text: a form that lets a card through for the server to refuse
+ * would say "Please check your details" and nothing more.
+ */
 export function hasTwinClue(c: ClaimDraft): boolean {
-  const a1 = c.a1.trim().toLowerCase(), a2 = c.a2.trim().toLowerCase();
-  return Boolean(c.place.trim() || c.country || (a1 && a2 && a1 !== a2) || (c.songT.trim() && c.songA.trim()) || (c.giftT.trim() && c.giftA.trim()));
+  const a1 = said(c.a1).toLowerCase(), a2 = said(c.a2).toLowerCase();
+  return Boolean(tidyPlace(said(c.place)) || c.country || (a1 && a2 && a1 !== a2) || (said(c.songT) && said(c.songA)) || (said(c.giftT) && said(c.giftA)));
 }
 
 /** Where the form ends: name and email, the one consent and the save button. The steps about the person can be skipped to reach it. */
@@ -206,16 +219,39 @@ export const LAST_TWIN_STEP = 2;
  */
 export function stepError(step: number, draft: Draft, t: Messages): string | null {
   switch (step) {
-    case 0: return !ageInRange(draft.claim.age) ? t.errAge : null;
-    case 2: return hasTwinClue(draft.claim) ? null : t.errWhere; // the last of the three cards: by now a clue must be there
-    case 3: return !ageInRange(draft.self.age) ? t.errAge : null;
-    case 5: return draft.email.trim() && !EMAIL.test(draft.email.trim()) ? t.errEmail : !draft.adult || !draft.store ? t.errConsentOne : null;
+    case 0: return limitProblem(draft, t, ['claim.place', 'claim.age'])?.text ?? null;
+    case 1: return limitProblem(draft, t, ['claim.a1', 'claim.a2', 'claim.shared', 'claim.genre', 'claim.songT', 'claim.songA'])?.text ?? null;
+    // the last of the three cards: by now a clue must be there
+    case 2: return limitProblem(draft, t, ['claim.giftT', 'claim.giftA', 'claim.plays'])?.text ?? (hasTwinClue(draft.claim) ? null : t.errWhere);
+    case 3: return limitProblem(draft, t, ['self.place', 'self.age'])?.text ?? null;
+    case 4: return limitProblem(draft, t, ['self.artists', 'self.genres', 'self.songs'])?.text ?? null;
+    case 5: return limitProblem(draft, t, ['alias'])?.text ?? (draft.email.trim() && !EMAIL.test(draft.email.trim()) ? t.errEmail : !draft.adult || !draft.store ? t.errConsentOne : null);
     default: return null;
   }
 }
 
-/** What stops "Save and start searching" before the last step: the twin's cards must be usable, nothing else. */
-export const quickSaveError = (draft: Draft, t: Messages): string | null => stepError(0, draft, t) ?? stepError(LAST_TWIN_STEP, draft, t);
+/**
+ * What stops "Save and start searching" before the last step: the twin's cards must be usable, nothing else. The steps
+ * in between are checked too, because the person skipped past them: a field that is too long there must not wait for
+ * the server to refuse the whole card. The one-screen way asks for the person's own age as well.
+ */
+export const quickSaveError = (draft: Draft, t: Messages): string | null => stepError(0, draft, t) ?? stepError(1, draft, t) ?? stepError(LAST_TWIN_STEP, draft, t) ?? limitProblem(draft, t, ['self.age'])?.text ?? null;
+
+/**
+ * The typed way, one screen: where the twin lives and the two artists of the connection card, nothing else. A card with
+ * only a place matches nobody and a card with only one artist cannot be told from thousands, so all three are asked, and
+ * the field that is missing or wrong is named, so the screen can say which one to look at.
+ */
+export function typedProblem(draft: Draft, t: Messages): Problem | null {
+  const c = draft.claim;
+  const long = limitProblem(draft, t, ['claim.place', 'claim.a1', 'claim.a2']);
+  if (long) return long;
+  if (!tidyPlace(said(c.place))) return { path: 'claim.place', text: t.errTypePlace };
+  if (!said(c.a1) || !said(c.a2)) return { path: said(c.a1) ? 'claim.a2' : 'claim.a1', text: t.errTypeArtists };
+  // The matcher folds case, accents and a leading "the": two spellings of one artist are one artist, whatever the server accepts.
+  if (norm(c.a1) === norm(c.a2)) return { path: 'claim.a2', text: t.errTypeSame };
+  return null;
+}
 
 /** Twins almost always live in different countries (1 of 1,541 confirmed pairs did not), so equal countries deserve a second look. */
 export const sameCountry = (draft: Draft): boolean => draft.claim.country !== '' && draft.claim.country === draft.self.country;

@@ -45,6 +45,11 @@ Google führt JavaScript aus und wertet die gerenderte Seite. Bis 05.12. ersetzt
 
 Messen: Headless Chromium ohne GPU mit Googlebot-User-Agent, `document.body.innerText` nach `networkidle`.
 
+### Nachfrage (Google Trends, letzte 7 Tage, abgelesen am 2026-12-05)
+
+- Gesucht wird in allen geprüften Ländern fast nur der englische Begriff „audio twin“: Deutschland („spotify zwilling“, „musik zwilling“ fast null), Brasilien („gêmeo spotify“, „alma gêmea spotify“ fast null), Mexiko. Einzige Ausnahme: In Mexiko erreicht „alma gemela spotify“ etwa ein Viertel bis ein Drittel von „audio twin“; deshalb trägt der spanische Titel seit 05.12. „alma gemela de Spotify“.
+- Der Gipfel war am 2. und 3.12. Am 05.12. liegt die Nachfrage in allen drei Ländern bei etwa 5 bis 10 % davon. Was die Seite in dieser Wrapped-Saison an Suchbesuchern gewinnen kann, wird mit jedem Tag kleiner; der nächste große Schub kommt erst mit Wrapped 2027.
+
 ### Lighthouse und Core Web Vitals (Mobil, Lighthouse 12, live)
 
 | Messtag | Seite | SEO | Performance | Barrierefreiheit | LCP | CLS | TBT |

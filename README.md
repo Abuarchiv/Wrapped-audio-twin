@@ -26,10 +26,15 @@
 Spotify Wrapped shows you an “Audio Twin”: a place, an age, a few artists, but no name. Here the two people behind
 such a pair can find each other. An independent fan project, not affiliated with Spotify.
 
+Mentioned by TechCrunch: [Someone made a website to help you find your Spotify Wrapped Audio Twin](https://techcrunch.com/2026/12/02/someone-made-a-website-to-help-you-find-your-spotify-wrapped-audio-twin/) (2 December 2026) and [Sorry, folks, you might not be your Spotify Wrapped Audio Twin's twin](https://techcrunch.com/2026/12/03/sorry-folks-you-might-not-be-your-spotify-wrapped-audio-twins-twin/) (3 December 2026).
+
 Guides: [What is a Spotify Audio Twin?](https://wrappedaudiotwin.com/what-is-audio-twin/) ·
 [How to find your Audio Twin](https://wrappedaudiotwin.com/audio-twin/) ·
 [Audio Twin not showing up](https://wrappedaudiotwin.com/audio-twin-not-showing/) ·
 [Can you contact your Audio Twin?](https://wrappedaudiotwin.com/contact-audio-twin/) ·
+[Audio Twin FAQ](https://wrappedaudiotwin.com/audio-twin-faq/) ·
+[Is an Audio Twin finder safe?](https://wrappedaudiotwin.com/is-audio-twin-finder-safe/) ·
+[Audio Twin finders compared](https://wrappedaudiotwin.com/audio-twin-finders-compared/) ·
 [Audio Twin finden (Deutsch)](https://wrappedaudiotwin.com/de/audio-twin/) ·
 [Encontrar tu gemelo musical (Español)](https://wrappedaudiotwin.com/es/audio-twin/) ·
 [Encontrar seu gêmeo musical (Português)](https://wrappedaudiotwin.com/pt/audio-twin/) ·

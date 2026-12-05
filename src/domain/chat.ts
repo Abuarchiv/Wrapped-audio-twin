@@ -35,17 +35,19 @@ const NUMBER_RUN = /\+?\p{Nd}[\p{Nd}\s()\-./,:*_]*\p{Nd}/gu;
 // ("since 2016. 2020 was great", "2019, 2022, 2024", "2024: 52,340 minutes").
 const BREAK = /[.,:](?=\s)/g;
 // A score or rating of two short groups between spaces ("6:3 6:4", "10/10 9/10") is not a group of a longer number,
-// unless a group of three digits or more stands right next to it ("0151:23 45:67 89").
-const SCORE = new RegExp(`(?<!\\p{Nd}|\\p{Nd}\\s*${MARK}\\s*|\\p{Nd}{3}(?:${MARK}\\p{Nd}+)?\\s+)\\p{Nd}{1,2}[/:]\\p{Nd}{1,2}(?!\\p{Nd}|\\s*${MARK}\\s*\\p{Nd}|\\s+(?:\\p{Nd}+${MARK})?\\p{Nd}{3})`, 'gu');
+// unless a group of three digits or more stands right next to it ("0151:23 45:67 89"). The look around it reaches at
+// most three spaces: it starts only at a digit and never walks back over a long run of whitespace, which took time that
+// grew with the square of the message (any text with one letter beyond Latin-1, such as "ł", and many spaces).
+const SCORE = new RegExp(`(?=\\p{Nd})(?<!\\p{Nd}|\\p{Nd}\\s{0,3}${MARK}\\s{0,3}|\\p{Nd}{3}(?:${MARK}\\p{Nd}{1,4})?\\s{1,3})\\p{Nd}{1,2}[/:]\\p{Nd}{1,2}(?!\\p{Nd}|\\s{0,3}${MARK}\\s{0,3}\\p{Nd}|\\s{1,3}(?:\\p{Nd}{1,4}${MARK})?\\p{Nd}{3})`, 'gu');
 // Commas that group thousands ("1,000,000 streams") split nothing, so a number written like a big count stays open.
 const THOUSANDS = new RegExp(`(?<!\\p{Nd}${MARK}?)[1-9]\\p{Nd}{0,2}(?:,\\p{Nd}{3})+(?![\\p{Nd}]|[-/,:*_]\\p{Nd})`, 'gu');
 const YEAR = /^(?:19|20)\d{2}$/;
 const digitsIn = (text: string): number => (text.match(/\p{Nd}/gu) ?? []).length;
 /**
  * Whether a run of digit groups reads as a number to call: seven digits split only by spaces, brackets, dashes or dots,
- * or nine digits in all once / * _ , or : split them too. A number with its area code has nine digits or more in every
- * country of the nine languages; below that the same marks write a price, a ratio or a numbered copy ("15000,00",
- * "1920*1080", "0042/1000"). A run of years is a run of years.
+ * or nine digits in all once / * _ , or : split them too. Nearly every number with its area code has nine digits or more
+ * in the countries of the nine languages (a short local number without one has fewer); below that the same marks write
+ * a price, a ratio or a numbered copy ("15000,00", "1920*1080", "0042/1000"). A run of years is a run of years.
  */
 function callable(run: string): boolean {
   if ((run.match(/\p{Nd}+/gu) ?? []).every((group) => YEAR.test(group))) return false;

@@ -67,13 +67,13 @@ export const NOT_SHOWING: Record<Locale, FaqGuide & { link: string }> = {
     ],
   },
   fr: {
-    title: 'Audio Twin absent de Spotify Wrapped : quoi vérifier ?',
-    desc: 'Ton Audio Twin manque dans Spotify Wrapped 2026 ? Vérifie l’appli mobile, l’âge requis et les conditions du rapprochement. Voici ce que tu peux faire.',
-    h1: 'Pourquoi mon Audio Twin ne s’affiche pas dans Spotify Wrapped ?',
-    link: 'Ton Audio Twin ne s’affiche pas ?',
+    title: 'Audio Twin absent de Spotify Wrapped\u00a0: quoi vérifier\u00a0?',
+    desc: 'Ton Audio Twin manque dans Spotify Wrapped 2026\u00a0? Vérifie l’appli mobile, l’âge requis et les conditions du rapprochement. Voici ce que tu peux faire.',
+    h1: 'Pourquoi mon Audio Twin ne s’affiche pas dans Spotify Wrapped\u00a0?',
+    link: 'Ton Audio Twin ne s’affiche pas\u00a0?',
     lede: 'Si ton Wrapped 2026 s’affiche sans la story Audio Twin, Spotify ne t’a peut-être trouvé personne. Tu dois avoir au moins 18 ans et la personne associée doit être dans un autre pays.',
     sections: [
-      ['Où voir mon Audio Twin dans Spotify Wrapped 2026 ?', `<ol><li>Mets Spotify à jour et ouvre l’appli mobile avec le compte utilisé en 2026.</li><li>Depuis l’accueil, sélectionne le filtre Wrapped, puis Tes stories. Fais défiler les filtres si nécessaire.</li><li>Parcours le récapitulatif complet. Si Spotify t’a attribué un Audio Twin, il apparaît dans une story.</li></ol><p>Consulte ${support('fr', 'spotify-wrapped', 'l’aide Spotify pour ouvrir Wrapped')}.</p>`],
+      ['Où voir mon Audio Twin dans Spotify Wrapped 2026\u00a0?', `<ol><li>Mets Spotify à jour et ouvre l’appli mobile avec le compte utilisé en 2026.</li><li>Depuis l’accueil, sélectionne le filtre Wrapped, puis Tes stories. Fais défiler les filtres si nécessaire.</li><li>Parcours le récapitulatif complet. Si Spotify t’a attribué un Audio Twin, il apparaît dans une story.</li></ol><p>Consulte ${support('fr', 'spotify-wrapped', 'l’aide Spotify pour ouvrir Wrapped')}.</p>`],
       ['Mon Wrapped s’affiche, mais je ne vois pas mon Audio Twin', `<p>D’après ${spotify('l’annonce de Spotify sur Audio Twin')}, il faut avoir au moins 18 ans et être associé à une personne d’un autre pays. Si tu as parcouru toutes les stories, l’absence de la carte ne suffit pas à en connaître la raison. Spotify décide de l’association.</p>`],
       ['Tout le Wrapped est introuvable', `<p>Vérifie ${support('fr', 'spotify-wrapped-eligibility', 'les conditions d’accès à Wrapped')}. Pour retrouver tes stories, consulte le ${local('{home}spotify-wrapped-2026/', 'guide Spotify Wrapped 2026')}.</p>`],
       ['J’ai déjà vu ma carte Audio Twin, mais elle a disparu', `<p>Rouvre tes stories dans l’appli. Si tu as une capture, utilise le ${local('{home}audio-twin-card-checklist/', 'guide des cartes')} pour retrouver les bons indices. Notre outil compare ceux que tu fournis et n’a pas accès à ton compte Spotify.</p>`],

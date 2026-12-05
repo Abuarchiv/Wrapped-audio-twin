@@ -17,8 +17,8 @@ export interface Slide {
   scene: FieldTarget;
   /** Label of the button on the last slide. Slides without it advance by themselves. */
   last?: string;
-  /** Pictures that carry more than a sentence: the decision to connect, the mutual yes, and the shared music. */
-  kind?: 'connect' | 'mutual' | 'shared';
+  /** Pictures that carry more than a sentence: the decision to connect, the mutual yes, the shared music, and the place the twin's card points to. */
+  kind?: 'connect' | 'mutual' | 'shared' | 'place';
   music?: Music;
 }
 
@@ -55,7 +55,7 @@ export function storySlides(link: Link, entry: Entry, s: Shots, t: Messages, loc
   const slides: (Slide | null)[] = [
     slide('you', 'swarm', { title: t.y1a, text: t.y1b }),
     slide('twin', 'far', link.aboutMe ? { title: t.y2a, text: t.y2b } : { title: t.y2c, text: t.y2d }),
-    link.myCard && label ? slide('twin', 'near', { title: t.y3, text: label }) : null,
+    link.myCard && label ? slide('twin', 'near', { kind: 'place', title: t.y3, text: label }) : null,
     facts.some((r) => r.outcome !== 'unknown') ? slide('proof', 'small', { title: link.aboutMe ? t.y4in : t.y4out, facts }) : null,
     // The last picture asks: connect? It says so when the twin has already said yes.
     slide('twin', 'none', { kind: 'connect', title: link.them.open ? t.cn.title : titleOf(link, t), text: link.them.open ? t.cn.text : t.cn.first, last: t.cn.not }),

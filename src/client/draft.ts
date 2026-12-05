@@ -4,7 +4,7 @@ import type { Locale } from '../domain/locales.ts';
 import type { Entry, EntryInput, GeoPoint, Place, Sign } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { fold } from './places.ts';
-import type { PlaceIndex } from './places.ts';
+import type { City, PlaceIndex } from './places.ts';
 
 export interface ClaimDraft {
   place: string; country: string; age: string; sign: string; listen: string; jm: string; jy: string;
@@ -29,6 +29,11 @@ export interface Draft {
   visible: boolean;
   /** A few words for the profile. */
   bio: string;
+  /**
+   * Whose country nobody chose: the guess from where the connection comes from, or the one a city brought along.
+   * Such a country never rules out a city of another country; only one the person picked does.
+   */
+  guessed: { claim: boolean; self: boolean };
 }
 export type ClaimField = keyof ClaimDraft;
 export type SelfField = Exclude<keyof SelfDraft, 'geo'>;
@@ -41,6 +46,7 @@ export const blankDraft = (): Draft => ({
   claim: { place: '', country: '', age: '', sign: '', listen: '', jm: '', jy: '', a1: '', a2: '', shared: '', genre: '', songT: '', songA: '', giftT: '', giftA: '', plays: '' },
   self: { place: '', country: '', geo: null, age: '', sign: '', listen: '', jm: '', jy: '', artists: '', genres: '', songs: '' },
   alias: '', email: '', adult: false, store: false, visible: false, bio: '',
+  guessed: { claim: false, self: false },
 });
 
 // A new card survives a reload within the tab, and the private comparison reads it from there.
@@ -51,7 +57,7 @@ export function loadDraft(): Draft {
     const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as Partial<Draft> | null;
     const blank = blankDraft();
     // Merged over a blank draft, so a draft saved by an older version of the site can never lack a field.
-    return saved ? { ...blank, ...saved, claim: { ...blank.claim, ...saved.claim }, self: { ...blank.self, ...saved.self } } : blank;
+    return saved ? { ...blank, ...saved, claim: { ...blank.claim, ...saved.claim }, self: { ...blank.self, ...saved.self }, guessed: { ...blank.guessed, ...saved.guessed } } : blank;
   } catch {
     return blankDraft();
   }
@@ -62,9 +68,18 @@ export const clearDraft = (): void => { try { sessionStorage.removeItem(DRAFT_KE
 const num = (v: string): number | null => (v.trim() === '' ? null : Number(v));
 const lines = (s: string): string[] => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
-function placeFor(index: PlaceIndex, text: string, country: string, geo: GeoPoint | null = null): Partial<Place> | null {
+/**
+ * The city a draft's place stands for. A country that was chosen decides; one that is only a guess may settle a name
+ * that several cities share ("Springfield" for someone in the United States), but a city that is clear without it
+ * wins: "Zürich" is Zurich also for someone whose connection says Germany.
+ */
+export function draftCity(index: PlaceIndex, draft: Draft, who: 'claim' | 'self'): City | null {
+  const { place, country } = draft[who];
+  return draft.guessed[who] ? index.resolve(place) ?? index.resolve(place, country) : index.resolve(place, country);
+}
+
+function placeFor(text: string, city: City | null, geo: GeoPoint | null = null): Partial<Place> | null {
   if (geo) return { label: text || null, lat: geo.lat, lon: geo.lon };
-  const city = index.resolve(text, country);
   if (city) return { label: text, lat: city.lat, lon: city.lon };
   return text ? { label: text } : null;
 }
@@ -74,24 +89,27 @@ function placeFor(index: PlaceIndex, text: string, country: string, geo: GeoPoin
 export type LonLat = readonly [lon: number, lat: number];
 export function draftCoords(index: PlaceIndex, draft: Draft, who: 'claim' | 'self'): LonLat | null {
   if (who === 'self' && draft.self.geo) return [draft.self.geo.lon, draft.self.geo.lat];
-  const city = index.resolve(draft[who].place, draft[who].country);
+  const city = draftCity(index, draft, who);
   return city ? [city.lon, city.lat] : null;
 }
 
 export function toPayload(draft: Draft, locale: Locale, index: PlaceIndex): EntryInput {
   const c = draft.claim, s = draft.self;
+  const claimCity = draftCity(index, draft, 'claim'), selfCity = draftCity(index, draft, 'self');
+  // A country that was only guessed gives way to the city that was typed: the card says where the person is.
+  const country = (own: string, guessed: boolean, city: City | null): string | null => (guessed && city ? city.cc : own || null);
   return {
     alias: draft.alias, email: draft.email.trim() || null, lang: locale,
     consent: { adult: draft.adult, store: draft.store },
     visible: draft.visible,
     bio: draft.bio.trim() || null,
     self: {
-      country: s.country || null, place: placeFor(index, s.place, s.country, s.geo), age: num(s.age), sign: (s.sign || null) as Entry['self']['sign'], listen: (s.listen || null) as Entry['self']['listen'],
+      country: country(s.country, draft.guessed.self, selfCity), place: placeFor(s.place, selfCity, s.geo), age: num(s.age), sign: (s.sign || null) as Entry['self']['sign'], listen: (s.listen || null) as Entry['self']['listen'],
       joined: s.jy ? { y: Number(s.jy), m: num(s.jm) } : null,
       artists: lines(s.artists).slice(0, 10), genres: lines(s.genres).slice(0, 10), songs: lines(s.songs).slice(0, 10),
     },
     claim: {
-      country: c.country || null, place: placeFor(index, c.place, c.country), age: num(c.age), sign: (c.sign || null) as Entry['claim']['sign'], listen: (c.listen || null) as Entry['claim']['listen'],
+      country: country(c.country, draft.guessed.claim, claimCity), place: placeFor(c.place, claimCity), age: num(c.age), sign: (c.sign || null) as Entry['claim']['sign'], listen: (c.listen || null) as Entry['claim']['listen'],
       joined: c.jy ? { y: Number(c.jy), m: num(c.jm) } : null,
       link: { artists: [c.a1, c.a2].map((x) => x.trim()).filter(Boolean), shared: num(c.shared), genre: c.genre || null, song: c.songT ? { title: c.songT, artist: c.songA || null } : null },
       gift: { title: c.giftT || null, artist: c.giftA || null, plays: num(c.plays) },
@@ -114,6 +132,7 @@ export function fromEntry(entry: Entry): Draft {
       artists: s.artists.join('\n'), genres: s.genres.join('\n'), songs: s.songs.map((x) => (x.artist ? `${x.title} – ${x.artist}` : x.title)).join('\n'),
     },
     alias: v(entry.alias), email: v(entry.email), adult: true, store: true, visible: entry.visible === true, bio: v(entry.bio),
+    guessed: { claim: false, self: false },
   };
 }
 

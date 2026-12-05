@@ -50,7 +50,9 @@ export function preferredLocale({ chosen, country, accepted }: Visitor): Locale 
 }
 
 /** Search engines crawl from the US and must always find the English home page at "/", not a redirect
- *  chosen by the crawler's IP address. Not every crawler says "bot": Google's URL inspection is "Google-InspectionTool". */
+ *  chosen by the crawler's IP address. Not every crawler says "bot": Google's URL inspection is "Google-InspectionTool".
+ *  The same goes for the bots that build a link preview: the invitation link people share is the bare address, and
+ *  WhatsApp's fetch ("WhatsApp/2.23…") must see the one English page, not the language of wherever it runs. */
 export function isCrawler(userAgent: string | null | undefined): boolean {
-  return /bot|crawler|spider|slurp|facebookexternalhit|embedly|preview|google|inspection|lighthouse|yandex/i.test(userAgent ?? '');
+  return /bot|crawler|spider|slurp|facebookexternalhit|embedly|preview|google|inspection|lighthouse|yandex|whatsapp|skype|pinterest|vkshare|mastodon/i.test(userAgent ?? '');
 }

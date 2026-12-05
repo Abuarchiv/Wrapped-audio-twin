@@ -17,6 +17,7 @@ import { Messages } from './Messages.tsx';
 import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
+import { KeyLink } from './KeyLink.tsx';
 import { Notify } from './Notify.tsx';
 import { People } from './People.tsx';
 import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
@@ -115,10 +116,14 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   // In a tab left in the background the page only counts what waits, for the tab's title: the story waits for the person.
   const [behind, setBehind] = useState(0);
   const quiet = useEffectEvent((): void => {
-    if (document.visibilityState !== 'visible') { api.me().then((data) => setBehind(attention(data)), () => undefined); return; }
+    // A card that was deleted or has expired is no longer shown, whichever look finds out: private data must not stay on the page.
+    // An answer for a card that was signed out meanwhile (another card was pasted on this device) says nothing about the card shown now.
+    const asked = session.key();
+    const gone = (err: unknown): void => { if (err instanceof ApiError && err.status === 401 && session.key() === asked) onRejected(); /* any other problem: the next look will try again */ };
+    if (document.visibilityState !== 'visible') { api.me().then((data) => setBehind(attention(data)), gone); return; }
     if (story || mutual || chat) return;
     const started = generation.current;
-    api.me().then((data) => { if (started === generation.current) arrived(data); }, () => { /* the next look will try again */ });
+    api.me().then((data) => { if (started === generation.current) arrived(data); }, gone);
   });
   useEffect(() => {
     if (!waitingOnTwin && !alone) return;
@@ -135,13 +140,18 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   }, [behind]);
   useEffect(() => {
     if (!unread) return;
-    const base = document.title.replace(/^\(\d+\) /, '');
-    document.title = `(${unread}) ${base}`;
-    return () => { document.title = base; };
+    const bare = (): string => document.title.replace(/^\(\d+\) /, '');
+    const mark = (): void => { const want = `(${unread}) ${bare()}`; if (document.title !== want) document.title = want; };
+    mark();
+    // next/head sets the plain title again whenever the shell renders (a tab changes, the header looks for news): the
+    // count is put back each time, so the title does not depend on which effect ran last.
+    const watch = new MutationObserver(mark);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => { watch.disconnect(); document.title = bare(); };
   }, [unread]);
 
-  if (loaded.kind === 'loading') return <Pending />;
-  if (loaded.kind === 'failed') return <Failed message={loaded.message} checking={checking} onRetry={refresh} />;
+  if (loaded.kind === 'loading') return <Pending tab={tab} />;
+  if (loaded.kind === 'failed') return <Failed tab={tab} message={loaded.message} checking={checking} onRetry={refresh} />;
   const { data } = loaded;
   const setStatus = (status: Status): void => { generation.current++; setLoaded({ kind: 'ready', data: { ...data, status } }); };
   // Connecting inside the story already tells the "It's mutual" part: it does not play again afterwards.
@@ -183,22 +193,35 @@ export function usePlainScene(story: StoryName = 'you'): void {
   useEffect(() => { stage.story(story); stage.show(workScene(story)); }, [stage, layout, story]);
 }
 
-function Pending() {
+/** The tabs are there while the search loads, so the way to the other views never waits on the network. */
+function Pending({ tab }: { tab: HomeView }) {
   const { t } = useApp();
   usePlainScene();
-  return <section className="flow solo"><p className="quiet" role="status">{t.checkingSearch}</p></section>;
+  return (
+    <>
+      <HomeTabs tab={tab} data={null} />
+      <section className="flow solo">
+        <p className="quiet loading" role="status"><span className="eq" aria-hidden="true"><i /><i /><i /></span>{t.checkingSearch}</p>
+      </section>
+    </>
+  );
 }
 
-function Failed({ message, checking, onRetry }: { message: string; checking: boolean; onRetry(): void }) {
+function Failed({ tab, message, checking, onRetry }: { tab: HomeView; message: string; checking: boolean; onRetry(): void }) {
   const { t } = useApp();
   const titleRef = useTitleFocus();
   usePlainScene();
+  // Named for the view that was asked for: People and Messages are not "My search".
+  const title = tab === 'people' ? t.tabPeople : tab === 'messages' ? t.tabMessages : t.mine;
   return (
-    <section className="flow solo">
-      <h1 className="title" tabIndex={-1} ref={titleRef}>{t.mine}</h1>
-      <p className="quiet" role="alert">{message}</p>
-      <button type="button" className="btn" data-refresh disabled={checking} onClick={onRetry}>{t.refreshSearch}</button>
-    </section>
+    <>
+      <HomeTabs tab={tab} data={null} />
+      <section className="flow solo">
+        <h1 className="title" tabIndex={-1} ref={titleRef}>{title}</h1>
+        <p className="quiet" role="alert">{message}</p>
+        <button type="button" className="btn" data-refresh disabled={checking} onClick={onRetry}>{t.tryAgain}</button>
+      </section>
+    </>
   );
 }
 
@@ -240,6 +263,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   // While a decision is on its way to the server, nothing else may be decided or reloaded.
   const [deciding, setDeciding] = useState(false);
 
+  // An address that has not answered its confirmation mail yet: it can be sent again or changed on this page.
+  const pending = data.mail === 'asked' ? entry.email : null;
   const wantsPoster = searchStage < 3;
   const offer = usePosterOffer(wantsPoster ? entry.claim : undefined);
 
@@ -288,13 +313,15 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
         ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
-      {searchStage === 3 && <Notify stored={data.mail != null} onStored={onEmail} about="chat" />}
+      {searchStage === 3 && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about="chat" />}
       {/* While waiting there is something to watch: how the whole search is going. */}
       {searchStage < 3 && <PulseGlance />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {/* A found twin who has not said yes yet: the mail is about that answer, not about a twin showing up. */}
-      {wantsPoster && <Notify stored={data.mail != null} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
+      {wantsPoster && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
       {first && share}
+      {/* The only way back from another browser or device, so it is always at hand and not behind a menu. */}
+      <KeyLink />
     </section>
   );
 }

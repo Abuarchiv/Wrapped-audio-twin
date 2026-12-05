@@ -249,6 +249,28 @@ test('notify me later: only the notification address is added, changed or remove
   }
 });
 
+test('an address that did not answer can be sent its mail again, or be corrected: the code follows the address, and no mail carries the key', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const put = (email: string, again = false) => s.call<EmailResponse>('PUT', '/api/me/email', { email, again }, token);
+    const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
+    assert.equal((await put('typo@example.org')).json.mail, 'asked');
+    assert.equal((await put('typo@example.org', true)).json.mail, 'asked', '"send again": the same address is asked once more');
+    assert.equal(sent.length, 2);
+    assert.equal(codeOf(sent[1]), codeOf(sent[0]), 'the first mail stays valid: whichever arrives first confirms');
+    assert.equal((await put('right@example.org')).json.mail, 'asked', '"wrong address": the correction is asked at once');
+    assert.equal(sent[2]?.to, 'right@example.org');
+    assert.notEqual(codeOf(sent[2]), codeOf(sent[0]), 'the typo address can no longer confirm anything');
+    assert.equal((await s.call('POST', '/api/mail', { code: codeOf(sent[0]), action: 'ok' })).code, 404);
+    assert.equal((await s.call('POST', '/api/mail', { code: codeOf(sent[2]), action: 'ok' })).code, 200);
+    for (const mail of sent) assert.ok(!mail.text.includes(token) && !(mail.html ?? '').includes(token), 'the key never goes into a mail: it stays after the #');
+  } finally {
+    await s.close();
+  }
+});
+
 test('Rate limit: at most 30 new cards per hour and connection', async () => {
   const s = await startApi();
   try {
@@ -868,9 +890,17 @@ test('Report: the operator hears about it, without a word of the chat', async ()
   }
 });
 
-// Bytes that start like a real WebP or JPEG. The server checks the type, the size and the first bytes, nothing more.
-const WEBP = (pad: number): string => `data:image/webp;base64,${Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(pad)]).toString('base64')}`;
-const JPEG = (pad: number): string => `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(pad)]).toString('base64')}`;
+// Whole, if tiny, images: the server walks the container, so the bytes have to be well formed. `pad` grows the data.
+const WEBP = (pad: number): string => {
+  const body = Buffer.concat([Buffer.from('WEBPVP8 '), Buffer.from([pad & 255, (pad >> 8) & 255, 0, 0]), Buffer.alloc(pad, 1), Buffer.alloc(pad % 2)]);
+  const head = Buffer.alloc(8);
+  head.write('RIFF');
+  head.writeUInt32LE(body.length, 4);
+  return `data:image/webp;base64,${Buffer.concat([head, body]).toString('base64')}`;
+};
+const JPEG = (pad: number): string => `data:image/jpeg;base64,${Buffer.concat([
+  Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 8, 0, 8, 1, 1, 0x11, 0, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0]), Buffer.alloc(pad, 0x55), Buffer.from([0xff, 0xd9]),
+]).toString('base64')}`;
 
 test('people: a profile photo is checked, shown only to people who may see the person, and gone with the card', async () => {
   const s = await startApi();
@@ -964,7 +994,7 @@ test('people: when the second person says hi back, only the first gets one "you 
   }
 });
 
-test('people: a photo reported by three different people is hidden from everyone until a new one is uploaded', async () => {
+test('people: a photo reported by three people whose cards are a day old is hidden from everyone', async () => {
   const s = await startApi();
   try {
     const to = await addPerson(s, 'Owen');
@@ -978,15 +1008,16 @@ test('people: a photo reported by three different people is hidden from everyone
     await report(viewers[1] ?? '');
     assert.equal((await owenFor(yuri))?.photo, thumb, 'two reports: still shown');
     await report(viewers[2] ?? '');
+    assert.equal((await owenFor(yuri))?.photo, thumb, 'three cards from this minute count for nothing (test/abuse.test.ts)');
+    // The same three, once their cards are a day old: the store takes the time of a report as an argument.
+    const pair = (await owenFor(yuri))?.pair ?? '';
+    for (const [id, e] of (await s.store.sync()).entries) if (['Vera', 'Walt', 'Xena'].includes(e.alias ?? '')) await s.store.flag(pair, id, 'photo', Date.now() + 2 * 86_400_000);
     const owen = await owenFor(yuri);
     assert.equal(owen?.photo, null, 'three different people: hidden in the list');
     assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', { pair: owen?.pair }, yuri)).json.photo, null, 'and on the profile');
     const own = (await s.call<PersonProfile>('POST', '/api/me/profile', {}, to)).json;
     assert.deepEqual([own.photo, own.photoHidden], [null, true], 'the owner sees why');
-    await new Promise((r) => setTimeout(r, 5));
-    await s.call('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, to);
-    assert.match((await owenFor(yuri))?.photo ?? '', /^data:image\/jpeg/, 'a new photo is shown again');
-    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', {}, to)).json.photoHidden, false);
+    // A new upload shows again: the reports of the old photo stop counting (test/store.test.ts, with times it can set).
   } finally {
     await s.close();
   }
@@ -1035,6 +1066,75 @@ test('where: hands the connection\'s country back to the caller only, never cach
     assert.deepEqual(await ask({ 'x-vercel-ip-country': 'PE' }), { json: { country: 'PE' }, cache: 'no-store' });
     assert.deepEqual((await ask({ 'x-vercel-ip-country': '<b>' })).json, { country: null });
     assert.deepEqual((await ask({})).json, { country: null });
+  } finally {
+    await s.close();
+  }
+});
+
+// A possible twin is a card that might describe someone but is too loose to be a connection. It is offered on the
+// page with a check question; the person with a confirmed address is also told once that something waits.
+test('Email: a later card that makes someone a possible twin is told once, with no card detail, and not when the cards disagree', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
+  try {
+    const tu = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...UNA, email: 'una@example.org' })).json.token;
+    await s.call('POST', '/api/mail', { code: codeOf(sent[0]), action: 'ok' });
+    assert.equal(sent.length, 1, 'only the confirmation so far');
+
+    // Another pair of artists on the connection card: nobody is a candidate, nothing to tell.
+    await s.call('POST', '/api/entries', { ...XAVI, claim: { ...XAVI.claim, link: { artists: ['Other One', 'Other Two'] } } });
+    assert.equal(sent.length, 1, 'a card whose connection card disagrees is not worth a mail');
+
+    const tx = (await s.call<CreateEntryResponse>('POST', '/api/entries', XAVI)).json.token;
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json;
+    assert.equal(me.status.links.length, 0, 'not a connection, only a possible twin');
+    assert.equal(me.status.candidates.length, 1);
+    assert.equal(sent.length, 2, 'Una is told that something fits her card');
+    assert.equal(sent[1]?.to, 'una@example.org');
+    assert.match(sent[1]?.subject ?? '', /Someone fits your card/);
+    assert.doesNotMatch(JSON.stringify(sent[1]), /Xavi|Neon Heron|Paper Orbit|Lyon|Berlin|Genre|321/, 'no card detail in the mail');
+
+    await s.call('PUT', '/api/me', XAVI, tx);
+    assert.equal(sent.length, 2, 'once per pair: saving again tells nothing new');
+
+    // A second possible twin on the same day: it waits on the page, but cards made to fit someone cannot fill the inbox.
+    await s.call('POST', '/api/entries', { ...XAVI, alias: 'Xavi again' });
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates.length, 2);
+    assert.equal(sent.length, 2, 'at most one mail about possible twins per day');
+  } finally {
+    await s.close();
+  }
+});
+
+test('Email: a possible twin that arrived before the address was confirmed is told when the address is confirmed', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    await s.call('POST', '/api/entries', { ...UNA, email: 'una@example.org' });
+    await s.call('POST', '/api/entries', XAVI);
+    assert.equal(sent.length, 1, 'unconfirmed: only the confirmation');
+    await s.call('POST', '/api/mail', { code: /[?&]c=([A-Za-z0-9_-]+)/.exec(sent[0]?.text ?? '')?.[1], action: 'ok' });
+    assert.equal(sent.length, 2);
+    assert.match(sent[1]?.subject ?? '', /Someone fits your card/);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Email: a card that describes someone strongly tells that person even when their own card points elsewhere', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    // Ana's card describes someone from Paris, so Bea is no twin for her; Bea's card describes Ana well.
+    const elsewhere = { ...ANA, email: 'ana@example.org', self: { ...ANA.self, artists: ['Trueno', 'Kacey Musgraves', 'Karol G'], songs: ['Bby Wow - Karol G'] }, claim: { ...ANA.claim, country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, sign: 'leo', listen: 'morning', joined: { y: 2012, m: 1 }, link: { artists: ['Nobody One', 'Nobody Two'], shared: 3 }, gift: { title: 'Elsewhere', artist: 'Elsewhere', plays: 1 } } };
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', elsewhere)).json.token;
+    await s.call('POST', '/api/mail', { code: /[?&]c=([A-Za-z0-9_-]+)/.exec(sent[0]?.text ?? '')?.[1], action: 'ok' });
+    await s.call('POST', '/api/entries', { ...BEA, claim: { ...BEA.claim, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'latin r&b' }, gift: { title: 'Bby Wow', artist: 'Karol G', plays: 27 } } });
+    const link = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0];
+    assert.equal(link?.kind, 'inbound', 'Ana sees a one-way match');
+    assert.equal(sent.length, 2, 'and is told');
+    assert.match(sent[1]?.subject ?? '', /passt zu deiner Karte/);
   } finally {
     await s.close();
   }

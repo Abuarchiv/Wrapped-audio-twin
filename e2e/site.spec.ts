@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { APIRequestContext, Page } from '@playwright/test';
+import type { APIRequestContext, Page, Route } from '@playwright/test';
 import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
@@ -103,7 +103,7 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect(home.headers()['x-content-type-options']).toBe('nosniff');
   expect(home.headers()['x-powered-by']).toBeUndefined();
   for (const file of ['/fonts/anybody.woff2', '/vendor/tesseract/tesseract.min.js']) expect((await request.get(file)).headers()['cache-control'], file).toContain('immutable');
-  for (const file of ['/cities/l.txt', '/cities.txt', '/land.webp']) expect((await request.get(file)).headers()['cache-control'], file).toBe('public, max-age=604800');
+  for (const file of ['/cities/l.txt', '/cities.txt', '/land.webp', '/brand/mark.png', '/guide-art/audio-twin-profile.svg', '/og/de.jpg', '/icon-192.png']) expect((await request.get(file)).headers()['cache-control'], file).toBe('public, max-age=604800');
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
@@ -176,7 +176,7 @@ test('the site can be installed: manifest, icons and worker are served from its 
   expect(worker.headers()['content-type']).toMatch(/javascript/);
   expect(worker.headers()['cache-control'], 'a new worker must reach installed apps').toBe('no-cache');
   const source = await worker.text();
-  expect(source.split('\n').length).toBeLessThan(80);
+  expect(source.split('\n').length).toBeLessThan(120);
   expect(source, 'the API is never handled').toContain("url.pathname.startsWith('/api/')");
 
   // Launching the installed app opens "/" without a referring page: the language rules still apply.
@@ -206,17 +206,22 @@ test('the service worker keeps the shell available offline and never handles /ap
   expect(stored).toContain('/audio-twin/');
   expect(stored.filter((url) => url.startsWith('/api/')), 'nothing from the API is cached').toEqual([]);
 
+  // The installed app opens "/": once the worker has seen the home page, offline that opens too.
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open('wat-v3')).keys()).map((r) => new URL(r.url).pathname)), 'the worker keeps the home page on the side').toContain('/');
+
   // Offline: a page seen before opens from the copy, a page never seen gets the offline page.
   await context.setOffline(true);
   await page.goto('/audio-twin/');
   await expect(page.locator('article h1')).toBeVisible();
-  for (const path of ['/credits/', '/']) {
-    await page.goto(path);
-    await expect(page.locator('main p:not([hidden])'), path).toHaveText(/offline/i);
-  }
+  await page.goto('/');
+  await expect(page.locator('main h1, main .say, main [data-view]').first(), 'the cached home, not the offline notice').toBeVisible();
+  await expect(page.locator('main p:not([hidden])').filter({ hasText: /You are offline/ })).toHaveCount(0);
+  await page.goto('/credits/');
+  await expect(page.locator('main p:not([hidden])'), '/credits/ was never opened').toHaveText(/offline/i);
   await context.setOffline(false);
 
-  // A fresh install of the worker removes the caches of an older version.
+  // A fresh install of the worker removes the caches of an older version, and keeps the files of the builds.
   await page.evaluate(async () => {
     await caches.open('wat-from-an-older-version');
     await (await navigator.serviceWorker.getRegistration())?.unregister();
@@ -225,7 +230,9 @@ test('the service worker keeps the shell available offline and never handles /ap
   const next = await context.newPage();
   await next.goto('/credits/');
   await next.evaluate(() => navigator.serviceWorker.ready);
-  await expect.poll(() => next.evaluate(() => caches.keys())).toEqual(['wat-v2']);
+  await expect.poll(() => next.evaluate(() => caches.keys())).not.toContain('wat-from-an-older-version');
+  expect(await next.evaluate(() => caches.keys())).toContain('wat-v3');
+  expect((await next.evaluate(() => caches.keys())).filter((name) => name.startsWith('wat-static-')).length, 'at most the two newest builds').toBeLessThanOrEqual(2);
   // Expected noise: the offline visits, and the 401 the fake key above earns.
   expect(problems.filter((message) => !/ERR_INTERNET_DISCONNECTED|status of 401/.test(message))).toEqual([]);
 });
@@ -482,7 +489,8 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
   await expect(a.locator('.tabs a'), 'Twin, People, Messages').toHaveCount(3);
   await a.click('#mine');
-  await expect(a.locator('.mail-line'), 'the address is stored and waits for its confirmation').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
+  await expect(a.locator('.card-admin .notify'), 'the address is stored and waits for its confirmation, with the way to send it again or correct it').toContainText(MESSAGES.en.mailWait('a@e2e.example'));
+  await expect(a.locator('.card-admin [data-mail-again], .card-admin [data-mail-change]')).toHaveCount(2);
   await a.click('.tabs [data-tab="me"]');
 
   await addCard(b, reykjavik, wellington);
@@ -540,7 +548,7 @@ test('two people type in their cards, find each other, and talk in a private cha
   // Away from "my search", its link carries a dot for the message waiting there.
   await b.goto('/de/audio-twin/');
   await expect(b.locator('#mine .dot'), 'the header says that something waits').toBeVisible();
-  await expect(b.locator('#mine')).toContainText(MESSAGES.de.chat.unread(1));
+  await expect(b.locator('#mine'), 'and the count is in the name of the link').toHaveAttribute('aria-label', `${MESSAGES.de.manage}, ${MESSAGES.de.chat.unread(1)}`);
   await b.click('#mine');
   await expect(b.locator('.tabs [data-tab="messages"] .dot'), 'and the messages tab says where').toBeVisible();
   await expect(b.locator('[data-chat] .badge'), 'an unread message shows on the way in').toBeVisible();
@@ -768,7 +776,9 @@ test('the feed: a person\'s profile opens from the name, the card flips to what 
   await expect(page.locator('.card-admin [data-avatar] img')).toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
   const ruiPage = await context.newPage();
   problems.push(...watch(ruiPage));
+  // Same browser, so Sana's card is the one on this device: Rui's link asks before it replaces it.
   await ruiPage.goto(`/#/me?k=${keyR}`);
+  await ruiPage.click('[data-switch-yes]');
   await ruiPage.click('.tabs [data-tab="people"]');
   const sana = ruiPage.locator('[data-person]').filter({ hasText: 'Sana' });
   await expect(sana.locator('.cell img'), 'the photo in the cell').toHaveAttribute('src', /^data:image\/(webp|jpeg);base64,/);
@@ -910,6 +920,29 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
   expect(problems).toEqual([]);
 });
 
+test('the country guessed from the connection gives way to the city one types, while a chosen country holds', async ({ page }) => {
+  await page.route(/\/api\/where\/?$/, (route) => route.fulfill({ json: { country: 'DE' } }));
+  await page.goto('/');
+  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await page.fill('#f-claim-place', 'Reykjavik');
+  await page.click('#next');
+  await page.fill('#f-claim-a1', 'Sigur Rós');
+  await page.click('[data-save-now]');
+  await page.click('[data-back]');
+  await page.click('#next');
+  await page.click('#next');
+  await expect(page.locator('#f-self-country'), 'the connection says Germany').toHaveValue('DE');
+  await page.fill('#f-self-place', 'Zürich');
+  await page.locator('#f-self-place').blur();
+  await expect(page.locator('#f-self-country'), 'a city of Switzerland corrects the guess').toHaveValue('CH');
+  // Now the person chooses a country themselves: a city of another country does not override it.
+  await page.selectOption('#f-self-country', 'DE');
+  await page.fill('#f-self-place', 'Wien');
+  await page.locator('#f-self-place').blur();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#f-self-country')).toHaveValue('DE');
+});
+
 test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {
   // A stored key takes the home page to "my search" by itself, so the key is there from the first moment and the
   // request is held back from the first moment too.
@@ -1043,6 +1076,11 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   // The first screen is the task. The page goes on below it, and its last screen offers the task again.
   const first = home.locator('.moment').first();
   await expect(first.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();
+  // Before the first tap opens the gallery, the first screen says which pictures to choose and that they stay on the device.
+  const hint = first.getByText(MESSAGES.en.dropPromise);
+  await expect(hint).toBeInViewport();
+  const [hintBox, buttonBox] = [await hint.boundingBox(), await first.getByRole('button', { name: MESSAGES.en.dropPick }).boundingBox()];
+  expect((hintBox?.y ?? 1e9) + (hintBox?.height ?? 0), 'the line sits right above the button').toBeLessThanOrEqual(buttonBox?.y ?? 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await first.locator('[data-next]').click();
   await expect(home.locator('.moment').nth(1), 'the way down leads to the next moment, which arrives').toHaveClass(/\bin\b/);
@@ -1069,8 +1107,10 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64'),
   });
   await expect(page).toHaveURL(/#\/add$/);
-  // What the screenshots said is told back as a short story first; it then hands over to the form by itself.
-  await expect(page.locator('.reveal .say')).toContainText('Barcelona');
+  // What the screenshots said is told back as a short story first; it then hands over to the form by itself. Where the browser
+  // can only draw the scene in software (a CI runner) the page keeps it dark and tells no story: the one screen comes at once.
+  await expect(page.locator('.reveal .say, .quick').first()).toBeVisible({ timeout: 30_000 });
+  if (await page.locator('.reveal .say').count()) await expect(page.locator('.reveal .say')).toContainText('Barcelona');
   // Then one screen: the card as it will be posted, and one button. The form is only for corrections.
   // (The story has a panel per clue; without a graphics card each one takes its time.)
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
@@ -1115,9 +1155,12 @@ test('this device keeps every card it made, and a wiped browser storage gets the
   };
   const first = await make('Elif'), second = await make('Noor');
   const stored = (): Promise<string | null> => page.evaluate(() => localStorage.getItem('wat.key'));
+  // The cookie of the card made last is on this device already, so the link to the first card asks too.
   await page.goto(`/#/me?k=${first}`);
+  await page.click('[data-switch-yes]');
+  await expect.poll(stored).toBe(first);
   await expect(page.locator('.me')).toBeVisible();
-  await page.goto(`/#/me?k=${second}`);
+  await page.goto(`/#/me?k=${second}`); // this device knows it: no question
   await expect.poll(stored).toBe(second);
   await page.goto('/#/card');
 
@@ -1210,4 +1253,469 @@ test('pictures that show no twin card say so above the card, and never leave an 
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
   await expect(page.locator('[data-quick-save]')).toHaveCount(0);
   expect(problems).toEqual([]);
+});
+
+test('a link with the key of a card this device does not know asks before it swaps the card, and "keep" changes nothing', async ({ page, request }) => {
+  const card = (alias: string) => ({
+    alias, contact: '', lang: 'en', consent: { adult: true, store: true },
+    self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [`E2E Swap ${alias} Own`], genres: ['e2e folk'] },
+    claim: { country: 'JP', age: 70, link: { artists: [`E2E Swap ${alias} One`, `E2E Swap ${alias} Two`] } },
+  });
+  // The page's own request context shares its cookies, like the form does; the other one is somebody else's browser.
+  const make = async (who: typeof request, alias: string): Promise<string> => ((await (await who.post('/api/entries/', { data: card(alias) })).json()) as { token: string }).token;
+  const mine = await make(page.request, 'Mine'), theirs = await make(request, 'Theirs');
+  const stored = (): Promise<string | null> => page.evaluate(() => localStorage.getItem('wat.key'));
+  await page.goto(`/#/me?k=${mine}`);
+  await expect.poll(stored).toBe(mine);
+  await page.goto(`/#/me?k=${theirs}`);
+  await expect(page.locator('[data-switch]')).toContainText(MESSAGES.en.switchTitle);
+  await expect(page.locator('[data-switch-no]'), 'a dialog takes the focus, on the answer that changes nothing').toBeFocused();
+  await expect(page.locator('main'), 'and the page behind it waits').toHaveAttribute('inert', '');
+  await expect(page).toHaveURL(/#\/me$/);
+  await page.click('[data-switch-no]');
+  await expect(page.locator('[data-switch]')).toHaveCount(0);
+  expect(await stored()).toBe(mine);
+  await page.goto('/#/card');
+  await page.goto(`/#/me?k=${theirs}`);
+  await page.click('[data-switch-yes]');
+  await expect.poll(stored).toBe(theirs);
+});
+
+test('an address that has used up its mail limit says so on the first screen of a new card, and the form stays', async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  // One address gets three confirmation mails a day, however many cards name it: this test spends those three, and the form's fourth is refused.
+  const address = `limited-${Date.now()}@e2e.example`;
+  for (let i = 0; i < 3; i++) {
+    const made = await request.post('/api/entries/', { data: {
+      alias: `E2E Limit ${i}`, contact: '', lang: 'en', consent: { adult: true, store: true }, email: address,
+      self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [`E2E Limit ${i} Own`], genres: ['e2e folk'] },
+      claim: { country: 'JP', age: 70, link: { artists: [`E2E Limit ${i} One`, `E2E Limit ${i} Two`] } },
+    } });
+    expect(((await made.json()) as { mail: string }).mail).toBe('asked');
+  }
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await addCard(page, { city: 'Wellington', cc: 'NZ', age: 52, sign: 'pisces' }, { city: 'Reykjav', cc: 'IS', age: 47, sign: 'virgo' });
+  await page.fill('#notify-in', address);
+  await page.click('[data-notify] button');
+  await expect(page.locator('[data-notify] .status-live'), 'the limit is named, not "try again in a moment"').toHaveText(MESSAGES.en.mailLimit);
+  await expect(page.locator('#notify-in'), 'and the form is still there, so another address can be tried').toBeVisible();
+  await context.close();
+});
+
+test('the one screen says which fields to check, names the pictures it could not open, and says what is still missing', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // no story: the card is the result
+  const SHOTS: Record<string, string> = {
+    // The city is on no map: it reads as a city, but must not look certain.
+    'unknown-city.png': 'Your audio twin is close to\nHinterwald am\nKleinbach, Germany\nAge Star sign\n29 Pisces\nUsually listens Joined Spotify\nAfternoon May 2021',
+    'barcelona.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n33 Virgo\nUsually listens Joined Spotify\nLate night June 2020',
+    // The row with the age and the sign alone: no city, so no twin to search for yet.
+    'cropped.png': 'Age Star sign\n29 Pisces\nUsually listens Joined Spotify\nAfternoon May 2021',
+  };
+  await page.addInitScript((shots) => {
+    globalThis.Tesseract = {
+      createWorker: async () => ({
+        recognize: async (image: Blob) => {
+          const name = (image as File).name;
+          if (name === 'broken.heic') throw new Error('Error attempting to read image');
+          return { data: { text: shots[name] ?? '' } };
+        },
+      }),
+    };
+  }, SHOTS);
+  const file = (name: string) => ({ name, mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
+  await page.goto('/#/add');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
+
+  // A cropped picture: what was read is named, and what is missing is said above where the card will be.
+  await page.setInputFiles('[data-scan=claim]', file('cropped.png'));
+  await expect(page.locator('[data-scan-problem]')).toHaveText(MESSAGES.en.scanPartial('Age, Star sign, Listening time, Joined'));
+  await expect(page.locator('[data-quick-save]')).toHaveCount(0);
+
+  // A city that is on no map is read, and the screen says to check it.
+  await page.setInputFiles('[data-scan=claim]', file('unknown-city.png'));
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle);
+  await expect(page.locator('[data-scan-problem]')).toHaveCount(0);
+  await expect(page.locator('[data-scan-check]')).toContainText(MESSAGES.en.scanUnclear('Place'));
+  await page.click('[data-scan-check-open]');
+  await expect(page.locator('#f-claim-place')).toHaveClass(/scan-check/);
+  await expect(page.locator('#f-claim-age')).not.toHaveClass(/scan-check/);
+  await page.click('[data-back]');
+
+  // Another card replaces the twin, and the hint goes with the city it was about.
+  await page.setInputFiles('[data-scan=claim]', [file('barcelona.png'), file('broken.heic')]);
+  await expect(page.locator('[data-scan-note]')).toHaveText(MESSAGES.en.scanSkipped(1, 2));
+  await expect(page.locator('[data-scan-check]')).toHaveCount(0);
+  await expect(page.locator('[data-quick-save]')).toBeVisible();
+
+  // Pictures only that cannot be opened say so, and do not claim the recognition failed to start.
+  await page.setInputFiles('[data-scan=claim]', file('broken.heic'));
+  await expect(page.locator('[data-scan-problem]')).toHaveText(MESSAGES.en.scanSkipped(1, 1));
+
+  // More pictures than are read: the rest is named.
+  await page.setInputFiles('[data-scan=claim]', Array.from({ length: 14 }, (_, i) => file(i === 0 ? 'barcelona.png' : `other-${i}.png`)));
+  await expect(page.locator('[data-scan-note]')).toHaveText(MESSAGES.en.scanLimit(12));
+  expect(problems).toEqual([]);
+});
+
+const PICTURE = { mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') };
+
+test('the full form marks a field that two pictures fill differently, and cannot be told the first picture was right', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // no story: each picture goes straight into the form
+  const SHOTS: Record<string, string> = {
+    'one.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n33 Virgo\nUsually listens Joined Spotify\nLate night June 2020',
+    'two.png': 'Your audio twin is close to\nBarcelona, Spain\nAge Star sign\n41 Leo\nUsually listens Joined Spotify\nMorning May 2019',
+  };
+  await page.addInitScript((shots) => {
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async (image: Blob) => ({ data: { text: shots[(image as File).name] ?? '' } }) }) };
+  }, SHOTS);
+  await page.goto('/#/add');
+  await page.click('[data-full]');
+  await page.setInputFiles('[data-scan=claim]', [{ name: 'one.png', ...PICTURE }, { name: 'two.png', ...PICTURE }]);
+  await expect(page.locator('#scan-status')).toContainText(MESSAGES.en.scanUnclear('Age, Star sign, Listening time, Joined'));
+  // Same city on both cards: sure. What the two cards say differently: not.
+  await expect(page.locator('#f-claim-place')).not.toHaveClass(/scan-check/);
+  for (const id of ['age', 'sign', 'listen']) await expect(page.locator(`#f-claim-${id}`)).toHaveClass(/scan-check/);
+});
+
+test('Cancel stops the reading in both forms: no further picture is read', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    (globalThis as unknown as { calls: string[] }).calls = calls;
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async (image: Blob) => { calls.push((image as File).name); await new Promise((resolve) => setTimeout(resolve, 400)); return { data: { text: '' } }; } }) };
+  });
+  const eight = Array.from({ length: 8 }, (_, i) => ({ name: `p${i}.png`, ...PICTURE }));
+  const readCalls = (): Promise<number> => page.evaluate(() => (globalThis as unknown as { calls: string[] }).calls.length);
+  await page.goto('/#/add');
+  for (const full of [false, true]) {
+    if (full) await page.click('[data-full]');
+    const before = await readCalls();
+    await page.setInputFiles('[data-scan=claim]', eight);
+    await page.locator('[data-scan-cancel]').click(); // the full form has the button too
+    await expect(page.locator('[data-scan-cancel]')).toHaveCount(0);
+    const atCancel = await readCalls();
+    await page.waitForTimeout(2000); // five pictures' worth
+    expect(await readCalls(), `${full ? 'full form' : 'one screen'}: nothing is read after Cancel`).toBeLessThanOrEqual(atCancel + 1 /* the picture under way */);
+    expect(await readCalls() - before).toBeLessThan(8);
+  }
+});
+
+test('Cancel stops the download of the reading tool, and the engine does not start', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const requested: string[] = [];
+  page.on('request', (request) => requested.push(new URL(request.url()).pathname));
+  // The downloads the page starts itself hang until they are aborted, so the test sees whether Cancel aborts them.
+  await page.addInitScript(() => {
+    const state = { started: 0, aborted: 0 };
+    (globalThis as unknown as { fetches: typeof state }).fetches = state;
+    const real = globalThis.fetch.bind(globalThis);
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input instanceof Request ? input.url : input).includes('/vendor/tesseract/')) return real(input, init);
+      state.started++;
+      return new Promise((_, reject) => init?.signal?.addEventListener('abort', () => { state.aborted++; reject(new DOMException('aborted', 'AbortError')); }));
+    }) as typeof fetch;
+  });
+  await page.goto('/#/add');
+  await page.setInputFiles('[data-scan=claim]', { name: 'a.png', ...PICTURE });
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { fetches: { started: number } }).fetches.started)).toBeGreaterThanOrEqual(3);
+  await page.locator('[data-scan-cancel]').click();
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { fetches: { started: number; aborted: number } }).fetches.aborted)).toBe(await page.evaluate(() => (globalThis as unknown as { fetches: { started: number } }).fetches.started));
+  await page.waitForTimeout(1500);
+  expect(requested.filter((path) => /worker\.min\.js|traineddata|wasm\.js/.test(path)), 'the engine and the models are not fetched after Cancel').toEqual([]);
+});
+
+/** A card that finds nobody, made through the API: `tag` keeps its artists apart from every other test's. */
+async function soloCard(request: APIRequestContext, tag: string): Promise<string> {
+  const res = await request.post('/api/entries/', {
+    data: {
+      lang: 'en', consent: { adult: true, store: true },
+      self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [`${tag} Own`] },
+      claim: { country: 'JP', age: 70, link: { artists: [`${tag} One`, `${tag} Two`] } },
+    },
+  });
+  expect(res.status()).toBe(201);
+  return ((await res.json()) as { token: string }).token;
+}
+
+test('the private link is in plain sight where a card is saved and on "my search", with a copy button, and the paste screen is honest', async ({ page, context, request, browser }) => {
+  const problems = watch(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const token = await soloCard(request, `W${Date.now().toString(36)}`);
+  const asked: string[] = [];
+  page.on('request', (req) => asked.push(`${req.method()} ${req.url()}`));
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/saved');
+  // The screen of a card without a twin yet: the link is here, not after a screen of people, and not behind a menu.
+  const box = page.locator('[data-twin-none] [data-keylink]');
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toHaveText(MESSAGES.en.linkTitle);
+  await expect(box.locator('[data-link]')).toHaveText(`http://localhost:${process.env.E2E_PORT ?? 4391}/#/me?k=${token}`);
+  await expect(box.locator('[data-copy-link]')).toHaveText(MESSAGES.en.copyKey);
+  await expect(box, 'one word for it').not.toContainText(/\bkey\b/i);
+  await box.locator('[data-copy-link]').click();
+  await expect(box.locator('.status-live')).toHaveText(MESSAGES.en.copied);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`/#/me?k=${token}`);
+  // The key travels after the "#" and in the Authorization header of the card's own requests, never in an address or a mail.
+  expect(asked.filter((line) => line.includes(token)), 'no request carries the key in its address').toEqual([]);
+
+  // "Not now" and every later visit lead to "my search": the link is there too.
+  await page.goto('/#/me');
+  await expect(page.locator('.me [data-keylink] [data-link]')).toContainText(`/#/me?k=${token}`);
+
+  // A mail opened in another browser: no card, nothing pasted yet. The screen says where the link is, and that no mail carries it.
+  const stranger = await browser.newContext();
+  const other = await stranger.newPage();
+  await other.goto('/#/me');
+  await expect(other.locator('[data-keyform]')).toBeVisible();
+  await expect(other.locator('main')).toContainText(MESSAGES.en.keyText);
+  await expect(other.locator('[data-key-mail]')).toHaveText(MESSAGES.en.keyMail);
+  // Pasting the copied link signs this browser in.
+  await other.fill('#key-in', await page.evaluate(() => navigator.clipboard.readText()));
+  await other.click('[data-keyform] button[type=submit]');
+  await expect(other.locator('.me')).toBeVisible();
+  await stranger.close();
+  expect(problems).toEqual([]);
+});
+
+test('an address that has not answered can be sent its mail again or corrected on the same screen, on "my search" and on the card', async ({ page, request }) => {
+  const problems = watch(page);
+  const token = await soloCard(request, `M${Date.now().toString(36)}`);
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/me');
+  await expect(page.locator('#notify-in'), 'the placeholder is short: it is all that is seen of the label').toHaveAttribute('placeholder', MESSAGES.en.emailShort);
+  const puts: string[] = [];
+  await page.route('**/api/me/email/', async (route) => {
+    const body = route.request().postDataJSON() as { email: string };
+    puts.push(body.email);
+    // The first one goes through to the server (the address is stored there); later ones only count.
+    if (puts.length === 1) await route.continue(); else await route.fulfill({ json: { mail: 'asked' } });
+  });
+  await page.fill('#notify-in', 'typo@e2e.example');
+  await page.click('[data-notify] button');
+  const panel = page.locator('.me .notify');
+  await expect(panel).toContainText(MESSAGES.en.mailWait('typo@e2e.example'));
+  // After a reload the server still knows the address as unconfirmed, and the same two actions are there.
+  await page.reload();
+  await expect(panel).toContainText(MESSAGES.en.mailWait('typo@e2e.example'));
+  await page.click('[data-mail-again]');
+  await expect(panel.locator('.status-live')).toHaveText(MESSAGES.en.mailSent);
+  expect(puts).toEqual(['typo@e2e.example', 'typo@e2e.example']);
+  await page.click('[data-mail-change]');
+  await expect(page.locator('#notify-in'), 'the typo is in the field to be corrected').toHaveValue('typo@e2e.example');
+  await page.fill('#notify-in', 'right@e2e.example');
+  await page.click('[data-notify] button');
+  await expect(panel).toContainText(MESSAGES.en.mailWait('right@e2e.example'));
+  expect(puts.at(-1)).toBe('right@e2e.example');
+  // The card has the same two actions: the address is not only fixable where it was typed.
+  await page.goto('/#/card');
+  await expect(page.locator('.card-admin [data-mail-again]')).toBeVisible();
+  await expect(page.locator('.card-admin [data-mail-change]')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('the pending address: "Wrong address?" has a way back and keeps focus, and a mail already confirmed elsewhere is not "on its way again"', async ({ page, request }) => {
+  const token = await soloCard(request, `P${Date.now().toString(36)}`);
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/me');
+  await page.fill('#notify-in', 'maybe@e2e.example');
+  await page.click('[data-notify] button');
+  const panel = page.locator('.me .notify');
+  await expect(panel).toContainText(MESSAGES.en.mailWait('maybe@e2e.example'));
+  await page.click('[data-mail-change]');
+  await expect(page.locator('#notify-in'), 'focus follows the button that went away').toBeFocused();
+  await page.click('[data-mail-back]');
+  await expect(panel).toContainText(MESSAGES.en.mailWait('maybe@e2e.example'));
+  await expect(page.locator('[data-mail-again]')).toBeFocused();
+  // Meanwhile the person clicked the link in the mail: the server answers 'ok'.
+  await page.route('**/api/me/email/', (route) => route.fulfill({ json: { mail: 'ok' } }));
+  await page.click('[data-mail-again]');
+  await expect(page.locator('.me')).toContainText(MESSAGES.en.mailOn('maybe@e2e.example'));
+  await expect(page.locator('.me')).not.toContainText(MESSAGES.en.mailSent);
+  await expect(page.locator('[data-mail-again]')).toHaveCount(0);
+});
+
+test('storage that refuses a write does not turn a saved card into an error, and "N cards waiting" still shows', async ({ page, request }) => {
+  const problems = watch(page);
+  const asked = { entries: 0 };
+  page.on('request', (req) => { if (req.method() === 'POST' && /\/api\/entries\/$/.test(req.url())) asked.entries++; });
+  await soloCard(request, `S${Date.now().toString(36)}`); // something to count on the home page
+  // A full or blocked storage: writing the key or the pulse marker fails, as it does in private windows of some browsers.
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem, get = Storage.prototype.getItem;
+    Storage.prototype.setItem = function (name: string, value: string) { if (/^wat\.(keys?|pulse)$/.test(name)) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, name, value); };
+    Storage.prototype.getItem = function (name: string) { if (name === 'wat.pulse') throw new DOMException('blocked', 'SecurityError'); return get.call(this, name); };
+  });
+  await page.goto('/');
+  await expect(page.locator('.nowp'), 'the live counter does not depend on storage').toBeVisible();
+  await page.goto('/#/add?type');
+  await page.locator('#f-claim-place').waitFor();
+  const tag = `S${Date.now().toString(36)}x`;
+  await page.fill('#f-claim-place', 'Reykjav');
+  const option = page.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await page.locator('#f-claim-place').blur();
+  await page.click('#next');
+  await page.fill('#f-claim-a1', `${tag} Orbit`);
+  await page.click('#next');
+  await page.click('#next');
+  await page.click('#next');
+  await page.click('#next');
+  await page.click('#next');
+  await page.check('[data-k="consent"]');
+  await page.click('#next');
+  await expect(page).toHaveURL(/#\/saved$/);
+  await expect(page.locator('main [role="alert"]:not(:empty)'), 'the card exists: no error, no second try').toHaveCount(0);
+  expect(asked.entries, 'one card, not one per tap').toBe(1);
+  // The card is still this device's: the server's cookie carries it where storage cannot.
+  await expect(page.locator('[data-keylink] [data-link]')).toContainText('/#/me?k=');
+  expect(problems.filter((p) => !/QuotaExceeded|SecurityError/.test(p))).toEqual([]);
+});
+
+test('a card deleted elsewhere is gone from an open page at the next look, on "my search" and behind the other views', async ({ page, request }) => {
+  await page.clock.install();
+  const tag = `G${Date.now().toString(36)}`;
+  const token = await soloCard(request, tag);
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/me');
+  await expect(page.locator('.me')).toBeVisible();
+  // Another device deletes the card.
+  expect((await request.delete('/api/me/', { headers: { authorization: `Bearer ${token}` } })).status()).toBe(200);
+  await page.clock.fastForward(61_000); // the quiet look of a search without a twin
+  await expect(page.locator('[data-keyform]'), 'the private page is replaced, not left standing').toBeVisible();
+  await expect(page.locator('main')).toContainText(MESSAGES.en.keyGone);
+  await expect(page.locator('.me')).toHaveCount(0);
+
+  // Away from "my search" only the mark in the corner looks: it signs the dead card out.
+  const second = await soloCard(request, `${tag}b`);
+  await page.evaluate((key) => localStorage.setItem('wat.key', key), second);
+  await page.goto('/#/pulse');
+  await expect(page.locator('#mine')).toBeVisible();
+  expect((await request.delete('/api/me/', { headers: { authorization: `Bearer ${second}` } })).status()).toBe(200);
+  await page.clock.fastForward(61_000);
+  await expect(page.locator('#mine')).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('wat.key'))).toBeNull();
+});
+
+test('a late "gone" for the card that was signed out does not sign the card now on the device out', async ({ page, request }) => {
+  await page.clock.install();
+  const tag = `S${Date.now().toString(36)}`;
+  const first = await soloCard(request, `${tag}a`);
+  const second = await soloCard(request, `${tag}b`);
+  await page.addInitScript((key) => { if (!localStorage.getItem('wat.key')) localStorage.setItem('wat.key', key); }, first);
+  let held: Route | null = null;
+  let holding = false;
+  await page.route('**/api/me/', async (route) => {
+    if (holding && !held && route.request().headers().authorization === `Bearer ${first}`) { held = route; return; }
+    await route.continue();
+  });
+  await page.goto('/#/me');
+  await expect(page.locator('.me')).toBeVisible();
+  // The quiet look of the first card is on its way ...
+  holding = true;
+  await page.clock.fastForward(61_000);
+  await expect.poll(() => held !== null).toBe(true);
+  // ... when the other card is taken on this device.
+  await page.evaluate((key) => localStorage.setItem('wat.key', key), second);
+  await (held as Route | null)?.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'unauthorized' }) });
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => localStorage.getItem('wat.key')), 'the card shown now is still signed in').toBe(second);
+  await expect(page.locator('[data-keyform]')).toHaveCount(0);
+});
+
+test('a fresh load of a view puts focus on its heading, though the page held its content back until the app was there', async ({ page }) => {
+  for (const [path, id] of [['/#/add', 'flow-title'], ['/#/key', 'key-title']] as const) {
+    await page.goto(path);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id ?? document.activeElement?.tagName), { message: path }).toBe(id);
+    await page.goto('about:blank');
+  }
+});
+
+test('a link into the app never shows the home page first: the page\'s own content waits until the app has taken over', async ({ browser, request }) => {
+  // The file has no hash in its name: a changed rule has to reach people who have visited before, so it is never kept without asking.
+  expect((await request.get('/route.js')).headers()['cache-control']).toBe('no-cache');
+  const token = await soloCard(request, `R${Date.now().toString(36)}`);
+  /** A browser of its own, so no script or key is left from the phase before; its scripts are held back until `release()`. */
+  const visit = async (key?: string): Promise<{ page: Page; release(): Promise<void> }> => {
+    const page = await (await browser.newContext()).newPage();
+    if (key) await page.addInitScript((k) => localStorage.setItem('wat.key', k), key);
+    const held: (() => Promise<void>)[] = [];
+    let open = false;
+    // Held scripts keep the page as a slow phone shows it for seconds.
+    await page.route(/\/_next\/static\/.*\.js/, (route) => { if (open) void route.continue(); else held.push(() => route.continue()); });
+    return { page, release: async () => { open = true; for (const go of held.splice(0)) await go(); } };
+  };
+  /** What shows of the page's own content, read at once; the stylesheet decides, so it has to be there. */
+  const visible = async (page: Page): Promise<string[]> => {
+    await expect.poll(() => page.evaluate(() => document.styleSheets.length), { timeout: 4000 }).toBeGreaterThan(0);
+    return page.evaluate(() => ['main', 'main h1', '.nowp', '.bar-link', 'footer.legal'].filter((part) => { const el = document.querySelector(part); return el && getComputedStyle(el).visibility === 'visible'; }));
+  };
+
+  // A plain visit: the home page shows at once, as before.
+  const plain = await visit();
+  await plain.page.goto('/', { waitUntil: 'commit' });
+  await plain.page.locator('main h1').first().waitFor({ state: 'attached' });
+  await expect(plain.page.locator('html')).not.toHaveAttribute('data-app', '');
+  expect(await visible(plain.page)).toContain('main h1');
+
+  // A view behind the "#": nothing of the home page is visible before the app is there ...
+  const link = await visit();
+  await link.page.goto('/#/me?k=' + token, { waitUntil: 'commit' });
+  await expect(link.page.locator('html')).toHaveAttribute('data-app', '');
+  expect(await visible(link.page), 'nothing of the home page is visible before the app is there').toEqual([]);
+  // ... and then the app's view takes over, with the mark gone and the page back to normal.
+  await link.release();
+  await expect(link.page.locator('.me')).toBeVisible();
+  await expect(link.page.locator('html')).not.toHaveAttribute('data-app', '');
+  await expect(link.page.locator('footer.legal')).toBeVisible();
+  // Back on the home page by a click inside the app, the mark does not return.
+  await link.page.evaluate(() => { location.hash = '#/'; });
+  await expect(link.page.locator('html')).not.toHaveAttribute('data-app', '');
+
+  // The bare home page of someone who has a card is taken to "my search": the home page is not its first picture either.
+  const card = await visit(token);
+  await card.page.goto('/', { waitUntil: 'commit' });
+  await expect(card.page.locator('html')).toHaveAttribute('data-app', '');
+  expect(await visible(card.page), 'the home page waits for the card').toEqual([]);
+  await card.release();
+  await expect(card.page.locator('.me')).toBeVisible();
+  await expect(card.page.locator('html')).not.toHaveAttribute('data-app', '');
+});
+
+test('"Calm background" holds the scene still, is remembered on the device, and comes in every language', async ({ page }) => {
+  await page.goto('/audio-twin/');
+  const toggle = page.locator('footer button.calm');
+  await expect(toggle).toHaveText('Calm background');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-calm', '');
+  expect(await page.evaluate(() => localStorage.getItem('wat.calm'))).toBe('1');
+  await page.reload();
+  await expect(page.locator('footer button.calm')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('footer button.calm').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-calm', /.*/);
+  expect(await page.evaluate(() => localStorage.getItem('wat.calm'))).toBeNull();
+  for (const locale of LOCALES) {
+    await page.goto(pagePath(locale, 'audio-twin'));
+    await expect(page.locator('footer button.calm'), locale).toHaveText(MESSAGES[locale].calm);
+  }
+});
+
+test('Polish and Turkish letters in a heading are drawn in the headline font, none falls back to another face', async ({ page }) => {
+  await page.goto(pagePath('pl', 'audio-twin'));
+  await page.locator('h1.title').evaluate((title) => { title.textContent = 'Zażółć gęślą jaźń Şu İğne ıı'; });
+  await page.evaluate(() => document.fonts.ready);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument');
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'h1.title' });
+  const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+  expect(fonts.length).toBeGreaterThan(0);
+  expect(fonts.filter((font) => !font.familyName.startsWith('Anybody')), 'every glyph comes from Anybody, none from a fallback').toEqual([]);
 });

@@ -5,11 +5,11 @@ import { PEOPLE_FILTERS } from '../domain/types.ts';
 import type { CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
 import { OPERATOR } from '../content/legal.ts';
-import { email as normalizeEmail, normalizeEntry, str, ValidationError } from './entry.ts';
+import { email as normalizeEmail, normalizeEntry, plain, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
-import { answersCandidate, buildStats, couldDescribe, pairKey, same, statusFor } from '../domain/match.ts';
+import { answersCandidate, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
 import { listed, MAX_OFFSET, MAX_QUERY, peopleFor, profileFor } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
 import { standOf } from '../domain/stand.ts';
@@ -28,6 +28,20 @@ const CHAT_PER_HOUR = 30;
 const CHAT_MAIL_MS = 6 * HOUR_MS;
 /** The funnel steps the page may count. Only the name is stored, never who sent it. */
 const EVENTS = ['start', 'saved', 'match', 'chat'] as const;
+/**
+ * Mails one address may get from us, whoever asks. A stranger can type any address into a card, or say hi to a listed
+ * person from card after card, so the limit has to sit on the receiver, not only on the sender's connection.
+ */
+const CONFIRM_MAILS_PER_ADDRESS_DAY = 3, HELLO_MAILS_PER_ADDRESS_DAY = 3, MAILS_PER_ADDRESS_DAY = 10;
+/**
+ * Wrong or right, tries at naming the hidden artist of one card, from everybody together and per day. The limit per person
+ * alone is no limit: a new card is one request. A few days of this still stops a list of names from being run through.
+ */
+const ANSWER_TRIES_PER_CARD_DAY = 10;
+/** Saves of the whole card per card and hour. Anyone who changes their own facts and reads back what that shows is probing other people's cards. */
+const SAVES_PER_HOUR = 10;
+/** Reports per person and day. */
+const REPORTS_PER_DAY = 10;
 
 export interface ApiRequest {
   method: string;
@@ -53,6 +67,32 @@ export type Api = (req: ApiRequest) => Promise<ApiResponse>;
 const PULSE_CACHE = { 'cache-control': 'public, max-age=0, must-revalidate', 'vercel-cdn-cache-control': 'public, s-maxage=300, stale-while-revalidate=3600' };
 
 const hash = (text: string): string => createHash('sha256').update(text).digest('hex');
+/**
+ * What the per-connection limits count: an IPv4 address as it is, an IPv6 address by its first 64 bits. One household or
+ * phone holds a whole /64, so a person could otherwise take a fresh "connection" for every request.
+ */
+export function network(ip: string): string {
+  const v6 = ip.includes(':') && !/^::ffff:\d+\.\d+\.\d+\.\d+$/i.test(ip) ? ip.toLowerCase().split('%')[0] ?? '' : '';
+  if (!v6) return ip.replace(/^::ffff:/i, '');
+  const [head = '', tail] = v6.split('::');
+  const first = head.split(':').filter(Boolean);
+  const last = tail === undefined ? [] : tail.split(':').filter(Boolean);
+  const groups = tail === undefined ? first : [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+/**
+ * The mailbox an address delivers to, so that a limit per receiver cannot be walked around with "+tags" or, at Gmail, dots:
+ * victim+1@gmail.com, v.ictim@gmail.com and victim@googlemail.com are one mailbox. Other providers keep their dots.
+ */
+export function mailbox(address: string): string {
+  const at = address.lastIndexOf('@');
+  if (at < 0) return address.toLowerCase();
+  let name = address.slice(0, at).toLowerCase(), host = address.slice(at + 1).toLowerCase();
+  name = name.replace(/\+.*$/, '');
+  if (host === 'googlemail.com') host = 'gmail.com';
+  if (host === 'gmail.com') name = name.replaceAll('.', '');
+  return `${name}@${host}`;
+}
 const other = (pair: string, id: string): string | undefined => pair.split(':').find((x) => x !== id);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -96,12 +136,16 @@ export interface ApiOptions {
   salt?: string;
   /** New cards per address and hour. Raised only for the end-to-end tests, which create many cards from one address. */
   cardsPerHour?: number;
+  /** Confirmation mails per connection and hour. Raised only for the end-to-end tests, whose mail tests all come from one address. */
+  mailsPerHour?: number;
 }
 
 /** New cards per address and hour. Phone carriers and dorm networks put many people behind one address, so it is generous; the mail limit and the other limits still guard against abuse. */
 const CARDS_PER_HOUR = 30;
+/** One new card tells at most this many people about a possible twin. A pair many cards share would otherwise mail them all. */
+const CANDIDATE_MAILS = 5;
 
-export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR }: ApiOptions): Api {
+export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR, mailsPerHour = 5 }: ApiOptions): Api {
   // Derived data, valid for one generation of the snapshot.
   let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
   let lastPurge = 0;
@@ -129,37 +173,63 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const said = await store.hellos(u.id);
       return said.get(`${pair}|${u.id}`) === 1 && said.get(`${pair}|${x}`) === 1;
     };
-    const ip = hash(`${salt}|${req.ip}`).slice(0, 24);
+    const ip = hash(`${salt}|${network(req.ip)}`).slice(0, 24);
     const trySend = async (mail: Parameters<Mailer>[0]): Promise<boolean> => {
       try { await send(mail); return true; } catch (e) { console.error(e instanceof Error ? e.message : e); return false; }
     };
 
+    // The hash of a mailbox, for limits that count what one receiver gets. Salted like the connection hash and never stored in the clear.
+    const receiver = (address: string): string => hash(`${salt}|to|${mailbox(address)}`).slice(0, 24);
     // New or changed address: send a confirmation link. Without a click on it no further mail ever goes out.
-    async function syncMail(u: StoredEntry): Promise<MailState> {
+    async function syncMail(u: StoredEntry, again = false): Promise<MailState> {
       const row = await store.mail(u.id);
       if (!u.email) { if (row) await store.delMail(u.id); return null; }
       if (row?.email === u.email && row.ok) return 'ok';
-      const m = { id: u.id, email: u.email, code: row?.email === u.email ? row.code : randomBytes(24).toString('base64url'), ok: 0, asked: now, told: '' };
+      // A link is already on its way to this address: saving the card again changes nothing for the person and costs the
+      // receiver a mail. Only "Send the mail again" (`again`) goes past this, and the caps below still count it.
+      if (!again && row?.email === u.email && row.asked > 0 && now - row.asked < HOUR_MS) return 'asked';
+      const m = { id: u.id, email: u.email, code: row?.email === u.email ? row.code : randomBytes(24).toString('base64url'), ok: 0, asked: 0, told: '' };
       await store.setMail(m);
-      if (!(await store.allow(`m:${ip}`, 5, HOUR_MS, now))) return 'limit';
-      return (await trySend(mailText(u.lang, 'confirm', publicUrl, m.code, m.email))) ? 'asked' : 'failed';
+      // The receiver's cap comes first: a mail that is refused there must not use up the sender's five an hour.
+      if (!(await store.allow(`mr:${receiver(u.email)}`, CONFIRM_MAILS_PER_ADDRESS_DAY, DAY_MS, now)) || !(await store.allow(`m:${ip}`, mailsPerHour, HOUR_MS, now))) return 'limit';
+      if (!(await trySend(mailText(u.lang, 'confirm', publicUrl, m.code, m.email)))) return 'failed';
+      await store.setMail({ ...m, asked: now }); // only a mail that went out keeps the next ask waiting
+      return 'asked';
     }
     // Every event at most once, and only if the person can also see the connection on their own page.
     // A message is reported once per window: its mark carries the window and replaces the chat's older mark.
-    async function tell(id: string | undefined, pair: string, kind: Exclude<MailKind, 'confirm'>): Promise<void> {
+    async function tell(id: string | undefined, pair: string, kind: Exclude<MailKind, 'confirm'>): Promise<boolean> {
       const u = id ? db.entries.get(id) : undefined, row = u && (await store.mail(u.id));
       const mark = kind === 'message' ? `${pair}:message:${Math.floor(now / CHAT_MAIL_MS)}` : `${pair}:${kind}`;
-      if (!u || !row?.ok || row.told.split(' ').includes(mark)) return;
+      if (!u || !row?.ok || row.told.split(' ').includes(mark)) return false;
       // A hello is seen in the people list, which only people who are listed themselves see.
-      if (kind === 'hello' && u.visible !== true) return;
+      if (kind === 'hello' && u.visible !== true) return false;
+      // A possible twin is not a connection: one such mail per person and day, so that cards made on purpose to fit
+      // someone cannot fill an inbox. The pair's own mark still keeps each pair to one mail.
+      const day = `maybe:${Math.floor(now / DAY_MS)}`;
+      let maybe = false;
       if (kind !== 'hello' && kind !== 'mutual') {
-        const link = status(u).links.find((x) => x.pair === pair);
-        // A twin pair needs its link; a message may also come from someone who said hi back.
-        if (link ? (kind === 'open' || kind === 'message') && !link.connected : kind !== 'message' || !(await connected(u, pair))) return;
+        const st = status(u), link = st.links.find((x) => x.pair === pair);
+        // A twin pair needs its link, except that a possible twin on the page is worth the same first mail; a message
+        // may also come from someone who said hi back.
+        maybe = !link && kind === 'match';
+        if (link ? (kind === 'open' || kind === 'message') && !link.connected : maybe ? !st.candidates.some((c) => c.pair === pair) || row.told.split(' ').includes(day) : kind !== 'message' || !(await connected(u, pair))) return false;
       }
-      const kept = kind === 'message' ? row.told.split(' ').filter((x) => !x.startsWith(`${pair}:message:`)).join(' ') : row.told;
-      if (await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email))) await store.setMail({ ...row, told: `${kept} ${mark}`.trim() });
+      // The receiver's own limits: the per-pair mark above cannot stop a stranger who says hi from many cards.
+      // The narrow cap comes first: a hello that is refused must not use a slot of the cap for all mails, or a flood of hellos
+      // would silence the mails that complete a twin ("yes", "mutual", "message").
+      if (kind === 'hello' && !(await store.allow(`mh:${receiver(row.email)}`, HELLO_MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return false;
+      if (!(await store.allow(`mt:${receiver(row.email)}`, MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return false;
+      const kept = (kind === 'message' ? row.told.split(' ').filter((x) => !x.startsWith(`${pair}:message:`)) : row.told.split(' ')).filter((x) => !maybe || !x.startsWith('maybe:'));
+      if (!(await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email)))) return false;
+      await store.setMail({ ...row, told: [...kept, mark, ...(maybe ? [day] : [])].join(' ').trim() });
+      return true;
     }
+    // Does a card that describes `u` as `r` say, deserve a mail to `u`? A strong match does. A possible twin does only when
+    // both connection cards name the same two artists (what plausible() also accepts is looser) and the pair is rare
+    // enough: a pair many people share fits too many. tell() still wants it on the person's own page.
+    const worthAMail = (r: ReturnType<typeof score>, n: number): boolean =>
+      strong(r, n) || (r.cardAgree && plausible(r, n) && r.bits >= Math.max(12, threshold(n) - CANDIDATE_SLACK));
     // One person's yes or no about a pair. After a yes the other person hears about it, once.
     async function decide(u: StoredEntry, pair: string, confirm: boolean, share: boolean): Promise<Status> {
       await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, now);
@@ -206,7 +276,21 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       ];
       return all.sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0));
     }
-    const tellLinks =async (u: StoredEntry): Promise<void> => { for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match'); };
+    // After a card is saved: the people whose twin this card may be hear about it, once per pair. The links are those
+    // of the new card; the possible twins take one pass over the cards, scoring the new card against each of them.
+    const tellLinks = async (u: StoredEntry): Promise<void> => {
+      for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match');
+      const st = memo().stats ??= buildStats(all()), q = prepare(u, st);
+      const fits: { x: StoredEntry; bits: number }[] = [];
+      for (const x of all()) {
+        if (x.id === u.id || !x.email) continue;
+        const r = score(q, x);
+        if (worthAMail(r, st.n)) fits.push({ x, bits: r.bits });
+      }
+      fits.sort((a, b) => b.bits - a.bits || (a.x.id < b.x.id ? -1 : 1));
+      let told = 0;
+      for (const { x } of fits) { if (told >= CANDIDATE_MAILS) break; if (await tell(x.id, pairKey(u.id, x.id), 'match')) told++; }
+    };
 
     const route = `${req.method} ${req.path}`;
     // Where the connection comes from, to suggest one's own country on the card. Personal, so never cached.
@@ -244,7 +328,15 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       // Two people rarely search at the same time: a match found before the address was confirmed is reported now.
       const u = db.entries.get(row.id);
       // Already connected pairs are past "someone fits your card": that mail would only confuse.
-      if (u) for (const l of status(u).links) if (!l.connected) await tell(u.id, l.pair, 'match');
+      if (u) {
+        for (const l of status(u).links) if (!l.connected) await tell(u.id, l.pair, 'match');
+        // A possible twin the same way, if its card agrees on the connection card.
+        const st = memo().stats ??= buildStats(all());
+        for (const c of status(u).candidates) {
+          const x = db.entries.get(other(c.pair, u.id) ?? '');
+          if (x && worthAMail(score(prepare(x, st), u), st.n)) await tell(u.id, c.pair, 'match');
+        }
+      }
       return reply(200, { state: 'ok' });
     }
     if (!req.path.startsWith('/api/me')) return error(404, 'not_found', 'Unknown path');
@@ -260,12 +352,13 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (route === 'GET /api/me') {
       const { id, ...own } = u, row = await store.mail(id);
       const p = await people(u, {});
-      return reply(200, { entry: own, status: status(u), mail: row ? (row.ok ? 'ok' : 'asked') : null, people: { visible: p.visible, total: p.total, hi: p.hi }, unread: await store.unread(id), chats: await chats(u) });
+      return reply(200, { entry: own, status: status(u), mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, people: { visible: p.visible, total: p.total, hi: p.hi }, unread: await store.unread(id), chats: await chats(u) });
     }
     if (route === 'PUT /api/me') {
       // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it
       // loaded earlier, so an edit tab that stayed open would list again someone who switched it off in the meantime.
       const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio };
+      if (!(await store.allow(`put:${u.id}`, SAVES_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
       await store.update(u.id, entry, now);
       const fresh: StoredEntry = { ...entry, id: u.id }, mail = await syncMail(fresh);
@@ -282,7 +375,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const { id, ...own } = u;
       const fresh = { ...own, email: normalizeEmail(isRecord(req.body) ? req.body.email : undefined) };
       await store.update(id, fresh, now);
-      return reply(200, { mail: await syncMail({ ...fresh, id }) } satisfies EmailResponse);
+      return reply(200, { mail: await syncMail({ ...fresh, id }, isRecord(req.body) && req.body.again === true) } satisfies EmailResponse);
     }
     if (route === 'POST /api/me/verdict') {
       const b = isRecord(req.body) ? req.body : {};
@@ -340,8 +433,9 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (!status(u).candidates.some((c) => c.pair === pair)) return error(404, 'link_gone', 'This card is not offered (any more).');
       if (notMe === true) return reply(200, { correct: false, status: await decide(u, pair, false, false) } satisfies CandidateResponse);
       // The limit comes before the comparison, so the artist cannot be found by trying names.
-      if (!(await store.allowCandidateAnswer(u.id, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again in an hour.');
+      if (!(await store.allowCandidateAnswer(u.id, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
       const x = db.entries.get(other(pair, u.id) ?? '');
+      if (x && !(await store.allow(`cand:${x.id}`, ANSWER_TRIES_PER_CARD_DAY, DAY_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
       if (!x || !answersCandidate(x, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
       return reply(200, { correct: true, status: await decide(u, pair, true, false) } satisfies CandidateResponse);
     }
@@ -390,7 +484,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const text = isRecord(req.body) ? req.body.bio : undefined;
       if (text !== null && typeof text !== 'string') return error(400, 'invalid', 'bio expected (text or null)');
       const { id, ...own } = u;
-      await store.update(id, { ...own, bio: str(text, 160, 'Bio') }, now);
+      await store.update(id, { ...own, bio: plain(text, 160, 'Bio') }, now);
       return reply(200, { ok: true });
     }
     // Say hi to someone in the list, or hide them for good (both ways). Two hellos open a private chat.
@@ -401,6 +495,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const hide = b.hide === true || report !== undefined;
       if (typeof pair !== 'string' || pair.length > 200 || (b.hide !== undefined && b.hide !== true) || (report !== undefined && report !== 'photo' && report !== 'profile')) return error(400, 'invalid', 'pair (and hide or report) expected');
       if (!hide && !(await store.allow(`hi:${u.id}`, HELLOS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many hellos. Try again in an hour.');
+      if (report !== undefined && !(await store.allow(`flag:${u.id}`, REPORTS_PER_DAY, DAY_MS, now))) return error(429, 'rate_limited', 'Too many reports. Try again tomorrow.');
       const x = db.entries.get(other(pair, u.id) ?? '');
       if (!x || pairKey(u.id, x.id) !== pair || !listed(u, x, await store.hellos(u.id), twinPairs(u)) || twinPairs(x).has(pair)) return error(404, 'link_gone', 'This person is not listed (any more).');
       if (hide) {

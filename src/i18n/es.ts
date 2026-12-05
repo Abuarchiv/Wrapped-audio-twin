@@ -18,7 +18,7 @@ export const es: Messages = {
   /** Describes the link preview picture, public/og/es.jpg: keep the two in step. */
   ogAlt: '¿Quién es tu Audio Twin? Añade tu tarjeta de Wrapped. Si tu twin añade la suya, os preguntamos a los dos.',
   r1: 'Encuentra a tu Audio Twin de Spotify.',
-  r1s: 'Usa capturas de Spotify Wrapped 2026 o escribe las pistas de tus tarjetas. No necesitas iniciar sesión en Spotify.',
+  r1s: 'Busca a tu gemelo musical con capturas de Spotify Wrapped 2026 o escribe las pistas de tus tarjetas. No necesitas iniciar sesión en Spotify.',
   r2: 'En algún lugar, alguien escucha como tú.',
   r2s: 'Wrapped sabe dónde. El nombre se lo guarda.',
   r3s: 'Eso era todo lo que decía tu tarjeta.',

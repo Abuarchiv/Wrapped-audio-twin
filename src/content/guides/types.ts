@@ -10,8 +10,8 @@ export interface FaqGuide {
   sections: [question: string, html: string][];
 }
 
-/** The search guides about the twin cards. The Wrapped guide and the "what is it" guide have their own files. */
-export type CardGuideSlug = Exclude<SearchGuideSlug, 'spotify-wrapped-2026' | 'what-is-audio-twin'>;
+/** The search guides about the twin cards. The Wrapped guide, the "what is it" guide, the FAQ, the safety guide and the comparison have their own files. */
+export type CardGuideSlug = Exclude<SearchGuideSlug, 'spotify-wrapped-2026' | 'what-is-audio-twin' | 'audio-twin-faq' | 'is-audio-twin-finder-safe' | 'audio-twin-finders-compared'>;
 
 /** A guide that answers a search query. */
 export interface SearchGuide extends FaqGuide {

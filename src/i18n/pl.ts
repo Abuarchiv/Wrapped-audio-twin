@@ -20,7 +20,7 @@ export const pl: Messages = {
   guide: 'Jak to działa',
   guidesLabel: 'Poradniki',
   guideNav: { 'what-is-audio-twin': 'Czym jest Audio Twin?', 'audio-twin-match': 'Dopasowanie Audio Twin', 'audio-twin-card-checklist': 'Lista kart', 'audio-twin-not-showing': 'Nie widać twina?', 'contact-audio-twin': 'Kontakt z twinem', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Najczęstsze pytania', 'is-audio-twin-finder-safe': 'Czy to bezpieczne?', 'audio-twin-finders-compared': 'Porównanie stron' },
-  metaTitle: 'Jak znaleźć swojego Audio Twin ze Spotify Wrapped 2026',
+  metaTitle: 'Jak znaleźć muzycznego bliźniaka ze Spotify (Audio Twin)',
   metaDesc: 'Jak znaleźć swojego Audio Twin, czyli muzycznego bliźniaka ze Spotify Wrapped 2026? Dodaj zrzuty ekranu, a czat otworzy się dopiero, gdy oboje się zgodzicie.',
   noscript: 'Wrapped Audio Twin potrzebuje JavaScriptu, żeby zapisać twoją kartę i znaleźć twojego twina.',
   mine: 'Moje wyszukiwanie',
@@ -28,7 +28,7 @@ export const pl: Messages = {
   /** Describes the link preview picture, public/og/pl.jpg: keep the two in step. */
   ogAlt: 'Kim jest twój Audio Twin? Dodaj swoją kartę z Wrapped. Jeśli twój twin doda swoją, oboje dostaniecie pytanie.',
   r1: 'Znajdź swojego Audio Twin ze Spotify.',
-  r1s: 'Użyj zrzutów ekranu ze Spotify Wrapped 2026 albo wpisz wskazówki z kart. Nie musisz logować się do Spotify.',
+  r1s: 'Znajdź muzycznego bliźniaka: użyj zrzutów ekranu ze Spotify Wrapped 2026 albo wpisz wskazówki z kart. Nie musisz logować się do Spotify.',
   r2: 'Gdzieś ktoś słucha tak jak ty.',
   r2s: 'Wrapped wie gdzie. Imię zachowuje dla siebie.',
   r3s: 'Tyle mówiła twoja karta.',

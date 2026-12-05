@@ -130,7 +130,7 @@ test(`Store (${backend}): the purge removes a few hundred expired cards in a few
   const store = await openStore({ all: async (sql, params) => { if (/^(DELETE|SELECT id FROM entries)/.test(sql)) statements++; return inner.all(sql, params) as never; }, close: async () => {} });
   const ids = Array.from({ length: old }, (_, i) => `${run}-${i}`), fresh = `${run}-fresh`, friend = `${run}-friend`;
   try {
-    for (const id of ids) await store.insert(id, `h-${id}`, card(id), then);
+    for (const id of ids) await store.insert(id, `h-${id}`, card('Old'), then);
     await store.insert(fresh, `h-${fresh}`, card('fresh'), now);
     await store.insert(friend, `h-${friend}`, card('friend'), now);
     for (const id of ids) {

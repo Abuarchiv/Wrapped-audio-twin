@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import type { ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { createApi } from '../src/server/api.ts';
 import { openStore, sqliteDriver } from '../src/server/store.ts';
 import type { Store } from '../src/server/store.ts';
@@ -99,18 +102,133 @@ test('API: saving the card from an edit form that was opened earlier does not li
   }
 });
 
-test('API: the daily purge runs once, and a purge that breaks does not fail the request that happened to start it', async (t) => {
-  const store = await openStore(await sqliteDriver(':memory:'));
-  let purges = 0;
-  const api = createApi({ store: { ...store, purge: async () => { purges++; throw new Error('database gone'); } }, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost' });
+/** Two API instances over one SQLite file, as two server instances over one database, with a spy on each one's purge. */
+async function twoInstances() {
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'wat-purge-')), 'p.db');
+  const raw = await sqliteDriver(file);
+  const stores = [await openStore(await sqliteDriver(file)), await openStore(await sqliteDriver(file))];
+  const purges = [0, 0];
+  let n = 0;
+  const apis = stores.map((store, i) => createApi({ store: { ...store, purge: (...a) => { purges[i]!++; return store.purge(...a); } }, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost', cardsPerHour: 1000 }));
+  const call = async <T = Record<string, unknown>>(i: number, method: string, path: string, body?: unknown, key?: string) => {
+    const r = await apis[i]!({ method, path, body, ip: `10.2.0.${(n++ % 250) + 1}`, ...(key ? { authorization: `Bearer ${key}` } : {}) });
+    return { code: r.status, json: r.body as T };
+  };
+  /** Saves a card and returns its key and id. */
+  const save = async (body: unknown) => {
+    const { token } = (await call<CreateEntryResponse>(0, 'POST', '/api/entries', body)).json;
+    return { token, id: (await stores[0]!.idByToken(createHash('sha256').update(token).digest('hex'))) ?? '' };
+  };
+  return { raw, stores, purges, call, save, close: async () => { for (const st of stores) await st.close(); await raw.close(); } };
+}
+const PURGE_DAY = 86_400_000, PURGE_HOUR = 3_600_000;
+
+test('API: no request of a person runs the purge, on any day: only GET /api/purge does', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  const s = await twoInstances();
+  try {
+    const ta = (await s.save(ANA)).token, tb = (await s.save(BEA)).token;
+    // Day after day, on both instances, the requests a person makes. The purge used to start inside the first of each day.
+    for (let day = 0; day < 3; day++) {
+      t.mock.timers.setTime(start + day * PURGE_DAY + PURGE_HOUR);
+      for (const i of [0, 1]) {
+        assert.equal((await s.call(i, 'GET', '/api/me', undefined, ta)).code, 200);
+        assert.equal((await s.call(i, 'GET', '/api/me', undefined, tb)).code, 200);
+        assert.equal((await s.call(i, 'GET', '/api/pulse')).code, 200);
+        assert.equal((await s.call(i, 'GET', '/api/health')).code, 200);
+        assert.equal((await s.call(i, 'POST', '/api/count', { event: 'start' })).code, 200);
+        assert.equal((await s.call(i, 'PUT', '/api/me/bio', { bio: `day ${day}` }, ta)).code, 200);
+      }
+    }
+    assert.deepEqual(s.purges, [0, 0], 'store.purge calls per instance');
+    assert.equal((await s.call<{ ran: boolean }>(1, 'GET', '/api/purge')).json.ran, true);
+    assert.deepEqual(s.purges, [0, 1]);
+  } finally { await s.close(); }
+});
+
+test('API: two instances: the second purge call in the same interval does nothing, the next day it runs again', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  const s = await twoInstances();
+  try {
+    const first = await s.call<{ ran: boolean; removed: number }>(0, 'GET', '/api/purge');
+    assert.deepEqual([first.code, first.json], [200, { ran: true, removed: 0 }]);
+    // Another instance, a stranger, or the cron again: within the interval none of them reaches the purge.
+    for (const i of [1, 0, 1]) assert.deepEqual((await s.call(i, 'GET', '/api/purge')).json, { ran: false });
+    t.mock.timers.setTime(start + 19 * PURGE_HOUR);
+    assert.deepEqual((await s.call(1, 'GET', '/api/purge')).json, { ran: false });
+    assert.deepEqual(s.purges, [1, 0]);
+    // The next day's cron may come a little earlier than the day before (Vercel starts it anywhere within its hour).
+    t.mock.timers.setTime(start + PURGE_DAY - 50 * 60_000);
+    assert.equal((await s.call<{ ran: boolean }>(1, 'GET', '/api/purge')).json.ran, true);
+    assert.deepEqual(s.purges, [1, 1]);
+  } finally { await s.close(); }
+});
+
+test('API: the Vercel cron calls the purge once a day, at the path the site answers without a redirect', async () => {
+  const { crons } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as { crons: { path: string; schedule: string }[] };
+  assert.deepEqual(crons.map((c) => c.path), ['/api/purge/'], 'trailingSlash is on: /api/purge would answer 308');
+  assert.match(crons[0]?.schedule ?? '', /^\d+ \d+ \* \* \*$/, 'once a day');
+});
+
+test('API: cards go 180 days after their last change, with everything that belongs to them, not before and not by creation date', async () => {
+  const s = await twoInstances();
+  const day = PURGE_DAY;
+  try {
+    const ana = await s.save(ANA), bea = await s.save(BEA);
+    const pair = (await s.call<MeResponse>(0, 'GET', '/api/me', undefined, ana.token)).json.status.links[0]?.pair ?? '';
+    for (const key of [ana.token, bea.token]) assert.equal((await s.call(0, 'POST', '/api/me/verdict', { pair, confirm: true, share: true }, key)).code, 200);
+    assert.equal((await s.call(0, 'POST', '/api/me/chat', { pair, body: 'Hola!' }, bea.token)).code, 200);
+    const cleo = await s.save({ ...ANA, alias: 'Cleo', contact: '@cleo' }); // after the pair is connected: a copy of Ana would make the pair ambiguous
+    assert.equal((await s.call(0, 'PUT', '/api/me/email', { email: 'ana@example.org' }, ana.token)).code, 200);
+    await s.stores[0]!.setHello(pair, ana.id, 1, Date.now());
+    await s.stores[0]!.setPhoto(ana.id, 'thumb', 'full', Date.now());
+    await s.stores[0]!.flag(pair, ana.id, 'photo', Date.now());
+    await s.stores[0]!.report(pair, ana.id, 'copy', Date.now());
+    const of = async (id: string): Promise<Record<string, number>> => Object.fromEntries(await Promise.all(['entries', 'mail', 'photos', 'verdicts', 'advances', 'hellos', 'flags', 'messages'].map(async (table) =>
+      [table, Number((await s.raw.all<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE ${['entries', 'mail', 'photos'].includes(table) ? 'id = ?' : "pair LIKE '%' || ? || '%'"}`, [id]))[0]?.n)])));
+    assert.deepEqual(await of(ana.id), { entries: 1, mail: 1, photos: 1, verdicts: 2, advances: 0, hellos: 1, flags: 1, messages: 1 }, 'what belongs to Ana before');
+
+    // The last change (or visit), not the first save, is what counts.
+    const now = Date.now();
+    await s.raw.all('UPDATE entries SET updated = ? WHERE id = ?', [now - 181 * day, ana.id]);
+    await s.raw.all('UPDATE entries SET updated = ? WHERE id = ?', [now - 179 * day, bea.id]);
+    await s.raw.all('UPDATE entries SET created = ?, updated = ? WHERE id = ?', [now - 400 * day, now, cleo.id]);
+    const run = await s.call<{ ran: boolean; removed: number }>(1, 'GET', '/api/purge');
+    assert.deepEqual(run.json, { ran: true, removed: 1 }, 'only the card unchanged for 181 days');
+    assert.deepEqual(await of(ana.id), { entries: 0, mail: 0, photos: 0, verdicts: 0, advances: 0, hellos: 0, flags: 0, messages: 0 }, 'nothing of Ana is left');
+    for (const i of [0, 1]) {
+      assert.equal((await s.call(i, 'GET', '/api/me', undefined, ana.token)).code, 401, '181 days without a change: gone, on every instance');
+      assert.equal((await s.call(i, 'GET', '/api/me', undefined, bea.token)).code, 200, '179 days: kept');
+      assert.equal((await s.call(i, 'GET', '/api/me', undefined, cleo.token)).code, 200, 'saved 400 days ago, changed today: kept');
+    }
+    assert.equal(Number((await s.raw.all<{ n: number }>('SELECT COUNT(*) AS n FROM reports'))[0]?.n), 1, 'a copy of a reported chat stays for review until its own 180 days are over');
+  } finally { await s.close(); }
+});
+
+test('API: /api/health says when the last purge finished and how many cards wait for it; a purge that breaks says so and is not noted', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  const s = await twoInstances();
   const logged = t.mock.method(console, 'error', () => {});
   try {
-    for (let i = 0; i < 3; i++) assert.equal((await api({ method: 'GET', path: '/api/pulse', ip: '1.1.1.1', body: undefined })).status, 200);
-    assert.equal(purges, 1, 'not tried again by every request');
+    const health = async () => (await s.call<{ purge: { at: number; due: number } }>(0, 'GET', '/api/health')).json.purge;
+    assert.deepEqual(await health(), { at: start, due: 0 }, 'before any run: counted from the first start');
+    const { id } = await s.save(ANA);
+    await s.raw.all('UPDATE entries SET updated = ? WHERE id = ?', [start - 200 * PURGE_DAY, id]);
+    t.mock.timers.setTime(start + PURGE_HOUR);
+    assert.deepEqual(await health(), { at: start, due: 1 });
+    assert.equal((await s.call(1, 'GET', '/api/purge')).code, 200);
+    assert.deepEqual(await health(), { at: start + PURGE_HOUR, due: 0 });
+
+    const broken = createApi({ store: { ...s.stores[0]!, purge: async () => { throw new Error('database gone'); } }, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost' });
+    t.mock.timers.setTime(start + 2 * PURGE_DAY);
+    const res = await broken({ method: 'GET', path: '/api/purge', ip: '10.3.0.1', body: undefined });
+    assert.equal(res.status, 500);
     assert.match(String(logged.mock.calls[0]?.arguments[0]), /Purge failed/);
-  } finally {
-    await store.close();
-  }
+    assert.equal((await health()).at, start + PURGE_HOUR, 'the last run that finished');
+  } finally { await s.close(); }
 });
 
 test('API: a request body beyond the limit is refused without touching the database', async () => {
@@ -1312,12 +1430,14 @@ test('API: a visit keeps the card: the 180 days count from the last visit, not f
   const s = await clocked(t, start);
   try {
     const key = ((await s.call('POST', '/api/entries', ANA)).body as CreateEntryResponse).token;
+    // Each day the cron's purge runs first, then the person looks.
+    const look = async () => { assert.equal((await s.call('GET', '/api/purge')).status, 200); return (await s.call('GET', '/api/me', undefined, key)).status; };
     t.mock.timers.setTime(start + 170 * DAY);
-    assert.equal((await s.call('GET', '/api/me', undefined, key)).status, 200, 'a visit on day 170');
+    assert.equal(await look(), 200, 'a visit on day 170');
     t.mock.timers.setTime(start + 200 * DAY);
-    assert.equal((await s.call('GET', '/api/me', undefined, key)).status, 200, 'still there on day 200: 30 days since the visit, 200 since the change');
+    assert.equal(await look(), 200, 'still there on day 200: 30 days since the visit, 200 since the change');
     t.mock.timers.setTime(start + 400 * DAY);
-    assert.equal((await s.call('GET', '/api/me', undefined, key)).status, 401, 'a year without a visit: gone');
+    assert.equal(await look(), 401, 'a year without a visit: gone');
   } finally { await s.close(); }
 });
 

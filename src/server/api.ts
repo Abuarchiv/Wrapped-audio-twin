@@ -19,6 +19,17 @@ import { artistNames, newsSince, standOf } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
 
 const RETENTION_DAYS = 180;
+/**
+ * The purge runs at most this often over all instances. Under a day, so that the daily cron, which Vercel may start
+ * anywhere within its hour, finds the last run old enough every day.
+ */
+const PURGE_EVERY_MS = 20 * 3_600_000;
+/**
+ * A run takes no new slice of expired cards after this long, so that it stays far from any function time limit. At
+ * 10,000 cards with 5,500 of them expired, the whole run took 2.6 s on SQLite and 1.6 s on Postgres. What a run leaves
+ * goes the next day.
+ */
+const PURGE_BUDGET_MS = 5_000;
 const DAY_MS = 86_400_000, HOUR_MS = 3_600_000;
 const MAX_BODY_CHARS = 32_000;
 /** Tries at a candidate's check question (its hidden artist or its gifted song), per person and hour. Right or wrong, every try counts. */
@@ -169,19 +180,29 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
   let derived: Derived = { gen: -1, statuses: new Map() };
   // The index of cards behind the twin search. It lives on from one generation to the next: only the cards that changed cost work.
   const crowd = new Crowd();
-  let lastPurge = 0;
   // Cards whose visit this instance noted, and when: the page looks every few seconds, the database hears of it once a day.
   const visited = new Map<string, number>();
 
   async function handle(req: ApiRequest): Promise<ApiResponse> {
     const now = Date.now();
     const db = await store.sync();
-    // Uptime check: sync() above is a database read, so reaching this line proves the store answers.
-    if (req.method === 'GET' && req.path === '/api/health') return reply(200, { ok: true, entries: db.entries.size, rev: db.rev, events: await store.events() });
-    // After the snapshot, so a cold instance answers from it first; and a purge that fails must not fail this request.
-    if (now - lastPurge > DAY_MS) {
-      lastPurge = now;
-      try { await store.purge(now - RETENTION_DAYS * DAY_MS); } catch (e) { lastPurge = now - DAY_MS + 3_600_000; console.error('Purge failed:', e instanceof Error ? e.message : e); }
+    const cutoff = now - RETENTION_DAYS * DAY_MS;
+    // Uptime check: sync() above is a database read, so reaching this line proves the store answers. `purge` says when the
+    // last purge run finished and how many cards wait for the next one; the uptime workflow rings when it is two days old.
+    if (req.method === 'GET' && req.path === '/api/health') return reply(200, { ok: true, entries: db.entries.size, rev: db.rev, events: await store.events(), purge: await store.purgeState(cutoff) });
+    // The daily deletion. The Vercel cron calls it (vercel.json), never a person's request: a run reads every table that
+    // hangs on a card, and whoever happened to start it waited for that. Anyone may call it, so it is harmless: over all
+    // instances one run per PURGE_EVERY_MS, decided by one statement, and every other call answers at once.
+    if (req.method === 'GET' && req.path === '/api/purge') {
+      if (!(await store.takePurge(now, PURGE_EVERY_MS))) return reply(200, { ran: false });
+      try {
+        const removed = await store.purge(cutoff, now + PURGE_BUDGET_MS);
+        await store.purgeDone(Date.now());
+        return reply(200, { ran: true, removed });
+      } catch (e) {
+        console.error('Purge failed:', e instanceof Error ? e.message : e);
+        return error(500, 'internal', 'The purge failed; the next run tries again.');
+      }
     }
     const memo = (): Derived => (derived.gen === db.gen ? derived : (derived = { gen: db.gen, statuses: new Map() }));
     const all = (): StoredEntry[] => (memo().list ??= [...db.entries.values()]);

@@ -61,7 +61,7 @@ const OVERLAP_MS = 120_000;
 const DAY_MS = 86_400_000;
 /** How often an instance deletes expired rate-limit rows. */
 const PRUNE_MS = 60_000;
-/** Cards deleted per statement, and the most cards one purge run takes on. */
+/** Cards deleted per statement when a person deletes theirs; cards the purge deletes per statement. */
 const BATCH = 100, PURGE_SLICE = 2000;
 /**
  * The other half of `pair`, for a row whose column `half` names one half. Ids hold no ':', so the pair is `half:other`
@@ -146,8 +146,21 @@ export interface Store {
   insert(id: string, tokenHash: string, entry: Entry, now: number): Promise<void>;
   update(id: string, entry: Entry, now: number): Promise<void>;
   remove(id: string): Promise<void>;
-  /** Removes every card that was neither changed nor visited since `cutoff`. Returns how many. */
-  purge(cutoff: number): Promise<number>;
+  /**
+   * Removes every card that was neither changed nor visited since `cutoff`, with everything that belongs to it, and moves
+   * the revision once if anything went. Takes slices of `slice` cards until none is due or the clock passes `until`.
+   * Returns how many cards went.
+   */
+  purge(cutoff: number, until?: number, slice?: number): Promise<number>;
+  /**
+   * Takes the purge run, unless one was taken less than `everyMs` before `now`. One statement, so that of several instances
+   * (or callers) asking at once exactly one gets it.
+   */
+  takePurge(now: number, everyMs: number): Promise<boolean>;
+  /** Notes that a purge run finished at `now`. */
+  purgeDone(now: number): Promise<void>;
+  /** When the last purge run finished, and how many cards are due for the purge at `cutoff`. */
+  purgeState(cutoff: number): Promise<{ at: number; due: number }>;
   /** Notes a visit: the card then counts as changed for the purge, at most once a day. Nothing else about it changes. */
   touch(id: string, now: number): Promise<void>;
   /**
@@ -222,6 +235,9 @@ const forget = (m: Maps, ids: ReadonlySet<string>): void => {
 
 export async function openStore(db: Driver): Promise<Store> {
   for (const s of DDL) await db.all(s);
+  // The uptime check counts the days since the last purge run from the first start of a version that runs it, not from
+  // nothing, so that it does not ring before the first daily run had its chance.
+  await db.all("INSERT INTO meta (k, v) VALUES ('purged', ?) ON CONFLICT(k) DO NOTHING", [Date.now()]);
   const cache: Snapshot = { rev: -1, gen: 0, ...emptyMaps() };
   // marks: newest timestamp seen for cards and verdicts
   let loaded = false, marks = { cards: 0, verdicts: 0 };
@@ -333,24 +349,50 @@ export async function openStore(db: Driver): Promise<Store> {
       // Not a change of the card: the snapshot and its revision stay as they are, and a card visited today is not written again.
       await db.all('UPDATE entries SET updated = ? WHERE id = ? AND updated < ?', [now, id, now - DAY_MS]);
     },
-    async purge(cutoff) {
-      // A backlog is worked off in slices, so that no single run takes long; the next run takes the next slice.
-      const old = await db.all<{ id: string }>('SELECT id FROM entries WHERE updated < ? ORDER BY updated LIMIT ?', [cutoff, PURGE_SLICE]);
-      await removeMany(old.map((r) => r.id));
-      // Rows whose card is gone. Deleting a card takes everything with it, but a request that was still running could write
-      // after that (an address written back after a mail, a message sent while the twin deleted). Every pair table names
-      // one half in a column of its own.
-      await db.all('DELETE FROM mail WHERE id NOT IN (SELECT id FROM entries)');
-      await db.all('DELETE FROM photos WHERE id NOT IN (SELECT id FROM entries)');
-      for (const [table, half] of [['messages', 'sender'], ['flags', 'reporter'], ['hellos', 'person'], ['advances', 'person']] as const) await db.all(`DELETE FROM ${table} WHERE ${orphaned(half)}`);
-      const gone = await db.all<{ pair: string; person: string }>(`DELETE FROM verdicts WHERE ${orphaned('person')} RETURNING pair, person`);
-      if (gone.length) {
-        change((into) => { for (const v of gone) into.verdicts.delete(`${v.pair}|${v.person}`); });
-        await bump();
+    async purge(cutoff, until = Infinity, slice = PURGE_SLICE) {
+      // The expired cards go first, a slice per statement, and the sweep below takes what belonged to them. Deleting them
+      // one batch at a time with everything attached (removeMany) matched every pair against 200 patterns that no index
+      // serves: 70 s for 2,000 cards at 10,000. The sweep reads each table once, whatever the number of cards. A run that
+      // breaks in between leaves rows without a card, which the next run's sweep removes. The card is deleted only while
+      // it is still due (the outer `updated < ?`: on Postgres a DELETE that waited for a visit's row lock checks the row
+      // again as the visit left it), so a visit or a change that lands meanwhile keeps it.
+      const ids = new Set<string>();
+      let gone: { pair: string; person: string }[] = [];
+      try {
+        for (;;) {
+          const taken = await db.all<{ id: string }>('DELETE FROM entries WHERE id IN (SELECT id FROM entries WHERE updated < ? ORDER BY updated LIMIT ?) AND updated < ? RETURNING id', [cutoff, slice, cutoff]);
+          for (const r of taken) ids.add(r.id);
+          if (taken.length < slice || Date.now() > until) break;
+        }
+        // Rows whose card is gone: those of the cards just deleted, and any that a request still running during a deletion
+        // wrote afterwards (an address written back after a mail, a message sent while the twin deleted). Every pair table
+        // names one half in a column of its own.
+        await db.all('DELETE FROM mail WHERE id NOT IN (SELECT id FROM entries)');
+        await db.all('DELETE FROM photos WHERE id NOT IN (SELECT id FROM entries)');
+        for (const [table, half] of [['messages', 'sender'], ['flags', 'reporter'], ['hellos', 'person'], ['advances', 'person']] as const) await db.all(`DELETE FROM ${table} WHERE ${orphaned(half)}`);
+        gone = await db.all<{ pair: string; person: string }>(`DELETE FROM verdicts WHERE ${orphaned('person')} RETURNING pair, person`);
+      } finally {
+        // Also when the sweep broke: cards already deleted must leave this snapshot, and the other instances must hear of
+        // it, or a deleted card goes on showing up as somebody's twin. Once per run, and only when something went.
+        if (ids.size || gone.length) {
+          change((into) => { forget(into, ids); for (const v of gone) into.verdicts.delete(`${v.pair}|${v.person}`); });
+          await bump();
+        }
       }
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
-      return old.length;
+      return ids.size;
+    },
+    // The same guarded upsert as a slot in allowCandidateAnswer: the row is written only if the last run is old enough.
+    takePurge: async (now, everyMs) =>
+      (await db.all("INSERT INTO meta (k, v) VALUES ('purge', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v WHERE meta.v <= ? RETURNING k", [now, now - everyMs])).length > 0,
+    async purgeDone(now) { await db.all("INSERT INTO meta (k, v) VALUES ('purged', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", [now]); },
+    async purgeState(cutoff) {
+      const [at, due] = await Promise.all([
+        db.all<{ v: number }>("SELECT v FROM meta WHERE k = 'purged'"),
+        db.all<{ n: number }>('SELECT COUNT(*) AS n FROM entries WHERE updated < ?', [cutoff]),
+      ]);
+      return { at: Number(at[0]?.v ?? 0), due: Number(due[0]?.n ?? 0) };
     },
     async setVerdict(pair, person, confirm, share, now, early = false) {
       if (early) {

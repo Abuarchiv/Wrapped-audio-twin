@@ -141,8 +141,11 @@ test(`Store (${backend}): the purge removes a few hundred expired cards in a few
     await store.setHello(`${fresh}:${friend}`, fresh, 1, now);
     await store.askMail(fresh, 'fresh@example.org', `c-${fresh}`);
     statements = 0;
+    const rev = async (): Promise<number> => Number((await inner.all<{ v: number }>("SELECT v FROM meta WHERE k = 'rev'"))[0]?.v);
+    const before = await rev();
     assert.equal(await store.purge(now - 180 * 86_400_000), old);
     assert.ok(statements <= 40, `${statements} delete statements for ${old} cards (it was 8 per card)`);
+    assert.equal(await rev() - before, 1, 'one revision per run: every other instance reads the purge once, not once per batch');
     const snapshot = await store.sync();
     assert.deepEqual([...snapshot.entries.keys()].filter((id) => id.startsWith(run)).sort(), [fresh, friend].sort());
     assert.equal(await store.mail(ids[0] ?? ''), null, 'an expired card takes its address with it');
@@ -151,6 +154,21 @@ test(`Store (${backend}): the purge removes a few hundred expired cards in a few
   } finally {
     await store.remove(fresh); await store.remove(friend);
     await store.close();
+  }
+});
+
+test(`Store (${backend}): of two instances asking for the purge at once one gets it, and nobody again within the interval`, async () => {
+  const a = await openStore(await driver()), b = await openStore(await driver());
+  const every = 20 * HOUR, now = Date.now() + 1_000 * HOUR; // beyond any run another test of this file took
+  try {
+    assert.deepEqual((await Promise.all([a.takePurge(now, every), b.takePurge(now, every)])).sort(), [false, true]);
+    assert.equal(await a.takePurge(now + every - 1, every), false);
+    assert.equal(await b.takePurge(now + every - 1, every), false);
+    assert.deepEqual((await Promise.all([b.takePurge(now + every, every), a.takePurge(now + every, every)])).sort(), [false, true]);
+    await a.purgeDone(now + every);
+    assert.equal((await b.purgeState(0)).at, now + every);
+  } finally {
+    await a.close(); await b.close();
   }
 });
 

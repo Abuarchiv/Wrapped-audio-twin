@@ -81,7 +81,7 @@ export const api = {
   peek: (country: string, age: number, sign: string) => request<PeekResponse>('POST', '/api/peek', { country, age, sign }),
   where: () => request<{ country: string | null }>('GET', '/api/where'),
   /** Cookieless funnel step: only the name is sent. */
-  count: (event: 'start' | 'saved' | 'match' | 'chat' | 'back1' | 'back7' | 'back30') => request<{ ok: true }>('POST', '/api/count', { event }),
+  count: (event: 'start' | 'saved' | 'match' | 'chat' | 'back1' | 'back7' | 'back30' | 'far') => request<{ ok: true }>('POST', '/api/count', { event }),
   createEntry: (entry: EntryInput) => request<CreateEntryResponse>('POST', '/api/entries', entry),
   me,
   updateEntry: (entry: EntryInput) => request<UpdateEntryResponse>('PUT', '/api/me', entry),

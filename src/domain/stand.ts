@@ -120,21 +120,23 @@ export function newsSince(entries: Iterable<StoredEntry>, created: ReadonlyMap<s
   return { added, inCountry: inCountry >= MIN_NEWS_COUNTRY, country };
 }
 
+/** The country in the weekly note is told in steps of this many cards. */
+const WEEKLY_ROUND = 10;
 /**
- * What the weekly note says, from totals only: how many cards were added since the last note (all of them, the number is
- * public anyway), and how many of those name the person's twin country, as a number only from `MIN_CROWD` cards on. Like
- * `newsSince` the country part counts whole UTC days before today, so it moves once a day for everybody who asks. Never a
- * card, a place or a name: the mail built from it says nothing a total does not.
+ * What the weekly note says, from totals only: how many cards were added since `since` (all of them, the number is public
+ * anyway), and how many of those name the person's twin country. Both count the very same cards, those made after `since`,
+ * so the second can never exceed the first. The country is told only from `MIN_CROWD` cards on and rounded down to ten, like
+ * `newsSince` it never moves by one card: two people who ask a day apart cannot subtract one number from the other to find
+ * the cards of a day. Never a card, a place or a name: the mail built from it says nothing a total does not.
  */
 export function weeklyTotals(entries: Iterable<StoredEntry>, created: ReadonlyMap<string, number>, viewer: StoredEntry, since: number, now: number): { added: number; inCountry: number | null } {
   const country = viewer.claim.country;
-  const today = Math.floor(now / DAY) * DAY, firstDay = Math.floor(since / DAY) * DAY;
   let added = 0, inCountry = 0;
   for (const e of entries) {
-    if (e.id === viewer.id) continue;
     const at = created.get(e.id) ?? 0;
-    if (at > since) added++;
-    if (country && e.self.country === country && at >= firstDay && at < today) inCountry++;
+    if (e.id === viewer.id || at <= since || at > now) continue;
+    added++;
+    if (country && e.self.country === country) inCountry++;
   }
-  return { added, inCountry: country && inCountry >= MIN_CROWD ? inCountry : null };
+  return { added, inCountry: country && inCountry >= MIN_CROWD ? Math.floor(inCountry / WEEKLY_ROUND) * WEEKLY_ROUND : null };
 }

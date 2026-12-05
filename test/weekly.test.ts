@@ -20,7 +20,10 @@ async function world(t: TestContext) {
   const store = await openStore(await sqliteDriver(':memory:'));
   t.mock.timers.enable({ apis: ['Date'], now: START });
   const sent: Mail[] = [];
-  const api = createApi({ store, send: Object.assign(async (m: Mail) => { sent.push(m); }, { ready: true }), publicUrl: 'https://twin.example', cardsPerHour: 10_000, mailsPerHour: 10_000 });
+  /** Addresses whose mail is refused by the provider (a bounce, a full mailbox). */
+  const broken = new Set<string>();
+  const tried: string[] = [];
+  const api = createApi({ store, send: Object.assign(async (m: Mail) => { if (/do=stopweekly/.test(m.text)) tried.push(m.to); if (broken.has(m.to)) throw new Error('refused'); sent.push(m); }, { ready: true }), publicUrl: 'https://twin.example', cardsPerHour: 10_000, mailsPerHour: 10_000 });
   let n = 0;
   const call = async <T = Record<string, unknown>>(method: string, path: string, body?: unknown, key?: string) => {
     const res = await api({ method, path, ip: `10.0.${Math.floor(++n / 250)}.${n % 250}`, body, ...(key ? { authorization: `Bearer ${key}` } : {}) });
@@ -42,7 +45,7 @@ async function world(t: TestContext) {
   const at = (ms: number): void => t.mock.timers.setTime(ms);
   const idOf = async (alias: string): Promise<string> => [...(await store.sync()).entries.values()].find((e) => e.alias?.toLowerCase() === alias)?.id ?? '';
   const pass = async (): Promise<void> => { await call('GET', '/api/health'); };
-  return { store, sent, call, codeOf, subscriber, crowd, weekly, at, pass, idOf, close: () => store.close() };
+  return { store, sent, broken, tried, call, codeOf, subscriber, crowd, weekly, at, pass, idOf, close: () => store.close() };
 }
 
 test('weekly note: off by default, its own switch needs an address, and it follows that address', async (t) => {
@@ -99,7 +102,7 @@ test('weekly note: one note after a week with news, totals only, from the first 
     assert.equal(note.to, 'ana@example.org');
     assert.match(note.subject, /weekly note/i);
     // Ana's own card does not count; the three new ones do. Three cards are too few to name a country.
-    assert.match(note.text, /last note: 3\./);
+    assert.match(note.text, /New cards since December 1, 2026: 3\./, 'counted from the day it was asked for, and says so');
     assert.doesNotMatch(note.text, /country your twin/, 'a country is not named below ten cards');
     assert.match(note.text, /https:\/\/twin\.example\/#\/me/);
     assert.match(note.text, /https:\/\/twin\.example\/#\/mail\?do=stopweekly&c=[A-Za-z0-9_-]+/, 'its own unsubscribe');
@@ -115,7 +118,7 @@ test('weekly note: one note after a week with news, totals only, from the first 
     w.at(START + 14 * DAY);
     await w.pass();
     assert.equal(w.weekly().length, 2);
-    assert.match(w.weekly()[1]?.text ?? '', /last note: 2\./, 'counted from the last note');
+    assert.match(w.weekly()[1]?.text ?? '', /since December 8, 2026: 2\./, 'counted from the last note');
   } finally { await w.close(); }
 });
 
@@ -130,11 +133,11 @@ test('weekly note: only when something changed, and the card is not asked about 
     w.at(START + 22 * DAY);
     await w.pass();
     assert.equal(w.weekly().length, 1, 'the first news after the quiet spell is told at once');
-    assert.match(w.weekly()[0]?.text ?? '', /last note: 1\./);
+    assert.match(w.weekly()[0]?.text ?? '', /: 1\./);
   } finally { await w.close(); }
 });
 
-test('weekly note: the country is told as a number only from ten cards on, over whole days before today', async (t) => {
+test('weekly note: the country is told from ten cards on, rounded down to ten, and only about cards the note counts', async (t) => {
   const w = await world(t);
   try {
     await w.subscriber('ana@example.org');
@@ -144,12 +147,80 @@ test('weekly note: the country is told as a number only from ten cards on, over 
     w.at(START + 7 * DAY);
     await w.pass();
     assert.doesNotMatch(w.weekly()[0]?.text ?? '', /country your twin/, 'nine cards from the twin country are not told');
-    assert.match(w.weekly()[0]?.text ?? '', /last note: 13\./);
+    assert.match(w.weekly()[0]?.text ?? '', /since December 1, 2026: 13\./);
     w.at(START + 9 * DAY);
-    await w.crowd(10);
+    await w.crowd(17);
     w.at(START + 14 * DAY);
     await w.pass();
-    assert.match(w.weekly()[1]?.text ?? '', /last note: 10\.[^]*country your twin lives in: 10\./, 'ten are');
+    const text = w.weekly()[1]?.text ?? '';
+    assert.match(text, /: 17\./);
+    assert.match(text, /At least 10 of them name the country your twin lives in\./, 'seventeen are told as "at least ten": a number that moves by one card cannot be probed');
+    assert.doesNotMatch(text, /\b17 of them/);
+  } finally { await w.close(); }
+});
+
+test('weekly note: the country number counts the same cards as the first number: a card from before the yes is in neither', async (t) => {
+  const w = await world(t);
+  try {
+    // Twelve cards from the twin country, made six hours before the person asks for the note, the same UTC day.
+    await w.crowd(12);
+    w.at(START + 6 * HOUR);
+    await w.subscriber('ana@example.org');
+    w.at(START + 2 * DAY);
+    await w.crowd(1);
+    w.at(START + 8 * DAY);
+    await w.pass();
+    const text = w.weekly()[0]?.text ?? '';
+    assert.match(text, /: 1\./, 'only the card after the yes');
+    assert.doesNotMatch(text, /country your twin/, 'the twelve older cards are not a part of the one');
+  } finally { await w.close(); }
+});
+
+test('weekly note: someone whose twin is connected gets no note about a search that is over', async (t) => {
+  const w = await world(t);
+  try {
+    const ana = await w.subscriber('ana@example.org');
+    const bea = (await w.call<CreateEntryResponse>('POST', '/api/entries', { ...BEA, alias: 'Bea' })).json.token;
+    const pair = (await w.call<MeResponse>('GET', '/api/me', undefined, ana.key)).json.status.links[0]?.pair;
+    assert.ok(pair, 'the two cards describe each other');
+    for (const key of [ana.key, bea]) await w.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, key);
+    assert.equal((await w.call<MeResponse>('GET', '/api/me', undefined, ana.key)).json.status.links[0]?.connected, true);
+    w.at(START + 2 * DAY);
+    await w.crowd(2);
+    w.at(START + 8 * DAY);
+    await w.pass();
+    assert.equal(w.weekly().length, 0, 'not even a note that says the search is still open');
+    assert.notEqual(await w.store.weekly(await w.idOf('ana')), null, 'the yes stays: it is only not used while the search is over');
+  } finally { await w.close(); }
+});
+
+test('weekly note: a note that cannot be sent is tried again a day later, and never holds up the people behind it', async (t) => {
+  const w = await world(t);
+  try {
+    const people = Array.from({ length: 25 }, (_, i) => `p${String(i).padStart(2, '0')}@example.org`);
+    for (const address of people) await w.subscriber(address);
+    // The twenty at the head of the queue (all asked at the same time, so by id) are the ones that bounce.
+    const byId = await Promise.all(people.map(async (address) => ({ address, id: await w.idOf(address.split('@')[0] ?? '') })));
+    byId.sort((a, b) => (a.id < b.id ? -1 : 1));
+    const bouncing = byId.slice(0, 20).map((p) => p.address), others = byId.slice(20).map((p) => p.address).sort();
+    for (const address of bouncing) w.broken.add(address);
+    w.at(START + 2 * DAY);
+    await w.crowd(1);
+    w.at(START + 8 * DAY);
+    await w.pass();
+    assert.equal(w.weekly().length, 0, 'the first twenty all bounce');
+    w.at(START + 8 * DAY + 2 * HOUR);
+    await w.pass();
+    assert.deepEqual(w.weekly().map((m) => m.to).sort(), others, 'the next pass reaches the other five: the bouncing ones are not asked again within the hour');
+    const asked = w.tried.length;
+    w.at(START + 9 * DAY + 3 * HOUR);
+    await w.pass();
+    assert.equal(w.tried.length - asked, 20, 'a day later they are tried once more');
+    // What the note says is still counted from when it was asked for, not from the failed try.
+    w.broken.clear();
+    w.at(START + 10 * DAY + 4 * HOUR);
+    await w.pass();
+    assert.match(w.weekly(bouncing[0])[0]?.text ?? '', /since December 1, 2026: 1\./);
   } finally { await w.close(); }
 });
 
@@ -226,28 +297,35 @@ test('weekly note: the caps on a mailbox count the note: ten mails in a day are 
   } finally { await w.close(); }
 });
 
-test('weekly note: the totals of a person, whole days only for the country', () => {
+test('weekly note: the totals of a person: the country is a part of the added cards, rounded down to ten', () => {
   const day = 86_400_000, now = Date.UTC(2026, 11, 10, 15);
   const card = (id: string, country: string | null, claimCountry: string | null = null) => ({ ...BEA, id, alias: id, self: { ...BEA.self, country }, claim: { ...BEA.claim, country: claimCountry } }) as unknown as StoredEntry;
   const viewer = card('v', 'DE', 'ES');
   const entries = [viewer, ...Array.from({ length: 12 }, (_, i) => card(`e${i}`, 'ES'))];
   const created = new Map<string, number>([['v', now - 20 * day], ...entries.slice(1).map((e, i): [string, number] => [(e as { id: string }).id, now - (i < 10 ? 3 : 0.1) * day])]);
-  assert.deepEqual(weeklyTotals(entries, created, viewer, now - 7 * day, now), { added: 12, inCountry: 10 }, 'cards from today do not count for the country: it is a day-old number');
+  assert.deepEqual(weeklyTotals(entries, created, viewer, now - 7 * day, now), { added: 12, inCountry: 10 }, 'twelve are rounded down to ten');
   assert.deepEqual(weeklyTotals(entries, created, viewer, now - 1 * day, now), { added: 2, inCountry: null }, 'below ten there is no number');
+  assert.deepEqual(weeklyTotals(entries, created, viewer, now - 0.5 * day, now), { added: 2, inCountry: null });
+  // A card made before the window is in neither number, even on the same day: the second never exceeds the first.
+  for (const since of [now - 9 * day, now - 3.05 * day, now - 3 * day + 1, now - 0.2 * day]) {
+    const { added, inCountry } = weeklyTotals(entries, created, viewer, since, now);
+    assert.ok(inCountry === null || inCountry <= added, `${since}: ${inCountry} of ${added}`);
+  }
   assert.deepEqual(weeklyTotals(entries, created, { ...viewer, claim: { ...viewer.claim, country: null } }, now - 7 * day, now), { added: 12, inCountry: null }, 'no twin country, no number');
 });
 
 test('weekly note: the mail exists in all nine languages, with its own unsubscribe and nothing of a card', () => {
   for (const lang of LOCALES) {
-    const mail = weeklyMail(lang, 'https://twin.example', 'CODE123', 'a@b.example', { added: 42, inCountry: 17 });
+    const mail = weeklyMail(lang, 'https://twin.example', 'CODE123', 'a@b.example', { added: 42, inCountry: 10, since: START });
     assert.match(mail.text, /42/, lang);
-    assert.match(mail.text, /17/, lang);
+    assert.match(mail.text, /10/, lang);
+    assert.ok(mail.text.includes(new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(START)), `${lang}: says from which day it counts`);
     assert.match(mail.text, /https:\/\/twin\.example(\/[a-z]{2})?\/#\/mail\?do=stopweekly&c=CODE123/, lang);
     assert.doesNotMatch(mail.text, /do=stop&/, `${lang}: the weekly note offers its own unsubscribe, not the one for all mail`);
     assert.match(mail.html, /do=stopweekly/, lang);
     assert.ok(mail.subject.length > 20 && !/undefined|\[object/.test(mail.text + mail.html), lang);
-    assert.doesNotMatch(weeklyMail(lang, 'https://twin.example', 'CODE123', 'a@b.example', { added: 42, inCountry: null }).text, /17/);
+    assert.doesNotMatch(weeklyMail(lang, 'https://twin.example', 'CODE123', 'a@b.example', { added: 42, inCountry: null, since: START }).text, /\b10\b/);
     assert.notEqual(mailText(lang, 'match', 'https://twin.example', 'c', 'a@b.example').subject, mail.subject);
   }
-  assert.notEqual(weeklyMail('de', 'https://x.example', 'c', 'a@b.example', { added: 1, inCountry: null }).subject, weeklyMail('en', 'https://x.example', 'c', 'a@b.example', { added: 1, inCountry: null }).subject);
+  assert.notEqual(weeklyMail('de', 'https://x.example', 'c', 'a@b.example', { added: 1, inCountry: null, since: START }).subject, weeklyMail('en', 'https://x.example', 'c', 'a@b.example', { added: 1, inCountry: null, since: START }).subject);
 });

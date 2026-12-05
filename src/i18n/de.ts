@@ -419,6 +419,7 @@ export const de: Messages = {
   tasteNoShared: 'Noch kein gemeinsamer Artist.',
   tasteBasis: 'Nur aus den beiden Listen gerechnet: die gemeinsamen Artists, doppelt gezählt, geteilt durch beide Listen. Über Audio Twins sagt das nichts.',
   tasteTwin: 'Suchst du auch deinen Audio Twin?',
+  tasteCut: 'Nur die ersten zehn Namen kommen in den Link. Zeilen, die zu lang sind oder wie ein Link oder eine Nummer aussehen, bleiben draußen.',
   weeklyOn: 'Schick mir auch eine ruhige Wochennotiz',
   weeklyHint: 'Höchstens eine Mail pro Woche und nur, wenn sich etwas getan hat: wie viele Karten dazukamen und, ab zehn Karten, wie viele davon das Land deines Twins nennen. Nur Zahlen, nie eine Karte. Sie hat eine eigene Abmeldung.',
   weeklyStopTitle: 'Wochennotiz beenden?',
@@ -438,7 +439,7 @@ export const de: Messages = {
   // E-Mail-Bescheid
   email: 'E-Mail-Adresse',
   emailShort: 'Deine E-Mail',
-  emailHint: 'Wir schreiben dir, wenn jemand zu deiner Karte passt, antwortet, dir schreibt oder Hallo sagt. Nie steht darin, was die Person schrieb. Niemand sieht die Adresse.',
+  emailHint: 'Wir schreiben dir, wenn jemand zu deiner Karte passt, antwortet, dir schreibt oder Hallo sagt. Nie steht darin, was die Person schrieb. In den Einstellungen kannst du zusätzlich eine ruhige Wochennotiz mit reinen Zahlen bestellen. Niemand sieht die Adresse.',
   // E-Mail-Benachrichtigung
   errEmail: 'Das sieht nicht wie eine E-Mail-Adresse aus.',
   mailFailed: 'Die Mail ging gerade nicht raus. Versuch es gleich noch mal.',

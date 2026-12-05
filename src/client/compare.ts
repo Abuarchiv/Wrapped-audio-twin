@@ -86,8 +86,14 @@ const TASTE_ARTISTS = 10, TASTE_NAME = 60;
  * name that is a link or a number to call would be shown to the reader as the sender's words, so it is never kept.
  */
 export function tasteList(names: readonly unknown[]): string[] {
-  const clean = names.map((name) => text(name, TASTE_NAME)).filter((name): name is string => name !== null && !pointsElsewhere(name));
+  // Cut by characters, not by UTF-16 units: a name must not end in half an emoji.
+  const clean = names.map((name) => (typeof name === 'string' ? Array.from(name.trim()).slice(0, TASTE_NAME).join('') : '')).filter((name) => name !== '' && !pointsElsewhere(name));
   return uniq(clean).slice(0, TASTE_ARTISTS);
+}
+/** Whether `tasteList` leaves something of what was typed out or shortens it: the sender is told, so the link never carries fewer names than they think. */
+export function tasteCut(typed: readonly string[]): boolean {
+  const asked = uniq(typed.map((name) => name.trim()).filter(Boolean)), kept = tasteList(asked);
+  return kept.length < asked.length || asked.some((name) => Array.from(name).length > TASTE_NAME);
 }
 /**
  * "How alike do we listen?": a link that carries the artists the sender typed and nothing else (no card, no place, no

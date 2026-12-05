@@ -26,10 +26,15 @@ function anchorOf(country: string): GeoPoint | null {
   return anchors.get(country) ?? null;
 }
 
+// Countries too wide for one city to stand in for them: the first city of the list is New York for the US, and a twin on the
+// west coast is thousands of kilometres further. Rounded to 500 km the number would claim a precision it does not have, so
+// without a city on the card there is no picture for these (all countries of more than a million square kilometres).
+const WIDE = new Set('RU CA CN US BR AU IN AR KZ DZ CD SA MX ID SD LY IR MN PE TD NE AO ML ZA CO ET BO MR EG TZ NG VE NA MZ PK TR CL ZM MM AF SS'.split(' '));
+
 type Side = { country: string | null; place: { lat: number | null; lon: number | null } | null };
 function pointOf({ country, place }: Side): { at: GeoPoint; city: boolean } | null {
   if (place?.lat != null && place.lon != null) return { at: { lat: place.lat, lon: place.lon }, city: true };
-  const at = country ? anchorOf(country) : null;
+  const at = country && !WIDE.has(country) ? anchorOf(country) : null;
   return at ? { at, city: false } : null;
 }
 

@@ -20,7 +20,9 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
   const [bio, setBio] = useState(data.entry.bio ?? '');
   const [visible, setVisible] = useState(data.people.visible);
   const [advance, setAdvance] = useState(data.entry.advance === true);
-  const [weekly, setWeekly] = useState(data.weekly);
+  // The tick shows what the server holds (`data.weekly`, which a changed address resets). What was just asked shows until the server's answer arrives, and not a moment longer.
+  const [asked, setAsked] = useState<{ on: boolean; from: boolean } | null>(null);
+  const weekly = asked && asked.from === data.weekly ? asked.on : data.weekly;
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
@@ -54,10 +56,10 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
     api.setAdvance(on).then((res) => { setAdvance(res.advance); onChanged(); }, (err: unknown) => { setAdvance(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
   };
   const toggleWeekly = (on: boolean): void => {
-    setWeekly(on);
+    setAsked({ on, from: data.weekly });
     setBusy(true);
     setStatus('');
-    api.setWeekly(on).then((res) => setWeekly(res.weekly), (err: unknown) => { setWeekly(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
+    api.setWeekly(on).then((res) => { setAsked({ on: res.weekly, from: data.weekly }); onChanged(); }, (err: unknown) => { setAsked(null); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
   };
   const remove = (): void => {
     if (!deleteArmed) { setDeleteArmed(true); return; }
@@ -113,7 +115,7 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
           <p className="hint" data-weekly-hint>{t.weeklyHint}</p>
         </>
       )}
-      {mailAction && <Notify stored={data.mail != null} pending={data.mail === 'asked' ? entry.email : null} onStored={() => onChanged()} />}
+      {mailAction && <Notify stored={data.mail != null} pending={data.mail === 'asked' ? entry.email : null} weekly={data.weekly} onStored={() => onChanged()} />}
       <section className="panel" aria-label={t.edit}>
         <div className="row">
           <a className="btn-line" href="#/edit">{t.edit}</a>

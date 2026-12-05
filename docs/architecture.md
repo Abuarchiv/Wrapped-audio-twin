@@ -146,22 +146,33 @@ flowchart LR
   `#/compare?a=…` that holds the names the sender typed (ten at most, none that points elsewhere) and nothing else.
   The receiver gives their own artists (or the device offers the ones it knows) and the overlap is worked out in their
   browser with the search's own rule for "same artist" (`tasteOverlap` in `src/client/compare.ts`). The list stays in
-  the tab only, like the other person's card, and the result ends in one line to `#/add`. No request is made.
+  the tab only, like the other person's card, and the result ends in one line to `#/add`. Nothing of the link and none of the typed names is sent anywhere. (The one request near it: a device that holds a card looks the card up once, as opening it would, to offer its artists in the box; that look also counts as a visit.) A list longer than ten, a name that looks like a link or a number, and a very long name do not travel whole, and the sender is told so.
 - **Returns are counted without people.** The device keeps the time of the last look at a card (`wat.visit`); when
   "my search" opens after at least 1, 7 or 30 days away it sends the bare event `back1`, `back7` or `back30` to
-  `POST /api/count`. One name per visit, no key, no card and no history behind it.
+  `POST /api/count`. One name per visit, no key, no card and no history behind it. Every counter is kept as a total and
+  per UTC day (`evd:<day>:<event>` in `meta`, deleted with the purge); `GET /api/health` shows the totals, the last 14
+  days and how many cards ask for the weekly note (a number, nobody). The picture of the distance counts its own
+  bare event `far` when it is made. The taste link is not counted: it promises that nothing is sent.
 - **Distance picture.** `makeFarPoster` draws "My Audio Twin lives 4,300 km away. How far is yours?" on the device from
   the two places of the card (`src/client/distance.ts`): a city with coordinates, else the country's main city, rounded
-  to 100 km (500 when a country stands in). The places are named only if the person ticks it.
-- **Weekly note.** A person who gives an address can also ask for a weekly note (its own tick next to the address and in
-  the card's settings, off by default, a row in `weekly`). It is sent only to a confirmed address, at most once in seven
-  days, only when cards were added since the last one, and says two numbers: the cards added and, from ten cards on, how
-  many of the recent ones name the country of the twin. Never a card, a place or a name. Its footer unsubscribes the note
-  alone (`do=stopweekly`); "No more emails" ends everything, the note included. Nothing schedules it: the first request
-  to `GET /api/health` after the week has passed runs a pass (the daily Vercel cron and the half-hourly uptime check
-  are such requests). The pass takes no input from the caller, so it needs no secret; it runs at most once an hour, sends
-  at most 20 notes within six seconds, moves the time of the last note with a compare-and-set before it sends (two
-  instances cannot both send), and counts every note against the mailbox caps below.
+  to 100 km (500 when a country stands in, and then it says "about"). A country of more than a million square
+  kilometres without a city on the card gives no picture: one city cannot stand in for it. The places are named only if
+  the person ticks it. The text is laid out by `layoutFar` (`src/client/poster-far.ts`): the sentence gets smaller until
+  the question under it ends above the bottom row, in every language; there is no second line at the foot.
+- **Weekly note.** A person who gives an address can also ask for a weekly note (its own tick next to the address, kept
+  when the address is changed, and in the card's settings, which always show what the server holds; off by default, a row
+  in `weekly`). A new address loses the yes: it belongs to one address. It is sent only to a confirmed address, at most once
+  in seven days, only when cards were added since the day it counts from (the yes, then the last note: the mail names that
+  day), and only while the search is open: someone whose twin is connected gets nothing. It says two numbers over the same
+  cards: the cards added since then and, from ten of them on, at least how many name the country of the twin, in steps of
+  ten (so a number that moves by one card cannot be differenced out). Never a card, a place or a name. Its footer
+  unsubscribes the note alone (`do=stopweekly`); "No more emails" ends everything, the note included. Nothing schedules it:
+  the first request to `GET /api/health` after the week has passed runs a pass (the daily Vercel cron and the half-hourly
+  uptime check are such requests). The pass takes no input from the caller, so it needs no secret; it runs at most once
+  an hour, starts no note after 1.5 seconds (a note takes 8 s at the most, so a request stays under a host's 10 s limit) and sends at most 20, moves the time of the last try with a compare-and-set before it
+  sends (two instances cannot both send), and counts every note against the mailbox caps below. A note that could not be
+  sent (a bounce, a mailbox at its cap) is tried again a day later with its count kept, so it never sits at the head of the
+  queue; the queue is ordered by the day the count begins, so people with news come first.
 - **Recognition link.** A twin card's clues (place, age, star sign, listening time, join date and the first connection
   artist, never the second one, never anything about the sender) can travel in the fragment of `/#/you?…`. The page
   that opens shows them in the reader's language and asks "Is this you?"; nothing is sent, looked up or stored, so
@@ -206,7 +217,7 @@ across instances; connections count by IPv4 address or IPv6 /64.
 |---|---|
 | New cards | 30 an hour per connection |
 | Confirmation mails | 5 an hour per connection, 3 a day per mailbox, one per address and hour while it waits for the click, unless the person presses "Send the mail again" (`again: true` on `PUT /api/me/email`; the other caps still count it). Counted apart from the row below |
-| Weekly note | One a week per person, 20 a pass, one pass an hour on all instances together; it counts against the 10 a day of the next row |
+| Weekly note | One a week per person (a failed one is tried again after a day), 20 a pass, one pass an hour on all instances together; it counts against the 10 a day of the next row |
 | Mails to one mailbox | 10 a day in all (not counting confirmations), 3 a day of them "someone said hi". A hello that the narrow cap refuses uses no slot of the wide one, so a flood of hellos cannot silence "yes", "mutual" or "message"; a mail that fails to send does use its slot |
 | What a mailbox is | The address in lower case without a `+tag`; at Gmail and Googlemail also without dots. Other providers keep their dots |
 | Saving a whole card (`PUT /api/me`) | 10 an hour per card |
@@ -244,8 +255,8 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `GET /api/pulse` | Public: number of cards, coarse grid cells and the totals behind the `#/pulse` view |
 | `GET /api/artists` | Public: the artists that at least five cards name (the floor of the public totals), one spelling each, the most named first, at most 100; a name that points elsewhere never counts. The form filters the list in the browser, so what a person types is never sent; the CDN may cache it |
 | `POST /api/peek` | Public: `{ country, age, sign }` in, `{ count }` out: the cards that describe a twin with that country, that sign and an age within a year of `age` (18 to 110); `count` is `null` below ten cards (`MIN_CROWD`, as for the public totals of an age or a star sign), so none and up to nine read the same. Needs no key, stores nothing, 30 an hour per address (an IPv6 /64 is one address; 429 `rate_limited`), 400 `invalid` for anything else. Behind the `#/peek` view and the home page's “Is a card already describing you?” |
-| `GET /api/health` | Public uptime check: `{ok, entries, rev, events}`; reads the database and answers only while it does. Also runs the weekly-note pass when one is due (see above) |
-| `POST /api/count` | Public funnel counter for `start`, `saved`, `match`, `chat`, or a return after at least a day (`back1`), a week (`back7`) or a month (`back30`): only the event name is stored, never the caller; the totals appear in `/api/health` |
+| `GET /api/health` | Public uptime check: `{ok, entries, rev, events, days, weekly}` (the counters in total and for the last 14 days, and how many cards ask for the weekly note); reads the database and answers only while it does. Also runs the weekly-note pass when one is due (see above) |
+| `POST /api/count` | Public funnel counter for `start`, `saved`, `match`, `chat`, a return after at least a day (`back1`), a week (`back7`) or a month (`back30`), or `far` (the distance picture was made): only the event name is stored, never the caller; the totals appear in `/api/health` |
 
 ## Installable app
 

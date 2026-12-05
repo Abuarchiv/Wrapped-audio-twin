@@ -34,7 +34,11 @@ test('"How alike do we listen?": the link holds only the sender\'s artists, the 
   await expect(a.locator('[data-taste-copy]')).toBeDisabled();
   await a.click('[data-taste-share]');
   await expect(a.locator('[data-taste-status]')).toHaveText(en.tasteNone);
+  // More than the link can carry: the sender is told, so the friend's list is not a surprise.
+  await a.fill('[data-taste-in]', 'Alma\nBela\nCato\nDora\nElio\nFina\nGaia\nHugo\nIris\nJano\nKira');
+  await expect(a.locator('[data-taste-cut]')).toHaveText(en.tasteCut);
   await a.fill('[data-taste-in]', 'Trueno\nKacey Musgraves\nKarol G\nBad Bunny');
+  await expect(a.locator('[data-taste-cut]')).toHaveCount(0);
   await a.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined);
   await expect(a.locator('[data-taste-copy]')).toBeEnabled();
 
@@ -92,7 +96,7 @@ test('my search: how long the card lives, a picture of the distance that names n
   // The two places are the person's to add: off until ticked.
   await expect(far.locator('[data-far-places]')).not.toBeChecked();
 
-  await expect.poll(() => posts.filter((p) => p.includes('/api/count'))).toEqual([expect.stringContaining('{"event":"back1"}')]);
+  await expect.poll(() => posts.filter((p) => p.includes('/api/count'))).toEqual([expect.stringContaining('{"event":"back1"}'), expect.stringContaining('{"event":"far"}')]);
   expect(posts.filter((p) => /DE|JP|Germany|Japan/.test(p) && !p.includes('/api/me')), 'no place travels to the server').toEqual([]);
   expect(problems).toEqual([]);
 });
@@ -118,5 +122,41 @@ test('the weekly note is its own tick next to the address, off until ticked, and
   await expect(setting).toBeChecked();
   await setting.uncheck();
   await expect.poll(async () => ((await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { weekly: boolean }).weekly).toBe(false);
+  expect(problems).toEqual([]);
+});
+
+test('a changed address starts from the weekly yes it replaces, and the tick in the settings always shows what the server holds', async ({ page, request }) => {
+  const { problems } = watch(page);
+  const mine = await farCard(request, 'Stale');
+  const held = async (): Promise<boolean> => ((await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { weekly: boolean }).weekly;
+  const stamp = Date.now();
+  await page.goto(`/#/me?k=${mine}`);
+  const form = page.locator('.panel[aria-labelledby=ntf]');
+  await form.locator('[data-weekly]').check();
+  await form.locator('input[type=email]').fill(`stale${stamp}@example.org`);
+  await form.locator('button[type=submit]').click();
+  await expect(form).toContainText('@example.org first');
+  expect(await held()).toBe(true);
+
+  // "Wrong address?": the form comes back with the yes in it, so the new address is not silently without it.
+  await form.locator('[data-mail-change]').click();
+  await expect(form.locator('[data-weekly]')).toBeChecked();
+  await form.locator('input[type=email]').fill(`stale2${stamp}@example.org`);
+  await form.locator('button[type=submit]').click();
+  await expect(form).toContainText(`stale2${stamp}@example.org`);
+  expect(await held()).toBe(true);
+  await page.click('#mine');
+  await expect(page.locator('input[data-weekly]')).toBeChecked();
+
+  // Taking the yes back while changing the address again: the settings show the no, not the tick they once had.
+  await page.goBack();
+  await form.locator('[data-mail-change]').click();
+  await form.locator('[data-weekly]').uncheck();
+  await form.locator('input[type=email]').fill(`stale3${stamp}@example.org`);
+  await form.locator('button[type=submit]').click();
+  await expect(form).toContainText(`stale3${stamp}@example.org`);
+  expect(await held()).toBe(false);
+  await page.click('#mine');
+  await expect(page.locator('input[data-weekly]')).not.toBeChecked();
   expect(problems).toEqual([]);
 });

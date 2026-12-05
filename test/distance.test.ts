@@ -32,6 +32,14 @@ test('far: no number where there is nothing worth posting', () => {
   assert.equal(farApart(card(side('ZZ'), side('PT'))), null, 'a country the list does not know');
 });
 
+test('far: a country too wide for one city to stand in for it gives no number without a city', () => {
+  assert.equal(farApart(card(side('DE'), side('US'))), null, 'a twin in the US could be 6,500 or 9,000 km away');
+  assert.equal(farApart(card(side('RU'), side('PT'))), null);
+  assert.equal(farApart(card(side('AU'), side('NZ'))), null);
+  assert.deepEqual(farApart(card(side('DE', berlin), side('US', { label: 'Seattle', lat: 47.6, lon: -122.3 }))), { km: 8100, rough: false }, 'with a city the number is as exact as the card');
+  assert.equal(farApart(card(side('DE'), side('US', { label: 'Seattle', lat: 47.6, lon: -122.3 })))?.rough, true, 'a city on one side only keeps the picture rough, but only if the other country is not wide');
+});
+
 test('far: the picture names its places only when the card names both, in the reader’s language', () => {
   assert.equal(farPlaces(card(side('DE', berlin), side('PT', lisbon)), 'en'), 'Berlin, Germany – Lisbon, Portugal');
   assert.equal(farPlaces(card(side('DE', berlin), side('PT', lisbon)), 'de'), 'Berlin, Deutschland – Lisbon, Portugal');

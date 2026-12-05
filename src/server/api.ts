@@ -33,7 +33,9 @@ const CHAT_PER_HOUR = 30;
 const CHAT_MAIL_MS = 6 * HOUR_MS;
 /** The funnel steps the page may count. Only the name is stored, never who sent it. */
 // back1, back7 and back30: a card was opened again after at least that many days. The device works that out; the name is all that arrives.
-const EVENTS = ['start', 'saved', 'match', 'chat', 'back1', 'back7', 'back30'] as const;
+const EVENTS = ['start', 'saved', 'match', 'chat', 'back1', 'back7', 'back30', 'far'] as const;
+/** How many days of the counters `/api/health` shows next to the totals. */
+const HEALTH_DAYS = 14;
 /**
  * Mails one address may get from us, whoever asks. A stranger can type any address into a card, or say hi to a listed
  * person from card after card, so the limit has to sit on the receiver, not only on the sender's connection.
@@ -52,8 +54,14 @@ const NEWS_PER_HOUR = 60;
 const ARTISTS_PER_HOUR = 120;
 /** The weekly note: a week between two notes, a few notes per pass (one request carries them), and a pass at most once an hour on all instances together. */
 const WEEK_MS = 7 * DAY_MS, WEEKLY_PER_PASS = 20, WEEKLY_PASS_EVERY = HOUR_MS;
-/** The time one pass may take: it runs inside a request, and a host that stops a slow function must not cut a note in two. */
-const WEEKLY_BUDGET_MS = 6000;
+/** A note that could not be sent is tried again after this long, not at the next pass. */
+const RETRY_AFTER_MS = DAY_MS;
+/**
+ * The time after which a pass starts no further note. It runs inside a request, and a host stops a function after 10 s: a
+ * note that starts just inside the budget may take the mail provider's 8 s timeout, so the budget is what is left of 10 s
+ * after that (with room for the health answer), and a host that stops the function cannot cut a note in two.
+ */
+const WEEKLY_BUDGET_MS = 1500;
 /** Reports per person and day. */
 const REPORTS_PER_DAY = 10;
 
@@ -187,16 +195,6 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
   async function handle(req: ApiRequest): Promise<ApiResponse> {
     const now = Date.now();
     const db = await store.sync();
-    // Uptime check: sync() above is a database read, so reaching this line proves the store answers.
-    if (req.method === 'GET' && req.path === '/api/health') {
-      await weeklyPass(db, now);
-      return reply(200, { ok: true, entries: db.entries.size, rev: db.rev, events: await store.events() });
-    }
-    // After the snapshot, so a cold instance answers from it first; and a purge that fails must not fail this request.
-    if (now - lastPurge > DAY_MS) {
-      lastPurge = now;
-      try { await store.purge(now - RETENTION_DAYS * DAY_MS); } catch (e) { lastPurge = now - DAY_MS + 3_600_000; console.error('Purge failed:', e instanceof Error ? e.message : e); }
-    }
     const memo = (): Derived => (derived.gen === db.gen ? derived : (derived = { gen: db.gen, statuses: new Map() }));
     const all = (): StoredEntry[] => (memo().list ??= [...db.entries.values()]);
     const statsOf = (): Stats => (memo().stats ??= buildStats(all()));
@@ -235,6 +233,16 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       m.statuses.set(u.id, { u, status: result });
       return result;
     };
+    // Uptime check: sync() above is a database read, so reaching this line proves the store answers.
+    if (req.method === 'GET' && req.path === '/api/health') {
+      await weeklyPass(db, now);
+      return reply(200, { ok: true, entries: db.entries.size, rev: db.rev, events: await store.events(), days: await store.eventDays(now, HEALTH_DAYS), weekly: await store.weeklyCount() });
+    }
+    // After the snapshot, so a cold instance answers from it first; and a purge that fails must not fail this request.
+    if (now - lastPurge > DAY_MS) {
+      lastPurge = now;
+      try { await store.purge(now - RETENTION_DAYS * DAY_MS); } catch (e) { lastPurge = now - DAY_MS + 3_600_000; console.error('Purge failed:', e instanceof Error ? e.message : e); }
+    }
     // Connected = both cards exist and both said yes and are open to contact (twins), or both said hi (people). A pair
     // both confirmed always stays a connection (statusFor pins it), so this needs no matching: a lookup, cheap enough
     // for a chat that polls. Both kinds share one chat, keyed by the pair id.
@@ -256,17 +264,20 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       try {
         if (!(await store.allow('weekly:pass', 1, WEEKLY_PASS_EVERY, at))) return;
         const deadline = Date.now() + WEEKLY_BUDGET_MS;
-        for (const { id, last } of await store.weeklyDue(at - WEEK_MS, WEEKLY_PER_PASS)) {
+        for (const { id, last, since } of await store.weeklyDue(at - WEEK_MS, WEEKLY_PER_PASS)) {
           if (Date.now() > deadline) break;
           const u = snapshot.entries.get(id), row = u && (await store.mail(id));
           if (!u || !row?.ok || row.email !== u.email) continue;
+          // A search that has ended in a chat has nothing to report: look again in a week, send nothing.
+          if (status(u).links.some((l) => l.connected)) { await store.moveWeekly(id, last, { last: at, since: at }); continue; }
           // Only when something changed: nothing new since the last note, nothing to say.
-          const totals = weeklyTotals(snapshot.entries.values(), snapshot.created, u, last, at);
+          const totals = weeklyTotals(snapshot.entries.values(), snapshot.created, u, since, at);
           if (totals.added === 0) continue;
-          if (!(await store.moveWeekly(id, last, at))) continue;
-          // A mailbox's own caps count the note like any other mail; what was not sent is given back and tried again at the next pass.
-          const sentOk = (await store.allow(`mt:${receiver(row.email)}`, MAILS_PER_ADDRESS_DAY, DAY_MS, at)) && (await trySend(weeklyMail(u.lang, publicUrl, row.code, row.email, totals)));
-          if (!sentOk) await store.moveWeekly(id, at, last);
+          if (!(await store.moveWeekly(id, last, { last: at, since: at }))) continue;
+          // A mailbox's own caps count the note like any other mail. What was not sent is given back with the count kept, and
+          // is tried again a day later: a mailbox that always refuses must not sit at the head of the queue every hour.
+          const sentOk = (await store.allow(`mt:${receiver(row.email)}`, MAILS_PER_ADDRESS_DAY, DAY_MS, at)) && (await trySend(weeklyMail(u.lang, publicUrl, row.code, row.email, { ...totals, since })));
+          if (!sentOk) await store.moveWeekly(id, at, { last: at - WEEK_MS + RETRY_AFTER_MS, since });
         }
       } catch (e) {
         console.error('Weekly note failed:', e instanceof Error ? e.message : e); // never fails the request it rides on
@@ -459,7 +470,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const event = isRecord(req.body) ? req.body.event : undefined;
       if (typeof event !== 'string' || !(EVENTS as readonly string[]).includes(event)) return error(400, 'invalid', `event (${EVENTS.join(', ')}) expected`);
       if (!(await store.allow(`ev:${ip}`, 600, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many events. Try again in an hour.');
-      await store.bump(event);
+      await store.bump(event, now);
       return reply(200, { ok: true });
     }
     // Confirming and unsubscribing use POST, so mail scanners that open links ahead of time trigger nothing.

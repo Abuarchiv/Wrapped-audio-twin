@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../client/api.ts';
 import { farApart, farPlaces } from '../client/distance.ts';
 import { PUBLIC_INVITE_URL, copyPosterImage, shareInvitation } from '../client/invite.ts';
 import { FAR_FILE, POSTER_SIZE, makeFarPoster } from '../client/poster.ts';
@@ -20,6 +21,8 @@ export function FarShare({ entry }: { entry: Entry }) {
   const [named, setNamed] = useState(false);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const [status, setStatus] = useState('');
+  // One bare event name when someone makes the picture, to see whether it is used: nothing about the card or the places goes with it.
+  const counted = useRef(false);
   const km = far ? new Intl.NumberFormat(locale).format(far.km) : '';
   const rough = far?.rough ?? false, withPlaces = named && places ? places : null;
   useEffect(() => {
@@ -30,6 +33,7 @@ export function FarShare({ entry }: { entry: Entry }) {
       if (!live || !blob) return;
       url = URL.createObjectURL(blob);
       setDrawn({ blob, url });
+      if (!counted.current) { counted.current = true; void api.count('far').catch(() => { /* a counter that is down must not touch the page */ }); }
     }, () => { /* no picture: the button stays where it was */ });
     return () => { live = false; if (url) URL.revokeObjectURL(url); };
   }, [made, t, locale, km, rough, withPlaces]);

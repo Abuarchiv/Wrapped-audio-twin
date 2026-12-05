@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from '../client/api.ts';
-import { tasteLink, tasteList, tasteOverlap } from '../client/compare.ts';
+import { tasteCut, tasteLink, tasteList, tasteOverlap } from '../client/compare.ts';
 import { loadDraft } from '../client/draft.ts';
 import { useApp } from './app-context.ts';
 import { Emblem } from './Emblem.tsx';
@@ -46,6 +46,8 @@ export function TasteSend() {
   const copy = useCopy(setStatus, t.copied);
   const titleRef = useTitleFocus();
   const artists = tasteList(lines(box.text));
+  // The box says "up to ten", but a longer list, a name that looks like a link and a very long name do not travel whole: say so.
+  const cut = tasteCut(lines(box.text));
   const link = artists.length ? tasteLink(location.origin, artists) : '';
   const share = async (): Promise<void> => {
     if (!link) { setStatus(t.tasteNone); return; }
@@ -68,6 +70,7 @@ export function TasteSend() {
           <textarea className="input" id="taste-in" data-taste-in rows={6} autoComplete="off" spellCheck={false} value={box.text} onChange={(e) => { box.onType(e.target.value); setStatus(''); }} />
         </div>
         {box.fromDevice && <p className="hint" data-taste-device>{t.tasteFromCard}</p>}
+        {cut && <p className="hint" data-taste-cut>{t.tasteCut}</p>}
         <div className="row">
           <button type="button" className="btn" data-taste-share onClick={() => void share()}>{t.tasteSend}</button>
           <button type="button" className="btn-line" data-taste-copy disabled={!link} onClick={() => void copy(link)}>{t.cmpCopy}</button>
@@ -121,6 +124,7 @@ export function TasteReply({ theirs, onClear }: { theirs: readonly string[]; onC
             <textarea className="input" id="taste-in" data-taste-in rows={6} autoComplete="off" spellCheck={false} value={text} onChange={(e) => { setTyped(e.target.value); setError(''); }} />
           </div>
           {typed === null && (device?.length ?? 0) > 0 && <p className="hint" data-taste-device>{t.tasteFromCard}</p>}
+          {tasteCut(lines(text)) && <p className="hint" data-taste-cut>{t.tasteCut}</p>}
           <p className="error" role="alert">{error}</p>
           <div className="flow-nav"><span /><button className="btn" type="submit">{t.cmpOpen}</button></div>
         </form>

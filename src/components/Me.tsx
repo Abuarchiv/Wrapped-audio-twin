@@ -363,12 +363,12 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       {first && waiting}
       {first && way}
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
-      {searchStage === 3 && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about="chat" />}
+      {searchStage === 3 && <Notify stored={data.mail != null} pending={pending} weekly={data.weekly} onStored={onEmail} about="chat" />}
       {/* While nobody is found there is something to read: how the search stands, and what to do about the odds. */}
       {searchStage < 3 && <PulseGlance />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {/* A found twin who has not said yes yet: the mail is about that answer, not about a twin showing up. */}
-      {wantsPoster && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
+      {wantsPoster && <Notify stored={data.mail != null} pending={pending} weekly={data.weekly} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
       {first && share}
       {/* A picture to post that needs no twin: how far away the two places on the card are. */}
       {searchStage < 3 && <FarShare entry={entry} />}

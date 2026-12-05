@@ -1,7 +1,7 @@
 // The private comparison: what travels in the link, and how two cards are judged.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCard, compareCards, compareCode, compareLink, readCompareCode, readTasteCode, tasteLink, tasteOverlap } from '../src/client/compare.ts';
+import { cleanCard, compareCards, compareCode, compareLink, readCompareCode, readTasteCode, tasteCut, tasteLink, tasteList, tasteOverlap } from '../src/client/compare.ts';
 import type { CompareCard } from '../src/client/compare.ts';
 import { blankDraft, toPayload } from '../src/client/draft.ts';
 import type { ClaimDraft, SelfDraft } from '../src/client/draft.ts';
@@ -85,6 +85,18 @@ test('taste link: whatever is pasted is untrusted; names that point elsewhere an
   assert.deepEqual(readTasteCode(encode(JSON.stringify({ v: 1, a: ['Fine', 'call 0176 1234567', 'me@example.org', 'Also fine'] }))), ['Fine', 'Also fine']);
   assert.equal(readTasteCode(encode(JSON.stringify({ v: 1, a: [`x${'y'.repeat(200)}`] })))?.[0]?.length, 60, 'a name is cut at 60 characters');
   assert.equal(readTasteCode(encode(JSON.stringify({ v: 1, a: [] }))), null, 'a list without a name says nothing to compare');
+});
+
+test('taste link: a name is cut by characters, and the sender is told when the link carries less than they typed', () => {
+  const emoji = `${'a'.repeat(59)}🎵b`;
+  const [cut] = tasteList([emoji]);
+  assert.equal(Array.from(cut ?? '').length, 60);
+  assert.ok(!/[\ud800-\udbff]$/.test(cut ?? ''), 'no half of an emoji at the end');
+  assert.equal(tasteCut(['Trueno', 'Sade', 'trueno', '']), false, 'a repeat and a blank line are not a loss');
+  assert.equal(tasteCut('Alma Bela Cato Dora Elio Fina Gaia Hugo Iris Jano Kira'.split(' ')), true, 'the eleventh name is left out');
+  assert.equal(tasteCut('Alma Bela Cato Dora Elio Fina Gaia Hugo Iris Jano'.split(' ')), false);
+  assert.equal(tasteCut(['Fine', 'https://evil.example']), true, 'a link is left out');
+  assert.equal(tasteCut(['x'.repeat(61)]), true, 'a long name is shortened');
 });
 
 test('taste: the artists two people share, by the standard of the search, and a score that is plain arithmetic', () => {

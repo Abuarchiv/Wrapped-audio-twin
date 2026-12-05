@@ -192,7 +192,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     const cutoff = now - RETENTION_DAYS * DAY_MS;
     // Uptime check: sync() above is a database read, so reaching this line proves the store answers. `purge` says when the
     // last purge run finished and how many cards wait for the next one; the uptime workflow rings when it is two days old.
-    if (req.method === 'GET' && req.path === '/api/health') return reply(200, { ok: true, entries: db.entries.size, rev: db.rev, events: await store.events(), purge: await store.purgeState(cutoff) });
+    // `mail` counts the mails that failed since the last one that went out; the workflow rings at three.
+    if (req.method === 'GET' && req.path === '/api/health') return reply(200, { ok: true, entries: db.entries.size, rev: db.rev, events: await store.events(), purge: await store.purgeState(cutoff), mail: { failedInARow: await store.mailFailures() } });
     // The daily deletion. The Vercel cron calls it (vercel.json), never a person's request: a run reads every table that
     // hangs on a card, and whoever happened to start it waited for that. Anyone may call it, so it is harmless: over all
     // instances one run per PURGE_EVERY_MS, decided by one statement, and every other call answers at once.
@@ -256,8 +257,13 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return said.get(`${pair}|${u.id}`) === 1 && said.get(`${pair}|${x}`) === 1;
     };
     const ip = hash(`${salt}|${network(req.ip)}`).slice(0, 24);
+    // A mail that fails is counted for the uptime check (see /api/health). The log line carries the mailer's error only,
+    // which names no address, code or card.
     const trySend = async (mail: Parameters<Mailer>[0]): Promise<boolean> => {
-      try { await send(mail); return true; } catch (e) { console.error(e instanceof Error ? e.message : e); return false; }
+      let ok = true;
+      try { await send(mail); } catch (e) { ok = false; console.error(e instanceof Error ? e.message : e); }
+      await store.mailSent(ok);
+      return ok;
     };
 
     // The hash of a mailbox, for limits that count what one receiver gets. Salted like the connection hash and never stored in the clear.

@@ -203,6 +203,10 @@ export interface Store {
   bump(event: string): Promise<void>;
   /** The public counters, by event name. */
   events(): Promise<Record<string, number>>;
+  /** Notes whether a mail went out: a failure adds one to the failures in a row, a mail that went out sets them back to 0. */
+  mailSent(ok: boolean): Promise<void>;
+  /** How many mails failed since the last one that went out. */
+  mailFailures(): Promise<number>;
   mail(id: string): Promise<MailRow | null>;
   /** The newest messages of a pair, oldest first. */
   messages(pair: string): Promise<MessageRow[]>;
@@ -488,6 +492,11 @@ export async function openStore(db: Driver): Promise<Store> {
       const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'ev:%'");
       return Object.fromEntries(rows.map((r) => [r.k.slice('ev:'.length), Number(r.v)]));
     },
+    async mailSent(ok) {
+      // One row in meta, written only when it changes: mails that keep going out write nothing.
+      await db.all(ok ? "UPDATE meta SET v = 0 WHERE k = 'mail-failed' AND v <> 0" : "INSERT INTO meta (k, v) VALUES ('mail-failed', 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1");
+    },
+    mailFailures: async () => Number((await db.all<{ v: number }>("SELECT v FROM meta WHERE k = 'mail-failed'"))[0]?.v ?? 0),
     mail: (id) => mailRow('id', id),
     messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),
     async addMessage(m) {

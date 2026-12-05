@@ -222,7 +222,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `GET /api/pulse` | Public: number of cards, coarse grid cells and the totals behind the `#/pulse` view |
 | `GET /api/artists` | Public: the artists that at least five cards name (the floor of the public totals), one spelling each, the most named first, at most 100; a name that points elsewhere never counts. The form filters the list in the browser, so what a person types is never sent; the CDN may cache it |
 | `POST /api/peek` | Public: `{ country, age, sign }` in, `{ count }` out: the cards that describe a twin with that country, that sign and an age within a year of `age` (18 to 110); `count` is `null` below ten cards (`MIN_CROWD`, as for the public totals of an age or a star sign), so none and up to nine read the same. Needs no key, stores nothing, 30 an hour per address (an IPv6 /64 is one address; 429 `rate_limited`), 400 `invalid` for anything else. Behind the `#/peek` view and the home page's “Is a card already describing you?” |
-| `GET /api/health` | Public uptime check: `{ok, entries, rev, events, purge}`; reads the database and answers only while it does. `purge.at`: when the last purge run finished (before the first one, when this version first started); `purge.due`: cards past their 180 days that wait for the next run |
+| `GET /api/health` | Public uptime check: `{ok, entries, rev, events, purge, mail}`; reads the database and answers only while it does. `purge.at`: when the last purge run finished (before the first one, when this version first started); `purge.due`: cards past their 180 days that wait for the next run; `mail.failedInARow`: mails that failed to send since the last one that went out (one number in `meta`, no address, code or card) |
 | `GET /api/purge` | The daily deletion, called by the Vercel cron. Public and harmless: over all instances it works at most once in 20 hours (`{ran: true, removed}`), every other call answers `{ran: false}` at once; 500 if the run broke |
 | `POST /api/count` | Public funnel counter for `start`, `saved`, `match` or `chat`: only the event name is stored, never the caller; the totals appear in `/api/health` |
 
@@ -307,6 +307,10 @@ or from the Vercel project. Preview builds have none and therefore claim no cano
   and sets `purge.at`, and the backlog shows only as `purge.due` staying high from day to day. `purge.due` above zero
   is normal on its own, since cards pass their 180 days during the day. The cron needs no secret: `/api/purge/` does its work at most once in 20 hours whoever calls
   it. If it must be run by hand, call `https://wrappedaudiotwin.com/api/purge/`.
+- **Mail delivery.** A mail that fails to send writes one log line (the mailer's error, which names no address) and
+  adds one to `mail.failedInARow` in `/api/health/`; a mail that goes out sets it back to 0. The uptime workflow
+  fails at 3 or more, which an expired `RESEND_API_KEY` or a blocked sender domain reaches with the next three mails.
+  A quiet day sends no mail and so changes nothing: the number stays where the last mail left it.
 - **Preview.** Vercel protects previews with a login. They use a database of their own and a separate `IP_SALT`.
   `PUBLIC_URL` and the mail variables exist in production only, so a preview sends no mail.
 - **Country detection** reads the `x-vercel-ip-country` header. On a host that does not set it, the language of

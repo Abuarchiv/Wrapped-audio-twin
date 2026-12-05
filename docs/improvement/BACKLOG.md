@@ -83,7 +83,7 @@ gewichtet.
 
 ## Offen
 
-### B-042 Ein Angebot „möglicher Twin“ zeigt nur, was die Person selbst getippt hat    [ ] open
+### B-042 Ein Angebot „möglicher Twin“ zeigt nur, was die Person selbst getippt hat    [~] in Arbeit
 - Sources: Review von PR #139 (Rest-Wege a und b), Folge von SEC-02
 - Problem: `statusFor` baut `Candidate.card` aus der Zwillingskarte der angebotenen Person (`src/domain/match.ts:619`: Land, Ort, Alter, Sternzeichen, Hörzeit, Beitritt). Eine aus dem Profil abgeschriebene Karte bekommt die Person als möglichen Twin angeboten und liest dort diese sechs Angaben. Mit ihnen wird eine zweite Kopie `mutual`, und der verborgene zweite Artist lässt sich mit einer Karte je Versuch erraten, ohne die Prüffrage und ihr Limit von zehn Antworten am Tag zu berühren. Lokal gemessen: 13 Karten, etwa 20 Anfragen, bei 2.000 Karten `mutual/sure` mit 54,4 Bit, wenn der echte Twin fehlt. Ein Chat öffnet sich dadurch nicht von selbst (PR #139).
 - Change: Ein Angebot trägt nur noch die Angaben, die mit dem übereinstimmen, was die betrachtende Person über sich selbst getippt hat (Echo). Ein echter Twin sieht seine eigenen Angaben bestätigt, ein Fremder erfährt nichts Neues. Das Tageslimit der Prüffrage zählt je Zielkarte, egal welche Karte fragt, und eine Karte, die beide Verbindungs-Artists einer anderen nennt, verschwindet für Dritte nicht mehr erkennbar aus der Personenliste.
@@ -103,7 +103,7 @@ gewichtet.
 - Depends on: B-001 (sonst könnte eine aus einem Profil abgeschriebene Fälschung als „neueste Kopie“ den echten Twin verdrängen), B-003
 - Files: `src/domain/match.ts`, `test/match.test.ts`, `test/advance.test.ts`
 
-### B-005 Die tägliche Löschung läuft im Cron, nicht in einer Nutzeranfrage, und ihre 180 Tage sind getestet    [ ] open
+### B-005 Die tägliche Löschung läuft im Cron, nicht in einer Nutzeranfrage, und ihre 180 Tage sind getestet    [~] in Arbeit
 - Sources: DB-02, QA-01
 - Problem: `src/server/api.ts:162-165` startet den Purge in irgendeiner Nutzeranfrage, jede kalte Instanz purgt bei ihrer ersten Anfrage, jeder Stapel ruft `bump()`, und bei 10.000 Karten wartet die Anfrage 17 bis 80 s; zugleich prüft kein Test, dass die API nach 180 Tagen ohne Änderung löscht (eine Mutation auf 18 Tage blieb grün).
 - Change: Eine neue Route `GET /api/purge/` ohne Schlüssel läuft über alle Instanzen höchstens einmal am Tag (eine Zeile in `meta`, gesetzt mit einem einzigen Upsert wie `allow()`), löscht bis `PURGE_SLICE` Karten und ruft `bump()` einmal pro Lauf. `vercel.json` ruft den Cron auf `/api/purge/` statt `/api/health/`; die Route liest die Datenbank und hält sie so wach wie #134. Der Purge im Anfragepfad entfällt. Annahmen: Ein `CRON_SECRET` ist nicht nötig, weil die Tagessperre die Route harmlos macht; `after()` scheidet aus, weil es laut `node_modules/next/dist/docs/app/api-reference/functions/after.md` nur im App Router gilt. Die Indizes aus DB-02 (Teil 2 des Fixes) stehen in B-036.
@@ -144,7 +144,7 @@ gewichtet.
 - Depends on: B-002 (gleiche Funktion `tell`)
 - Files: `src/server/api.ts`, `.github/workflows/uptime.yml`, `test/api.test.ts`, `docs/architecture.md`
 
-### B-009 Wer seine Karte von Hand tippt, lädt keine Texterkennung    [ ] open
+### B-009 Wer seine Karte von Hand tippt, lädt keine Texterkennung    [~] in Arbeit
 - Sources: FE-01
 - Problem: Der Effekt in `src/components/Flow.tsx:348-354` wärmt die Texterkennung auch auf `#/add?type` vor; das kostet 4,9 MB (Englisch) bis 6,3 MB (Deutsch) Datenvolumen und einen WebAssembly-Worker, obwohl kein Bild gewählt wird.
 - Change: Die Bedingung lautet `if (mode !== 'new' || typing || slowConnection()) return;`, mit `typing` in den Abhängigkeiten.

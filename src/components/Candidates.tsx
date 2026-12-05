@@ -6,6 +6,7 @@ import { same } from '../domain/match.ts';
 import type { Candidate, Status } from '../domain/types.ts';
 import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
+import type { Messages } from '../i18n/index.ts';
 
 interface CandidatesProps {
   candidates: Candidate[];
@@ -32,6 +33,12 @@ export function ownAnswer(shown: string, own: readonly string[] | undefined): st
 }
 
 /**
+ * The heading of a page that asks about possible twins. A card whose connection card is not this person's own is no
+ * "twin is here": it describes someone like them, and that is all it says.
+ */
+export const candidatesTitle = (candidates: readonly Candidate[], t: Messages): string => (candidates.every((c) => c.ask === 'song') ? t.candOneTitle : t.candTitle);
+
+/**
  * Cards that might describe this person but fit too loosely to be shown as a match. Each shows what that card says
  * about its twin and the first connection artist. Only someone who has the real connection card can name the second.
  */
@@ -39,10 +46,11 @@ export function Candidates({ candidates, busy, setBusy, onStatus, onGone, own, t
   const { t } = useApp();
   if (!candidates.length) return null;
   const oneTap = candidates.some((c) => ownAnswer(c.artist, own));
+  const title = candidatesTitle(candidates, t);
   return (
-    <section className="panel" aria-labelledby={titled ? 'cand' : undefined} aria-label={titled ? undefined : t.candTitle}>
-      {titled && <h2 id="cand">{t.candTitle}</h2>}
-      <p className="quiet">{oneTap ? t.candOwnText : t.candText}</p>
+    <section className="panel" aria-labelledby={titled ? 'cand' : undefined} aria-label={titled ? undefined : title}>
+      {titled && <h2 id="cand">{title}</h2>}
+      <p className="quiet">{title === t.candOneTitle ? t.candOneText : oneTap ? t.candOwnText : t.candText}</p>
       {candidates.map((c) => <CandidateCard key={c.pair} candidate={c} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={onGone} own={own} />)}
     </section>
   );
@@ -50,6 +58,7 @@ export function Candidates({ candidates, busy, setBusy, onStatus, onGone, own, t
 
 function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit<CandidatesProps, 'candidates'> & { candidate: Candidate }) {
   const { t, locale } = useApp();
+  const song = candidate.ask === 'song';
   const known = ownAnswer(candidate.artist, own);
   const [answer, setAnswer] = useState(known);
   // With the answer known the field stays out of the way; a wrong guess brings it back.
@@ -73,16 +82,16 @@ function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     if (!answer.trim()) return;
-    run(() => api.answerCandidate(candidate.pair, answer.trim()), (correct) => { if (!correct) { setStatus(t.candWrong); setTyping(true); } });
+    run(() => api.answerCandidate(candidate.pair, answer.trim()), (correct) => { if (!correct) { setStatus(song ? t.candSongWrong : t.candWrong); setTyping(true); } });
   };
   return (
-    <article className="link-card" aria-label={t.candTitle}>
+    <article className="link-card" aria-label={song ? t.candOneTitle : t.candTitle}>
       <FactList rows={rows} />
       <form className="notify" noValidate onSubmit={submit}>
-        <p className="quiet">{typing ? t.candAsk(candidate.artist) : t.candOwnAsk(candidate.artist, known)}</p>
+        <p className="quiet">{song ? t.candSongAsk : typing ? t.candAsk(candidate.artist) : t.candOwnAsk(candidate.artist, known)}</p>
         <div className="row">
-          {typing && <label className="sr" htmlFor={inputId}>{t.candLabel}</label>}
-          {typing && <input className="input" id={inputId} type="text" autoComplete="off" maxLength={120} placeholder={t.candLabel} value={answer} disabled={busy} onChange={(e) => setAnswer(e.target.value)} />}
+          {typing && <label className="sr" htmlFor={inputId}>{song ? t.candSongLabel : t.candLabel}</label>}
+          {typing && <input className="input" id={inputId} type="text" autoComplete="off" maxLength={120} placeholder={song ? t.candSongLabel : t.candLabel} value={answer} disabled={busy} onChange={(e) => setAnswer(e.target.value)} />}
           <button type="submit" className="btn" data-cand-yes disabled={busy || !answer.trim()}>{t.candYes}</button>
           {/* Saying no is final, so it takes a second click. */}
           <button type="button" className="btn-line btn-danger" data-cand-no disabled={busy} onClick={() => (noArmed ? run(() => api.rejectCandidate(candidate.pair), () => undefined) : setNoArmed(true))}>{noArmed ? t.noSure : t.no}</button>

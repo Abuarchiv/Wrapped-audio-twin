@@ -1212,6 +1212,69 @@ test('right after saving, a card that might be the twin comes first, and claimin
   expect(problems).toEqual([]);
 });
 
+test('one-way twin: a card that describes someone else\'s own details is offered as "a card describes you", the song check opens it, the card\'s owner hears nothing before and still has to say yes', async ({ browser, request }) => {
+  const tag = `W${Date.now().toString(36)}`, song = `${tag} Afterlight`;
+  const post = async (data: object): Promise<string> => {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, ...data } });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+  // Gus's Wrapped describes Olga. Olga's own Wrapped describes somebody else, so her connection card is another one.
+  const gus = await post({
+    self: { country: 'IS', age: 41 },
+    claim: { country: 'NZ', place: { label: 'Wellington', lat: -41.29, lon: 174.78 }, age: 37, sign: 'aquarius', listen: 'morning', joined: { y: 2011, m: 3 }, link: { artists: [`${tag} Neon Heron`, `${tag} Paper Orbit`], shared: 7, genre: 'Indie' }, gift: { title: song, artist: `${tag} Neon Heron`, plays: 40 } },
+  });
+  const olga = await post({
+    alias: 'Olga',
+    self: { country: 'NZ', place: { label: 'Wellington', lat: -41.3, lon: 174.8 }, age: 37, sign: 'aquarius', listen: 'morning', joined: { y: 2011, m: 3 } },
+    claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31, link: { artists: [`${tag} Trueno`, `${tag} Kacey`], shared: 5, genre: 'Latin R&B' } },
+  });
+  const open = async (key: string, view: string) => {
+    const context = await browser.newContext({ baseURL: `http://localhost:${Number(process.env.E2E_PORT) || 4391}` });
+    const page = await context.newPage();
+    const problems = watch(page);
+    await page.addInitScript((k) => localStorage.setItem('wat.key', k), key);
+    await page.goto(view);
+    return { page, problems };
+  };
+
+  // Gus is told nothing: nobody has said that the card is theirs.
+  const a = await open(gus, '/#/me');
+  await expect(a.page.locator('.me h1')).toHaveText(MESSAGES.en.openTitle);
+  await expect(a.page.locator('.link-card')).toHaveCount(0);
+
+  // Olga is told that a card describes someone like her, not that her twin is here, and is asked for the gifted song.
+  const b = await open(olga, '/#/saved');
+  await expect(b.page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.candOneTitle);
+  const card = b.page.locator('[data-twin-none] .link-card');
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText(MESSAGES.en.candSongAsk);
+  await expect(card, 'nothing of the card\'s music is shown').not.toContainText(tag);
+  await card.locator('input').fill(`${tag} Neon Heron`);
+  await card.locator('[data-cand-yes]').click();
+  await expect(card.locator('.status-live'), 'an artist is not the song').toHaveText(MESSAGES.en.candSongWrong);
+  await card.locator('input').fill(song.toLowerCase());
+  await card.locator('[data-cand-yes]').click();
+  await expect(b.page.locator('.story'), 'claimed: the story of the pair begins').toBeVisible();
+  await b.page.keyboard.press('Escape');
+
+  // Now Gus sees her, as he would see anyone who says "that is me", and the chat still waits for both.
+  await a.page.reload();
+  await skipStory(a.page);
+  await expect(a.page.locator('.me h1')).toHaveText(MESSAGES.en.outboundTitle);
+  await expect(a.page.locator('[data-chat]')).toHaveCount(0);
+  await a.page.click('[data-yes]');
+  await expect(a.page.locator('[data-waiting]')).toHaveText(MESSAGES.en.cn.sent);
+  await expect(a.page.locator('[data-chat]'), 'no chat until she says yes to being contacted').toHaveCount(0);
+  await b.page.goto('/#/me');
+  await b.page.reload();
+  await expect(b.page.locator('[data-chat]'), 'her answer is a yes to the pair, not yet to being contacted').toHaveCount(0);
+  await b.page.click('[data-sharenow]');
+  await skipStory(b.page); // both are in: connecting is told as a story
+  await expect(b.page.locator('[data-chat]')).toBeVisible();
+  expect([...a.problems, ...b.problems]).toEqual([]);
+});
+
 test('pictures that show no twin card say so above the card, and never leave an old card behind @phone', async ({ page }) => {
   const problems = watch(page);
   const BARCELONA = 'Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020';

@@ -6,7 +6,7 @@ import { session } from '../client/session.ts';
 import { markStorySeen } from '../client/story.ts';
 import type { MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
-import { Candidates } from './Candidates.tsx';
+import { Candidates, candidatesTitle } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyLink } from './KeyLink.tsx';
 import { Notify } from './Notify.tsx';
@@ -120,7 +120,7 @@ function NoTwinYet({ claim, people, mailStored, mailPending, onPeople, candidate
   };
   return (
     <section className="flow solo notwin" data-twin-none>
-      <h1 className="say big">{candidates.length ? t.candTitle : t.revTwinNone}</h1>
+      <h1 className="say big">{candidates.length ? candidatesTitle(candidates, t) : t.revTwinNone}</h1>
       {/* "Not here yet" would be wrong while a card here might be the twin's: claiming it is the one thing to do. */}
       <Candidates candidates={candidates} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={() => go('#/me')} own={claim.link.artists} titled={false} />
       {!candidates.length && <p className="quiet need-both" data-need-both>{t.revTwinNoneText}</p>}

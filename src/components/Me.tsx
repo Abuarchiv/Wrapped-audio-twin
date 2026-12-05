@@ -14,7 +14,7 @@ import { useTitleFocus } from './hooks.ts';
 import { CardAdmin } from './CardAdmin.tsx';
 import { HomeTabs } from './HomeTabs.tsx';
 import { Messages } from './Messages.tsx';
-import { Candidates } from './Candidates.tsx';
+import { Candidates, candidatesTitle } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { KeyLink } from './KeyLink.tsx';
@@ -300,7 +300,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
     <section className="me">
       <div className="duo" aria-hidden="true" ref={duo} />
       <header className="me-head">
-        <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : asking ? t.candTitle : t.openTitle}</h1>
+        <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : asking ? candidatesTitle(status.candidates, t) : t.openTitle}</h1>
         {lede && <p className="lede">{lede}</p>}
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>

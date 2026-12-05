@@ -175,3 +175,45 @@ for (const own of ['full', 'quick', 'none'] as const) {
     if (own === 'full') assert.ok(r.seen >= 0.8);
   });
 }
+
+// The same one-way case behind a check: B told the site every basic (not the music), and the card that describes B is
+// offered to B, not shown as a connection. People without a twin are in the crowd and must not be offered strangers' cards.
+function oneWayOffers(): { seen: number; asked: number; falseOffers: number; longest: number; wrong: number } {
+  const list: StoredEntry[] = [];
+  const gift = (): object => ({ title: `Song ${int(1, 400)}`, artist: pick(POP) });
+  const claimOf = (about: Person, artists: string[]): object => ({ ...(cardOf(about, artists) as object), gift: gift() });
+  for (let i = 0; i < 800; i++) list.push(make(`w${i}`, { ...person(), artists: [pick(POP), pick(POP), pick(POP)], genres: ['pop'] }, claimOf(person(), [pick(POP), pick(POP)])));
+  const pairs = new Set<string>();
+  for (let i = 0; i < 40; i++) {
+    const b = person();
+    // Twins almost never live in one country, and the matcher counts two people from one country against the pair.
+    let a = person();
+    while (a.country === b.country) a = person();
+    list.push(
+      make(`oa${i}`, { ...a, artists: [pick(POP)], genres: ['pop'] }, claimOf(b, [pick(NICHE), pick(POP)])),
+      make(`ob${i}`, b, claimOf(person(), [pick(POP), pick(POP)])),
+    );
+    pairs.add(pairKey(`oa${i}`, `ob${i}`));
+  }
+  const st = buildStats(list);
+  let seen = 0, asked = 0, falseOffers = 0, longest = 0, wrong = 0, people = 0;
+  for (const u of list.filter((e) => !e.id.startsWith('w') || rnd() < 0.2)) {
+    const s = statusFor(u, list, new Map(), st);
+    wrong += s.links.filter((l) => !pairs.has(l.pair)).length;
+    longest = Math.max(longest, s.candidates.length);
+    for (const c of s.candidates) {
+      if (pairs.has(c.pair) && u.id.startsWith('ob')) { seen++; if (c.ask === 'song') asked++; } else if (!pairs.has(c.pair)) falseOffers++;
+    }
+    if (!u.id.startsWith('o')) people++;
+  }
+  return { seen: seen / pairs.size, asked: asked / Math.max(seen, 1), falseOffers: falseOffers / people, longest, wrong };
+}
+test('one-way twins who told every basic: the card that describes them is offered behind the gifted song, strangers get no offers, no false connection', () => {
+  const r = oneWayOffers();
+  console.log(`  one-way offers: ${Math.round(r.seen * 100)} % of the described people are offered the card (${Math.round(r.asked * 100)} % of those with the song question), ${r.falseOffers.toFixed(3)} false offers per person, longest list ${r.longest}, ${r.wrong} false connections`);
+  assert.equal(r.wrong, 0);
+  assert.ok(r.seen >= 0.9);
+  assert.equal(r.asked, 1, 'a card with another connection card asks for the song');
+  assert.ok(r.falseOffers <= 0.05, `${r.falseOffers} false offers per person`);
+  assert.ok(r.longest <= 3);
+});

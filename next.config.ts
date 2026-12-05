@@ -27,6 +27,8 @@ const config: NextConfig = {
       { source: file('/land.webp'), locale: false, headers: [ONE_WEEK] },
       // Not hashed and render-blocking: a changed rule must reach returning visitors at once, like the app's own code.
       { source: file('/route.js'), locale: false, headers: [NO_CACHE] },
+      // Pictures with fixed names that change rarely: the logo is on every page and was asked for again at every visit.
+      ...['/brand/:path*', '/guide-art/:path*', '/og/:path*', '/og.jpg', '/icon-:size.png', '/apple-touch-icon.png', '/favicon.png'].map((path) => ({ source: file(path), locale: false as const, headers: [ONE_WEEK] })),
       { source: file('/sw.js'), locale: false, headers: [NO_CACHE] },
       { source: file('/manifest.webmanifest'), locale: false, headers: [NO_CACHE] },
     ];

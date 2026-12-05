@@ -398,6 +398,7 @@ export const en = {
   privacyLink: 'What happens with your data',
   install: 'Install app',
   installHint: 'Tap Share, then Add to Home Screen',
+  calm: 'Calm background',
   f: { country: 'Country', place: 'Place', age: 'Age', sign: 'Star sign', listen: 'Listening time', joined: 'Joined', linkArtist0: 'Connection artist', linkArtist1: 'Connection artist', linkGenre: 'Shared genre', linkSong: 'Shared song', giftSong: 'Gifted song', giftArtist: 'Gifted song artist', cardPair: 'Connection artists', cardArtist: 'Connection artist', cardShared: 'Shared top artists', cardGenre: 'Shared genre', cardSong: 'Shared song', sameCountry: 'Country of the twin' },
   signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
   listens: ['Morning', 'Afternoon', 'Early evening', 'Late night'],

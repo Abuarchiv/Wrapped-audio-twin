@@ -1,9 +1,10 @@
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { api, ApiError } from '../client/api.ts';
+import { calmStore } from '../client/calm.ts';
 import { attention } from '../client/cards.ts';
 import { hashStore, isHomeView } from '../client/hash-route.ts';
 import type { View } from '../client/hash-route.ts';
@@ -63,6 +64,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   // The question is a dialog: focus goes to the safe answer, and the page under it waits (see `inert` on main).
   useEffect(() => { if (offered) keepRef.current?.focus(); }, [offered]);
   const [stage, setStage] = useState<Stage | null>(null);
+  const calm = useSyncExternalStore(calmStore.subscribe, calmStore.get, () => false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number; failed: boolean }>({ data: null, fresh: 0, failed: false });
   const layout = useLayoutTick();
@@ -85,6 +87,12 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   useLayoutEffect(() => {
     if (stage && (view !== null || !sessionKey || !home)) document.documentElement.removeAttribute('data-app');
   }, [stage, view, sessionKey, home]);
+
+  // The scene holds still on request, and so does the arrow that nudges (the stylesheet reads the attribute).
+  useEffect(() => {
+    stage?.field.hold(calm);
+    document.documentElement.toggleAttribute('data-calm', calm);
+  }, [stage, calm]);
 
   // A link that carries the key ("#/me?k=…") signs this device in. The key then leaves the address bar.
   useEffect(() => {
@@ -228,6 +236,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
             <span className="source-text">Open Source</span>
           </a>
           <InstallButton t={t} />
+          <button type="button" className="calm" aria-pressed={calm} onClick={() => calmStore.set(!calm)}>{t.calm}</button>
           <select id="lang" aria-label={t.language} value={locale} onChange={(e) => changeLanguage(e.target.value)}>
             {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
           </select>

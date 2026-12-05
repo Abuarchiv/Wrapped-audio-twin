@@ -19,7 +19,7 @@ export const pl: Messages = {
   language: 'Język',
   guide: 'Jak to działa',
   guidesLabel: 'Poradniki',
-  guideNav: { 'what-is-audio-twin': 'Czym jest Audio Twin?', 'audio-twin-match': 'Dopasowanie Audio Twin', 'audio-twin-card-checklist': 'Lista kart', 'audio-twin-not-showing': 'Nie widać twina?', 'contact-audio-twin': 'Kontakt z twinem', 'spotify-wrapped-2026': 'Wrapped 2026' },
+  guideNav: { 'what-is-audio-twin': 'Czym jest Audio Twin?', 'audio-twin-match': 'Dopasowanie Audio Twin', 'audio-twin-card-checklist': 'Lista kart', 'audio-twin-not-showing': 'Nie widać twina?', 'contact-audio-twin': 'Kontakt z twinem', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Najczęstsze pytania', 'is-audio-twin-finder-safe': 'Czy to bezpieczne?', 'audio-twin-finders-compared': 'Porównanie stron' },
   metaTitle: 'Jak znaleźć swojego Audio Twin ze Spotify Wrapped 2026',
   metaDesc: 'Jak znaleźć swojego Audio Twin, czyli muzycznego bliźniaka ze Spotify Wrapped 2026? Dodaj zrzuty ekranu, a czat otworzy się dopiero, gdy oboje się zgodzicie.',
   noscript: 'Wrapped Audio Twin potrzebuje JavaScriptu, żeby zapisać twoją kartę i znaleźć twojego twina.',

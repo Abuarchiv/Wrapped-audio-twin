@@ -23,13 +23,28 @@ A pull request has to pass all of these. CI runs the same commands.
 ```sh
 npm run typecheck
 npm run lint
-npm test                               # unit and API tests, about a minute
+npm test                               # unit and API tests: 1.5 minutes in CI, 4 to 9 minutes on a laptop
 npx playwright install chromium        # once
-npm run test:e2e                       # builds the site and drives it in a browser, about 3 minutes
+npm run test:e2e                       # builds the site and drives it in a browser: 15 to 40 minutes on a laptop
 ```
 
-The unit and API tests use SQLite. Production uses Postgres, and CI runs the same tests against one. To do that
-locally, point `TEST_DATABASE_URL` at an empty database (each test file creates a schema of its own in it and removes it):
+The whole end-to-end suite runs one test at a time, because all tests share one server and its rate limits. CI
+splits it into four shards that each build the site, start their own server and take 3 to 8 minutes. To run one
+shard, one file or one test locally:
+
+```sh
+npm run test:e2e -- --shard=1/4
+npx playwright test e2e/share.spec.ts
+npx playwright test -g "Is a card already describing you"
+node --test test/api.test.ts           # one file of the unit and API tests
+```
+
+CI also runs `npm audit --omit=dev --audit-level=high`: a known high-severity hole in a runtime dependency fails the
+build. Dev dependencies are left out because they never reach the live site.
+
+The unit and API tests use SQLite. Production uses Postgres, and CI runs every test file that opens a store or starts
+the API (about 40 seconds) against one as well. To do that locally, point `TEST_DATABASE_URL` at an empty database
+(each test file creates a schema of its own in it and removes it):
 
 ```sh
 TEST_DATABASE_URL=postgres://user:pw@127.0.0.1:5432/wat_test npm test

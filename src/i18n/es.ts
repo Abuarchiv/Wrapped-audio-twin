@@ -435,6 +435,9 @@ export const es: Messages = {
   mailStopText: 'Un clic borra tu dirección. Tu tarjeta se queda como está.',
   mailStopBtn: 'Darse de baja',
   mailStopped: 'Hecho. Tu dirección está borrada.',
+  mailGoneTitle: 'Este enlace ya no funciona',
+  mailGoneOk: 'Puede que un correo más reciente lo haya sustituido. Abre tu búsqueda y pulsa allí «Enviar el correo otra vez».',
+  mailGoneStop: 'Puede que tu dirección ya esté borrada o que un correo más reciente haya sustituido este enlace. Si te siguen llegando correos, usa el enlace del más reciente.',
   yRole: 'historia',
   yOf: (i, n) => `Tu coincidencia, imagen ${i} de ${n}`,
   ySkip: 'Omitir',
@@ -534,6 +537,7 @@ export const es: Messages = {
   pplReportSure: '¿Denunciar y ocultar para siempre?',
   errors: {
     rate_limited: 'Demasiadas peticiones desde esta conexión en poco tiempo. Inténtalo de nuevo en una hora.',
+    rate_limited_day: 'Has llegado al límite de hoy. Inténtalo de nuevo mañana.',
     unauthorized: 'Este enlace no es válido o la tarjeta fue eliminada.',
     mail_link_invalid: 'Este enlace ya no es válido.',
     link_gone: 'Esta conexión ya no está visible.',

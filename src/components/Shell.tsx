@@ -242,9 +242,14 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
           </a>
           <InstallButton t={t} />
           <button type="button" className="calm" aria-pressed={calm} onClick={() => calmStore.set(!calm)}>{t.calm}</button>
-          <select id="lang" aria-label={t.language} value={locale} onChange={(e) => changeLanguage(e.target.value)}>
-            {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
-          </select>
+          {/* The name is drawn in the footer's small type; the select over it keeps the 16 px text iPhones need not to zoom.
+              All names lie on one spot, so the item is as wide as the longest, as the select itself was. */}
+          <span className="lang">
+            <span aria-hidden="true">{LOCALES.map((l) => <span key={l} data-on={l === locale || undefined}>{LOCALE_NAMES[l]}</span>)}</span>
+            <select id="lang" aria-label={t.language} value={locale} onChange={(e) => changeLanguage(e.target.value)}>
+              {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
+            </select>
+          </span>
         </footer>
       </AppContext>
     </SiteContext>

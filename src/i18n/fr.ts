@@ -435,6 +435,9 @@ export const fr: Messages = {
   mailStopText: 'Un clic supprime ton adresse. Ta carte reste telle quelle.',
   mailStopBtn: 'Se désabonner',
   mailStopped: 'C’est fait. Ton adresse est supprimée.',
+  mailGoneTitle: 'Ce lien ne fonctionne plus',
+  mailGoneOk: 'Un e-mail plus récent l’a peut-être remplacé. Ouvre ta recherche et appuie sur « Renvoyer l’e-mail ».',
+  mailGoneStop: 'Ton adresse est peut-être déjà supprimée, ou un e-mail plus récent a remplacé ce lien. Si tu reçois encore des e-mails, utilise le lien du plus récent.',
   yRole: 'histoire',
   yOf: (i, n) => `Ton match, image ${i} sur ${n}`,
   ySkip: 'Passer',
@@ -534,6 +537,7 @@ export const fr: Messages = {
   pplReportSure: 'Signaler et masquer pour toujours ?',
   errors: {
     rate_limited: 'Trop de requêtes depuis cette connexion en peu de temps. Réessaie dans une heure.',
+    rate_limited_day: 'C’est la limite pour aujourd’hui. Réessaie demain.',
     unauthorized: 'Ce lien n’est pas valide ou la carte a été supprimée.',
     mail_link_invalid: 'Ce lien n’est plus valide.',
     link_gone: 'Cette connexion n’est plus visible.',

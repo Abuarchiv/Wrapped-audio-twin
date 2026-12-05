@@ -1003,11 +1003,31 @@ test('views behind the "#": legal texts, mail links, the old German addresses', 
   await page.locator('.legal-page a[href="#/"]').click();
   await expect(page.locator('.drop')).toBeVisible();
 
+  // An old or used mail link says so, and leads on instead of offering the same button again.
   await page.goto('/#/mail?c=not-a-real-code&do=stop');
   await page.reload();
   await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailStopTitle);
   await page.click('[data-mailgo]');
-  await expect(page.locator('.status-live')).toHaveText(MESSAGES.en.errors.mail_link_invalid);
+  await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailGoneTitle);
+  await expect(page.locator('[data-mail-gone] .quiet')).toHaveText(MESSAGES.en.mailGoneStop);
+  await expect(page.locator('[data-mailgo]')).toHaveCount(0);
+  await expect(page.locator('[data-mail-gone] a.btn')).toHaveAttribute('href', '#/');
+  await page.goto('/#/mail?c=not-a-real-code');
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailOkTitle);
+  await page.click('[data-mailgo]');
+  await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailGoneTitle);
+  await expect(page.locator('[data-mail-gone] .quiet')).toHaveText(MESSAGES.en.mailGoneOk);
+  await expect(page.locator('[data-mailgo]')).toHaveCount(0);
+  await expect(page.locator('[data-mail-gone] a.btn'), 'without a card in this browser, the way back is the private link').toHaveAttribute('href', '#/key');
+  // A link that works looks as before.
+  await page.route('**/api/mail/', (route) => route.fulfill({ json: { state: 'ok' } }));
+  await page.goto('/#/mail?c=a-real-code');
+  await page.reload();
+  await page.click('[data-mailgo]');
+  await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailConfirmed);
+  await expect(page.locator('[data-mail-gone]')).toHaveCount(0);
+  await page.unroute('**/api/mail/');
 
   // The state of the whole search: totals only, with the way into the form.
   await page.goto('/#/pulse');

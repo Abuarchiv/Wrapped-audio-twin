@@ -1,6 +1,6 @@
 // People like you: everyone who opted in and shares something with a card, ranked by what they share.
 // Both directions: only people who are listed themselves see the list.
-import { km, norm, pairKey, same } from './match.ts';
+import { km, norm, pairKey, same, sameOnCardNorm } from './match.ts';
 import type { ClaimCard, Entry, Place, GroupKind, PeopleGroup, PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry, TwinSummary } from './types.ts';
 
 export const PAGE = 20;
@@ -44,12 +44,39 @@ const tidyPlaced = (p: Place | null): Place | null => (p ? { ...p, label: tidyPl
 /** A stored card as it should always have been written: cards saved before these clean-ups still read right everywhere (chats, mails). */
 export const tidied = <E extends Entry>(e: E): E => ({ ...e, alias: tidyName(e.alias), self: { ...e.self, place: tidyPlaced(e.self.place) }, claim: { ...e.claim, place: tidyPlaced(e.claim.place) } });
 
+/**
+ * A text as words, keeping what `norm` drops on purpose: "(feat. …)", "ft. …", "(with …)" and "[… Remix]" name another
+ * artist, and the text a stranger reads still shows it.
+ */
+const wordsOf = (s: string | null | undefined): string[] =>
+  (s ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean);
+
+/**
+ * Whether a name or a song from a person's own lists would tell a stranger what keeps anybody from posing as this person's
+ * twin: the second artist on the connection card (the check question, and half of the pair a card needs to mirror theirs
+ * beyond doubt), the song that card names and the gifted song (the other check question). Twins share their taste, so a
+ * person's own top artists and songs usually hold all three. A secret counts when any run of the text's words, credits
+ * and brackets included, is the secret as the two connection cards compare names (`sameOnCard`), so neither a credit
+ * ("Hielo (feat. Kacey Musgraves)", "Karol G & Kacey Musgraves") nor a slip of one letter is a way round. A short secret
+ * hides every name that holds it as a word: hidden "Air" also hides "Air Supply". That is more than needed, and accepted,
+ * because "Air Supply" could as well be a credit of Air, and hiding too much costs a name in a list, too little a twin.
+ */
+export function givesAway(e: Pick<StoredEntry, 'claim'>, ...texts: (string | null | undefined)[]): boolean {
+  const { link, gift } = e.claim;
+  // A secret in its own credited form ("Mamichula (feat. X)") is found by its title alone, which is what `norm` keeps.
+  const secrets = [link.artists[1], link.song?.title, gift.title].map(norm).filter(Boolean).map((k) => ({ k, n: k.split(' ').length }));
+  return texts.some((t) => {
+    const forms = [wordsOf(t), norm(t).split(' ').filter(Boolean)];
+    return secrets.some(({ k, n }) => forms.some((w) => w.some((_, i) => i + n <= w.length && sameOnCardNorm(w.slice(i, i + n).join(' '), k))));
+  });
+}
+
 export function musicOf(e: Pick<StoredEntry, 'self' | 'claim'>): { artists: string[]; genres: string[] } {
   const { link } = e.claim;
   return {
-    // Only the first artist: profiles show it anyway (see `twinSummary`), while the second one is what makes a twin
-    // match and must never be learnable from this list.
-    artists: e.self.artists.length ? e.self.artists : link.artists.slice(0, 1),
+    // Only the first connection artist: the second one is what makes a twin match and must never be learnable from this
+    // list, not even as one of the person's own top artists (see `givesAway`).
+    artists: (e.self.artists.length ? e.self.artists : link.artists.slice(0, 1)).filter((a) => !givesAway(e, a)),
     genres: e.self.genres.length ? e.self.genres : link.genre ? [link.genre] : [],
   };
 }
@@ -136,14 +163,14 @@ export function roundKm(d: number): number {
   return Math.max(10, Math.round(d / step) * step);
 }
 
-/** The twin card for a profile: never the second connection artist. Null when the card says none of this. */
+/**
+ * The twin card for a profile: its first connection artist and nothing else, or null when the card names none. Never the
+ * twin's own facts: put next to the person's own facts, which the profile shows, they are both halves of a card that
+ * mirrors theirs. The first artist is no secret: the card's own invitations show it, and the person's top artists hold it.
+ */
 export function twinSummary(c: ClaimCard): TwinSummary | null {
-  const t: TwinSummary = {
-    country: c.country, place: tidyPlace(c.place?.label), age: c.age, sign: c.sign, listen: c.listen, joined: c.joined,
-    artist: c.link.artists[0] ?? null, shared: c.link.shared, genre: c.link.genre, song: c.link.song,
-    gift: c.gift.title ? { title: c.gift.title, artist: c.gift.artist, plays: c.gift.plays } : null,
-  };
-  return Object.values(t).some((v) => v != null) ? t : null;
+  const artist = c.link.artists[0];
+  return artist ? { artist } : null;
 }
 
 /** The profile of `x` as `u` sees it, or null when `x` is not listed for `u`. `x` itself with `u === x`: how others see it. */
@@ -153,7 +180,7 @@ export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinP
   // Seen by someone who shares nothing: one's own profile shows exactly what others see, without "in common".
   const viewer: StoredEntry = own ? { ...u, id: '', self: { ...u.self, artists: [], genres: [], songs: [], place: null, country: null, age: null, sign: null, listen: null, joined: null }, claim: { ...u.claim, link: { ...u.claim.link, artists: [], genre: null } } } : u;
   const { person, ordered, shared } = compare(viewer, x, own ? '' : pairKey(u.id, x.id), hellos);
-  const songs = x.self.songs.slice(0, 10).map((s) => ({ ...s, shared: viewer.self.songs.some((m) => same(m.title, s.title) && (!m.artist || !s.artist || same(m.artist, s.artist))) }));
+  const songs = x.self.songs.filter((s) => !givesAway(x, s.title, s.artist)).slice(0, 10).map((s) => ({ ...s, shared: viewer.self.songs.some((m) => same(m.title, s.title) && (!m.artist || !s.artist || same(m.artist, s.artist))) }));
   const a = geo(viewer.self.place), b = geo(x.self.place);
   return {
     ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(musicOf(x).genres), joined: x.self.joined, songs,

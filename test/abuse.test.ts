@@ -2,13 +2,17 @@
 // links and handles in names and bios, a photo that is not a photo, hiding someone's photo, reading coordinates back.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CandidateResponse, CreateEntryResponse, ErrorResponse, MailActionResponse, MeResponse, PeopleResponse, PersonProfile } from '../src/domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, ErrorResponse, MailActionResponse, MeResponse, PeopleResponse, Person, PersonProfile, StoredEntry } from '../src/domain/types.ts';
+import { answers, buildStats, norm, pairKey, prepare, sameOnCard, score, statusFor, threshold } from '../src/domain/match.ts';
+import { profileFor } from '../src/domain/people.ts';
+import { normalizeEntry } from '../src/server/entry.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { createApi, mailbox, network } from '../src/server/api.ts';
 import { photoData } from '../src/server/photo.ts';
 import { openStore, REPORTER_AGE_MS, sqliteDriver } from '../src/server/store.ts';
 import { startApi } from './helpers/api-server.ts';
-import { ANA } from './helpers/cards.ts';
+import { ANA, BEA } from './helpers/cards.ts';
+import { population, reseed } from './helpers/populations.ts';
 
 type Server = Awaited<ReturnType<typeof startApi>>;
 const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
@@ -364,4 +368,184 @@ test('distance: a profile shows none for a card that gives coordinates but no pl
   } finally {
     await s.close();
   }
+});
+
+// A listed person whose own lists hold what their connection card shares, as twins' lists do: both connection artists
+// (the second spelled one letter off), the song the card names, a song by the second artist and the gifted song.
+const OPEN_BOOK = {
+  ...ANA, visible: true,
+  self: { ...ANA.self, artists: ['Trueno', 'Rosalía', 'Bad Bunny', 'Kacey Musgravs', 'Feid', 'Quevedo', 'Karol G', 'Mora'], genres: ['latin r&b', 'reggaeton'],
+    songs: ['Tusa - Karol G', 'Golden Hour - Kacey Musgraves', 'Mamichula - Trueno', 'Bby Wow - Karol G', 'Despechá - Rosalía'] },
+  claim: { ...ANA.claim, link: { ...ANA.claim.link, song: { title: 'Mamichula', artist: 'Trueno' } } },
+};
+/** Every text in a reply, as a stranger reads it. */
+const textsOf = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(textsOf) : v && typeof v === 'object' ? Object.values(v).flatMap(textsOf) : []);
+/** Whether a text names `secret` the way the matcher compares the two connection cards, or holds it as a word. */
+const names = (text: string, secret: string): boolean => sameOnCard(text, secret) || ` ${norm(text)} `.includes(` ${norm(secret)} `);
+const SECRETS = ['Kacey Musgraves', 'Mamichula', 'Bby Wow'];
+
+test('a listed person\'s list entry, profile and first look never give away the second connection artist, the card\'s song or the gifted song, not even one letter off', async () => {
+  const s = await startApi();
+  try {
+    const owner = (await s.call<CreateEntryResponse>('POST', '/api/entries', OPEN_BOOK)).json.token;
+    // Viewers who hold every secret themselves: what they share with the person would name it.
+    const mine = { country: 'FR', age: 40, artists: ['Trueno', 'Kacey Musgraves', 'Rosalía'], songs: ['Golden Hour - Kacey Musgraves', 'Mamichula - Trueno', 'Bby Wow - Karol G'] };
+    const scout = (await s.call<CreateEntryResponse>('POST', '/api/entries', person('Scout', { self: mine }))).json.token;
+    const peek = (await s.call<CreateEntryResponse>('POST', '/api/entries', person('Peek', { visible: false, self: mine }))).json.token;
+    const list = (await s.call<PeopleResponse>('POST', '/api/me/people', {}, scout)).json;
+    const pair = list.people.find((p) => p.alias === 'Ana')?.pair;
+    assert.ok(pair, 'the person is listed for the scout');
+    // Of the lists, what they say about her: the scout is listed too, and their own artists are theirs to show.
+    const hers = (people: readonly Person[] | undefined): Person[] => (people ?? []).filter((p) => p.alias === 'Ana');
+    const rows = (await s.call<PeopleResponse>('POST', '/api/me/people', { rows: true }, scout)).json;
+    const firstLook = hers((await s.call<PeopleResponse>('POST', '/api/me/people', {}, peek)).json.teaser);
+    assert.equal(firstLook.length, 1, 'the first look shows her');
+    const replies = {
+      list: hers(list.people), rows: (rows.groups ?? []).map((g) => ({ ...g, people: hers(g.people) })), firstLook,
+      profile: (await s.call<PersonProfile>('POST', '/api/me/profile', { pair }, scout)).json,
+      own: (await s.call('POST', '/api/me/profile', {}, owner)).json,
+      pulse: (await s.call('GET', '/api/pulse')).json, artists: (await s.call('GET', '/api/artists')).json,
+    };
+    for (const [where, reply] of Object.entries(replies)) {
+      for (const text of textsOf(reply)) for (const secret of SECRETS) assert.equal(names(text, secret), false, `${where}: "${text}" gives away "${secret}"`);
+    }
+    assert.deepEqual(replies.profile.twin, { artist: 'Trueno' }, 'of the twin card only the first connection artist, which the card\'s own invitations show');
+    // Searching the list for the hidden artist does not find the person either.
+    assert.equal((await s.call<PeopleResponse>('POST', '/api/me/people', { q: 'Kacey' }, scout)).json.people.some((p) => p.alias === 'Ana'), false);
+  } finally {
+    await s.close();
+  }
+});
+
+/** Invented cards around the person: the dense populations of the stress tests, as many as asked for. */
+function crowdOf(n: number): StoredEntry[] {
+  const out: StoredEntry[] = [];
+  for (let k = 0; out.length < n; k++) {
+    reseed(1000 + k);
+    for (const e of population({ niche: k % 2 === 1 }).list) if (out.length < n) out.push({ ...e, id: `k${k}-${e.id}` });
+  }
+  reseed(42);
+  return out;
+}
+const stored = (id: string, card: object): StoredEntry => ({ ...normalizeEntry({ contact: '', consent: { adult: true, store: true }, ...card }), id });
+
+/**
+ * Every card a stranger could write from what they can read about the person (their list entry, their profile and their first
+ * look hold nothing the profile does not): the person's own facts as the twin's, the profile's twin card as one's own, and
+ * each artist the person shows tried as the second connection artist. The strongest a copy can be.
+ */
+function copies(p: PersonProfile): { name: string; card: object }[] {
+  const first = p.twin && 'artist' in p.twin ? p.twin.artist : null;
+  const t = (p.twin ?? {}) as Partial<Record<'country' | 'place' | 'age' | 'sign' | 'listen' | 'joined' | 'shared' | 'genre' | 'song' | 'gift', unknown>>;
+  const songs = p.songs.map((x) => (x.artist ? `${x.title} - ${x.artist}` : x.title));
+  const claimed = { country: p.country, place: p.place ? { label: p.place, lat: 52.52, lon: 13.4 } : null, age: p.age, sign: p.sign, listen: p.listen, joined: p.joined };
+  const own = { country: t.country ?? null, place: typeof t.place === 'string' ? { label: t.place, lat: 41.39, lon: 2.17 } : null, age: t.age ?? null, sign: t.sign ?? null, listen: t.listen ?? null, joined: t.joined ?? null };
+  const gift = t.gift as { title: string; artist: string | null } | undefined;
+  const out: { name: string; card: object }[] = [];
+  for (const one of first ? [first] : p.artists) {
+    for (const second of [null, ...p.artists.filter((a) => a !== one)]) {
+      const pair = second ? [one, second] : [one];
+      const link = { artists: pair, shared: t.shared ?? null, genre: t.genre ?? p.genres[0] ?? null, song: t.song ?? p.songs[0] ?? null };
+      out.push({ name: `mirror ${pair.join(' + ')}`, card: {
+        self: { ...own, artists: [...new Set([...pair, ...p.artists])].slice(0, 10), genres: [t.genre, ...p.genres].filter(Boolean).slice(0, 10), songs: [gift ? `${gift.title} - ${gift.artist ?? ''}` : null, ...songs].filter(Boolean).slice(0, 10) },
+        claim: { ...claimed, link, gift: p.songs[1] ?? null },
+      } });
+    }
+  }
+  return out;
+}
+
+for (const n of [2000, 5000]) {
+  test(`a card copied from a listed person's profile is never their twin, with ${n.toLocaleString('en')} other cards, with and without the real twin`, () => {
+    const crowd = crowdOf(n);
+    const ana = stored('ana', OPEN_BOOK), scout = stored('scout', person('Scout', { self: { country: 'FR', age: 40, artists: ['Trueno'] } }));
+    const bea = stored('bea', { ...BEA, claim: { ...BEA.claim, link: { ...BEA.claim.link, artists: ['Kacey Musgraves', 'Trueno'], song: { title: 'Mamichula', artist: 'Trueno' } } } });
+    const p = profileFor(scout, ana, new Map(), new Set());
+    assert.ok(p);
+    for (const twin of [false, true]) {
+      const cards = [...crowd, ana, scout, ...(twin ? [bea] : [])];
+      let strongest = { name: '', out: -Infinity };
+      for (const { name, card } of copies(p)) {
+        const fake = stored('fake', card), all = [...cards, fake], st = buildStats(all);
+        const mine = statusFor(ana, all, new Map(), st), hers = statusFor(fake, all, new Map(), st);
+        const l = mine.links.find((x) => x.pair === pairKey('ana', 'fake'));
+        // Her own facts are in the list for anyone to read, so a copy of them reads like a card that describes her: a one-way
+        // card, as any real one-way twin's. What it must never be is her twin: found from her own card too, or beyond doubt.
+        assert.ok(!l || (l.kind === 'inbound' && !l.sure), `${name}: ${l?.kind}${l?.sure ? ', sure' : ''}`);
+        assert.equal(hers.links.some((x) => x.pair === pairKey('ana', 'fake')), false, `${name}: the copy sees her`);
+        if (twin) assert.ok(mine.links.some((x) => x.pair === pairKey('ana', 'bea') && x.kind === 'mutual' && x.sure), `${name}: the real twin is still found beyond doubt`);
+        const out = score(prepare(ana, st), fake).bits;
+        if (out > strongest.out) strongest = { name, out };
+      }
+      // Her own taste holds her connection card's first artist and genre, so a copy gets bits from her twin card too. It cannot
+      // get what would make them count: three of the twin's basics, or the second artist.
+      console.log(`  ${n} cards, real twin ${twin ? 'there' : 'away'}: the strongest copy (${strongest.name}) gets ${strongest.out.toFixed(1)} bits from her own twin card, none from its basics (bar ${threshold(cards.length + 1).toFixed(1)} with three basics, or the pair)`);
+    }
+  });
+}
+
+test('the check question of a possible twin cannot be answered with anything a stranger can read about the person', async () => {
+  const s = await startApi();
+  try {
+    await s.call('POST', '/api/entries', OPEN_BOOK);
+    const scout = (await s.call<CreateEntryResponse>('POST', '/api/entries', person('Scout', { self: { country: 'FR', age: 40, artists: ['Trueno'] } }))).json.token;
+    const pair = (await s.call<PeopleResponse>('POST', '/api/me/people', {}, scout)).json.people.find((p) => p.alias === 'Ana')?.pair;
+    const profile = (await s.call<PersonProfile>('POST', '/api/me/profile', { pair }, scout)).json;
+    const readable = [...new Set([...textsOf(profile), ...profile.songs.map((x) => `${x.title} - ${x.artist ?? ''}`)])];
+    // Both questions a card can ask, the artist and the gifted song, against everything the profile shows.
+    const ana = stored('ana', OPEN_BOOK);
+    const right = readable.filter((guess) => answers(ana, 'artist', guess) || answers(ana, 'song', guess));
+    assert.deepEqual(right, []);
+  } finally {
+    await s.close();
+  }
+});
+
+// The same person, but the hidden names sit in credits that a name comparison strips ("feat.", "ft.", "with", a remix
+// in brackets) or inside an artist entry that credits two artists, and once spelled one letter off.
+const CREDITS = {
+  ...OPEN_BOOK,
+  self: { ...OPEN_BOOK.self, artists: ['Trueno', 'Rosalía', 'Feid', 'Quevedo', 'Mora feat. Kacey Musgraves', 'Karol G & Kacey Musgravs'],
+    songs: ['Hielo (feat. Kacey Musgraves)', 'Duet ft. Kacey Musgraves - Trueno', 'Night Drive (with Kacey Musgravs) - Feid', 'Tusa [Kacey Musgraves Remix] - Karol G', 'Despechá - Rosalía'] },
+};
+
+test('a name in a credit, a remix or a shared artist entry gives the hidden artist away as well, and is left out wherever a stranger reads the person', async () => {
+  const s = await startApi();
+  try {
+    const owner = (await s.call<CreateEntryResponse>('POST', '/api/entries', CREDITS)).json.token;
+    const mine = { country: 'FR', age: 40, artists: ['Trueno', 'Feid', 'Rosalía'] };
+    const scout = (await s.call<CreateEntryResponse>('POST', '/api/entries', person('Scout', { self: mine }))).json.token;
+    const peek = (await s.call<CreateEntryResponse>('POST', '/api/entries', person('Peek', { visible: false, self: mine }))).json.token;
+    const hers = (people: readonly Person[] | undefined): Person[] => (people ?? []).filter((p) => p.alias === 'Ana');
+    const pair = (await s.call<PeopleResponse>('POST', '/api/me/people', {}, scout)).json.people.find((p) => p.alias === 'Ana')?.pair ?? '';
+    // Both say hi: the chat list shows the artists the two share.
+    await s.call('POST', '/api/me/hello', { pair }, scout);
+    await s.call('POST', '/api/me/hello', { pair }, owner);
+    const replies = {
+      list: hers((await s.call<PeopleResponse>('POST', '/api/me/people', {}, scout)).json.people),
+      search: hers((await s.call<PeopleResponse>('POST', '/api/me/people', { q: 'Mora' }, scout)).json.people),
+      firstLook: hers((await s.call<PeopleResponse>('POST', '/api/me/people', {}, peek)).json.teaser),
+      profile: (await s.call<PersonProfile>('POST', '/api/me/profile', { pair }, scout)).json,
+      chats: (await s.call<MeResponse>('GET', '/api/me', undefined, scout)).json.chats,
+    };
+    assert.equal(replies.firstLook.length, 1, 'the first look shows her');
+    assert.ok(replies.chats.some((c) => c.pair === pair), 'the two have a chat');
+    const secret = 'Kacey Musgraves', parts = (text: string): string[] => text.split(/[\s()[\],&-]+/).filter(Boolean);
+    for (const [where, reply] of Object.entries(replies)) {
+      for (const text of textsOf(reply)) {
+        // Every run of two words of the text, compared as the connection cards are: one letter off counts.
+        const words = parts(text), pairs = words.slice(1).map((w, i) => `${words[i]} ${w}`);
+        assert.equal(pairs.some((p) => sameOnCard(p, secret)), false, `${where}: "${text}" gives away "${secret}"`);
+      }
+    }
+    assert.deepEqual(replies.profile.songs.map((x) => x.title), ['Despechá'], 'the song with no credit stays');
+  } finally {
+    await s.close();
+  }
+});
+
+test('a short hidden artist hides any longer name that holds it as a word: more than needed, never too little', () => {
+  const card = stored('air', { ...OPEN_BOOK, self: { ...OPEN_BOOK.self, artists: ['Trueno', 'Air Supply', 'Fairground'] }, claim: { ...OPEN_BOOK.claim, link: { ...OPEN_BOOK.claim.link, artists: ['Trueno', 'Air'] } } });
+  // "Air Supply" could just as well be a credit of Air; a name that only holds the letters ("Fairground") stays.
+  assert.deepEqual(profileFor(stored('v', person('Viewer')), { ...card, visible: true }, new Map(), new Set())?.artists, ['Trueno', 'Fairground']);
 });

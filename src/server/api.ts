@@ -12,7 +12,7 @@ import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
 import { Crowd } from '../domain/crowd.ts';
 import { answers, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
-import { listed, MAX_OFFSET, MAX_QUERY, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
+import { listed, MAX_OFFSET, MAX_QUERY, musicOf, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
 import type { PeoplePool } from '../domain/people.ts';
 import type { Stats, Verdict, Verdicts } from '../domain/match.ts';
 import { artistNames, newsSince, standOf } from '../domain/stand.ts';
@@ -330,7 +330,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const lastOf = (pair: string): ChatSummary['last'] => { const m = last.get(pair); return m ? { body: m.body, mine: m.sender === u.id, at: m.at } : null; };
       const all: ChatSummary[] = [
         ...twins.map((l): ChatSummary => ({ pair: l.pair, kind: 'twin', alias: l.alias, photo: null, unread: unread[l.pair] ?? 0, shared: [], last: lastOf(l.pair) })),
-        ...persons.map(({ pair, x }): ChatSummary => ({ pair, kind: 'person', alias: x.alias, photo: thumbs.get(x.id) ?? null, unread: unread[pair] ?? 0, shared: u.self.artists.filter((a) => x.self.artists.some((b) => same(a, b))).slice(0, 3), last: lastOf(pair) })),
+        ...persons.map(({ pair, x }): ChatSummary => ({ pair, kind: 'person', alias: x.alias, photo: thumbs.get(x.id) ?? null, unread: unread[pair] ?? 0, shared: u.self.artists.filter((a) => musicOf(x).artists.some((b) => same(a, b))).slice(0, 3), last: lastOf(pair) })),
       ];
       return all.sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0));
     }
@@ -341,12 +341,16 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     // and the mark that it came from the choice is stored with it. That is all it does: the chat opens only when the other
     // person has said yes too, in advance or by hand, and any answer already given (yes, no, a taken-back yes) stands.
     // Returns who said yes to which pair.
+    // Never for a person whose card is or was listed: their own facts and taste were readable then, and a card copied from
+    // them must not open a chat by itself, however well it mirrors. A copy saved while they were listed stays when they are
+    // not any more, so the rule stays too. They still hear of the pair and say yes by hand.
     async function sayYesInAdvance(u: StoredEntry): Promise<{ pair: string; person: string }[]> {
       const said: { pair: string; person: string }[] = [];
+      const asked = (e: StoredEntry | undefined): boolean => e?.advance === true && e.visible !== true && e.listedOnce !== true;
       for (const l of statusFor(u, all(), blocksOnly(), statsOf(), index()).links) {
         if (!l.sure || !sureNow(l.pair)) continue;
         for (const id of [u.id, other(l.pair, u.id) ?? '']) {
-          if (db.entries.get(id)?.advance !== true || db.verdicts.has(`${l.pair}|${id}`)) continue;
+          if (!asked(db.entries.get(id)) || db.verdicts.has(`${l.pair}|${id}`)) continue;
           if (await store.setVerdict(l.pair, id, 1, 1, now, true)) said.push({ pair: l.pair, person: id });
         }
       }
@@ -385,7 +389,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     // Where the connection comes from, to suggest one's own country on the card. Personal, so never cached.
     if (route === 'GET /api/where') return reply(200, { country: req.country && /^[A-Z]{2}$/.test(req.country) ? req.country : null });
     if (route === 'POST /api/entries') {
-      const entry = normalizeEntry(req.body);
+      const card = normalizeEntry(req.body), entry = card.visible ? { ...card, listedOnce: true } : card;
       if (!(await store.allow(`c:${ip}`, cardsPerHour, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');
       const id = randomUUID(), token = randomBytes(32).toString('base64url');
       await store.insert(id, hash(token), entry, now);
@@ -499,7 +503,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (route === 'PUT /api/me') {
       // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it
       // loaded earlier, so an edit tab that stayed open would list again someone who switched it off in the meantime.
-      const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio, advance: u.advance };
+      const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio, advance: u.advance, listedOnce: u.listedOnce };
       if (!(await store.allow(`put:${u.id}`, SAVES_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
       await store.update(u.id, entry, now);
@@ -621,7 +625,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const on = isRecord(req.body) ? req.body.on : undefined;
       if (typeof on !== 'boolean') return error(400, 'invalid', 'on expected');
       const { id, ...own } = u;
-      await store.update(id, { ...own, visible: on }, now);
+      await store.update(id, { ...own, visible: on, ...(on ? { listedOnce: true } : {}) }, now);
       return reply(200, { visible: on } satisfies VisibleResponse);
     }
     // "Say yes for me": on or off. Turning it on also covers the pairs that wait right now; turning it off takes back nothing.

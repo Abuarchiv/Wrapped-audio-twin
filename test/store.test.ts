@@ -239,6 +239,7 @@ test(`Store (${backend}): every change of the cards or the verdicts moves the re
     await moved('a new card', () => store.insert(id, `h-${id}`, card('R'), Date.now()));
     await moved('a changed card', () => store.update(id, card('R2'), Date.now()));
     await moved('a verdict', () => store.setVerdict(pair, id, 1, 1, Date.now()));
+    await moved('a yes in advance', () => store.setVerdict(pair, other, 1, 1, Date.now(), true));
     await moved('a deleted card', () => store.remove(id));
   } finally { await store.close(); }
 });

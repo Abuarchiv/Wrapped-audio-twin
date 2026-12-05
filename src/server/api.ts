@@ -1,9 +1,10 @@
 // The API, independent of the web framework: a request in, a response out. The Next.js route in
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { PEOPLE_FILTERS } from '../domain/types.ts';
-import type { CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
+import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
+import type { CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
+import { MIN_PLACE } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, plain, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
@@ -22,6 +23,8 @@ const MAX_BODY_CHARS = 32_000;
 const ANSWER_TRIES = 5;
 /** People-list requests and hellos per person and hour. */
 const PEOPLE_PER_HOUR = 300, HELLOS_PER_HOUR = 30, PHOTOS_PER_HOUR = 20;
+/** "Is a card already describing you?" questions per address and hour. */
+const PEEK_PER_HOUR = 30;
 /** Chat messages per person and hour. */
 const CHAT_PER_HOUR = 30;
 /** At most one "your twin wrote" mail per chat in this window. */
@@ -149,7 +152,7 @@ const CANDIDATE_MAILS = 5;
 
 export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR, mailsPerHour = 5 }: ApiOptions): Api {
   // Derived data, valid for one generation of the snapshot.
-  let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
+  let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] }; peek?: Map<string, number> } = { gen: -1 };
   let lastPurge = 0;
   // Cards whose visit this instance noted, and when: the page looks every few seconds, the database hears of it once a day.
   const visited = new Map<string, number>();
@@ -307,6 +310,22 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const u: StoredEntry = { ...entry, id }, mail = await syncMail(u);
       await tellLinks(u);
       return reply(201, { token, mail });
+    }
+    // "Is a card already describing you?": one number about three coarse facts, answered without storing anything.
+    if (route === 'POST /api/peek') {
+      const b = isRecord(req.body) ? req.body : {};
+      const { country, age, sign } = b;
+      if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country) || typeof age !== 'number' || !Number.isInteger(age) || age < 18 || age > 110 || !SIGNS.some((x) => x === sign)) {
+        return error(400, 'invalid', 'country (two letters), age (18 to 110) and sign expected');
+      }
+      // Per network, not per address (see `network`). The limit slows one client down; it cannot stop a crowd of them, which is why the floor below exists.
+      if (!(await store.allow(`peek:${hash(`${salt}|${network(req.ip)}`).slice(0, 24)}`, PEEK_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many questions from this connection. Try again in an hour.');
+      // Cards counted per country, sign and age once per generation of the snapshot; a question then adds three numbers.
+      const counts = (memo().peek ??= peekCounts(all()));
+      // A birthday moves the age by one, and so does the way Wrapped rounds it: a year either way counts.
+      const n = [age - 1, age, age + 1].reduce((sum, a) => sum + (counts.get(`${country}|${sign as string}|${a}`) ?? 0), 0);
+      // Below three the answer is the same whether it is none, one or two: asking around a card (ages 28 to 33) must not show it.
+      return reply(200, { count: n < MIN_PLACE ? null : n } satisfies PeekResponse);
     }
     if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), stand: standOf(db.entries.values(), db.created, db.verdicts, now), mail: send.ready }, PULSE_CACHE);
     // Cookieless funnel: the page names a step, the server adds one to a public counter. Nothing about the caller is kept.
@@ -542,6 +561,17 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return error(500, 'internal', 'Internal error');
     }
   };
+}
+
+/** What the cards say about their twin, counted per `country|sign|age`. A card that leaves one of the three out is not counted. */
+function peekCounts(entries: StoredEntry[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { claim } of entries) {
+    if (!claim.country || !claim.sign || claim.age == null) continue;
+    const key = `${claim.country}|${claim.sign}|${claim.age}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /**

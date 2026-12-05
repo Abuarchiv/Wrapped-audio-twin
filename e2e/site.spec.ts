@@ -14,7 +14,7 @@ function watch(page: Page): string[] {
 }
 
 test('every page is complete HTML for search engines, in its own language', async ({ request }) => {
-  expect(allPagePaths()).toHaveLength(90);
+  expect(allPagePaths()).toHaveLength(117);
   for (const { locale, slug, path } of allPagePaths()) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
@@ -107,7 +107,8 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
-  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(90);
+  // One address per page: counted from the page list, so adding a guide never needs this number edited by hand.
+  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(allPagePaths().length);
   for (const path of ['/og.jpg', '/og/en.jpg', '/og/de.jpg', '/og/es.jpg', '/og/pt.jpg', '/og/fr.jpg', '/og/it.jpg', '/og/nl.jpg', '/og/pl.jpg', '/og/tr.jpg']) expect((await request.get(path)).headers()['content-type'], path).toBe('image/jpeg');
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
@@ -329,7 +330,7 @@ test('the bare address follows the visitor (country, then device); a prefix or a
   await page.goto('/');
   await expect(page).toHaveURL(/\/fr\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await expect(page.locator('#drop-title')).toHaveText(`${MESSAGES.fr.dropKicker}: ${MESSAGES.fr.dropTitle}`);
+  await expect(page.locator('#drop-title')).toHaveText(`${MESSAGES.fr.homeH1}: ${MESSAGES.fr.dropTitle}`);
   // A shared link names no language: it opens in the receiver's, with the view behind the "#" intact.
   await page.goto('/#/key');
   await expect(page).toHaveURL(/\/fr\/#\/key$/);
@@ -383,7 +384,7 @@ test('without JavaScript the page stays readable', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.static h1')).toHaveText(`${MESSAGES.en.dropKicker} ${MESSAGES.en.dropTitle}`);
+  await expect(page.locator('.static h1')).toHaveText(`${MESSAGES.en.homeH1} ${MESSAGES.en.dropTitle}`);
   await expect(page.locator('.static')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.static-intro h1')).toBeInViewport();
   await expect(page.locator('.static-intro [data-go]')).toBeInViewport();
@@ -1072,7 +1073,7 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await page.context().clearCookies();
   await page.goto('/');
   const home = page.locator('.drop');
-  await expect(home.locator('h1')).toHaveText(`${MESSAGES.en.dropKicker}: ${MESSAGES.en.dropTitle}`);
+  await expect(home.locator('h1')).toHaveText(`${MESSAGES.en.homeH1}: ${MESSAGES.en.dropTitle}`);
   // The first screen is the task. The page goes on below it, and its last screen offers the task again.
   const first = home.locator('.moment').first();
   await expect(first.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();
@@ -1718,4 +1719,88 @@ test('Polish and Turkish letters in a heading are drawn in the headline font, no
   const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
   expect(fonts.length).toBeGreaterThan(0);
   expect(fonts.filter((font) => !font.familyName.startsWith('Anybody')), 'every glyph comes from Anybody, none from a fallback').toEqual([]);
+});
+
+test('"Is a card already describing you?": one number and nothing stored, then a card with the three facts already in it', async ({ page, request }, testInfo) => {
+  test.setTimeout(240_000);
+  const run = testInfo.retry ? ` R${testInfo.retry}` : '';
+  // The shared server keeps the cards of a failed attempt: a retry asks about an age of its own (windows of three, six apart), so it starts from nothing.
+  const age = 100 - 6 * testInfo.retry;
+  const problems = watch(page);
+  // Stub text recognition: this test is about what follows the check, not about the OCR model.
+  await page.addInitScript((run) => {
+    globalThis.Tesseract = {
+      createWorker: async () => ({
+        recognize: async () => ({ data: { text: `Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020\nHow you’re connected\nYou two hop from Peek${run} One to Peek${run} Two without missing a beat. 5 of your\ntop artists are the same.` } }),
+      }),
+    };
+  }, run);
+  const asked: { url: string; body: string }[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST') asked.push({ url: new URL(r.url()).pathname, body: r.postData() ?? '' }); });
+
+  // Nobody is described as such an old Capricorn from New Zealand yet: "few or none" reads as an invitation, not as a dead end.
+  await page.goto('/');
+  const peek = page.locator('.drop #peek');
+  await peek.scrollIntoViewIfNeeded();
+  await expect(peek.getByRole('heading', { name: MESSAGES.en.peek.title })).toBeVisible();
+  await peek.locator('[data-peek] button[type="submit"]').click();
+  await expect(peek.locator('[data-peek-error]'), 'all three facts are needed').toHaveText(MESSAGES.en.peek.need);
+  await page.selectOption('#f-self-country', 'NZ');
+  await page.selectOption('#f-self-sign', 'capricorn');
+  await page.fill('#f-self-age', String(age));
+  await peek.locator('[data-peek] button[type="submit"]').click();
+  await expect(peek.locator('[data-peek-answer="few"]')).toBeVisible();
+  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.none);
+  await expect(peek.locator('.sub')).toHaveText(MESSAGES.en.peek.noneSub);
+  await expect(peek.locator('.numeral'), 'few is no big number').toHaveCount(0);
+  await expect(peek.getByRole('button', { name: MESSAGES.en.peek.add }), 'the button is where the keyboard lands').toBeFocused();
+  expect(asked.filter((r) => r.url.startsWith('/api/')), 'one question, which carries the three facts and nothing else').toEqual([{ url: '/api/peek/', body: JSON.stringify({ country: 'NZ', age, sign: 'capricorn' }) }]);
+  expect(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k !== 'wat.pulse')), 'asking keeps nothing on the device').toEqual([]);
+
+  // Cards then describe such a person (a year either way counts). Two say nothing: the answer is the same as for none, so no single card can be read.
+  const describe = async (n: number, at: number): Promise<void> => {
+    const saved = await request.post('/api/entries/', { data: {
+      alias: '', contact: '', lang: 'en', consent: { adult: true, store: true },
+      self: { country: 'DE', age: 40, artists: [`Peek ${n}${run}`] }, claim: { country: 'NZ', age: at, sign: 'capricorn', link: { artists: [`Peek ${n}${run} A`, `Peek ${n}${run} B`] } },
+    } });
+    expect(saved.status()).toBe(201);
+  };
+  const again = async (): Promise<void> => {
+    await peek.getByRole('button', { name: MESSAGES.en.peek.again }).click();
+    await expect(page.locator('#f-self-age'), 'what was typed is still there').toHaveValue(String(age));
+    await peek.locator('[data-peek] button[type="submit"]').click();
+  };
+  await describe(1, age); await describe(2, age - 1);
+  await again();
+  await expect(peek.locator('[data-peek-answer="few"]'), 'two cards are told as little as none').toBeVisible();
+  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.none);
+  await describe(3, age + 1);
+  await again();
+  await expect(peek.locator('[data-peek-answer="3"]')).toBeVisible();
+  await expect(peek.locator('.numeral .sr')).toHaveText('3');
+  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.some(3));
+  await expect(peek.locator('.sub')).toHaveText(MESSAGES.en.peek.someSub);
+  await expect(peek, 'the number is part of the section\'s name').toHaveAccessibleName(/^3 .*fit this description/);
+  expect(JSON.stringify(await page.evaluate(() => document.body.innerText)), 'no card, place or name is shown').not.toMatch(/Peek \d/);
+
+  // The button leads into a card that already knows the three facts.
+  await peek.getByRole('button', { name: MESSAGES.en.peek.add }).click();
+  await expect(page).toHaveURL(/#\/add$/);
+  await page.locator('.drop input[type="file"], input[type="file"]').first().setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
+  await expect(page.locator('#f-self-country'), 'nobody types the country twice').toHaveValue('NZ');
+  await expect(page.locator('#f-self-age'), 'nor the age').toHaveValue(String(age));
+  await page.click('[data-quick-save]');
+  await expect(page).toHaveURL(/#\/saved$/);
+  const key = await page.evaluate(() => localStorage.getItem('wat.key'));
+  const mine = await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } });
+  const self = ((await mine.json()) as { entry: { self: { country: string; age: number; sign: string } } }).entry.self;
+  expect([self.country, self.age, self.sign], 'the saved card says the same about its owner, the star sign included').toEqual(['NZ', age, 'capricorn']);
+
+  // The same question is a view of its own behind the #.
+  await page.evaluate(() => localStorage.clear());
+  await page.context().clearCookies();
+  await page.goto('/#/peek');
+  await expect(page.locator('main[data-view="peek"] #peek').getByRole('heading', { name: MESSAGES.en.peek.title })).toBeVisible();
+  expect(problems.filter((p) => !/400|404/.test(p))).toEqual([]);
 });

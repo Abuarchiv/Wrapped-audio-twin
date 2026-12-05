@@ -117,6 +117,11 @@ export interface Stand {
 }
 /** What is new for one person since a time: cards added, and whether several recent ones come from the country their twin lives in (a yes or no, never a number). */
 export interface NewsResponse { added: number; inCountry: boolean; country: string | null }
+/**
+ * How many stored cards describe a twin with the asked country, age (a year either way) and star sign. Nothing else.
+ * `null`: fewer than three. One card or two are never told, so that no single card can be read from the answers.
+ */
+export interface PeekResponse { count: number | null }
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean; stand: Stand }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */

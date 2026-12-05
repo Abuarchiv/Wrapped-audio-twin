@@ -10,7 +10,7 @@ export function HomeIntro() {
   return (
     <>
       <h1 className="drop-h1">
-        <span className="kicker">{t.dropKicker}</span>{' '}
+        <span className="kicker">{t.homeH1}</span>{' '}
         <span className="say">{t.dropTitle}</span>
       </h1>
       <p className="sub">{t.r1s}</p>

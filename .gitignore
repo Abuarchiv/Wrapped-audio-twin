@@ -15,6 +15,7 @@ outbox.log
 # generated before every build (scripts/prebuild.ts)
 public/cities/
 public/robots.txt
+public/llms.txt
 public/sitemap.xml
 
 # test output

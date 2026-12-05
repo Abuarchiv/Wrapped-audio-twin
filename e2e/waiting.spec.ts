@@ -44,7 +44,10 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
 
   // The honest odds, and the way into the private comparison.
   const glance = page.locator('[data-pulse-glance]');
-  await expect(glance.locator('[data-odds]')).toHaveText(en.standOdds);
+  await expect(glance.locator('[data-odds]')).toContainText(en.standOdds);
+  // The guide that compares the finders exists on the site, so the advice links to it.
+  await expect(glance.locator('[data-odds] a')).toHaveText(en.standGuide);
+  await expect(glance.locator('[data-odds] a')).toHaveAttribute('href', '/audio-twin-finders-compared/');
   await expect(glance.locator('.k', { hasText: en.state.rowPairs })).toBeVisible();
   // The way into the private comparison is one sentence right below what waits, before the card to post.
   const way = page.locator('[data-compare-way]');

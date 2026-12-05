@@ -1219,3 +1219,109 @@ test('API: asking for news again does not show when a card from a country arrive
     assert.equal((after as { added: number }).added - (before as { added: number }).added, 1, 'all cards are counted exactly: that count is public anyway');
   } finally { await s.close(); }
 });
+
+/** A valid card whose twin is described as `claim` says; the rest is Ana's. */
+const describing = (claim: { country?: string; age?: number; sign?: string }, tag: string) => ({ ...ANA, alias: tag, claim: { ...ANA.claim, place: undefined, country: null, age: null, sign: null, ...claim } });
+
+test('peek: from three cards on it counts those whose twin has this country, this age (a year either way) and this sign, and answers with that number only', async () => {
+  const s = await startApi();
+  try {
+    const tokens: string[] = [];
+    for (const [i, claim] of [
+      { country: 'DE', age: 30, sign: 'leo' }, { country: 'DE', age: 30, sign: 'leo' }, { country: 'DE', age: 31, sign: 'leo' }, { country: 'DE', age: 29, sign: 'leo' },
+      { country: 'DE', age: 32, sign: 'leo' }, { country: 'DE', age: 28, sign: 'leo' }, { country: 'FR', age: 30, sign: 'leo' }, { country: 'DE', age: 30, sign: 'virgo' },
+      { country: 'DE', age: 30 }, { age: 30, sign: 'leo' },
+    ].entries()) tokens.push((await s.call<CreateEntryResponse>('POST', '/api/entries', describing(claim, `Card ${i}`))).json.token);
+    const peek = (body: unknown) => s.call<{ count: number | null }>('POST', '/api/peek', body);
+
+    const res = await peek({ country: 'DE', age: 30, sign: 'leo' });
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.json, { count: 4 }, 'ages 29, 30 and 31: a birthday moves the age by one');
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.equal((await peek({ country: 'DE', age: 31, sign: 'leo' })).json.count, 4, 'ages 30, 30, 31 and 32');
+    assert.equal((await peek({ country: 'DE', age: 33, sign: 'leo' })).json.count, null, 'only 32 is within a year: one card is not told');
+    assert.equal((await peek({ country: 'DE', age: 45, sign: 'leo' })).json.count, null);
+    assert.equal((await peek({ country: 'FR', age: 30, sign: 'virgo' })).json.count, null, 'a card that names no sign is no evidence for any sign');
+    assert.equal((await peek({ country: 'ES', age: 30, sign: 'leo' })).json.count, null);
+
+    // A deleted card describes nobody any more: three cards were the least that is told, two are not.
+    assert.equal((await s.call('DELETE', '/api/me', undefined, tokens[0])).code, 200);
+    assert.equal((await peek({ country: 'DE', age: 30, sign: 'leo' })).json.count, 3);
+    assert.equal((await s.call('DELETE', '/api/me', undefined, tokens[1])).code, 200);
+    assert.deepEqual((await peek({ country: 'DE', age: 30, sign: 'leo' })).json, { count: null });
+  } finally {
+    await s.close();
+  }
+});
+
+test('peek: one card or two cannot be told from none, however the three ages around them are asked for', async () => {
+  const s = await startApi();
+  try {
+    // The finding of the review: with exact counts the answers for ages 28 to 33 were 0, 1, 2, 2, 1, 0, which gives away one card per age.
+    for (const [i, age] of [30, 31].entries()) await s.call('POST', '/api/entries', describing({ country: 'IS', age, sign: 'aries' }, `Card ${i}`));
+    const answers: unknown[] = [];
+    for (let age = 27; age <= 34; age++) answers.push((await s.call('POST', '/api/peek', { country: 'IS', age, sign: 'aries' })).json);
+    assert.deepEqual(answers, Array<unknown>(answers.length).fill({ count: null }), 'two cards: the same answer as for nobody');
+    // The visible flag is no part of it: a card that is not listed is one of the cards that describe a twin, and the same floor holds for all.
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...describing({ country: 'IS', age: 30, sign: 'aries' }, 'Card 2'), visible: true })).json;
+    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 3 });
+    assert.equal((await s.call('PUT', '/api/me/visible', { on: false }, token)).code, 200);
+    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 3 }, 'listed or not, the card is counted the same');
+  } finally {
+    await s.close();
+  }
+});
+
+test('peek: bad input is refused, and a question stores nothing', async () => {
+  const s = await startApi();
+  try {
+    await s.call('POST', '/api/entries', describing({ country: 'DE', age: 30, sign: 'leo' }, 'Card'));
+    const bad: unknown[] = [
+      undefined, null, 'DE', [], {}, { country: 'DE', age: 30 }, { country: 'DE', sign: 'leo' }, { age: 30, sign: 'leo' },
+      { country: 'de', age: 30, sign: 'leo' }, { country: 'DEU', age: 30, sign: 'leo' }, { country: 7, age: 30, sign: 'leo' },
+      { country: 'DE', age: 17, sign: 'leo' }, { country: 'DE', age: 111, sign: 'leo' }, { country: 'DE', age: 30.5, sign: 'leo' }, { country: 'DE', age: '30', sign: 'leo' }, { country: 'DE', age: null, sign: 'leo' },
+      { country: 'DE', age: 30, sign: 'dragon' }, { country: 'DE', age: 30, sign: 'LEO' }, { country: 'DE', age: 30, sign: ['leo'] },
+    ];
+    for (const body of bad) {
+      const res = await s.call<ErrorResponse>('POST', '/api/peek', body);
+      assert.equal(res.code, 400, JSON.stringify(body));
+      assert.equal(res.json.code, 'invalid');
+    }
+    // Only POST: what is asked about stays out of addresses, logs and caches.
+    assert.equal((await s.call('GET', '/api/peek')).code, 404);
+
+    const before = await s.call<{ entries: number; rev: number; events: object }>('GET', '/api/health');
+    for (let i = 0; i < 5; i++) await s.call('POST', '/api/peek', { country: 'DE', age: 30, sign: 'leo' });
+    const after = await s.call<{ entries: number; rev: number; events: object }>('GET', '/api/health');
+    assert.deepEqual(after.json, before.json, 'no card, no counter and no revision changed');
+  } finally {
+    await s.close();
+  }
+});
+
+test('peek: 30 questions an hour per address, counted for the address alone and not for the ones refused as invalid', async () => {
+  const store = await openStore(await sqliteDriver(':memory:'));
+  const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost', salt: 'pepper' });
+  const ask = (ip: string, body: unknown = { country: 'DE', age: 30, sign: 'leo' }) => api({ method: 'POST', path: '/api/peek', ip, body });
+  try {
+    // Questions that are refused as invalid do not use up the hour: a typo costs nothing.
+    for (let i = 0; i < 40; i++) assert.equal((await ask('203.0.113.7', { country: 'DE', age: 3, sign: 'leo' })).status, 400);
+    for (let i = 0; i < 30; i++) assert.equal((await ask('203.0.113.7')).status, 200, `question ${i + 1}`);
+    const refused = await ask('203.0.113.7');
+    assert.equal(refused.status, 429);
+    assert.equal((refused.body as ErrorResponse).code, 'rate_limited');
+    assert.equal((await ask('203.0.113.8')).status, 200, 'another address has its own hour');
+
+    // A whole IPv6 network (a /64) is one customer: rotating through its addresses is not a way round the limit.
+    for (let i = 0; i < 30; i++) assert.equal((await ask(`2001:db8:0:1::${i.toString(16)}`)).status, 200);
+    assert.equal((await ask('2001:db8:0:1:abcd:ef01:2345:6789')).status, 429, 'same network, another address');
+    assert.equal((await ask('2001:0DB8::1:0:0:1:7')).status, 429, 'written another way, still the same network');
+    assert.equal((await ask('2001:db8:0:2::1')).status, 200, 'the next network has its own hour');
+    assert.equal((await ask('::ffff:203.0.113.7')).status, 429, 'an IPv4 address in IPv6 clothes is that address');
+
+    // The limit is its own: saving a card is not slowed down by it.
+    assert.equal((await api({ method: 'POST', path: '/api/entries', ip: '203.0.113.7', body: ANA })).status, 201);
+  } finally {
+    await store.close();
+  }
+});

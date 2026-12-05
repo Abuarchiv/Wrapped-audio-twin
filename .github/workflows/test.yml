@@ -66,7 +66,7 @@ jobs:
       # left on SQLite alone.
       - name: Store and API tests on Postgres
         run: |
-          files=$(grep -lE "helpers/(api-server|database)\.ts|openStore" test/*.test.ts)
+          files=$(grep -lE "helpers/(api-server|database)\.ts|openStore|sqliteDriver|pgDriver" test/*.test.ts)
           test -n "$files"
           echo "$files"
           node --test $files

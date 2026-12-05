@@ -190,7 +190,7 @@ export const en = {
 
   keyTitle: 'Back with your link',
   keyText: 'Paste your private link. You saw it when you saved your card, and your search page shows it again.',
-  keyMail: 'Opened this from an email? Emails never carry your link, because it never reaches our server. Open your search in the browser where you saved the card, copy the link there and paste it here.',
+  keyMail: 'Opened this from an email? Emails never carry your link: we keep only a hash of the secret in it, so we cannot write it into a mail. Open your search in the browser where you saved the card, copy the link there and paste it here.',
   keyNone: 'No card yet?',
   keyOpen: 'Open my search',
   keyBad: 'That does not look like your link. Its last part is 43 characters long.',
@@ -200,7 +200,7 @@ export const en = {
   openText: "Post your card, so your twin can find you.",
   count: (n: number): string => n === 1 ? 'So far only your card is here.' : `${num(n)} cards are waiting right now.`,
   newSince: (n: number): string => n === 1 ? 'One new since your last visit.' : `${num(n)} new since your last visit.`,
-  newSinceIn: (place: string): string => `Several recent cards come from ${place}, your twin’s country.`,
+  newSinceIn: (place: string): string => `Several recent cards come from your twin’s country: ${place}.`,
   standOdds: 'A pair needs both of you on the same site. Add your card on other finders too: your twin may be waiting there.',
   standGuide: 'The finders, compared',
   standCompare: 'Already found each other somewhere else?',

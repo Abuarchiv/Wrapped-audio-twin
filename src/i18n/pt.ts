@@ -186,7 +186,7 @@ export const pt: Messages = {
 
   keyTitle: 'Voltar com seu link',
   keyText: 'Cole seu link privado. Você o viu ao salvar seu cartão, e a sua página de busca o mostra de novo.',
-  keyMail: 'Abriu isto a partir de um e-mail? Os e-mails nunca trazem seu link, porque ele não chega ao nosso servidor. Abra sua busca no navegador em que salvou o cartão, copie o link lá e cole aqui.',
+  keyMail: 'Abriu isto a partir de um e-mail? Os e-mails nunca trazem seu link: do segredo que há nele guardamos só um hash, então não podemos escrevê-lo em um e-mail. Abra sua busca no navegador em que salvou o cartão, copie o link lá e cole aqui.',
   keyNone: 'Ainda sem cartão?',
   keyOpen: 'Abrir minha busca',
   keyBad: 'Isso não parece ser o seu link. A última parte dele tem 43 caracteres.',
@@ -196,7 +196,7 @@ export const pt: Messages = {
   openText: "Poste seu cartão para que seu twin encontre você.",
   count: (n) => n === 1 ? 'Por enquanto só o seu cartão está aqui.' : `${num(n)} cartões estão esperando agora.`,
   newSince: (n) => n === 1 ? 'Um novo desde sua última visita.' : `${num(n)} novos desde sua última visita.`,
-  newSinceIn: (place) => `Vários cartões recentes são de ${place}, o país do seu twin.`,
+  newSinceIn: (place) => `Vários cartões recentes são do país do seu twin: ${place}.`,
   standOdds: 'Um par precisa dos dois no mesmo site. Coloque seu cartão também em outros sites de busca de twin: seu twin pode estar esperando lá.',
   standGuide: 'Os sites de busca de twin, comparados',
   standCompare: 'Já se encontraram em outro lugar?',

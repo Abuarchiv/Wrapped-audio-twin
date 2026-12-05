@@ -71,7 +71,7 @@ const ORDINARY = [
 test('chat messages: phone numbers split by slashes, commas, colons, stars or underscores are refused, ordinary numbers are not', () => {
   for (const bad of [
     '0151,2345,6789', '0151/2345/6789', '+49 151 / 2345 / 6789', '0151*2345*6789', '0151_2345_6789', '0151:2345:6789', '0151,2345/6789',
-    '+49_151_2345_6789', '0151:23 45:67 89', '+49 (151) 2345/6789', '030/123/4567', '٠١٥١/٢٣٤٥/٦٧٨٩', '０１５１／２３４５／６７８９', '0151，2345，6789',
+    '+49_151_2345_6789', '0151:23 45:67 89', '0151:23    45:67    89', '0151/23\n\n\n\n45/67', '612\n   34/56\n   78', 'call me 0151/23     45/67 tonight', '+49 (151) 2345/6789', '030/123/4567', '٠١٥١/٢٣٤٥/٦٧٨٩', '０１５１／２３４５／６７８９', '0151，2345，6789',
     // A date or a time inside the chain is part of the number, also with the dashes and dots that were always counted.
     '0151/2345/67/89', '0532/123/45/67', '+52/55/1234/5678', '0151-23-45-6789', '06.12.34.56.78', '0(532)123/45/67',
     // Groups of two between the marks.

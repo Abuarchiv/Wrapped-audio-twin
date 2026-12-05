@@ -1838,3 +1838,64 @@ test('Email: the "no more mails" link of an old address does not remove a newer 
     await t.store.close();
   }
 });
+
+/** One API over a SQLite file with its raw driver. `before[name]` runs once, just before the next call of that store method. */
+async function heldApi() {
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'wat-held-')), 'h.db');
+  const raw = await sqliteDriver(file), inner = await openStore(await sqliteDriver(file));
+  const before: Partial<Record<'setVerdict' | 'setHello' | 'flag', () => Promise<void>>> = {};
+  const once = async (name: keyof typeof before): Promise<void> => { const run = before[name]; delete before[name]; await run?.(); };
+  const store: Store = {
+    ...inner,
+    setVerdict: async (...a) => { await once('setVerdict'); return inner.setVerdict(...a); },
+    setHello: async (...a) => { await once('setHello'); return inner.setHello(...a); },
+    flag: async (...a) => { await once('flag'); return inner.flag(...a); },
+  };
+  const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'https://twin.example', cardsPerHour: 1000 });
+  let n = 0;
+  const call = async <T = Record<string, unknown>>(method: string, path: string, body?: unknown, token?: string) => {
+    const r = await api({ method, path, body, ip: `10.4.0.${(n++ % 250) + 1}`, authorization: token ? `Bearer ${token}` : undefined });
+    return { code: r.status, json: r.body as T };
+  };
+  const rows = async (table: string): Promise<number> => Number((await raw.all<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`))[0]?.n);
+  return { call, before, rows, close: async () => { await inner.close(); await raw.close(); } };
+}
+
+test('Deleting: a yes given while the twin deletes the card leaves no row, and is answered as for a pair that is gone', async () => {
+  const t = await heldApi();
+  try {
+    const ta = (await t.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const tb = (await t.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const pair = (await t.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0]?.pair;
+    // Ana's request has found the pair on her page; Bea deletes her card before the yes is written.
+    t.before.setVerdict = async () => { assert.equal((await t.call('DELETE', '/api/me', undefined, tb)).code, 200); };
+    const yes = await t.call<ErrorResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, ta);
+    assert.equal(await t.rows('verdicts'), 0, 'no yes stays behind for the deleted pair');
+    assert.equal(await t.rows('advances'), 0);
+    assert.deepEqual([yes.code, yes.json.code], [404, 'link_gone']);
+  } finally {
+    await t.close();
+  }
+});
+
+test('Deleting: a hello written while the other card is deleted leaves no row, nor does a report', async () => {
+  const t = await heldApi();
+  try {
+    const add = async (alias: string): Promise<string> => (await t.call<CreateEntryResponse>('POST', '/api/entries', PERSON(alias))).json.token;
+    const to = await add('Olga'), tp = await add('Pim');
+    const listed = async (token: string, alias: string): Promise<string> => pairOf((await t.call<PeopleResponse>('POST', '/api/me/people', {}, token)).json, alias);
+    const pair = await listed(to, 'Pim');
+    t.before.setHello = async () => { assert.equal((await t.call('DELETE', '/api/me', undefined, tp)).code, 200); };
+    const hi = await t.call<ErrorResponse>('POST', '/api/me/hello', { pair }, to);
+    assert.equal(await t.rows('hellos'), 0, 'no hello stays behind for the deleted pair');
+    assert.deepEqual([hi.code, hi.json.code], [404, 'link_gone']);
+    // A report: the card goes after the hide was written and before the note for review.
+    const tq = await add('Quinn');
+    t.before.flag = async () => { assert.equal((await t.call('DELETE', '/api/me', undefined, tq)).code, 200); };
+    assert.equal((await t.call('POST', '/api/me/hello', { pair: await listed(to, 'Quinn'), report: 'profile' }, to)).code, 200);
+    assert.equal(await t.rows('flags'), 0);
+    assert.equal(await t.rows('hellos'), 0);
+  } finally {
+    await t.close();
+  }
+});

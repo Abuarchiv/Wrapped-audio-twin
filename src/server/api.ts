@@ -326,9 +326,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     // enough: a pair many people share fits too many. tell() still wants it on the person's own page.
     const worthAMail = (r: ReturnType<typeof score>, n: number): boolean =>
       strong(r, n) || (r.cardAgree && plausible(r, n) && r.bits >= Math.max(12, threshold(n) - CANDIDATE_SLACK));
-    // One person's yes or no about a pair. After a yes the other person hears about it, once.
-    async function decide(u: StoredEntry, pair: string, confirm: boolean, share: boolean): Promise<Status> {
-      await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, Date.now());
+    // One person's yes or no about a pair. After a yes the other person hears about it, once. Null when a card of the pair
+    // was deleted meanwhile: nothing was written, and the caller answers as for a pair that is gone.
+    async function decide(u: StoredEntry, pair: string, confirm: boolean, share: boolean): Promise<Status | null> {
+      if (!(await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, Date.now()))) return null;
       // Without both yeses there is no chat, and what was written goes with it.
       if (!(confirm && share)) await store.dropMessages(pair);
       const st = status(u);
@@ -564,8 +565,9 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const { pair, confirm, share } = b;
       if (typeof pair !== 'string' || typeof confirm !== 'boolean' || typeof share !== 'boolean') return error(400, 'invalid', 'pair, confirm and share expected');
       // Only decide about pairs that are currently shown to this person.
-      if (!status(u).links.some((l) => l.pair === pair)) return error(404, 'link_gone', 'This connection is not visible (any more).');
-      return reply(200, { status: await decide(u, pair, confirm, share) });
+      const st = status(u).links.some((l) => l.pair === pair) ? await decide(u, pair, confirm, share) : null;
+      if (!st) return error(404, 'link_gone', 'This connection is not visible (any more).');
+      return reply(200, { status: st });
     }
     // The chat of a connected pair: reads it (and marks the twin's messages as read), and sends `body` if given.
     if (route === 'POST /api/me/chat') {
@@ -591,9 +593,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const b = isRecord(req.body) ? req.body : {};
       const { pair, report } = b;
       if (typeof pair !== 'string' || typeof report !== 'boolean') return error(400, 'invalid', 'pair and report expected');
+      const gone = (): ApiResponse => error(404, 'link_gone', 'This connection is not visible (any more).');
       const twin = status(u).links.some((l) => l.pair === pair);
       const chatOpen = await connected(u, pair);
-      if (!twin && !chatOpen) return error(404, 'link_gone', 'This connection is not visible (any more).');
+      if (!twin && !chatOpen) return gone();
       // A report needs something to review: a chat with messages. Otherwise it is a block like any other.
       const written = report && chatOpen ? await store.messages(pair) : [];
       if (written.length && (await store.allow(`report:${u.id}`, 5, DAY_MS, now))) {
@@ -601,8 +604,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
         // The operator hears that there is something to review; what was written stays in the database, never in a mail.
         await trySend({ to: OPERATOR.email, subject: 'Wrapped Audio Twin: a chat was reported', text: `A chat was reported on ${new Date(now).toISOString()}.\nPair: ${pair}\nThe copy is in the reports table and is deleted after ${RETENTION_DAYS} days.` });
       }
-      if (twin) return reply(200, { status: await decide(u, pair, false, false) });
-      await store.setHello(pair, u.id, 0, now);
+      if (twin) { const st = await decide(u, pair, false, false); return st ? reply(200, { status: st }) : gone(); }
+      if (!(await store.setHello(pair, u.id, 0, now))) return gone();
       await store.dropMessages(pair);
       return reply(200, { status: status(u) });
     }
@@ -614,15 +617,17 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const b = isRecord(req.body) ? req.body : {};
       const { pair, answer, notMe } = b;
       if (typeof pair !== 'string' || (notMe !== true && (typeof answer !== 'string' || answer.length > 120))) return error(400, 'invalid', 'pair and answer (or notMe) expected');
+      const gone = (): ApiResponse => error(404, 'link_gone', 'This card is not offered (any more).');
       const offer = status(u).candidates.find((c) => c.pair === pair);
-      if (!offer) return error(404, 'link_gone', 'This card is not offered (any more).');
-      if (notMe === true) return reply(200, { correct: false, status: await decide(u, pair, false, false) } satisfies CandidateResponse);
+      if (!offer) return gone();
+      if (notMe === true) { const st = await decide(u, pair, false, false); return st ? reply(200, { correct: false, status: st } satisfies CandidateResponse) : gone(); }
       // The limit comes before the comparison, so the artist cannot be found by trying names.
       if (!(await store.allowCandidateAnswer(u.id, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
       const x = db.entries.get(other(pair, u.id) ?? '');
       if (x && !(await store.allow(`cand:${x.id}`, ANSWER_TRIES_PER_CARD_DAY, DAY_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
       if (!x || !answers(x, offer.ask, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
-      return reply(200, { correct: true, status: await decide(u, pair, true, false) } satisfies CandidateResponse);
+      const st = await decide(u, pair, true, false);
+      return st ? reply(200, { correct: true, status: st } satisfies CandidateResponse) : gone();
     }
     // People like you: the list, filtered or searched. Someone who is not listed gets only a count.
     if (route === 'POST /api/me/people') {
@@ -699,15 +704,16 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (!hide && !(await store.allow(`hi:${u.id}`, HELLOS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many hellos. Try again in an hour.');
       if (report !== undefined && !(await store.allow(`flag:${u.id}`, REPORTS_PER_DAY, DAY_MS, now))) return error(429, 'rate_limited', 'Too many reports. Try again tomorrow.');
       const x = db.entries.get(other(pair, u.id) ?? '');
-      if (!x || pairKey(u.id, x.id) !== pair || !listed(u, x, await store.hellos(u.id), twinPairs(u)) || twinPairs(x).has(pair)) return error(404, 'link_gone', 'This person is not listed (any more).');
+      const gone = (): ApiResponse => error(404, 'link_gone', 'This person is not listed (any more).');
+      if (!x || pairKey(u.id, x.id) !== pair || !listed(u, x, await store.hellos(u.id), twinPairs(u)) || twinPairs(x).has(pair)) return gone();
       if (hide) {
-        await store.setHello(pair, u.id, 0, now);
+        if (!(await store.setHello(pair, u.id, 0, now))) return gone();
         if (report !== undefined) await store.flag(pair, u.id, report, now);
       } else {
         // The second hello makes it mutual: the one who said hi first hears it, once. The other one is looking at it.
         const said = await store.hellos(u.id);
         const again = said.get(`${pair}|${u.id}`) === 1, mutual = said.get(`${pair}|${x.id}`) === 1;
-        await store.setHello(pair, u.id, 1, now);
+        if (!(await store.setHello(pair, u.id, 1, now))) return gone();
         if (!again) await tell(x.id, pair, mutual ? 'mutual' : 'hello');
       }
       return reply(200, await people(u, {}));

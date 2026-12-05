@@ -1547,16 +1547,20 @@ test('Saving: the database keeps neither the key nor the request id, only what c
 });
 
 test('Saving: a repeated save counts once against the 30 new cards an hour', async () => {
-  const store = await openStore(await sqliteDriver(':memory:'));
+  const driver = await sqliteDriver(':memory:');
+  const store = await openStore(driver);
   const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost', cardsPerHour: 2 });
   const post = (body: object) => api({ method: 'POST', path: '/api/entries', ip: '10.2.2.2', body });
   try {
     const request = requestId();
     for (let i = 0; i < 5; i++) assert.equal((await post({ ...ANA, request })).status, 201, `the same save, try ${i + 1}`);
     assert.equal((await post({ ...BEA, request: requestId() })).status, 201, 'a second card');
-    assert.equal((await post({ ...BEA, alias: 'Third', request: requestId() })).status, 429, 'the third is one too many');
+    const refused = requestId();
+    assert.equal((await post({ ...BEA, alias: 'Third', request: refused })).status, 429, 'the third is one too many');
+    assert.equal((await post({ ...BEA, alias: 'Third', request: refused })).status, 429, 'trying the refused card again is no way past the limit');
     assert.equal((await post({ ...ANA, request })).status, 201, 'the first card can still be fetched again');
     assert.equal((await store.sync()).entries.size, 2);
+    assert.equal((await driver.all('SELECT * FROM saves')).length, 2, 'a refused save leaves no row');
   } finally {
     await store.close();
   }

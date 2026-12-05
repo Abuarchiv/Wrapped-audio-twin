@@ -406,10 +406,12 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       // instead of a second card that would leave both twins without an unambiguous match.
       const request = isRecord(req.body) ? req.body.request : undefined;
       if (request !== undefined && (typeof request !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(request))) return error(400, 'invalid', 'request: 32 random bytes in base64url expected');
-      let id: string = randomUUID(), token = randomBytes(32).toString('base64url'), fresh = true;
+      let id: string = randomUUID(), token = randomBytes(32).toString('base64url'), fresh = true, taken = false;
+      const rid = request === undefined ? '' : hash(`save|${request}`);
       if (request !== undefined) {
         const digest = hash(`card|${JSON.stringify(entry)}`);
-        const held = await store.claimSave(hash(`save|${request}`), { id, sealed: seal(token, request), digest }, now, now - SAVE_RETRY_MS);
+        const held = await store.claimSave(rid, { id, sealed: seal(token, request), digest }, now, now - SAVE_RETRY_MS);
+        taken = held === null;
         if (held && held.digest !== digest) return error(409, 'conflict', 'This request id was sent with another card.');
         if (held) {
           id = held.id;
@@ -419,7 +421,12 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
         }
       }
       // A repeat is not a new card: it does not count against the limit.
-      if (fresh && !(await store.allow(`c:${ip}`, cardsPerHour, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');
+      // A card that is not stored yet always asks the limit, also when it repeats a save the limit refused: a request id
+      // is no way past it. A refused save leaves no row behind.
+      if (fresh && !(await store.allow(`c:${ip}`, cardsPerHour, HOUR_MS, now))) {
+        if (taken) await store.releaseSave(rid, id);
+        return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');
+      }
       await store.insert(id, hash(token), entry, now);
       // From here on the card is stored, and its key is the only way to it: nothing that fails afterwards may keep it from
       // the person. A mail that could not be prepared is reported as not sent ('failed', the form then stays to try again).

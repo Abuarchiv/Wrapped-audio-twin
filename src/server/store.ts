@@ -150,6 +150,8 @@ export interface Store {
    * returned, and null when it was taken now. Two saves that arrive together get one answer between them.
    */
   claimSave(rid: string, row: SaveRow, now: number, since: number): Promise<SaveRow | null>;
+  /** Gives back a request id this save took and then did not use (the limit refused the card). */
+  releaseSave(rid: string, id: string): Promise<void>;
   /** Forgets the request ids of saves made before `before`. */
   dropSaves(before: number): Promise<void>;
   update(id: string, entry: Entry, now: number): Promise<void>;
@@ -339,6 +341,7 @@ export async function openStore(db: Driver): Promise<Store> {
       }
       throw new Error('A request id could not be taken');
     },
+    async releaseSave(rid, id) { await db.all('DELETE FROM saves WHERE rid = ? AND id = ?', [rid, id]); },
     async dropSaves(before) { await db.all('DELETE FROM saves WHERE at < ?', [before]); },
     async update(id, entry, now) {
       await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ?', [JSON.stringify(entry), now, id]);

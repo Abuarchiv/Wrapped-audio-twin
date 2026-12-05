@@ -129,7 +129,9 @@ export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinP
   const a = geo(viewer.self.place), b = geo(x.self.place);
   return {
     ...person, artists: ordered.slice(0, 10), artistsShared: Math.min(shared, 10), bio: x.bio ?? null, genres: uniq(musicOf(x).genres), joined: x.self.joined, songs,
-    distance: a && b ? roundKm(km(a, b)) : null, twin: twinSummary(x.claim), twinFits: !own && fits,
+    // Only for someone whose card names a place: for a card with coordinates alone, a viewer who moves their own place can read the distance
+    // back as a search for the coordinates, and nothing else of that card says where the person is.
+    distance: a && b && tidyPlace(x.self.place?.label) ? roundKm(km(a, b)) : null, twin: twinSummary(x.claim), twinFits: !own && fits,
   };
 }
 

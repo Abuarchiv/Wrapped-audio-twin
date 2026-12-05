@@ -33,8 +33,10 @@ export function Notify({ stored, onStored, about = 'twin' }: NotifyProps) {
     if (!isEmail(email)) { setStatus(t.errEmail); return; }
     setBusy(true);
     api.setEmail(email).then(({ mail }) => {
+      // Only a mail that went out counts as "an address is stored": the page above this form hides it on that, and it
+      // would take the form and the reason it just showed away together.
+      if (mail !== 'asked' && mail !== 'ok') { setStatus(mail === 'limit' ? t.mailLimit : t.mailFailed); setBusy(false); return; }
       setLastMail(mail);
-      if (mail !== 'asked' && mail !== 'ok') { setStatus(t.mailFailed); setBusy(false); return; }
       setSentTo(email.toLowerCase());
       onStored?.(email.toLowerCase());
     }, (err: unknown) => { setStatus(errorText(err, t)); setBusy(false); });

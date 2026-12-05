@@ -18,7 +18,7 @@ import type { Messages } from '../i18n/index.ts';
 import { AppContext, SiteContext } from './app-context.ts';
 import type { App, Site } from './app-context.ts';
 import { EditFlow, Flow } from './Flow.tsx';
-import { useHashRoute, useLayoutTick, useSessionKey } from './hooks.ts';
+import { useHashRoute, useLayoutTick, useOfferedKey, useSessionKey } from './hooks.ts';
 import { InstallButton } from './InstallButton.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { MailAction } from './MailAction.tsx';
@@ -57,6 +57,10 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   const wordRef = useRef<HTMLParagraphElement>(null);
   const [lastMail, setLastMail] = useState<MailState>(null);
   const [newCardStep, setNewCardStep] = useState(0);
+  const offered = useOfferedKey();
+  const keepRef = useRef<HTMLButtonElement>(null);
+  // The question is a dialog: focus goes to the safe answer, and the page under it waits (see `inert` on main).
+  useEffect(() => { if (offered) keepRef.current?.focus(); }, [offered]);
   const [stage, setStage] = useState<Stage | null>(null);
   const [storyOpen, setStoryOpen] = useState(false);
   const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number }>({ data: null, fresh: 0 });
@@ -79,7 +83,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     const key = keyFromHash(hashStore.get());
     if (!key) return;
     // Next.js writes the address it was opened with back into the bar once the page is ready: the same dead key can come around again.
-    if (!session.refused(key)) session.set(key);
+    session.arrive(key);
     hashStore.replace('#/me');
   }, [route]);
 
@@ -170,7 +174,17 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
             </a>
           </div>
         </header>
-        <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
+        {offered && (
+          <section className="callout card-swap" role="alertdialog" aria-labelledby="switch-title" aria-describedby="switch-text" data-switch>
+            <h2 id="switch-title">{t.switchTitle}</h2>
+            <p id="switch-text">{t.switchText}</p>
+            <div className="row">
+              <button type="button" className="btn" data-switch-yes onClick={() => session.accept()}>{t.switchYes}</button>
+              <button type="button" className="btn-line" ref={keepRef} data-switch-no onClick={() => session.decline()}>{t.switchNo}</button>
+            </div>
+          </section>
+        )}
+        <main id="main" tabIndex={-1} inert={offered ? true : undefined} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
           {view === null ? children
             : view === 'add' ? <Flow key="new" mode="new" />
               : view === 'edit' ? <EditFlow />

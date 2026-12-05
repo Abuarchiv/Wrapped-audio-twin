@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Entry } from '../src/domain/types.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
-import { openStore, pgDriver, pooledUrl, sqliteDriver } from '../src/server/store.ts';
+import { openStore, pgDriver, pooledUrl, REPORTER_AGE_MS, sqliteDriver } from '../src/server/store.ts';
 import type { Driver } from '../src/server/store.ts';
 import { ownSchema, TEST_DATABASE_URL } from './helpers/database.ts';
 
@@ -18,7 +18,8 @@ const file = path.join(mkdtempSync(path.join(tmpdir(), 'wat-')), 't.db');
 // Postgres: both instances share one pool (the PGlite test server accepts a single connection only).
 let shared: Driver | null = null;
 const driver = async (): Promise<Driver> => (pg ? (shared ??= { ...(await pgDriver(pg)), close: async () => {} }) : sqliteDriver(file));
-const card = (alias: string): Entry => normalizeEntry({ alias, contact: '@x', consent: { adult: true, store: true }, self: { country: 'DE', age: 30 }, claim: { country: 'ES' } });
+// The alias is set after validation: these tests name cards after timestamps, which the name rules (no phone numbers) refuse.
+const card = (alias: string): Entry => ({ ...normalizeEntry({ contact: '@x', consent: { adult: true, store: true }, self: { country: 'DE', age: 30 }, claim: { country: 'ES' } }), alias });
 
 test(`Store (${backend}): two instances see each other's changes`, async () => {
   const one = await openStore(await driver()), two = await openStore(await driver());
@@ -203,11 +204,15 @@ test(`Store (${backend}): a photo reported by three different people is hidden u
     const o = `ph-${Date.now()}`, t0 = Date.now();
     await store.insert(o, `h-${o}`, card('o'), t0);
     await store.setPhoto(o, 'data:image/jpeg;base64,t', 'data:image/jpeg;base64,f', t0);
-    for (const r of ['r1', 'r1', 'r2']) await store.flag(`${o}:${r}`, r, 'photo', t0 + 1);
-    await store.flag(`${o}:r3`, 'r3', 'profile', t0 + 1);
-    await store.flag(`${o}:r4`, o, 'photo', t0 + 1);
-    assert.equal((await store.photo(o))?.hidden, false, 'two people, a profile report and the owner\'s own report do not count');
-    await store.flag(`${o}:r5`, 'r5', 'photo', t0 + 2);
+    // Only a card that was a day old when it reported counts: the last one is new and never does.
+    const r = (n: string): string => `${o}-${n}`;
+    for (const n of ['r1', 'r2', 'r5', 'r6']) await store.insert(r(n), `h-${r(n)}`, card(n), n === 'r6' ? t0 : t0 - 2 * REPORTER_AGE_MS);
+    for (const n of ['r1', 'r1', 'r2']) await store.flag(`${o}:${r(n)}`, r(n), 'photo', t0 + 1);
+    await store.flag(`${o}:${r('r3')}`, r('r3'), 'profile', t0 + 1);
+    await store.flag(`${o}:${r('r4')}`, o, 'photo', t0 + 1);
+    await store.flag(`${o}:${r('r6')}`, r('r6'), 'photo', t0 + 1);
+    assert.equal((await store.photo(o))?.hidden, false, 'two people, a profile report, the owner\'s own report and a brand-new card do not count');
+    await store.flag(`${o}:${r('r5')}`, r('r5'), 'photo', t0 + 2);
     assert.equal((await store.photo(o))?.hidden, true);
     assert.equal((await store.thumbs([o])).size, 0);
     await store.setPhoto(o, 'data:image/jpeg;base64,t2', 'data:image/jpeg;base64,f2', t0 + 3);

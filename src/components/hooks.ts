@@ -15,6 +15,8 @@ export function useHashRoute(): HashRoute {
 
 const noKey = (): null => null;
 export const useSessionKey = (): string | null => useSyncExternalStore(session.subscribe, session.key, noKey);
+/** A key from a link that waits for a yes (see `session.arrive`). */
+export const useOfferedKey = (): string | null => useSyncExternalStore(session.subscribe, session.offered, noKey);
 
 /** The place index, re-rendering the caller whenever more cities have loaded. */
 export function usePlaces(): PlaceIndex {

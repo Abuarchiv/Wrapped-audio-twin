@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
 import type { AdvanceResponse, CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
-import { MIN_PLACE } from '../domain/stand.ts';
+import { MIN_CROWD } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, plain, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
@@ -406,8 +406,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const counts = (memo().peek ??= peekCounts(all()));
       // A birthday moves the age by one, and so does the way Wrapped rounds it: a year either way counts.
       const n = [age - 1, age, age + 1].reduce((sum, a) => sum + (counts.get(`${country}|${sign as string}|${a}`) ?? 0), 0);
-      // Below three the answer is the same whether it is none, one or two: asking around a card (ages 28 to 33) must not show it.
-      return reply(200, { count: n < MIN_PLACE ? null : n } satisfies PeekResponse);
+      // Below ten the answer is the same whether it is none or nine, as the public totals say an age or a star sign only for a crowd
+      // of ten (`MIN_CROWD`): a person who chooses the country, age and sign asks for a smaller crowd than any total names, and
+      // asking around a card (the ages 28 to 33) must not show that one exists.
+      return reply(200, { count: n < MIN_CROWD ? null : n } satisfies PeekResponse);
     }
     if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), stand: standOf(db.entries.values(), db.created, db.verdicts, now), mail: send.ready }, PULSE_CACHE);
     // The names the form suggests while someone types: the same for everyone, so the CDN may answer it. The page filters

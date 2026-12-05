@@ -2032,7 +2032,7 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   // wat.slow is the animated background's own note that this device was too slow (set on a runner without a graphics card); it has nothing to do with the question.
   expect(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k !== 'wat.pulse' && k !== 'wat.slow')), 'asking keeps nothing on the device').toEqual([]);
 
-  // Cards then describe such a person (a year either way counts). Two say nothing: the answer is the same as for none, so no single card can be read.
+  // Cards then describe such a person (a year either way counts). Up to nine say nothing: the answer is the same as for none, so no single card can be read, and the floor is the one of the public totals for an age or a star sign (ten).
   const describe = async (n: number, at: number): Promise<void> => {
     const saved = await request.post('/api/entries/', { data: {
       alias: '', contact: '', lang: 'en', consent: { adult: true, store: true },
@@ -2045,17 +2045,17 @@ test('"Is a card already describing you?": one number and nothing stored, then a
     await expect(page.locator('#f-self-age'), 'what was typed is still there').toHaveValue(String(age));
     await peek.locator('[data-peek] button[type="submit"]').click();
   };
-  await describe(1, age); await describe(2, age - 1);
+  for (let n = 1; n <= 9; n++) await describe(n, age + (n % 3) - 1);
   await again();
-  await expect(peek.locator('[data-peek-answer="few"]'), 'two cards are told as little as none').toBeVisible();
+  await expect(peek.locator('[data-peek-answer="few"]'), 'nine cards are told as little as none').toBeVisible();
   await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.none);
-  await describe(3, age + 1);
+  await describe(10, age);
   await again();
-  await expect(peek.locator('[data-peek-answer="3"]')).toBeVisible();
-  await expect(peek.locator('.numeral .sr')).toHaveText('3');
-  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.some(3));
+  await expect(peek.locator('[data-peek-answer="10"]')).toBeVisible();
+  await expect(peek.locator('.numeral .sr')).toHaveText('10');
+  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.some(10));
   await expect(peek.locator('.sub')).toHaveText(MESSAGES.en.peek.someSub);
-  await expect(peek, 'the number is part of the section\'s name').toHaveAccessibleName(/^3 .*fit this description/);
+  await expect(peek, 'the number is part of the section\'s name').toHaveAccessibleName(/^10 .*fit this description/);
   expect(JSON.stringify(await page.evaluate(() => document.body.innerText)), 'no card, place or name is shown').not.toMatch(/Peek \d/);
 
   // The button leads into a card that already knows the three facts.

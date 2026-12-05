@@ -365,6 +365,35 @@ test('one-way: nobody sees a long list of strangers', () => {
   assert.deepEqual(st(OB, [...crowd, OB, ...cards], no).candidates.map((c) => c.pair), [pairKey('OA2', 'OB'), pairKey('OA3', 'OB')]);
 });
 
+test('one-way: a twin who typed only part of her own connection card keeps the artist question her own card answers', () => {
+  const X = make('X', { self: { ...PARIS, age: 44, listen: 'morning', artists: ['Own Band'] }, claim: { ...BERLIN, listen: 'evening', link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7, genre: 'Indie' }, gift: { title: 'Secret Gift', artist: 'Neon Heron', plays: 99 } } });
+  const viewer = (artists: string[], more: object = {}): StoredEntry => make('U', { self: { country: 'DE', age: 29, sign: 'pisces', ...more }, claim: { ...PARIS, age: 50, link: card(artists) } });
+  const asked = (artists: string[], more: object = {}): unknown[] => { const u = viewer(artists, more); return st(u, [...crowd, u, X]).candidates.map((c) => [c.ask, c.artist]); };
+  // Her card is X's card whether she typed both artists, both with a typo, or only one of them: the answer is on it.
+  assert.deepEqual(asked(['Neon Heron', 'Paper Orbit']), [['artist', 'Paper Orbit']]);
+  assert.deepEqual(asked(['Neon Heron', 'Papr Orbt']), [['artist', 'Paper Orbit']]);
+  assert.deepEqual(asked(['Neon Heron']), [['artist', 'Paper Orbit']], 'one artist that fits is the same card: no song to guess');
+  // Her card is another card (the second artist differs, or the one she typed is not on it), and the song is what only she can name.
+  const more = { listen: 'evening', joined: { y: 2016, m: 4 } };
+  assert.deepEqual(asked(['Neon Heron', 'Zeta Moon'], more), [['song', '']]);
+  assert.deepEqual(asked(['Zeta Moon'], more), [['song', '']]);
+  // No card typed at all: she may have it in Wrapped without having typed it, so the artist question stays as it was.
+  assert.deepEqual(asked([], more), [['artist', 'Paper Orbit']]);
+});
+
+test('one-way: somebody who typed no connection card is offered a one-way card behind the song, never behind an artist nobody could name', () => {
+  const noCard = make('OB', { self: WHERE_B, claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31 } });
+  // The card names one artist only, so it has no second artist for a question to ask for.
+  const A1 = oneWayA('OA', { link: { artists: ['Neon Heron'], shared: 7, genre: 'Indie' } });
+  const s = st(noCard, [...crowd, noCard, A1]);
+  assert.deepEqual(s.candidates.map((c) => [c.ask, c.artist]), [['song', '']], 'the first artist of the card is not shown either');
+  assert.equal(answers(A1, 'song', 'afterlight'), true);
+  assert.equal(answers(A1, 'artist', 'Neon Heron'), false, 'no artist answer is ever right for a card without a pair');
+  // A person who typed a card is asked the same.
+  const own = oneWayB();
+  assert.deepEqual(st(own, [...crowd, own, A1]).candidates.map((c) => [c.ask, c.artist]), [['song', '']]);
+});
+
 test('a short artist name read with one wrong letter still agrees between the two connection cards, but not as a guess', () => {
   const [P, Q] = sparsePair(['Drake', 'SZA'], ['Drak3', 'SZA']);
   const list = [...crowd, P, Q];

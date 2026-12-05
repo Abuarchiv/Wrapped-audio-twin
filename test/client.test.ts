@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { notePeople, SEEN_MAX } from '../src/client/people-seen.ts';
-import { attention, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
+import { attention, candidateGroups, candidatesTitle, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
 import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, withOwnFacts } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
 import { PUBLIC_INVITE_URL, shareInvitation, xIntent } from '../src/client/invite.ts';
@@ -206,10 +206,22 @@ test('own Wrapped summary: typed music stays, the screenshot adds what is new', 
   assert.equal(COMPARE_STEP_COUNT, STEP_COUNT - 1, 'the comparison stops before contact and consent');
 });
 
+test('"Is a card already describing you?" hands its three facts to the person\'s own half of the card and touches nothing else', () => {
+  const draft = filledDraft();
+  const carried = withOwnFacts(draft, { country: 'NO', age: '41', sign: 'leo' });
+  assert.deepEqual([carried.self.country, carried.self.age, carried.self.sign], ['NO', '41', 'leo']);
+  assert.deepEqual({ ...carried.self, country: 'DE', age: '29', sign: 'pisces' }, draft.self, 'the rest of the own half is as it was');
+  assert.deepEqual(carried.claim, draft.claim, 'what was typed about the twin stays');
+  // And the card that comes out of it says so to the server.
+  const payload = toPayload(withOwnFacts(blankDraft(), { country: 'NO', age: '41', sign: 'leo' }), 'en', fileIndex().index);
+  assert.deepEqual([payload.self?.country, payload.self?.age, payload.self?.sign], ['NO', 41, 'leo']);
+});
+
 test('views behind the "#": English names, and the German ones from links already sent', () => {
   assert.equal(parseHash('').view, null);
   assert.equal(parseHash('#/').view, null);
   assert.equal(parseHash('#/add').view, 'add');
+  assert.equal(parseHash('#/peek').view, 'peek');
   assert.equal(parseHash('#/nonsense').view, null);
   for (const [old, view] of [['eintragen', 'add'], ['bearbeiten', 'edit'], ['ich', 'me'], ['schluessel', 'key'], ['gespeichert', 'saved'], ['impressum', 'imprint'], ['datenschutz', 'privacy'], ['vergleichen', 'compare'], ['vergleichen/karte', 'compare/card']] as const) {
     assert.equal(parseHash(`#/${old}`).view, view, old);
@@ -356,9 +368,21 @@ test('the Twin tab dot counts unanswered twins and possible twins, but not possi
 });
 
 test('invite: the post on X carries the text, the public link and the tag, and nothing else', () => {
-  const u = new URL(xIntent(MESSAGES.de.inviteFrom('Lima, Peru'), PUBLIC_INVITE_URL));
+  const u = new URL(xIntent(MESSAGES.de.inviteMsg, PUBLIC_INVITE_URL));
   assert.equal(u.origin + u.pathname, 'https://x.com/intent/post');
   assert.deepEqual([...u.searchParams.keys()], ['text', 'url', 'hashtags']);
-  assert.match(u.searchParams.get('text') ?? '', /Lima, Peru/);
+  assert.equal(u.searchParams.get('text'), MESSAGES.de.inviteMsg);
   assert.equal(u.searchParams.get('url'), 'https://wrappedaudiotwin.com/#/add');
+});
+
+test('offers: a page with one card that only describes the person never says "your twin", and the two kinds are told apart', () => {
+  const offer = (pair: string, ask: 'artist' | 'song') => ({ pair, ask, artist: ask === 'artist' ? 'Zeta Moon' : '', card: { country: 'DE', place: null, age: 29, sign: null, listen: null, joined: null }, checks: {} });
+  const artist = offer('a', 'artist'), song = offer('b', 'song');
+  for (const lang of Object.keys(MESSAGES) as (keyof typeof MESSAGES)[]) {
+    const t = MESSAGES[lang];
+    assert.equal(candidatesTitle([artist], t), t.candTitle);
+    assert.equal(candidatesTitle([song], t), t.candOneTitle);
+    assert.equal(candidatesTitle([artist, song], t), t.candOneTitle, `${lang}: one song offer among artist offers is still a card that describes someone like them`);
+  }
+  assert.deepEqual(candidateGroups([artist, song, offer('c', 'song')]), { artist: [artist], song: [song, offer('c', 'song')] });
 });

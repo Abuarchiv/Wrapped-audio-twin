@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { attention, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
+import { attention, candidatesTitle, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
 import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
@@ -14,7 +14,7 @@ import { useTitleFocus } from './hooks.ts';
 import { CardAdmin } from './CardAdmin.tsx';
 import { HomeTabs } from './HomeTabs.tsx';
 import { Messages } from './Messages.tsx';
-import { Candidates, candidatesTitle } from './Candidates.tsx';
+import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { KeyLink } from './KeyLink.tsx';

@@ -182,6 +182,8 @@ function oneWayOffers(): { seen: number; asked: number; falseOffers: number; lon
   const list: StoredEntry[] = [];
   const gift = (): object => ({ title: `Song ${int(1, 400)}`, artist: pick(POP) });
   const claimOf = (about: Person, artists: string[]): object => ({ ...(cardOf(about, artists) as object), gift: gift() });
+  // A connection card names two different artists; B's own card is typed in full.
+  const two = (): string[] => { const first = pick(POP); let second = pick(POP); while (second === first) second = pick(POP); return [first, second]; };
   for (let i = 0; i < 800; i++) list.push(make(`w${i}`, { ...person(), artists: [pick(POP), pick(POP), pick(POP)], genres: ['pop'] }, claimOf(person(), [pick(POP), pick(POP)])));
   const pairs = new Set<string>();
   for (let i = 0; i < 40; i++) {
@@ -191,7 +193,7 @@ function oneWayOffers(): { seen: number; asked: number; falseOffers: number; lon
     while (a.country === b.country) a = person();
     list.push(
       make(`oa${i}`, { ...a, artists: [pick(POP)], genres: ['pop'] }, claimOf(b, [pick(NICHE), pick(POP)])),
-      make(`ob${i}`, b, claimOf(person(), [pick(POP), pick(POP)])),
+      make(`ob${i}`, b, claimOf(person(), two())),
     );
     pairs.add(pairKey(`oa${i}`, `ob${i}`));
   }

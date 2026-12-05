@@ -370,9 +370,10 @@ export function score(q: Query, target: Party): Score {
   const demoAgree = demo.filter((x) => x.o === 'agree').length;
   // Country and place are one fact: together at most one contradiction.
   const contradictions = new Set(demo.filter((x) => x.o === 'disagree').map((x) => (x.f === 'place' ? 'country' : x.f))).size + (sameCountry ? 2 : 0);
+  // A join month is rare only when both cards name one and they agree: a year that matches a claim's month says no more than the year.
   let rareAgree = 0, rareOwn = 0;
   for (const x of fields) {
-    if (x.o !== 'agree' || !(x.f === 'joined' ? Boolean(c.joined?.m) : !DEMO.has(x.f))) continue;
+    if (x.o !== 'agree' || !(x.f === 'joined' ? Boolean(c.joined?.m && s.joined?.m) : !DEMO.has(x.f))) continue;
     rareAgree++;
     if (!CARD.has(x.f)) rareOwn++;
   }
@@ -559,12 +560,16 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
   const order = (a: { x: StoredEntry; r: Score }, b: { x: StoredEntry; r: Score }): number => blindBits(b.r) - blindBits(a.r) || (a.x.id < b.x.id ? -1 : 1);
   const oneWayOffers = oneWay.filter(open).sort(order).slice(0, ONE_WAY_LOOKED_AT).filter(({ x }) => pointsAt(x, u, entries, st)).slice(0, ONE_WAY_OFFERS);
   const offered = [
-    ...candidates.filter(open).sort((a, b) => b.r.bits - a.r.bits || (a.x.id < b.x.id ? -1 : 1)).slice(0, MAX_CANDIDATES - oneWayOffers.length),
-    ...oneWayOffers,
-  ].map(({ x, r }): Candidate => {
-    // When the two connection cards are the same card, u's own shows the hidden artist. When they differ, only u's own
-    // listening can answer: the gifted song is one of u's top tracks (it is taken from the twin's own).
-    const song = hasGift(x.claim) && !r.cardAgree && u.claim.link.artists.length > 0;
+    ...candidates.filter(open).sort((a, b) => b.r.bits - a.r.bits || (a.x.id < b.x.id ? -1 : 1)).slice(0, MAX_CANDIDATES - oneWayOffers.length).map((o) => ({ ...o, extra: false })),
+    ...oneWayOffers.map((o) => ({ ...o, extra: true })),
+  ].map(({ x, r, extra }): Candidate => {
+    // When the two connection cards are the same card, u's own shows the hidden artist. When u typed a card that differs,
+    // only u's own listening can answer: the gifted song is one of u's top tracks (it is taken from the twin's own). A card
+    // u typed only in part (one artist) that still fits is the same card, and so is no card at all (u may have it in
+    // Wrapped without having typed it): both keep the artist question. A one-way offer is admitted without a pair on the
+    // card, so for it the artist question could never be answered.
+    const compared = r.fields.some((f) => (f.f === 'cardPair' || f.f === 'cardArtist') && f.o !== 'agree');
+    const song = hasGift(x.claim) && (extra || (!r.cardAgree && compared));
     return {
       pair: pairKey(u.id, x.id),
       // Only what x's Wrapped says about u (data about u) and, for the artist question, the first connection artist. Never

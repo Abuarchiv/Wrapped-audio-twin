@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { factRows } from '../client/cards.ts';
+import { candidateGroups, factRows } from '../client/cards.ts';
 import { same } from '../domain/match.ts';
 import type { Candidate, Status } from '../domain/types.ts';
 import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
-import type { Messages } from '../i18n/index.ts';
 
 interface CandidatesProps {
   candidates: Candidate[];
@@ -33,26 +32,34 @@ export function ownAnswer(shown: string, own: readonly string[] | undefined): st
 }
 
 /**
- * The heading of a page that asks about possible twins. A card whose connection card is not this person's own is no
- * "twin is here": it describes someone like them, and that is all it says.
- */
-export const candidatesTitle = (candidates: readonly Candidate[], t: Messages): string => (candidates.every((c) => c.ask === 'song') ? t.candOneTitle : t.candTitle);
-
-/**
  * Cards that might describe this person but fit too loosely to be shown as a match. Each shows what that card says
- * about its twin and the first connection artist. Only someone who has the real connection card can name the second.
+ * about its twin and, for the artist question, the first connection artist. Only someone who has the real connection
+ * card can name the second. A card that only describes this person asks for the gifted song and has a panel of its own,
+ * so that nothing on the page says "your twin" about it.
  */
 export function Candidates({ candidates, busy, setBusy, onStatus, onGone, own, titled = true }: CandidatesProps) {
   const { t } = useApp();
   if (!candidates.length) return null;
-  const oneTap = candidates.some((c) => ownAnswer(c.artist, own));
-  const title = candidatesTitle(candidates, t);
+  const { artist, song } = candidateGroups(candidates);
+  const card = (c: Candidate) => <CandidateCard key={c.pair} candidate={c} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={onGone} own={own} />;
+  const oneTap = artist.some((c) => ownAnswer(c.artist, own));
   return (
-    <section className="panel" aria-labelledby={titled ? 'cand' : undefined} aria-label={titled ? undefined : title}>
-      {titled && <h2 id="cand">{title}</h2>}
-      <p className="quiet">{title === t.candOneTitle ? t.candOneText : oneTap ? t.candOwnText : t.candText}</p>
-      {candidates.map((c) => <CandidateCard key={c.pair} candidate={c} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={onGone} own={own} />)}
-    </section>
+    <>
+      {artist.length > 0 && (
+        <section className="panel" aria-labelledby={titled ? 'cand' : undefined} aria-label={titled ? undefined : t.candTitle}>
+          {titled && <h2 id="cand">{t.candTitle}</h2>}
+          <p className="quiet">{oneTap ? t.candOwnText : t.candText}</p>
+          {artist.map(card)}
+        </section>
+      )}
+      {song.length > 0 && (
+        <section className="panel" aria-labelledby={titled ? 'cand-one' : undefined} aria-label={titled ? undefined : t.candOneTitle}>
+          {titled && <h2 id="cand-one">{t.candOneTitle}</h2>}
+          <p className="quiet">{t.candOneText}</p>
+          {song.map(card)}
+        </section>
+      )}
+    </>
   );
 }
 

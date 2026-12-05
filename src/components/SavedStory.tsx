@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api, errorText } from '../client/api.ts';
+import { candidatesTitle } from '../client/cards.ts';
 import { go } from '../client/hash-route.ts';
 import { workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
 import { markStorySeen } from '../client/story.ts';
 import type { MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
-import { Candidates, candidatesTitle } from './Candidates.tsx';
+import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyLink } from './KeyLink.tsx';
 import { Notify } from './Notify.tsx';

@@ -146,6 +146,7 @@ export const nl: Messages = {
   profMore: 'Meer',
   profCouldBeYou: 'Dit zou jij kunnen zijn',
   dropKicker: 'Audio Twin',
+  homeH1: 'Vind je Spotify Wrapped Audio Twin',
   dropNoTwin: 'Geen twin hier? Dan zie je de mensen die het dichtst bij je zitten.',
   bioSaved: 'Opgeslagen.',
   saveShort: 'Opslaan',

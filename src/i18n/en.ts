@@ -147,6 +147,8 @@ export const en = {
   profMore: 'More',
   profCouldBeYou: 'This could be you',
   dropKicker: 'Audio Twin',
+  // The home page's heading: what people type into a search engine. dropKicker stays the short story label.
+  homeH1: 'Find your Spotify Wrapped Audio Twin',
   dropNoTwin: 'No twin here? Then you see the people closest to you.',
   bioSaved: 'Saved.',
   saveShort: 'Save',

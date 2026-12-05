@@ -5,6 +5,7 @@ const num = new Intl.NumberFormat('de').format;
 
 export const de: Messages = {
   skip: 'Zum Inhalt springen',
+  sourceLabel: 'Open Source auf GitHub',
   language: 'Sprache',
   guide: 'So geht’s',
   guidesLabel: 'Ratgeber',
@@ -375,6 +376,8 @@ export const de: Messages = {
   yRole: 'Geschichte',
   yOf: (i, n) => `Dein Treffer, Bild ${i} von ${n}`,
   ySkip: 'Überspringen',
+  yPause: 'Pause',
+  yPlay: 'Fortsetzen',
   yReplay: 'Nochmal ansehen',
   y1a: 'Moment.',
   y1b: 'Jemand passt zu deiner Karte.',
@@ -534,6 +537,8 @@ export const de: Messages = {
     refused: 'Nur Text, ohne Links, Handles oder Nummern.',
     ended: 'Diese Verbindung ist beendet.',
     close: 'Schließen',
+    wroteYou: 'Du hast geschrieben:',
+    wroteThem: (name) => `${name} hat geschrieben:`,
     safety: 'Sicherheit',
     block: 'Blockieren',
     report: 'Blockieren & melden',

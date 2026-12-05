@@ -39,7 +39,10 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat, sha
   const slides = useMemo(() => storySlides(link, entry, stage.shots(), t, locale, shared), [link, entry, stage, layout, t, locale, shared]);
   const [position, setPosition] = useState(0);
   const index = Math.min(position, slides.length - 1), slide = slides[index];
-  const auto = Boolean(slide) && !slide?.last && !prefersReducedMotion();
+  // WCAG 2.2.1 and 2.2.2: a slide that moves on by itself can be held. The choice stays for the rest of the story.
+  const [paused, setPaused] = useState(false);
+  const timed = Boolean(slide) && !slide?.last && !prefersReducedMotion();
+  const auto = timed && !paused;
   // Pictures with more to take in stay longer: the facts, and the moment you are both in.
   const long = Boolean(slide?.facts) || slide?.kind === 'mutual';
   const nextButton = useRef<HTMLButtonElement>(null);
@@ -55,6 +58,12 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat, sha
     scrollTo(0, 0);
     nextButton.current?.focus({ preventScroll: true });
   }, []);
+  // The main button is a different one on the "connect?" slide, and a decision swaps it again: whoever pressed the one
+  // that went away would be left on the page, and the next Enter would skip the decision. Focus moves only when it was lost.
+  useEffect(() => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    nextButton.current?.focus({ preventScroll: true });
+  }, [index, slide?.kind, link, busy]);
   // Every picture comes out of the colour, as in Wrapped.
   useEffect(() => {
     if (!slide) return;
@@ -109,6 +118,7 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat, sha
       <div className="story-bars" aria-hidden="true">
         {slides.map((s, k) => <span key={k} className={k < index || (k === index && !auto) ? 'done' : k === index ? (s.facts || s.kind === 'mutual' ? 'run long' : 'run') : undefined} />)}
       </div>
+      {timed && <button type="button" className="textlink story-skip story-pause" data-story="pause" onClick={() => setPaused(!paused)}>{paused ? t.yPlay : t.yPause}</button>}
       <button type="button" className="textlink story-skip" data-story="skip" onClick={onDone}>{t.ySkip}</button>
       <div className="story-text" aria-live="polite">
         {/* Keyed by slide, so the text animates in again on every picture. */}

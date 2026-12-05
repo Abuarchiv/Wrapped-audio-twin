@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LOCALES } from '../src/domain/locales.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
 import { COUNTRY_LOCALE, acceptedLocale, preferredLocale } from '../src/domain/preferred-locale.ts';
 
 test('language of "/": the choice in the footer first, then the country, then the device, then English', () => {
@@ -48,4 +49,13 @@ test('crawlers are told apart from people, so "/" never redirects a search engin
   assert.equal(isCrawler('Mozilla/5.0 (compatible; Google-InspectionTool/1.0)'), true, 'the URL inspection of Search Console does not say "bot"');
   assert.equal(isCrawler('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'), false);
   assert.equal(isCrawler(null), false);
+});
+
+test('two buttons on one story slide never carry the same name: "continue" is not the label of "next"', () => {
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    // A screen reader lists them by name: one that resumes and one that advances must be told apart.
+    assert.notEqual(t.yPlay, t.next, `${locale}: Play and Next`);
+    assert.notEqual(t.yPlay, t.yPause, `${locale}: Play and Pause`);
+  }
 });

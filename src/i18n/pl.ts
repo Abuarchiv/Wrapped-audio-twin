@@ -11,6 +11,7 @@ const plural = (n: number, one: string, few: string, many: string): string => {
 
 export const pl: Messages = {
   skip: 'Przejdź do treści',
+  sourceLabel: 'Open Source na GitHub',
   searchAmong: 'Szukamy twojego twina wśród',
   searchCards: 'kart',
   posterLook: 'Zmień wygląd karty',
@@ -379,6 +380,8 @@ export const pl: Messages = {
   yRole: 'relacja',
   yOf: (i, n) => `Twoje dopasowanie, slajd ${i} z ${n}`,
   ySkip: 'Pomiń',
+  yPause: 'Wstrzymaj',
+  yPlay: 'Wznów',
   yReplay: 'Obejrzyj jeszcze raz',
   y1a: 'Chwila.',
   y1b: 'Ktoś pasuje do twojej karty.',
@@ -539,6 +542,8 @@ export const pl: Messages = {
     refused: 'Tylko zwykły tekst, bez linków, nazw użytkowników i numerów.',
     ended: 'To połączenie zostało zakończone.',
     close: 'Zamknij',
+    wroteYou: 'Ty:',
+    wroteThem: (name) => `${name}:`,
     safety: 'Bezpieczeństwo',
     block: 'Zablokuj',
     report: 'Zablokuj i zgłoś',

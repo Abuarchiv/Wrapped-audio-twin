@@ -541,7 +541,7 @@ test('two people type in their cards, find each other, and talk in a private cha
   // Away from "my search", its link carries a dot for the message waiting there.
   await b.goto('/de/audio-twin/');
   await expect(b.locator('#mine .dot'), 'the header says that something waits').toBeVisible();
-  await expect(b.locator('#mine')).toContainText(MESSAGES.de.chat.unread(1));
+  await expect(b.locator('#mine'), 'and the count is in the name of the link').toHaveAttribute('aria-label', `${MESSAGES.de.manage}, ${MESSAGES.de.chat.unread(1)}`);
   await b.click('#mine');
   await expect(b.locator('.tabs [data-tab="messages"] .dot'), 'and the messages tab says where').toBeVisible();
   await expect(b.locator('[data-chat] .badge'), 'an unread message shows on the way in').toBeVisible();

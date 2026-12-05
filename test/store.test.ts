@@ -391,3 +391,41 @@ test(`Store (${backend}): writes that arrive after a card was deleted leave noth
     await store.close();
   }
 });
+
+test(`Store (${backend}): an address is only ever written as the request that read it expects`, async () => {
+  const store = await openStore(await driver());
+  const id = `addr-${Date.now()}`, now = Date.now();
+  try {
+    await store.insert(id, `h-${id}`, card('A'), now);
+    await store.askMail(id, 'a@example.org', `c1-${id}`);
+    await store.confirmMail(`c1-${id}`);
+    const read = await store.mail(id);
+    assert.ok(read);
+    assert.equal(await store.markTold(id, 'a@example.org', '', 'x:match'), true);
+    // The same address saved again keeps what it has: its code (the mail already sent stays valid), its confirmation, its marks.
+    assert.deepEqual(await store.askMail(id, 'a@example.org', `c2-${id}`), { id, email: 'a@example.org', code: `c1-${id}`, ok: 1, asked: 0, told: 'x:match' });
+
+    // Unsubscribed, then the same address given again: a request that read the confirmed row must not mail the new,
+    // unconfirmed one.
+    assert.equal(await store.stopMail(`c1-${id}`), true);
+    await store.askMail(id, 'a@example.org', `c3-${id}`);
+    assert.equal(await store.markTold(id, 'a@example.org', '', 'y:yes'), false, 'not confirmed');
+    // Another address, confirmed meanwhile: a request that read the old one must not write onto it (it would mail the old one).
+    await store.askMail(id, 'b@example.org', `c4-${id}`);
+    await store.confirmMail(`c4-${id}`);
+    assert.equal(await store.markTold(id, 'a@example.org', '', 'y:yes'), false, 'another address');
+    assert.equal(await store.markTold(id, 'b@example.org', '', 'y:yes'), true);
+
+    // The confirmation mail of an old address went out after the address was changed: the new one is not "asked".
+    await store.askMail(id, 'c@example.org', `c5-${id}`);
+    await store.markAsked(id, `c4-${id}`, now);
+    assert.equal((await store.mail(id))?.asked, 0);
+    await store.markAsked(id, `c5-${id}`, now);
+    assert.equal((await store.mail(id))?.asked, now);
+    assert.equal(await store.stopMail(`c4-${id}`), false, 'the old link stops nothing');
+    assert.equal((await store.mail(id))?.email, 'c@example.org');
+  } finally {
+    await store.remove(id);
+    await store.close();
+  }
+});

@@ -1594,6 +1594,106 @@ async function wrappedApi(wrap: (inner: Store) => Partial<Store>, send: (m: Mail
   return { call, store: inner, sent, codeOf, toBea: () => sent.filter((m) => m.to === 'bea@example.org') };
 }
 
+test('Email: another event marked between reading the row and marking this one is kept, and both are mailed once', async () => {
+  let other: (() => Promise<void>) | null = null;
+  const t = await wrappedApi((inner) => ({
+    markTold: async (...a) => { const o = other; other = null; await o?.(); return inner.markTold(...a); },
+  }));
+  try {
+    const tb = (await t.call<CreateEntryResponse>('POST', '/api/entries', { ...BEA, email: 'bea@example.org' })).json.token;
+    const code = t.codeOf(t.sent.at(-1));
+    await t.call('POST', '/api/mail', { code, action: 'ok' });
+    const id = (await t.store.mailByCode(code))?.id ?? '';
+    // Another request marks its own event (and sends its own mail) just after this one read the row.
+    other = async () => { assert.equal(await t.store.markTold(id, 'bea@example.org', '', 'other:yes'), true); };
+    const before = t.toBea().length;
+    await t.call('POST', '/api/entries', ANA);
+    const pair = (await t.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.pair;
+    assert.deepEqual((await t.store.mail(id))?.told.split(' ').sort(), ['other:yes', `${pair}:match`].sort(), 'both marks');
+    assert.equal(t.toBea().length - before, 1, 'this event is mailed, once');
+  } finally {
+    await t.store.close();
+  }
+});
+
+test('Email: a mark that keeps losing to other events gives up after five tries, without a mail', { timeout: 10_000 }, async () => {
+  let id = '', tries = 0;
+  const t = await wrappedApi((inner) => ({
+    markTold: async (...a) => {
+      if (id) { tries++; const told = (await inner.mail(id))?.told ?? ''; await inner.markTold(id, 'bea@example.org', told, `${told} other${tries}:yes`.trim()); }
+      return inner.markTold(...a);
+    },
+  }));
+  try {
+    await t.call('POST', '/api/entries', { ...BEA, email: 'bea@example.org' });
+    const code = t.codeOf(t.sent.at(-1));
+    await t.call('POST', '/api/mail', { code, action: 'ok' });
+    id = (await t.store.mailByCode(code))?.id ?? '';
+    const before = t.toBea().length;
+    await t.call('POST', '/api/entries', ANA);
+    assert.ok(tries > 0 && tries % 5 === 0, `five tries each time Bea is told (${tries})`); // saving a card may tell her twice
+    assert.equal(t.toBea().length, before, 'no mail');
+    assert.doesNotMatch((await t.store.mail(id))?.told ?? '', /:match/);
+  } finally {
+    await t.store.close();
+  }
+});
+
+test('Email: a mail that fails to send keeps its mark, so the same event is not mailed again', async () => {
+  let failing = false;
+  const t = await wrappedApi(() => ({}), async (m) => { if (failing && m.to === 'bea@example.org') { failing = false; throw new Error('down'); } });
+  try {
+    await t.call('POST', '/api/entries', { ...BEA, email: 'bea@example.org' });
+    const code = t.codeOf(t.sent.at(-1));
+    await t.call('POST', '/api/mail', { code, action: 'ok' });
+    const id = (await t.store.mailByCode(code))?.id ?? '';
+    failing = true;
+    const ta = (await t.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    assert.equal(failing, false, 'the mail was tried and failed');
+    assert.match((await t.store.mail(id))?.told ?? '', /:match$/, 'the event is marked');
+    const before = t.toBea().length;
+    await t.call('PUT', '/api/me', ANA, ta); // tells Bea about the same pair again
+    assert.equal(t.toBea().length, before, 'and not mailed again');
+  } finally {
+    await t.store.close();
+  }
+});
+
+test('Email: a confirmation that lands while the same address is saved again stays, and no second confirmation goes out', async () => {
+  let confirmFirst: string | null = null;
+  const t = await wrappedApi((inner) => ({
+    askMail: async (...a) => { const c = confirmFirst; confirmFirst = null; if (c) await inner.confirmMail(c); return inner.askMail(...a); },
+  }));
+  try {
+    const token = (await t.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    assert.equal((await t.call<EmailResponse>('PUT', '/api/me/email', { email: 'ana@example.org' }, token)).json.mail, 'asked');
+    confirmFirst = t.codeOf(t.sent.at(-1));
+    const before = t.sent.length;
+    // "Send the mail again" while the first mail's link is clicked.
+    assert.equal((await t.call<EmailResponse>('PUT', '/api/me/email', { email: 'ana@example.org', again: true }, token)).json.mail, 'ok');
+    assert.equal(t.sent.length, before);
+    assert.equal((await t.call<MeResponse>('GET', '/api/me', undefined, token)).json.mail, 'ok');
+  } finally {
+    await t.store.close();
+  }
+});
+
+test('Email: a confirmation link whose address was removed after it was looked up is no longer valid, and brings nothing back', async () => {
+  let removeAfterLookup = false;
+  const t = await wrappedApi((inner) => ({
+    mailByCode: async (code) => { const row = await inner.mailByCode(code); if (row && removeAfterLookup) await inner.delMail(row.id); return row; },
+  }));
+  try {
+    await t.call('POST', '/api/entries', { ...ANA, email: 'ana@example.org' });
+    const code = t.codeOf(t.sent.at(-1));
+    removeAfterLookup = true;
+    assert.equal((await t.call('POST', '/api/mail', { code, action: 'ok' })).code, 404);
+    assert.equal(await t.store.mailByCode(code), null);
+  } finally {
+    await t.store.close();
+  }
+});
+
 test('Email: the "no more mails" link of an old address does not remove a newer one set meanwhile', async () => {
   let newer: (() => Promise<void>) | null = null;
   const t = await wrappedApi((inner) => ({

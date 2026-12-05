@@ -1,4 +1,5 @@
 // Validation and normalisation of a card. Everything that arrives from a browser is untrusted.
+import { pointsElsewhere } from '../domain/chat.ts';
 import { isLocale } from '../domain/locales.ts';
 import { tidyName, tidyPlace } from '../domain/people.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
@@ -19,6 +20,16 @@ export function str(v: unknown, max: number, field: string): string | null {
   const s = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   if (s.length > max) fail(`${field}: at most ${max} characters`);
   return s || null;
+}
+
+/**
+ * Text that strangers read before anyone has said hi (name, short profile text): the chat's rule applies, so a profile
+ * cannot carry the link, handle or number that the chat would refuse.
+ */
+export function plain(v: unknown, max: number, field: string): string | null {
+  const s = str(v, max, field);
+  if (s && pointsElsewhere(s)) fail(`${field}: plain text only, without links, handles or numbers`);
+  return s;
 }
 
 function int(v: unknown, min: number, max: number, field: string): number | null {
@@ -121,7 +132,7 @@ export function normalizeEntry(input: unknown): Entry {
   };
   const contact = str(input.contact, 120, 'Contact');
   const entry: Entry = {
-    alias: tidyName(str(input.alias, 40, 'Name')),
+    alias: tidyName(plain(input.alias, 40, 'Name')),
     // Legacy field: no longer asked for and never shown. '' means none.
     contact: contact ?? '',
     email: email(input.email, 'Email for notifications'),
@@ -140,7 +151,7 @@ export function normalizeEntry(input: unknown): Entry {
     claim,
     // Only an explicit yes lists the card for people like this person.
     visible: input.visible === true,
-    bio: str(input.bio, 160, 'Bio'),
+    bio: plain(input.bio, 160, 'Bio'),
   };
 
   // A card without a location is still worth storing when it carries a clue that can single someone out.

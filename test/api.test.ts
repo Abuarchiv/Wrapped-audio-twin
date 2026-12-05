@@ -868,9 +868,17 @@ test('Report: the operator hears about it, without a word of the chat', async ()
   }
 });
 
-// Bytes that start like a real WebP or JPEG. The server checks the type, the size and the first bytes, nothing more.
-const WEBP = (pad: number): string => `data:image/webp;base64,${Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(pad)]).toString('base64')}`;
-const JPEG = (pad: number): string => `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(pad)]).toString('base64')}`;
+// Whole, if tiny, images: the server walks the container, so the bytes have to be well formed. `pad` grows the data.
+const WEBP = (pad: number): string => {
+  const body = Buffer.concat([Buffer.from('WEBPVP8 '), Buffer.from([pad & 255, (pad >> 8) & 255, 0, 0]), Buffer.alloc(pad, 1), Buffer.alloc(pad % 2)]);
+  const head = Buffer.alloc(8);
+  head.write('RIFF');
+  head.writeUInt32LE(body.length, 4);
+  return `data:image/webp;base64,${Buffer.concat([head, body]).toString('base64')}`;
+};
+const JPEG = (pad: number): string => `data:image/jpeg;base64,${Buffer.concat([
+  Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 8, 0, 8, 1, 1, 0x11, 0, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0]), Buffer.alloc(pad, 0x55), Buffer.from([0xff, 0xd9]),
+]).toString('base64')}`;
 
 test('people: a profile photo is checked, shown only to people who may see the person, and gone with the card', async () => {
   const s = await startApi();
@@ -964,7 +972,7 @@ test('people: when the second person says hi back, only the first gets one "you 
   }
 });
 
-test('people: a photo reported by three different people is hidden from everyone until a new one is uploaded', async () => {
+test('people: a photo reported by three people whose cards are a day old is hidden from everyone', async () => {
   const s = await startApi();
   try {
     const to = await addPerson(s, 'Owen');
@@ -978,15 +986,16 @@ test('people: a photo reported by three different people is hidden from everyone
     await report(viewers[1] ?? '');
     assert.equal((await owenFor(yuri))?.photo, thumb, 'two reports: still shown');
     await report(viewers[2] ?? '');
+    assert.equal((await owenFor(yuri))?.photo, thumb, 'three cards from this minute count for nothing (test/abuse.test.ts)');
+    // The same three, once their cards are a day old: the store takes the time of a report as an argument.
+    const pair = (await owenFor(yuri))?.pair ?? '';
+    for (const [id, e] of (await s.store.sync()).entries) if (['Vera', 'Walt', 'Xena'].includes(e.alias ?? '')) await s.store.flag(pair, id, 'photo', Date.now() + 2 * 86_400_000);
     const owen = await owenFor(yuri);
     assert.equal(owen?.photo, null, 'three different people: hidden in the list');
     assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', { pair: owen?.pair }, yuri)).json.photo, null, 'and on the profile');
     const own = (await s.call<PersonProfile>('POST', '/api/me/profile', {}, to)).json;
     assert.deepEqual([own.photo, own.photoHidden], [null, true], 'the owner sees why');
-    await new Promise((r) => setTimeout(r, 5));
-    await s.call('PUT', '/api/me/photo', { thumb: JPEG(300), full: JPEG(3000) }, to);
-    assert.match((await owenFor(yuri))?.photo ?? '', /^data:image\/jpeg/, 'a new photo is shown again');
-    assert.equal((await s.call<PersonProfile>('POST', '/api/me/profile', {}, to)).json.photoHidden, false);
+    // A new upload shows again: the reports of the old photo stop counting (test/store.test.ts, with times it can set).
   } finally {
     await s.close();
   }

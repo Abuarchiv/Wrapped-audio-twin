@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, errorText } from '../client/api.ts';
 import { go } from '../client/hash-route.ts';
 import { keyLink, session } from '../client/session.ts';
+import { pointsElsewhere } from '../domain/chat.ts';
 import type { MeResponse, PersonProfile } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { useCopy, useTitleFocus } from './hooks.ts';
@@ -68,7 +69,7 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
       </details>
       {profile?.photoHidden && <p className="callout" data-photo-hidden>{t.profPhotoHidden}</p>}
       {visible && profile && <ProfileView profile={profile} own />}
-      <form className="bio-form" noValidate onSubmit={(e) => { e.preventDefault(); run(() => api.setBio(bio.trim() || null), t.bioSaved); }}>
+      <form className="bio-form" noValidate onSubmit={(e) => { e.preventDefault(); if (pointsElsewhere(bio)) { setStatus(t.chat.refused); return; } run(() => api.setBio(bio.trim() || null), t.bioSaved); }}>
         <label htmlFor="card-bio">{t.profBio}</label>
         <input className="input" id="card-bio" data-bio-input maxLength={160} autoComplete="off" value={bio} onChange={(e) => setBio(e.target.value)} />
         <p className="hint">{t.profBioHint}</p>

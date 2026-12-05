@@ -17,8 +17,10 @@ export interface Driver {
 
 /** A photo that this many different people reported is shown to no one until its owner uploads a new one. */
 export const PHOTO_REPORTS = 3;
-/** How many different people reported photo `p` since it was uploaded (SQL, for a row `p` of photos). */
-const REPORTS = `(SELECT COUNT(DISTINCT f.reporter) FROM flags f WHERE (f.pair LIKE p.id || ':%' OR f.pair LIKE '%:' || p.id) AND f.reporter <> p.id AND f.reason = 'photo' AND f.at >= p.at)`;
+/** A report counts only from a card that was a day old when it reported: new cards cost nothing, so three of them must not be able to hide anyone's photo. */
+export const REPORTER_AGE_MS = 86_400_000;
+/** How many different established people reported photo `p` since it was uploaded (SQL, for a row `p` of photos). */
+const REPORTS = `(SELECT COUNT(DISTINCT f.reporter) FROM flags f JOIN entries r ON r.id = f.reporter WHERE (f.pair LIKE p.id || ':%' OR f.pair LIKE '%:' || p.id) AND f.reporter <> p.id AND f.reason = 'photo' AND f.at >= p.at AND r.created <= f.at - ${REPORTER_AGE_MS})`;
 
 const DDL = [
   'CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, data TEXT NOT NULL, created BIGINT NOT NULL, updated BIGINT NOT NULL)',

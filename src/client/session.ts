@@ -14,6 +14,8 @@ const WHOLE_KEY = new RegExp(`^${KEY_PATTERN.source}$`);
 const listeners = new Set<() => void>();
 /** Keys the server said open nothing, this page load. Kept so the address bar cannot sign the same dead key in again. */
 const refused = new Set<string>();
+/** A key that came with a link and waits for a yes, because this device already shows another card. */
+let offered: string | null = null;
 const notify = (): void => { for (const listener of listeners) listener(); };
 
 const get = (name: string): string | null => { try { return localStorage.getItem(name); } catch { return null; } };
@@ -53,6 +55,22 @@ export const session = {
   set(key: string): void { save([key, ...this.keys().filter((k) => k !== key)]); },
   /** The server refused this key (the card is deleted or expired): sign it out, and do not take it from a link again. */
   refuse(key: string): void { refused.add(key); this.clear(); },
+  /**
+   * A key that arrived with a link. A device without a card, or one that knows this card already, takes it at once. A device
+   * that shows another card is asked first: a link in a chat must not swap the card of someone who then fills in what they
+   * take for their own (an address, a photo) in a stranger's.
+   */
+  arrive(key: string): void {
+    if (refused.has(key)) return;
+    const current = this.key();
+    if (current && current !== key && !this.keys().includes(key)) { offered = key; notify(); } else this.set(key);
+  },
+  /** The key waiting for a yes, if any. */
+  offered: (): string | null => offered,
+  /** The yes: the offered card becomes the current one (the old one stays in the list). */
+  accept(): void { const key = offered; offered = null; if (key) this.set(key); else notify(); },
+  /** The no: nothing changes. */
+  decline(): void { offered = null; notify(); },
   /** Whether the server already refused this key. */
   refused: (key: string): boolean => refused.has(key),
   /** Show another card of this device. */

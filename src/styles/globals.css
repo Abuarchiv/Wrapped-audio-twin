@@ -228,6 +228,9 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .me-head { display: grid; gap: 0.8rem; justify-items: center; text-align: center; margin: 1.4rem 0 2.6rem; }
 .me-head .lede { color: var(--story); font-size: 1rem; text-align: center; text-wrap: balance; }
 .callout { display: grid; gap: 0.3rem; margin: 1.5rem 0; padding: 1rem 1.15rem; border-radius: 14px; background: color-mix(in srgb, var(--lav) 12%, var(--raise)); color: var(--ink); }
+/* A link that carries another card's key asks before it replaces this device's card: above the page, under the bar. */
+.card-swap { position: fixed; z-index: 10; inset: 4.5rem var(--gut) auto; max-width: 34rem; margin: 0 auto; background: color-mix(in srgb, var(--lav) 12%, var(--raise)); box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.45), 0 12px 40px rgb(0 0 0 / 0.35); }
+.card-swap h2 { font-size: 1.1rem; margin: 0; }
 /* A connection is a receipt (brand book, chapter 11): a sheet with a handle, the clues as numbered rows, and whether each fits. */
 .link-card { position: relative; display: grid; gap: 1.1rem; margin-bottom: 1.5rem; padding: 0.75rem 1.4rem 1.6rem; border-radius: 28px; background: #181818; overflow: clip; animation: sheet-in 0.9s var(--ease) 0.4s both; }
 .link-card::before, .sheet::before { content: ''; position: relative; z-index: 1; width: 36px; height: 4px; margin: 0 auto 0.3rem; border-radius: 9px; background: rgb(255 255 255 / 0.28); }

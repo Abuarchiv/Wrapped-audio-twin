@@ -49,6 +49,11 @@ export interface Entry {
    * yes too.
    */
   advance?: boolean;
+  /**
+   * The card is or was listed for people like this person. Its owner's facts and taste have then been readable, so a card
+   * could have been written from them: such a card never gets this person's yes in advance (see `advance`), now or later.
+   */
+  listedOnce?: boolean;
 }
 export interface StoredEntry extends Entry { id: string }
 

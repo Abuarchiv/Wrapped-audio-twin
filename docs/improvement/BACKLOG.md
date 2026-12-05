@@ -185,7 +185,7 @@ gewichtet.
 - Depends on: –
 - Files: `src/styles/globals.css`, `e2e/layout.spec.ts`
 
-### B-013 Auf dem iPhone zoomt kein Feld, und eine Überschrift bekommt keinen dunklen Kasten    [~] in Arbeit
+### B-013 Auf dem iPhone zoomt kein Feld, und eine Überschrift bekommt keinen dunklen Kasten    [x] done (UX-03), UX-04 übernimmt Session team/*
 - Sources: UX-03, UX-04
 - Problem: Drei Felder haben unter 16 px Schrift (`src/styles/globals.css:1116`, `:442`), sodass iOS Safari direkt vor „Find my twin“ heranzoomt; und `h1:focus` (`globals.css:105`) schaltet bei einem direkt geöffneten Link nur die Umrandung ab, nicht den 7-px-Schatten.
 - Change: UX-03: `font-size: 1rem` für `.quick-you .input, .peek-form .input`, `max(16px, 1em)` für `.legal select`, Höhe über `padding`. UX-04: `h1:focus, h1:focus-visible { outline: none; box-shadow: none; }`.
@@ -194,6 +194,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-012 (gleiche Datei)
 - Files: `src/styles/globals.css`, `e2e/layout.spec.ts`, `e2e/a11y.spec.ts`
+- Erledigt 2026-12-05: PR #146 (`improve/ux-small`). Alle Felder und die Sprachwahl im Fuß haben 16 px Schrift; der neue Test `e2e/layout.spec.ts` „every field to type or pick…“ fand vorher 18 Felder unter 16 px. Die Sprachwahl bleibt 72 x 44 px groß und sieht gleich aus. UX-04 (dunkler Kasten um die Überschrift) ist aus dem Branch genommen: Die Session team/* behebt es im Paket layout. Nicht geprüft: echtes iOS-Safari, nur berechnete Schriftgrößen in Chromium. Verifiziert: `npm run check` 366 von 367 grün (1 übersprungen), CI des PR grün (e2e, postgres, test), unabhängiger Review freigegeben, jede Rücknahme des Fixes lässt den genannten Test rot werden. Wartet auf den Merge.
 
 ### B-014 Der Kontaktfilter erkennt Telefonnummern mit Komma, Schrägstrich, Stern, Unterstrich und Doppelpunkt    [~] in Arbeit
 - Sources: SEC-04
@@ -225,7 +226,7 @@ gewichtet.
 - Depends on: B-001 (gleiche Datei, Route `advance`)
 - Files: `src/server/api.ts`, `test/abuse.test.ts`, `docs/architecture.md`
 
-### B-017 Ein abgelaufener Mail-Link zeigt einen Weg zurück    [~] in Arbeit
+### B-017 Ein abgelaufener Mail-Link zeigt einen Weg zurück    [x] done
 - Sources: UX-06
 - Problem: `src/components/MailAction.tsx:35-39` setzt bei einem ungültigen Code nur den Status; Überschrift „Turn on email notifications“ und Knopf „Confirm address“ bleiben, ohne Weg zur Karte oder zur Startseite.
 - Change: Bei `mail_link_invalid` ersetzt ein Link zu `#/me` (mit Karte) bzw. `#/` (ohne) den Knopf, dazu ein Satz, dass eine neue Mail auf der eigenen Suche angefordert wird, in allen neun Sprachen; der Tab-Titel nennt den Zustand.
@@ -234,8 +235,9 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/components/MailAction.tsx`, `src/i18n/*.ts`, `e2e/site.spec.ts`
+- Erledigt 2026-12-05: PR #146. Ein ungültiger Mail-Link zeigt „This link no longer works“ mit einem Satz passend zur Art des Links und einem Knopf, der weiterführt; ein Netzfehler behält den Knopf zum Wiederholen. Jeder unbekannte Code bekommt denselben Text, die Seite verrät also nicht, ob es eine Adresse gibt. Neun Sprachen. Verifiziert: `npm run check` 366 von 367 grün (1 übersprungen), CI des PR grün (e2e, postgres, test), unabhängiger Review freigegeben, jede Rücknahme des Fixes lässt den genannten Test rot werden. Wartet auf den Merge.
 
-### B-018 Meldelimits sagen die Wahrheit    [~] in Arbeit
+### B-018 Meldelimits sagen die Wahrheit    [x] done
 - Sources: UX-05, BE-10
 - Problem: Nach zehn Meldungen am Tag sagt die Seite „in einer Stunde“ (`src/server/api.ts:517`, `src/client/api.ts:24`), und ein Chat-Bericht über dem Limit wird stillschweigend zur Blockierung ohne Kopie (`src/server/api.ts:436`, fest `5` statt `REPORTS_PER_DAY`).
 - Change: UX-05: der Server liefert `rate_limited_day`, der Browser zeigt „Versuch es morgen wieder“ in allen neun Sprachen. BE-10: der Chat-Bericht nutzt `REPORTS_PER_DAY` und antwortet über dem Limit mit `429 rate_limited_day`, bevor blockiert wird; die Zeile „Hellos, reports“ in `docs/architecture.md` nennt die echten Zahlen. (Das Wort `hits` in der Doku ändert B-030.)
@@ -244,6 +246,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-016 (gleiche Datei)
 - Files: `src/server/api.ts`, `src/client/api.ts`, `src/i18n/*.ts`, `test/api.test.ts`, `test/client.test.ts`, `docs/architecture.md`
+- Erledigt 2026-12-05: PR #146. Das Tageslimit für Meldungen antwortet mit dem neuen Code `rate_limited_day`, die Seite sagt „morgen“ statt „in einer Stunde“ in neun Sprachen. Kein Limit, das eine Person in der Oberfläche erreichen kann, nennt mehr die falsche Wartezeit. Verifiziert: `npm run check` 366 von 367 grün (1 übersprungen), CI des PR grün (e2e, postgres, test), unabhängiger Review freigegeben, jede Rücknahme des Fixes lässt den genannten Test rot werden. Wartet auf den Merge.
 
 ### B-019 Die Infopille hält mit „Ruhiger Hintergrund“ an, und Zahlen gehören zu ihren Überschriften    [ ] open
 - Sources: A11Y-03, A11Y-09

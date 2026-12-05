@@ -174,7 +174,7 @@ gewichtet.
 - Depends on: B-002 (gleiche Funktion `tell`)
 - Files: `src/server/api.ts`, `test/api.test.ts`
 
-### B-012 Ein Link in die App zeigt sofort ein Ladezeichen statt einer leeren Seite    [ ] open
+### B-012 Ein Link in die App zeigt sofort ein Ladezeichen statt einer leeren Seite    [~] in Arbeit
 - Sources: UX-02
 - Problem: `public/route.js:14` versteckt bei jedem `#/…`-Link den Inhalt, bis die App übernimmt (`src/styles/globals.css:1229`); auf schwachem Netz sieht man etwa 10 s eine dunkle Seite ohne Zeichen und hält den privaten Link für kaputt.
 - Change: Ein Ladezeichen nur aus CSS (`body::after` mit den drei Balken von `.quiet.loading`, ohne Text) erscheint, solange `html[data-app]` gesetzt ist. Das Verstecken selbst bleibt, wie in `public/route.js:3-5` begründet.

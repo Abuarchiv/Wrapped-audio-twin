@@ -121,6 +121,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-002 (räumt Reste aus der Zeit davor auf)
 - Files: `src/server/store.ts`, `test/api.test.ts`
+- Hinweis 2026-12-05: `addMessage` schreibt seit PR #135 (B-002) nur noch, solange beide Karten existieren. Für B-007 bleiben `setVerdict`, `setHello` und die Meldungen in `flags`.
 
 ### B-008 Der Betreiber sieht, wenn Mails nicht mehr ankommen    [ ] open
 - Sources: BE-09

@@ -69,6 +69,14 @@ const BATCH = 100, PURGE_SLICE = 2000;
  */
 const partner = (half: string): string =>
   `(CASE WHEN substr(pair, 1, length(${half}) + 1) = ${half} || ':' THEN substr(pair, length(${half}) + 2) ELSE substr(pair, 1, length(pair) - length(${half}) - 1) END)`;
+/**
+ * Both cards of a pair still exist (parameters: the two halves, see `halves`). A request that checked the pair and then
+ * writes about it may run while one of the two cards is deleted: the row is then not written, instead of staying behind.
+ */
+const BOTH = 'EXISTS (SELECT 1 FROM entries WHERE id = ?) AND EXISTS (SELECT 1 FROM entries WHERE id = ?)';
+const halves = (pair: string): [string, string] => { const [a = '', b = ''] = pair.split(':'); return [a, b]; };
+/** A verdict row as an INSERT ... SELECT takes it (Postgres types a bare parameter there as text). */
+const VERDICT = 'SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS INTEGER), CAST(? AS INTEGER), CAST(? AS BIGINT)';
 /** Rows of a pair table whose either half has no card any more (`half` is the column that names one half). */
 const orphaned = (half: string): string => `${half} NOT IN (SELECT id FROM entries) OR ${partner(half)} NOT IN (SELECT id FROM entries)`;
 
@@ -170,18 +178,20 @@ export interface Store {
   /**
    * `early`: the yes comes from the person's choice to say yes in advance. It is written only if the person has no answer
    * yet (a no, or a yes with or without the chat, given meanwhile on another instance, stands); any other verdict
-   * replaces the mark. Returns whether the verdict was written.
+   * replaces the mark. Nothing is written once a card of the pair is gone. Returns whether the verdict was written.
    */
   setVerdict(pair: string, person: string, confirm: 0 | 1, share: 0 | 1, now: number, early?: boolean): Promise<boolean>;
   /** Every hello and hide that involves this person, keyed `${pair}|${personId}`. */
   hellos(person: string): Promise<Map<string, HelloState>>;
-  setHello(pair: string, person: string, state: HelloState, now: number): Promise<void>;
+  /** Returns whether it was written: not once a card of the pair is gone. */
+  setHello(pair: string, person: string, state: HelloState, now: number): Promise<boolean>;
   setPhoto(id: string, thumb: string, full: string, now: number): Promise<void>;
   delPhoto(id: string): Promise<void>;
   /** `hidden`: reported (reason photo) by PHOTO_REPORTS different people since it was uploaded. */
   photo(id: string): Promise<{ thumb: string; full: string; hidden: boolean } | null>;
   /** The thumbnails of these cards, for those that have one that is not hidden. */
   thumbs(ids: readonly string[]): Promise<Map<string, string>>;
+  /** Not written once a card of the pair is gone. */
   flag(pair: string, reporter: string, reason: PhotoReason, now: number): Promise<void>;
   /** Every flag on a pair this person is part of. */
   flags(person: string): Promise<{ pair: string; reporter: string; reason: string }[]>;
@@ -402,15 +412,16 @@ export async function openStore(db: Driver): Promise<Store> {
       if (early) {
         // The mark goes first, and only while there is no answer, so that a verdict is never read without its mark (see the
         // read above); then the verdict, which yields to an answer written in between.
-        await db.all('INSERT INTO advances SELECT CAST(? AS TEXT), CAST(? AS TEXT) WHERE NOT EXISTS (SELECT 1 FROM verdicts WHERE pair = ? AND person = ?) ON CONFLICT(pair, person) DO NOTHING', [pair, person, pair, person]);
-        const written = await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO NOTHING RETURNING pair', [pair, person, confirm, share, now]);
+        await db.all(`INSERT INTO advances SELECT CAST(? AS TEXT), CAST(? AS TEXT) WHERE NOT EXISTS (SELECT 1 FROM verdicts WHERE pair = ? AND person = ?) AND ${BOTH} ON CONFLICT(pair, person) DO NOTHING`, [pair, person, pair, person, ...halves(pair)]);
+        const written = await db.all(`INSERT INTO verdicts ${VERDICT} WHERE ${BOTH} ON CONFLICT(pair, person) DO NOTHING RETURNING pair`, [pair, person, confirm, share, now, ...halves(pair)]);
         if (written.length === 0) return false;
         change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share, early: true }); });
         await bump();
         return true;
       }
       await db.all('DELETE FROM advances WHERE pair = ? AND person = ?', [pair, person]);
-      await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at', [pair, person, confirm, share, now]);
+      const written = await db.all(`INSERT INTO verdicts ${VERDICT} WHERE ${BOTH} ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at RETURNING pair`, [pair, person, confirm, share, now, ...halves(pair)]);
+      if (written.length === 0) return false;
       change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share }); });
       await bump();
       return true;
@@ -419,9 +430,8 @@ export async function openStore(db: Driver): Promise<Store> {
       const rows = await db.all<{ pair: string; person: string; state: HelloState }>('SELECT pair, person, state FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]);
       return new Map(rows.map((r) => [`${r.pair}|${r.person}`, Number(r.state) as HelloState]));
     },
-    async setHello(pair, person, state, now) {
-      await db.all('INSERT INTO hellos VALUES (?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET state = excluded.state, at = excluded.at', [pair, person, state, now]);
-    },
+    setHello: async (pair, person, state, now) =>
+      (await db.all(`INSERT INTO hellos SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS INTEGER), CAST(? AS BIGINT) WHERE ${BOTH} ON CONFLICT(pair, person) DO UPDATE SET state = excluded.state, at = excluded.at RETURNING pair`, [pair, person, state, now, ...halves(pair)])).length > 0,
     async setPhoto(id, thumb, full, now) {
       await db.all('INSERT INTO photos VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET thumb = excluded.thumb, "full" = excluded."full", at = excluded.at', [id, thumb, full, now]);
     },
@@ -435,7 +445,7 @@ export async function openStore(db: Driver): Promise<Store> {
       const rows = await db.all<{ id: string; thumb: string }>(`SELECT id, thumb FROM photos p WHERE id IN (${ids.map(() => '?').join(', ')}) AND ${REPORTS} < ${PHOTO_REPORTS}`, ids);
       return new Map(rows.map((r) => [r.id, r.thumb]));
     },
-    async flag(pair, reporter, reason, now) { await db.all('INSERT INTO flags VALUES (?, ?, ?, ?)', [pair, reporter, reason, now]); },
+    async flag(pair, reporter, reason, now) { await db.all(`INSERT INTO flags SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT) WHERE ${BOTH}`, [pair, reporter, reason, now, ...halves(pair)]); },
     flags: async (person) => (await db.all<{ pair: string; reporter: string; reason: string }>('SELECT pair, reporter, reason FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]))
       .map(({ pair, reporter, reason }) => ({ pair, reporter, reason })),
     async allow(key, max, windowMs, now) {
@@ -482,8 +492,7 @@ export async function openStore(db: Driver): Promise<Store> {
     messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),
     async addMessage(m) {
       // Only while both cards exist: a message sent while the twin deletes their card must not stay behind them.
-      const [a = '', b = ''] = m.pair.split(':');
-      await db.all('INSERT INTO messages SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?) AND EXISTS (SELECT 1 FROM entries WHERE id = ?)', [m.id, m.pair, m.sender, m.body, m.at, m.seen, a, b]);
+      await db.all(`INSERT INTO messages SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE ${BOTH}`, [m.id, m.pair, m.sender, m.body, m.at, m.seen, ...halves(m.pair)]);
       // Only the newest messages of a chat are kept, in storage as well as on screen.
       await db.all('DELETE FROM messages WHERE pair = ? AND id NOT IN (SELECT id FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?)', [m.pair, m.pair, CHAT_KEEP]);
     },

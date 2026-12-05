@@ -502,6 +502,19 @@ export const fr: Messages = {
     rowTop: 'Pays en tête',
     pill: { day: () => 'nouvelles en 24 h', twins: (n: number) => n === 1 ? 'paire trouvée' : 'paires trouvées', countries: () => 'pays' },
   },
+  peek: {
+    title: 'Une carte te décrit-elle déjà\u00a0?',
+    sub: 'Ton pays, ton âge et ton signe, tels que Wrapped les montre à ton twin. Rien n’est enregistré.',
+    go: 'Vérifier',
+    checking: 'Vérification…',
+    need: 'Choisis ton pays et ton signe, et indique ton âge (de 18 à 110).',
+    none: 'Pour l’instant, peu de cartes te décrivent, voire aucune.',
+    noneSub: 'Ajoute ta carte, pour que ton twin te trouve en premier.',
+    some: (n) => (n === 1 ? 'carte correspond à cette description.' : 'cartes correspondent à cette description.'),
+    someSub: 'Elles décrivent quelqu’un comme toi. Si l’une d’elles est ton twin, tu le verras dès que ta carte sera ajoutée.',
+    add: 'Ajouter ma carte',
+    again: 'Modifier mes réponses',
+  },
   savedCount: 'cartes sont là. La tienne en fait partie.',
   // Se connecter avec le twin, et le chat.
   cn: {

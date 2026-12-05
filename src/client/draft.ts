@@ -65,6 +65,12 @@ export function loadDraft(): Draft {
 export const saveDraft = (draft: Draft): void => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* private mode: the draft lives in memory only */ } };
 export const clearDraft = (): void => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nothing to clear */ } };
 
+/**
+ * What "Is a card already describing you?" was asked with, put into the person's own half of a card: the twin's card
+ * names these three facts, so they are what lets the two cards find each other. Whatever else the draft holds stays.
+ */
+export const withOwnFacts = (draft: Draft, own: { country: string; age: string; sign: string }): Draft => ({ ...draft, self: { ...draft.self, ...own } });
+
 const num = (v: string): number | null => (v.trim() === '' ? null : Number(v));
 const lines = (s: string): string[] => s.split('\n').map((x) => x.trim()).filter(Boolean);
 

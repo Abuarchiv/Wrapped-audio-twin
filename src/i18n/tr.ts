@@ -502,6 +502,19 @@ export const tr: Messages = {
     rowTop: 'En çok kart gelen',
     pill: { day: () => '24 saatte yeni', twins: () => 'çift bulundu', countries: () => 'ülke' },
   },
+  peek: {
+    title: 'Seni anlatan bir kart zaten var mı?',
+    sub: 'Ülken, yaşın ve burcun, Wrapped’ın ikizine gösterdiği gibi. Hiçbir şey kaydedilmez.',
+    go: 'Kontrol et',
+    checking: 'Kontrol ediliyor…',
+    need: 'Ülkeni ve burcunu seç, yaşını gir (18 ile 110 arası).',
+    none: 'Seni henüz çok az kart anlatıyor, ya da hiç.',
+    noneSub: 'Kartını ekle ki ikizin seni önce bulsun.',
+    some: (): string => 'kart bu tarife uyuyor.',
+    someSub: 'Senin gibi birini anlatıyorlar. Biri ikizin mi, kartın eklenince görünür.',
+    add: 'Kartımı ekle',
+    again: 'Bilgilerimi değiştir',
+  },
   savedCount: 'kart şimdi burada. Seninki de bunlardan biri.',
   // Connecting with the twin, and the chat.
   cn: {

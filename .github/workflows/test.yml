@@ -24,6 +24,9 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # A known hole in what production runs fails the build. Dev dependencies (ESLint, Playwright, TypeScript) never
+      # reach the live site, and an advisory deep in their tree would block every pull request for nothing.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

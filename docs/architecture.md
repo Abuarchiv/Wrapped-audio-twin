@@ -295,6 +295,10 @@ or from the Vercel project. Preview builds have none and therefore claim no cano
 - **Production.** Vercel builds `main` for [wrappedaudiotwin.com](https://wrappedaudiotwin.com). `vercel.json`
   sets the build command and the Frankfurt region. Production has `DATABASE_URL`, `DB_SSL_CA_B64`, `PUBLIC_URL`,
   `IP_SALT`, `RESEND_API_KEY` and `MAIL_FROM`.
+- **Keeping the database awake.** A free Supabase project pauses after a week without requests. A Vercel cron in
+  `vercel.json` calls `/api/health/` once a day, which reads the database. The GitHub uptime workflow does the same
+  every 30 minutes, but GitHub switches scheduled workflows off after 60 days without a commit; the Vercel cron does
+  not expire.
 - **Preview.** Vercel protects previews with a login. They use a database of their own and a separate `IP_SALT`.
   `PUBLIC_URL` and the mail variables exist in production only, so a preview sends no mail.
 - **Country detection** reads the `x-vercel-ip-country` header. On a host that does not set it, the language of

@@ -1479,3 +1479,101 @@ test('peek: 30 questions an hour per address, counted for the address alone and 
     await store.close();
   }
 });
+
+// A mail to Bea that is held on its way (Resend may take up to 8 s), so that something else can happen meanwhile.
+async function heldMailToBea() {
+  const sent: Mail[] = [];
+  let gate: { open: () => void; wait: Promise<void> } | null = null, arrived = (): void => {};
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => {
+    if (gate && m.to === 'bea@example.org') { arrived(); await gate.wait; }
+    sent.push(m);
+  } });
+  const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
+  const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...BEA, email: 'bea@example.org' })).json.token;
+  const code = codeOf(sent.at(-1));
+  await s.call('POST', '/api/mail', { code, action: 'ok' });
+  const id = (await s.store.mailByCode(code))?.id ?? '';
+  /** Runs `request` and resolves once its mail to Bea is on its way; `release` lets it go and waits for the request. */
+  const hold = async <T>(request: () => Promise<T>): Promise<{ release: () => Promise<T> }> => {
+    let open = (): void => {};
+    gate = { open: () => open(), wait: new Promise<void>((r) => { open = r; }) };
+    const reached = new Promise<void>((r) => { arrived = r; });
+    const running = request();
+    await reached;
+    return { release: async () => { const g = gate; gate = null; g?.open(); return running; } };
+  };
+  /** Resolves when the next mail to Bea reaches the gate. */
+  const nextHeld = (): Promise<void> => new Promise<void>((r) => { arrived = r; });
+  const toBea = (): Mail[] => sent.filter((m) => m.to === 'bea@example.org');
+  return { s, sent, tb, code, id, hold, nextHeld, toBea };
+}
+
+test('Email: unsubscribing while a mail is on its way stops all later mails and keeps no address', async () => {
+  const { s, tb, code, id, hold, toBea } = await heldMailToBea();
+  try {
+    const held = await hold(() => s.call<CreateEntryResponse>('POST', '/api/entries', ANA)); // "someone fits your card"
+    assert.equal((await s.call<MailActionResponse>('POST', '/api/mail', { code, action: 'stop' })).code, 200);
+    const ta = (await held.release()).json.token;
+    assert.equal(await s.store.mail(id), null, 'the mail that was on its way did not bring the address back');
+    const before = toBea().length;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.pair;
+    await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, ta);
+    assert.equal(toBea().length, before, 'no "the other half said yes" after "no more mails"');
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.mail, null);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Email: deleting a card while a mail to it is on its way leaves nothing of it behind', async () => {
+  const { s, tb, id, hold } = await heldMailToBea();
+  try {
+    const held = await hold(() => s.call<CreateEntryResponse>('POST', '/api/entries', ANA));
+    assert.equal((await s.call('DELETE', '/api/me', undefined, tb)).code, 200);
+    const ta = (await held.release()).json.token;
+    assert.equal(await s.store.mail(id), null, 'the address is gone for good');
+    const snapshot = await s.store.sync();
+    assert.equal(snapshot.entries.has(id), false);
+    assert.equal([...snapshot.verdicts.keys()].some((k) => k.includes(id)), false);
+    assert.equal((await s.store.hellos(id)).size, 0);
+    assert.deepEqual(await s.store.flags(id), []);
+    assert.equal(await s.store.photo(id), null);
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links.length, 0);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Email: a new address set while a mail to the old one is on its way stays, and waits for its confirmation', async () => {
+  const { s, tb, id, hold } = await heldMailToBea();
+  try {
+    const held = await hold(() => s.call('POST', '/api/entries', ANA));
+    assert.equal((await s.call<EmailResponse>('PUT', '/api/me/email', { email: 'new@example.org' }, tb)).json.mail, 'asked');
+    await held.release();
+    const row = await s.store.mail(id);
+    assert.deepEqual([row?.email, row?.ok], ['new@example.org', 0], 'not the old, confirmed address');
+    assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.mail, 'asked');
+  } finally {
+    await s.close();
+  }
+});
+
+test('Email: two messages sent at once are one "your twin wrote" mail', async () => {
+  const { s, tb, hold, nextHeld, toBea } = await heldMailToBea();
+  try {
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.pair ?? '';
+    for (const t of [tb, ta]) await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, t);
+    const before = toBea().length;
+    const one = await hold(() => s.call('POST', '/api/me/chat', { pair, body: 'hola' }, ta));
+    // The second one arrives while the first one's mail is still on its way (a double tap, or a retry). It either ends
+    // without a mail, or its own mail reaches the gate as well: then both are let go, and two mails go out.
+    const two = s.call('POST', '/api/me/chat', { pair, body: 'hola' }, ta);
+    await Promise.race([two, nextHeld()]);
+    await one.release();
+    assert.equal((await two).code, 200);
+    assert.equal(toBea().length - before, 1);
+  } finally {
+    await s.close();
+  }
+});

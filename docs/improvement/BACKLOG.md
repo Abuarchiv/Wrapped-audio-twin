@@ -112,6 +112,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-002 (dieselbe `purge()` löscht dort die verwaisten Zeilen)
 - Files: `src/server/api.ts`, `src/server/store.ts`, `vercel.json`, `test/api.test.ts`, `docs/architecture.md`
+- Stand 2026-12-05: PR #147 (`improve/purge-cron`, gestapelt auf #135) ist offen und im Review. Gemessen vom Implementierer bei 10.000 Karten: SQLite 69,1 s vorher, 2,6 s nachher; Postgres 17 114,0 s vorher, 1,6 s nachher.
 
 ### B-006 Eine Änderung trägt die Zeit, zu der sie geschrieben wurde    [ ] open
 - Sources: DB-03

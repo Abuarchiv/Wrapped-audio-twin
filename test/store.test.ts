@@ -39,10 +39,10 @@ test(`Store (${backend}): two instances see each other's changes`, async () => {
     assert.equal(c.entries.get(other)?.alias, 'B', 'whoever writes from a stale view reloads afterwards');
     assert.deepEqual(c.verdicts.get(`${pair}|${id}`), { confirm: 1, share: 1 });
 
-    await one.setMail({ id, email: 'a@b.de', code: `c-${id}`, ok: 0, asked: now, told: '' });
+    await one.askMail(id, 'a@b.de', `c-${id}`);
     const row = await two.mailByCode(`c-${id}`);
     assert.ok(row);
-    await one.setMail({ ...row, ok: 1 });
+    assert.equal(await one.confirmMail(row.code), id);
     assert.equal((await two.mail(id))?.ok, 1);
 
     const k = `k-${id}`;
@@ -324,5 +324,31 @@ test(`Store (${backend}): a visit keeps a card out of the purge, once a day, wit
     assert.equal((await one.sync()).entries.has(id), false, 'and expires, like any card, once the visit is old enough');
   } finally {
     await one.close(); await two.close();
+  }
+});
+
+test(`Store (${backend}): writes that arrive after a card was deleted leave nothing of it`, async () => {
+  const store = await openStore(await driver());
+  const id = `late-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`, now = Date.now();
+  try {
+    await store.insert(id, `h-${id}`, card('A'), now);
+    await store.insert(other, `h-${other}`, card('B'), now);
+    await store.askMail(id, 'a@example.org', `c-${id}`);
+    assert.equal(await store.confirmMail(`c-${id}`), id);
+    const row = await store.mail(id);
+    assert.ok(row);
+    assert.equal(await store.markTold(id, row.email, row.told, 'x:match'), true, 'a mark goes onto the row as it was read');
+    assert.equal(await store.markTold(id, row.email, row.told, 'x:yes'), false, 'but not twice: the first one changed it');
+    await store.remove(id);
+    // What a request that began before the deletion still writes afterwards.
+    assert.equal(await store.markTold(id, row.email, 'x:match', 'x:match y:yes'), false);
+    assert.equal(await store.confirmMail(`c-${id}`), null);
+    assert.equal(await store.askMail(id, 'a@example.org', `c-${id}`), null);
+    await store.addMessage({ id: `m-${id}`, pair, sender: other, body: 'are you there', at: now, seen: null });
+    assert.equal(await store.mail(id), null);
+    assert.equal((await store.messages(pair)).length, 0);
+  } finally {
+    await store.remove(other);
+    await store.close();
   }
 });

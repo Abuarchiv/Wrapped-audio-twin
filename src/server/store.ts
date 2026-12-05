@@ -182,7 +182,22 @@ export interface Store {
   /** Keeps a copy of a chat for review. */
   report(pair: string, reporter: string, copy: string, now: number): Promise<void>;
   mailByCode(code: string): Promise<MailRow | null>;
-  setMail(row: MailRow): Promise<void>;
+  /**
+   * Sets the address of a card that exists, and returns the row as stored. The same address keeps its code, its
+   * confirmation and its marks; another address gets `code`, unconfirmed and without marks. A card deleted meanwhile
+   * gets no row: a request that is still running must not bring an address back.
+   */
+  askMail(id: string, email: string, code: string): Promise<MailRow | null>;
+  /** Notes that the confirmation mail went out, if the row still has this code (another address has another one). */
+  markAsked(id: string, code: string, now: number): Promise<void>;
+  /** Confirms the address that has this code. Returns its card id, or null if there is no such row (any more). */
+  confirmMail(code: string): Promise<string | null>;
+  /**
+   * Replaces the marks of what was told, only if the address is still `email`, still confirmed and the marks are still
+   * `before`: one statement, so that of two requests telling at once only one gets it, and an address that was
+   * unsubscribed, deleted or changed meanwhile is never written back. Returns whether it was replaced.
+   */
+  markTold(id: string, email: string, before: string, after: string): Promise<boolean>;
   delMail(id: string): Promise<void>;
   close(): Promise<void>;
 }
@@ -399,7 +414,9 @@ export async function openStore(db: Driver): Promise<Store> {
     mail: (id) => mailRow('id', id),
     messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),
     async addMessage(m) {
-      await db.all('INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)', [m.id, m.pair, m.sender, m.body, m.at, m.seen]);
+      // Only while both cards exist: a message sent while the twin deletes their card must not stay behind them.
+      const [a = '', b = ''] = m.pair.split(':');
+      await db.all('INSERT INTO messages SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?) AND EXISTS (SELECT 1 FROM entries WHERE id = ?)', [m.id, m.pair, m.sender, m.body, m.at, m.seen, a, b]);
       // Only the newest messages of a chat are kept, in storage as well as on screen.
       await db.all('DELETE FROM messages WHERE pair = ? AND id NOT IN (SELECT id FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?)', [m.pair, m.pair, CHAT_KEEP]);
     },
@@ -417,9 +434,25 @@ export async function openStore(db: Driver): Promise<Store> {
     async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
     async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },
     mailByCode: (code) => mailRow('code', code),
-    async setMail(m) {
-      await db.all('INSERT INTO mail VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET email = excluded.email, code = excluded.code, ok = excluded.ok, asked = excluded.asked, told = excluded.told', [m.id, m.email, m.code, m.ok, m.asked, m.told]);
+    async askMail(id, email, code) {
+      // One statement that never reads first: a confirmation or a mark written meanwhile for the same address stays. The
+      // right-hand sides of SET read the stored row (`mail.`), on both databases, whatever the order. `asked` starts over:
+      // it is set again once the mail has gone out (markAsked).
+      const same = 'mail.email = excluded.email';
+      const rows = await db.all<MailRow & Row>(
+        `INSERT INTO mail SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), 0, 0, '' WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?)
+         ON CONFLICT(id) DO UPDATE SET code = CASE WHEN ${same} THEN mail.code ELSE excluded.code END, ok = CASE WHEN ${same} THEN mail.ok ELSE 0 END,
+         told = CASE WHEN ${same} THEN mail.told ELSE '' END, asked = 0, email = excluded.email
+         RETURNING *`,
+        [id, email, code, id],
+      );
+      const r = rows[0];
+      return r ? { id: r.id, email: r.email, code: r.code, ok: Number(r.ok), asked: Number(r.asked), told: r.told } : null;
     },
+    async markAsked(id, code, now) { await db.all('UPDATE mail SET asked = ? WHERE id = ? AND code = ?', [now, id, code]); },
+    confirmMail: async (code) => (await db.all<{ id: string }>('UPDATE mail SET ok = 1 WHERE code = ? RETURNING id', [code]))[0]?.id ?? null,
+    markTold: async (id, email, before, after) =>
+      (await db.all('UPDATE mail SET told = ? WHERE id = ? AND email = ? AND ok = 1 AND told = ? RETURNING id', [after, id, email, before])).length > 0,
     async delMail(id) { await db.all('DELETE FROM mail WHERE id = ?', [id]); },
     close: () => db.close(),
   };

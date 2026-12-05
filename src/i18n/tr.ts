@@ -148,6 +148,7 @@ export const tr: Messages = {
   profMore: 'Daha fazla',
   profCouldBeYou: 'Bu sen olabilirsin',
   dropKicker: 'Audio Twin',
+  homeH1: 'Spotify Wrapped Audio Twin’ini bul',
   dropNoTwin: 'Burada ikiz yok mu? O zaman sana en yakın kişileri görürsün.',
   bioSaved: 'Kaydedildi.',
   saveShort: 'Kaydet',

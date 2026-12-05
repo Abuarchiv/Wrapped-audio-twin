@@ -36,6 +36,7 @@ import { SavedStory } from './SavedStory.tsx';
 // with the matching code it runs in the browser.
 const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });
 const Compare = dynamic(() => import('./Compare.tsx').then((m) => m.Compare), { ssr: false });
+const TasteSend = dynamic(() => import('./Taste.tsx').then((m) => m.TasteSend), { ssr: false });
 // The page a recognition link opens needs none of that until someone follows such a link.
 const Recognise = dynamic(() => import('./Recognise.tsx').then((m) => m.Recognise), { ssr: false });
 
@@ -220,9 +221,10 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
                   : view === 'profile' ? <ProfilePage pair={route.params.get('pair') ?? ''} />
                   : view === 'key' ? <KeyForm />
                     : view === 'saved' ? (sessionKey ? <SavedStory /> : children)
-                      : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop'} code={route.params.get('c') ?? ''} />
-                        : view === 'compare' ? <Compare code={route.params.get('c')} />
+                      : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop' || route.params.get('do') === 'stopweekly'} weekly={route.params.get('do') === 'stopweekly'} code={route.params.get('c') ?? ''} />
+                        : view === 'compare' ? <Compare code={route.params.get('c')} taste={route.params.get('a')} />
                           : view === 'compare/card' ? <Flow key="compare" mode="compare" />
+                            : view === 'compare/taste' ? <TasteSend />
                             : view === 'pulse' ? <Pulse />
                             : view === 'peek' ? <Peek />
                             : view === 'you' ? <Recognise params={route.params} />

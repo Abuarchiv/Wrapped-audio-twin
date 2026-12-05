@@ -20,6 +20,7 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
   const [bio, setBio] = useState(data.entry.bio ?? '');
   const [visible, setVisible] = useState(data.people.visible);
   const [advance, setAdvance] = useState(data.entry.advance === true);
+  const [weekly, setWeekly] = useState(data.weekly);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
@@ -51,6 +52,12 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
     setStatus('');
     // Switching it on can say yes to a pair that waits: the search behind this view has to look again.
     api.setAdvance(on).then((res) => { setAdvance(res.advance); onChanged(); }, (err: unknown) => { setAdvance(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
+  };
+  const toggleWeekly = (on: boolean): void => {
+    setWeekly(on);
+    setBusy(true);
+    setStatus('');
+    api.setWeekly(on).then((res) => setWeekly(res.weekly), (err: unknown) => { setWeekly(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
   };
   const remove = (): void => {
     if (!deleteArmed) { setDeleteArmed(true); return; }
@@ -96,6 +103,16 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
         {profile?.photo && <button type="button" className="btn-line" data-photo-remove disabled={busy} onClick={() => run(() => api.deletePhoto(), '')}>{t.profPhotoRemove}</button>}
       </div>
       <p className="hint">{t.profPhotoHint}</p>
+      {/* The weekly note belongs to an address: it can be asked for here once one is stored (an unconfirmed one gets nothing until it is). */}
+      {entry.email && pulse?.mail !== false && (
+        <>
+          <label className="check">
+            <input type="checkbox" data-weekly checked={weekly} disabled={busy} onChange={(e) => toggleWeekly(e.target.checked)} />
+            <span>{t.weeklyOn}</span>
+          </label>
+          <p className="hint" data-weekly-hint>{t.weeklyHint}</p>
+        </>
+      )}
       {mailAction && <Notify stored={data.mail != null} pending={data.mail === 'asked' ? entry.email : null} onStored={() => onChanged()} />}
       <section className="panel" aria-label={t.edit}>
         <div className="row">

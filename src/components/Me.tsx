@@ -8,7 +8,7 @@ import type { Stage as SearchStage, Story as StoryName } from '../client/scenes.
 import { regionName } from '../client/places.ts';
 import { session } from '../client/session.ts';
 import { markStorySeen, storyDue } from '../client/story.ts';
-import { enterVisit } from '../client/visit.ts';
+import { awayDays, enterVisit, returnEvent } from '../client/visit.ts';
 import type { ChatSummary, ClaimCard, Entry, Link, MeResponse, NewsResponse, Status } from '../domain/types.ts';
 import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
@@ -28,6 +28,7 @@ import { MutualMoment } from './MutualMoment.tsx';
 import { PulseGlance } from './Pulse.tsx';
 import { Story } from './Story.tsx';
 import { Surer } from './Surer.tsx';
+import { FarShare } from './FarShare.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
@@ -79,9 +80,16 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   const [checking, setChecking] = useState(true);
   const [refreshProblem, setRefreshProblem] = useState('');
   // What is new since the last visit to this page on this device (a time only this device knows), asked once the card is here.
-  const [since] = useState(() => enterVisit(session.key(), Date.now()));
+  // The same note tells how long the device was away, which is counted once the card has opened: a bare event name, no card, no key.
+  const [{ since, back }] = useState(() => {
+    const now = Date.now(), back = returnEvent(awayDays(session.key(), now));
+    return { since: enterVisit(session.key(), now), back };
+  });
   const [news, setNews] = useState<NewsResponse | null>(null);
   const cardHere = loaded.kind === 'ready';
+  useEffect(() => {
+    if (back && cardHere) void api.count(back).catch(() => { /* a counter that is down must not touch the page */ });
+  }, [back, cardHere]);
   useEffect(() => {
     if (since === null || !cardHere) return;
     let live = true;
@@ -188,7 +196,7 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
       <Overview
         data={data} onReplay={play}
         onStatus={(status) => { setStatus(status); playIfDue({ ...data, status }); }}
-        onEmail={(email) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', entry: { ...data.entry, email } } })}
+        onEmail={(email, weekly) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', weekly: weekly ?? data.weekly, entry: { ...data.entry, email } } })}
         onRefresh={refresh} checking={checking} refreshNote={checking ? t.checkingSearch : refreshProblem}
         onChat={setChat} news={news}
       />
@@ -257,7 +265,7 @@ interface OverviewProps {
   /** Opens the chat of a connected pair. */
   onChat(pair: string): void;
   /** An address for notifications was just stored. */
-  onEmail(email: string): void;
+  onEmail(email: string, weekly?: boolean): void;
   /** Asks the server again. */
   onRefresh(): void;
   checking: boolean;
@@ -328,7 +336,12 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   const ask = !first && !asking && <Surer entry={entry} onSaved={onRefresh} />;
   const waiting = <>{hello}{ask}</>;
   // The private comparison is for two people who found each other somewhere else: one sentence, right below what waits.
-  const way = searchStage < 3 && <p className="quiet way" data-compare-way>{t.standCompare} <a className="textlink" href="#/compare">{t.cmpNav}</a></p>;
+  const way = searchStage < 3 && (
+    <>
+      <p className="quiet way" data-compare-way>{t.standCompare} <a className="textlink" href="#/compare">{t.cmpNav}</a></p>
+      <p className="quiet way" data-taste-way>{t.tasteWay} <a className="textlink" href="#/compare/taste">{t.tasteNav}</a></p>
+    </>
+  );
   return (
     <section className="me">
       <div className="duo" aria-hidden="true" ref={duo} />
@@ -357,6 +370,10 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       {/* A found twin who has not said yes yet: the mail is about that answer, not about a twin showing up. */}
       {wantsPoster && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
       {first && share}
+      {/* A picture to post that needs no twin: how far away the two places on the card are. */}
+      {searchStage < 3 && <FarShare entry={entry} />}
+      {/* How long the card lives, in one line: people who wait for a twin come back, and a visit is what keeps the card. */}
+      <p className="hint" data-keep>{t.keepLine}</p>
       {/* The only way back from another browser or device, so it is always at hand and not behind a menu. */}
       <KeyLink />
     </section>

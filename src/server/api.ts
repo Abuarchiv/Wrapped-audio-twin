@@ -2,12 +2,12 @@
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
-import type { AdvanceResponse, CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
+import type { AdvanceResponse, CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse, WeeklyResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
 import { MIN_CROWD } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, plain, ValidationError } from './entry.ts';
-import { mailText } from './mail.ts';
+import { mailText, weeklyMail } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
 import { Crowd } from '../domain/crowd.ts';
@@ -15,7 +15,7 @@ import { answers, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible
 import { listed, MAX_OFFSET, MAX_QUERY, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
 import type { PeoplePool } from '../domain/people.ts';
 import type { Stats, Verdict, Verdicts } from '../domain/match.ts';
-import { artistNames, newsSince, standOf } from '../domain/stand.ts';
+import { artistNames, newsSince, standOf, weeklyTotals } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
 
 const RETENTION_DAYS = 180;
@@ -32,7 +32,8 @@ const CHAT_PER_HOUR = 30;
 /** At most one "your twin wrote" mail per chat in this window. */
 const CHAT_MAIL_MS = 6 * HOUR_MS;
 /** The funnel steps the page may count. Only the name is stored, never who sent it. */
-const EVENTS = ['start', 'saved', 'match', 'chat'] as const;
+// back1, back7 and back30: a card was opened again after at least that many days. The device works that out; the name is all that arrives.
+const EVENTS = ['start', 'saved', 'match', 'chat', 'back1', 'back7', 'back30'] as const;
 /**
  * Mails one address may get from us, whoever asks. A stranger can type any address into a card, or say hi to a listed
  * person from card after card, so the limit has to sit on the receiver, not only on the sender's connection.
@@ -49,6 +50,10 @@ const SAVES_PER_HOUR = 10;
 const NEWS_PER_HOUR = 60;
 /** The artist list is fetched once per visit to the form and cached by the CDN; this only stops a script that asks over and over. */
 const ARTISTS_PER_HOUR = 120;
+/** The weekly note: a week between two notes, a few notes per pass (one request carries them), and a pass at most once an hour on all instances together. */
+const WEEK_MS = 7 * DAY_MS, WEEKLY_PER_PASS = 20, WEEKLY_PASS_EVERY = HOUR_MS;
+/** The time one pass may take: it runs inside a request, and a host that stops a slow function must not cut a note in two. */
+const WEEKLY_BUDGET_MS = 6000;
 /** Reports per person and day. */
 const REPORTS_PER_DAY = 10;
 
@@ -173,11 +178,20 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
   // Cards whose visit this instance noted, and when: the page looks every few seconds, the database hears of it once a day.
   const visited = new Map<string, number>();
 
+  const trySend = async (mail: Parameters<Mailer>[0]): Promise<boolean> => {
+    try { await send(mail); return true; } catch (e) { console.error(e instanceof Error ? e.message : e); return false; }
+  };
+  // The hash of a mailbox, for limits that count what one receiver gets. Salted like the connection hash and never stored in the clear.
+  const receiver = (address: string): string => hash(`${salt}|to|${mailbox(address)}`).slice(0, 24);
+
   async function handle(req: ApiRequest): Promise<ApiResponse> {
     const now = Date.now();
     const db = await store.sync();
     // Uptime check: sync() above is a database read, so reaching this line proves the store answers.
-    if (req.method === 'GET' && req.path === '/api/health') return reply(200, { ok: true, entries: db.entries.size, rev: db.rev, events: await store.events() });
+    if (req.method === 'GET' && req.path === '/api/health') {
+      await weeklyPass(db, now);
+      return reply(200, { ok: true, entries: db.entries.size, rev: db.rev, events: await store.events() });
+    }
     // After the snapshot, so a cold instance answers from it first; and a purge that fails must not fail this request.
     if (now - lastPurge > DAY_MS) {
       lastPurge = now;
@@ -232,15 +246,37 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return said.get(`${pair}|${u.id}`) === 1 && said.get(`${pair}|${x}`) === 1;
     };
     const ip = hash(`${salt}|${network(req.ip)}`).slice(0, 24);
-    const trySend = async (mail: Parameters<Mailer>[0]): Promise<boolean> => {
-      try { await send(mail); return true; } catch (e) { console.error(e instanceof Error ? e.message : e); return false; }
-    };
-
-    // The hash of a mailbox, for limits that count what one receiver gets. Salted like the connection hash and never stored in the clear.
-    const receiver = (address: string): string => hash(`${salt}|to|${mailbox(address)}`).slice(0, 24);
+    // The weekly note, sent on the first request after the week has passed: the daily cron on /api/health and the uptime check
+    // are such requests, so no scheduler and no secret are needed. That is safe because a pass takes no input from the caller: it
+    // only sends what is due, a person gets at most one note in seven days (the time of the last one is moved with a compare-and-set
+    // before anything is sent, so two instances cannot both send it), and a pass sends at most WEEKLY_PER_PASS notes within a
+    // time budget, at most once an hour. Whoever calls the route sooner than the cron does changes when the notes go, nothing else.
+    async function weeklyPass(snapshot: Snapshot, at: number): Promise<void> {
+      if (!send.ready) return;
+      try {
+        if (!(await store.allow('weekly:pass', 1, WEEKLY_PASS_EVERY, at))) return;
+        const deadline = Date.now() + WEEKLY_BUDGET_MS;
+        for (const { id, last } of await store.weeklyDue(at - WEEK_MS, WEEKLY_PER_PASS)) {
+          if (Date.now() > deadline) break;
+          const u = snapshot.entries.get(id), row = u && (await store.mail(id));
+          if (!u || !row?.ok || row.email !== u.email) continue;
+          // Only when something changed: nothing new since the last note, nothing to say.
+          const totals = weeklyTotals(snapshot.entries.values(), snapshot.created, u, last, at);
+          if (totals.added === 0) continue;
+          if (!(await store.moveWeekly(id, last, at))) continue;
+          // A mailbox's own caps count the note like any other mail; what was not sent is given back and tried again at the next pass.
+          const sentOk = (await store.allow(`mt:${receiver(row.email)}`, MAILS_PER_ADDRESS_DAY, DAY_MS, at)) && (await trySend(weeklyMail(u.lang, publicUrl, row.code, row.email, totals)));
+          if (!sentOk) await store.moveWeekly(id, at, last);
+        }
+      } catch (e) {
+        console.error('Weekly note failed:', e instanceof Error ? e.message : e); // never fails the request it rides on
+      }
+    }
     // New or changed address: send a confirmation link. Without a click on it no further mail ever goes out.
     async function syncMail(u: StoredEntry, again = false): Promise<MailState> {
       const row = await store.mail(u.id);
+      // The yes to the weekly note belongs to one address: without one, or with another, it has to be given again.
+      if (!u.email || (row && row.email !== u.email)) await store.delWeekly(u.id);
       if (!u.email) { if (row) await store.delMail(u.id); return null; }
       if (row?.email === u.email && row.ok) return 'ok';
       // A link is already on its way to this address: saving the card again changes nothing for the person and costs the
@@ -431,8 +467,14 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const b = isRecord(req.body) ? req.body : {};
       const row = typeof b.code === 'string' && b.code.length < 80 ? await store.mailByCode(b.code) : null;
       if (!row) return error(404, 'mail_link_invalid', 'This link is no longer valid.');
+      // Its own unsubscribe: the address and every other mail stay.
+      if (b.action === 'stopweekly') {
+        await store.delWeekly(row.id);
+        return reply(200, { state: 'stopped' });
+      }
       if (b.action === 'stop') {
         await store.delMail(row.id);
+        await store.delWeekly(row.id);
         const u = db.entries.get(row.id);
         if (u) { const { id, ...own } = u; await store.update(id, { ...own, email: null }, now); }
         return reply(200, { state: 'stopped' });
@@ -478,7 +520,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const said = await store.hellos(id), unread = await store.unread(id), chatList = await chats(u);
       // The page's look at its card: only the counts of the people list, not the list (that has a route of its own).
       const m = memo(), counts = peopleCounts(u, db.entries, (m.pool ??= peoplePool(all())), said, twinPairs(u), () => index().sharing(u));
-      const rest = { mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, people: counts, unread, chats: chatList } as const;
+      const rest = { mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, weekly: (await store.weekly(id)) !== null, people: counts, unread, chats: chatList } as const;
       // The page says which revision of the cards its copy of `entry` and `status` is from. Both depend on the cards and the
       // verdicts alone, which every change of them moves to a new revision, so the same one means the same answer: the
       // rest (mail, chats, counts) is always sent, as the hellos, mail and messages behind it do not move the revision. The
@@ -517,7 +559,20 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const { id, ...own } = u;
       const fresh = { ...own, email: normalizeEmail(isRecord(req.body) ? req.body.email : undefined) };
       await store.update(id, fresh, now);
-      return reply(200, { mail: await syncMail({ ...fresh, id }, isRecord(req.body) && req.body.again === true) } satisfies EmailResponse);
+      const mail = await syncMail({ ...fresh, id }, isRecord(req.body) && req.body.again === true);
+      // Asked for together with the address, after the address was settled: a new address has lost its old yes by now.
+      const weekly = isRecord(req.body) ? req.body.weekly : undefined;
+      if (weekly === true && fresh.email) await store.startWeekly(id, now);
+      else if (weekly === false) await store.delWeekly(id);
+      return reply(200, { mail } satisfies EmailResponse);
+    }
+    // The weekly note, switched on or off on its own. It needs an address; it is sent only once the address is confirmed.
+    if (route === 'PUT /api/me/weekly') {
+      const on = isRecord(req.body) ? req.body.on : undefined;
+      if (typeof on !== 'boolean') return error(400, 'invalid', 'on expected');
+      if (on && !u.email) return error(400, 'invalid', 'The weekly note needs an email address first.');
+      if (on) await store.startWeekly(u.id, now); else await store.delWeekly(u.id);
+      return reply(200, { weekly: on } satisfies WeeklyResponse);
     }
     if (route === 'POST /api/me/verdict') {
       const b = isRecord(req.body) ? req.body : {};

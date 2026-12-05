@@ -125,6 +125,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/server/store.ts`, `test/store-concurrency.test.ts`
+- Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
 
 ### B-007 Eine Nachricht an eine gerade gelöschte Karte bleibt nicht liegen    [~] in Arbeit
 - Sources: BE-06
@@ -136,6 +137,7 @@ gewichtet.
 - Depends on: B-002 (räumt Reste aus der Zeit davor auf)
 - Files: `src/server/store.ts`, `test/api.test.ts`
 - Hinweis 2026-12-05: `addMessage` schreibt seit PR #135 (B-002) nur noch, solange beide Karten existieren. Für B-007 bleiben `setVerdict`, `setHello` und die Meldungen in `flags`.
+- Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
 
 ### B-008 Der Betreiber sieht, wenn Mails nicht mehr ankommen    [~] in Arbeit
 - Sources: BE-09
@@ -146,6 +148,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-002 (gleiche Funktion `tell`)
 - Files: `src/server/api.ts`, `.github/workflows/uptime.yml`, `test/api.test.ts`, `docs/architecture.md`
+- Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
 
 ### B-009 Wer seine Karte von Hand tippt, lädt keine Texterkennung    [x] done (CI-E2E beim letzten Blick offen)
 - Sources: FE-01
@@ -177,6 +180,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-002 (gleiche Funktion `tell`)
 - Files: `src/server/api.ts`, `test/api.test.ts`
+- Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
 
 ### B-012 Ein Link in die App zeigt sofort ein Ladezeichen statt einer leeren Seite    [x] done (CI-E2E beim letzten Blick offen)
 - Sources: UX-02

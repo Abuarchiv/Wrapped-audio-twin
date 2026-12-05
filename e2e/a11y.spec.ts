@@ -259,3 +259,14 @@ test('the places region is named with its number', async ({ page }) => {
     await expect(page.getByRole('region', { name: `4 ${en.state.inPlaces}` }), path).toHaveCount(1);
   }
 });
+
+test('every navigation landmark in #/me holds a link', async ({ browser, request }) => {
+  const { ana } = await twins(request);
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
+  await page.goto(`/#/me?k=${ana}`);
+  await expect(page).toHaveURL(/#\/me$/);
+  await expect(page.locator('main h1').first()).toBeAttached();
+  const navs = await page.getByRole('navigation').all();
+  for (const nav of navs) expect(await nav.getByRole('link', { includeHidden: true }).count(), `${await nav.getAttribute('aria-label')} is no empty landmark`).toBeGreaterThan(0);
+  await context.close();
+});

@@ -22,7 +22,7 @@ export const tr: Messages = {
   /** Describes the link preview picture, public/og/tr.jpg: keep the two in step. */
   ogAlt: 'Audio Twin’in kim? Wrapped kartını ekle. İkizin de kendi kartını eklerse ikinize de sorarız.',
   r1: 'Spotify ses ikizini (Audio Twin) bul.',
-  r1s: 'Spotify Wrapped 2026 ekran görüntülerini kullan ya da kart ipuçlarını yaz. Spotify girişi gerekmez.',
+  r1s: 'Ses ikizini bulmak için Spotify Wrapped 2026 ekran görüntülerini kullan ya da kart ipuçlarını yaz. Spotify girişi gerekmez.',
   r2: 'Bir yerlerde biri senin gibi dinliyor.',
   r2s: 'Wrapped yeri biliyor. İsmi kendine saklıyor.',
   r3s: 'Kartında yazan bu kadardı.',

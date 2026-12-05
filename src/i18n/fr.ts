@@ -10,7 +10,7 @@ export const fr: Messages = {
   guide: 'Guide',
   guidesLabel: 'Guides',
   guideNav: { 'what-is-audio-twin': 'C’est quoi l’Audio Twin\u00a0?', 'audio-twin-match': 'Match Audio Twin', 'audio-twin-card-checklist': 'Liste des cartes', 'audio-twin-not-showing': 'Twin absent\u00a0?', 'contact-audio-twin': 'Contacter ton twin', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Questions fréquentes', 'is-audio-twin-finder-safe': 'Est-ce sûr\u00a0?', 'audio-twin-finders-compared': 'Sites comparés' },
-  metaTitle: 'Trouve ton Audio Twin Spotify Wrapped (2026)',
+  metaTitle: 'Trouve ton jumeau musical Spotify (Audio Twin 2026)',
   metaDesc: 'Cherche ton jumeau musical\u00a0: la personne sur ta carte Audio Twin de Spotify Wrapped 2026. On compare vos indices si vous participez. Contact sur accord mutuel.',
   noscript: 'Wrapped Audio Twin a besoin de JavaScript pour enregistrer ta carte et trouver ton twin.',
   mine: 'Ma recherche',
@@ -18,7 +18,7 @@ export const fr: Messages = {
   /** Describes the link preview picture, public/og/fr.jpg: keep the two in step. */
   ogAlt: 'Qui est ton Audio Twin\u00a0? Ajoute ta carte Wrapped. Si ton twin ajoute la sienne, on vous demande à tous les deux.',
   r1: 'Retrouve ton Audio Twin Spotify.',
-  r1s: 'Utilise tes captures de Spotify Wrapped 2026 ou saisis les indices de tes cartes. Tu peux commencer sans te connecter à Spotify.',
+  r1s: 'Cherche ton jumeau musical avec tes captures de Spotify Wrapped 2026 ou saisis les indices de tes cartes. Tu peux commencer sans te connecter à Spotify.',
   r2: 'Quelque part, quelqu’un écoute comme toi.',
   r2s: 'Wrapped sait où. Le nom, il le garde pour lui.',
   r3s: 'C’est tout ce que disait ta carte.',

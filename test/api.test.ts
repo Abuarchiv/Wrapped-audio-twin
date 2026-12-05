@@ -249,6 +249,28 @@ test('notify me later: only the notification address is added, changed or remove
   }
 });
 
+test('an address that did not answer can be sent its mail again, or be corrected: the code follows the address, and no mail carries the key', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const put = (email: string) => s.call<EmailResponse>('PUT', '/api/me/email', { email }, token);
+    const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
+    assert.equal((await put('typo@example.org')).json.mail, 'asked');
+    assert.equal((await put('typo@example.org')).json.mail, 'asked', '"send again": the same address is asked once more');
+    assert.equal(sent.length, 2);
+    assert.equal(codeOf(sent[1]), codeOf(sent[0]), 'the first mail stays valid: whichever arrives first confirms');
+    assert.equal((await put('right@example.org')).json.mail, 'asked', '"wrong address": the correction is asked at once');
+    assert.equal(sent[2]?.to, 'right@example.org');
+    assert.notEqual(codeOf(sent[2]), codeOf(sent[0]), 'the typo address can no longer confirm anything');
+    assert.equal((await s.call('POST', '/api/mail', { code: codeOf(sent[0]), action: 'ok' })).code, 404);
+    assert.equal((await s.call('POST', '/api/mail', { code: codeOf(sent[2]), action: 'ok' })).code, 200);
+    for (const mail of sent) assert.ok(!mail.text.includes(token) && !(mail.html ?? '').includes(token), 'the key never goes into a mail: it stays after the #');
+  } finally {
+    await s.close();
+  }
+});
+
 test('Rate limit: at most 30 new cards per hour and connection', async () => {
   const s = await startApi();
   try {

@@ -26,6 +26,8 @@ export function KeyForm({ error = '', gone = false }: { error?: string; gone?: b
       <Emblem shape="ring" />
       <h1 className="title" id="key-title" tabIndex={-1} ref={titleRef}>{t.keyTitle}</h1>
       <p className="quiet">{t.keyText}</p>
+      {/* A mail opened in another browser ends here: say why, and what to do, instead of asking for a link nobody sent. */}
+      <p className="quiet" data-key-mail>{t.keyMail}</p>
       <form className="form" noValidate data-keyform onSubmit={submit}>
         <div className="field wide"><label className="sr" htmlFor="key-in">{t.keyTitle}</label><input className="input" id="key-in" autoComplete="off" spellCheck={false} placeholder="wrappedaudiotwin.com/#/me?k=…" ref={input} /></div>
         <p className="error" role="alert">{problem}</p>

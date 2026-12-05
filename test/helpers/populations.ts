@@ -95,13 +95,19 @@ export function oneWayPopulation(own: Own): { list: StoredEntry[]; pairs: Set<st
 
 // The same one-way case behind a check: B told the site every basic (not the music), and the card that describes B is
 // offered to B, not shown as a connection. A's card names a gifted song; B's own connection card is another one, typed in full.
-export function oneWayOfferPopulation(): { list: StoredEntry[]; pairs: Set<string> } {
+// With `whole`, the cards are whole connection cards (the count of shared artists, a genre, a song) and B's own names two rare
+// artists and another genre: a card that is not the same then costs the most it can (about 14 bits in all), which is where a
+// search that leaves out far-off cards is most tempted to leave out this one, though it describes B.
+export function oneWayOfferPopulation({ whole = false }: { whole?: boolean } = {}): { list: StoredEntry[]; pairs: Set<string> } {
   const list: StoredEntry[] = [];
   const gift = (): object => ({ title: `Song ${int(1, 400)}`, artist: pick(POP) });
-  const claimOf = (about: Person, artists: string[]): object => ({ ...(cardOf(about, artists) as object), gift: gift() });
+  // With `whole`, the card does not say when its person listens (a field Wrapped shows only some of the time).
+  const claimOf = (about: Person, artists: string[], link: object = {}, noListen = false): object => ({ ...withLink(cardOf(about, artists), link), ...(noListen ? { listen: null } : {}), gift: gift() });
   // A connection card names two different artists; B's own card is typed in full.
-  const two = (): string[] => { const first = pick(POP); let second = pick(POP); while (second === first) second = pick(POP); return [first, second]; };
-  for (let i = 0; i < 800; i++) list.push(make(`w${i}`, { ...person(), artists: [pick(POP), pick(POP), pick(POP)], genres: ['pop'] }, claimOf(person(), [pick(POP), pick(POP)])));
+  const two = (): string[] => { const pool = whole ? NICHE : POP, first = pick(pool); let second = pick(pool); while (second === first) second = pick(pool); return [first, second]; };
+  const GENRES = ['pop', 'rock', 'latin', 'rap', 'indie', 'dance', 'metal', 'jazz', 'country', 'soul', 'k-pop', 'folk'];
+  const whole1 = (): object => (whole ? { shared: int(3, 50), song: { title: `Song ${int(1, 400)}`, artist: pick(POP) }, genre: pick(GENRES) } : {});
+  for (let i = 0; i < 800; i++) list.push(make(`w${i}`, { ...person(), artists: [pick(POP), pick(POP), pick(POP)], genres: ['pop'] }, claimOf(person(), [pick(POP), pick(POP)], whole1())));
   const pairs = new Set<string>();
   for (let i = 0; i < 40; i++) {
     const b = person();
@@ -109,8 +115,8 @@ export function oneWayOfferPopulation(): { list: StoredEntry[]; pairs: Set<strin
     let a = person();
     while (a.country === b.country) a = person();
     list.push(
-      make(`oa${i}`, { ...a, artists: [pick(POP)], genres: ['pop'] }, claimOf(b, [pick(NICHE), pick(POP)])),
-      make(`ob${i}`, b, claimOf(person(), two())),
+      make(`oa${i}`, { ...a, artists: [pick(POP)], genres: ['pop'] }, claimOf(b, [pick(NICHE), pick(POP)], whole1(), whole)),
+      make(`ob${i}`, b, claimOf(person(), two(), whole1())),
     );
     pairs.add(pairKey(`oa${i}`, `ob${i}`));
   }

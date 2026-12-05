@@ -6,18 +6,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { StoredEntry } from '../src/domain/types.ts';
-import { buildStats, plainScan, plausible, prepare, score, statusFor, strong } from '../src/domain/match.ts';
+import { buildStats, oneWayFits, plainScan, plausible, prepare, score, statusFor, strong } from '../src/domain/match.ts';
 import type { Stats, Verdict } from '../src/domain/match.ts';
 import { Crowd } from '../src/domain/crowd.ts';
 import { CROWDED, crowd, random, REALISTIC } from './helpers/crowd.ts';
 import type { Shape } from './helpers/crowd.ts';
-import { oneWayPopulation, population, quickPopulation, reseed } from './helpers/populations.ts';
+import { oneWayOfferPopulation, oneWayPopulation, population, quickPopulation, reseed } from './helpers/populations.ts';
 
-interface Tally { people: number; links: number; candidates: number; oneWay: number; hits: number }
-const tally = (): Tally => ({ people: 0, links: 0, candidates: 0, oneWay: 0, hits: 0 });
+interface Tally { people: number; links: number; candidates: number; oneWay: number; hits: number; songOffers: number; songHits: number; farOffers: number }
+const tally = (): Tally => ({ people: 0, links: 0, candidates: 0, oneWay: 0, hits: 0, songOffers: 0, songHits: 0, farOffers: 0 });
 
 /** Whether the index may skip `x` for `u`: nothing about `x` can matter to `u`, going by the matcher's own public tests. */
 const matters = (r: ReturnType<typeof score>, n: number): boolean => strong(r, n) || plausible(r, n);
+/**
+ * The same for a card that describes `u`: it may also be offered behind the gifted song although its connection card is
+ * another one. That kind is judged without the comparison of the two connection cards, so a card that is far from the
+ * person's own connection card matters just the same.
+ */
+const describes = (r: ReturnType<typeof score>, n: number): boolean => matters(r, n) || oneWayFits(r, n);
 
 /** Runs both searches for each of `who` and demands the same answer; and the index must offer every card that could matter. */
 function same(list: StoredEntry[], verdicts: ReadonlyMap<string, Verdict>, who: readonly StoredEntry[], t: Tally, index = new Crowd(), what = ''): void {
@@ -28,11 +34,13 @@ function same(list: StoredEntry[], verdicts: ReadonlyMap<string, Verdict>, who: 
     assert.deepEqual(fast, plain, `${what} ${u.id}: the index and the plain search disagree`);
     t.people++; t.links += plain.links.length; t.candidates += plain.candidates.length;
     t.oneWay += plain.links.filter((l) => l.kind !== 'mutual').length;
+    t.songOffers += plain.candidates.filter((c) => c.ask === 'song').length;
     // The two lists the index hands to the search must hold every card that could be a link or a possible twin.
     const q = prepare(u, st), describing = new Set(index.describing(u, st)), reaching = new Set(index.reaching(q, st));
     for (const x of list) {
       if (x.id === u.id) continue;
-      if (matters(score(prepare(x, st), u), st.n)) { t.hits++; assert.ok(describing.has(x), `${what} ${x.id} describes ${u.id} but the index does not offer it`); }
+      if (oneWayFits(score(prepare(x, st), u), st.n)) { t.songHits++; if (!matters(score(prepare(x, st), u), st.n)) t.farOffers++; }
+      if (describes(score(prepare(x, st), u), st.n)) { t.hits++; assert.ok(describing.has(x), `${what} ${x.id} describes ${u.id} but the index does not offer it`); }
       if (matters(score(q, x), st.n)) assert.ok(reaching.has(x), `${what} ${u.id} reaches ${x.id} but the index does not offer it`);
     }
   }
@@ -78,10 +86,28 @@ test('index: the same on every scenario of the stress test (dense, slips, one sc
   }
   for (const own of [true, false]) { const { list } = quickPopulation(own); scenarios.push([`one screen own=${own}`, list, sample(list, 50)]); }
   for (const own of ['full', 'quick', 'none'] as const) { const { list } = oneWayPopulation(own); scenarios.push([`one way ${own}`, list, sample(list, 40)]); }
+  // The one-way offers of the stress test: a card that describes someone whose own connection card is another one.
+  // Once with short cards and once with whole ones: a card that is another one then costs the most (about 14 bits), and is
+  // the furthest from the person's own card that an offer can be.
+  for (const whole of [false, true]) { const { list: offers } = oneWayOfferPopulation({ whole }); scenarios.push([`one-way offers whole=${whole}`, offers, offers.filter((e, i) => i % 40 === 0 || e.id.startsWith('o'))]); }
   for (const [name, list, who] of scenarios) {
     same(list, new Map(), who, t, new Crowd(), name);
   }
-  assert.ok(t.links > 40 && t.oneWay >= 3 && t.candidates > 100, JSON.stringify(t));
+  assert.ok(t.links > 40 && t.oneWay >= 3 && t.candidates > 100 && t.songOffers >= 5 && t.songHits >= 5, JSON.stringify(t));
+});
+
+// A card that describes a person although its connection card is another one is judged without the two cards' comparison,
+// which can cost it about 14 bits (the pair, the count of shared artists, the song, a genre). Its bits then lie under both bars of
+// the plain rules and only its evidence without the cards reaches the bar: these are the offers a search by bits would miss.
+test('index: one-way offers whose connection cards differ in everything are found, however few bits they have in all', () => {
+  const t = tally();
+  for (let seed = 1; seed <= 6; seed++) {
+    reseed(seed * 101);
+    const { list } = oneWayOfferPopulation({ whole: true });
+    same(list, new Map(), list.filter((e, i) => e.id.startsWith('o') || i % 50 === 0), t, new Crowd(), `one-way offers ${seed}`);
+  }
+  console.log(`  one-way offers: ${JSON.stringify(t)}`);
+  assert.ok(t.songHits >= 20 && t.farOffers >= 10 && t.songOffers >= 10, JSON.stringify(t));
 });
 
 test('index: kept up to date across changes of the cards, it answers like a new one', () => {
@@ -141,7 +167,7 @@ test('index: a genre or song of nothing but an emoji, among cards that nearly al
       for (const x of cards) {
         if (x.id === u.id) continue;
         if (matters(score(q, x), st.n)) { hits++; assert.ok(reaching.has(x), `population ${seed}: ${u.id} reaches ${x.id} but the index does not offer it`); }
-        if (matters(score(prepare(x, st), u), st.n)) assert.ok(describing.has(x), `population ${seed}: ${x.id} describes ${u.id} but the index does not offer it`);
+        if (describes(score(prepare(x, st), u), st.n)) assert.ok(describing.has(x), `population ${seed}: ${x.id} describes ${u.id} but the index does not offer it`);
       }
     }
     assert.ok(hits > 50, `population ${seed}: ${hits}`);

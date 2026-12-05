@@ -519,7 +519,6 @@ export const tr: Messages = {
   profLooking: 'Aradığım kişi',
   profLookingHint: 'Wrapped’ımın ikizim hakkında gösterdikleri.',
   profDistance: (km: number): string => km === 0 ? '10 km’den yakın' : `yaklaşık ${km} km uzakta`,
-  profPlays: (n: number): string => n === 1 ? '1 dinleme' : `${n} dinleme`,
   profBio: 'Hakkında',
   profBioHint: 'İsteğe bağlı, en fazla 160 karakter. Profilinde görünür.',
   profPhoto: 'Profil fotoğrafı',

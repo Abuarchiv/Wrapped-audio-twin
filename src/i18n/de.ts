@@ -524,7 +524,6 @@ export const de: Messages = {
   profLooking: 'Wen ich suche',
   profLookingHint: 'Was mein Wrapped über meinen Twin gezeigt hat.',
   profDistance: (km: number): string => km === 0 ? 'unter 10 km entfernt' : `etwa ${km} km entfernt`,
-  profPlays: (n: number): string => n === 1 ? '1-mal gehört' : `${n}-mal gehört`,
   profBio: 'Über dich',
   profBioHint: 'Freiwillig, höchstens 160 Zeichen. Steht auf deinem Profil.',
   profPhoto: 'Profilbild',

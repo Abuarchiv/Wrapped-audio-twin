@@ -12,7 +12,7 @@ import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
 import { Crowd } from '../domain/crowd.ts';
 import { answers, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
-import { listed, MAX_OFFSET, MAX_QUERY, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
+import { listed, MAX_OFFSET, MAX_QUERY, musicOf, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
 import type { PeoplePool } from '../domain/people.ts';
 import type { Stats, Verdict, Verdicts } from '../domain/match.ts';
 import { artistNames, newsSince, standOf } from '../domain/stand.ts';
@@ -330,7 +330,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const lastOf = (pair: string): ChatSummary['last'] => { const m = last.get(pair); return m ? { body: m.body, mine: m.sender === u.id, at: m.at } : null; };
       const all: ChatSummary[] = [
         ...twins.map((l): ChatSummary => ({ pair: l.pair, kind: 'twin', alias: l.alias, photo: null, unread: unread[l.pair] ?? 0, shared: [], last: lastOf(l.pair) })),
-        ...persons.map(({ pair, x }): ChatSummary => ({ pair, kind: 'person', alias: x.alias, photo: thumbs.get(x.id) ?? null, unread: unread[pair] ?? 0, shared: u.self.artists.filter((a) => x.self.artists.some((b) => same(a, b))).slice(0, 3), last: lastOf(pair) })),
+        ...persons.map(({ pair, x }): ChatSummary => ({ pair, kind: 'person', alias: x.alias, photo: thumbs.get(x.id) ?? null, unread: unread[pair] ?? 0, shared: u.self.artists.filter((a) => musicOf(x).artists.some((b) => same(a, b))).slice(0, 3), last: lastOf(pair) })),
       ];
       return all.sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0));
     }

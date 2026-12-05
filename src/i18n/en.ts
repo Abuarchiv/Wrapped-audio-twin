@@ -525,7 +525,6 @@ export const en = {
   profLooking: 'Who I’m looking for',
   profLookingHint: 'What my Wrapped showed about my twin.',
   profDistance: (km: number): string => km === 0 ? 'under 10 km away' : `about ${km} km away`,
-  profPlays: (n: number): string => n === 1 ? '1 play' : `${n} plays`,
   profBio: 'About you',
   profBioHint: 'Optional, at most 160 characters. Shown on your profile.',
   profPhoto: 'Profile photo',

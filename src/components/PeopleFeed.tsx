@@ -369,7 +369,7 @@ function PersonScreen({ person: p, rank, listed, locked, busy, moment, onHi, onC
         <h3>{t.feedFlipTitle(name)}</h3>
         {twin?.twin ? (
           <>
-            <ul className="facts">{twinRows(twin.twin, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
+            <ul className="facts">{twinRows(twin.twin, t).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
             {twin.twinFits ? <p className="maybe" data-fits>{t.profCouldBeYou}</p> : <p className="quiet">{notYou}</p>}
           </>
         ) : twin ? <p className="quiet">{notYou}</p> : null}

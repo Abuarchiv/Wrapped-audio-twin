@@ -4,10 +4,13 @@ import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, buildDate, homePath, isLegalSlug, isSea
 import type { GuideSlug, LegalSlug, Locale, SearchGuideSlug } from '../../domain/locales.ts';
 import { MESSAGES } from '../../i18n/index.ts';
 import { LEGAL, LEGAL_DESCRIPTIONS, legalOperator } from '../legal.ts';
+import { FAQ } from './faq.ts';
+import { FINDERS_GUIDE } from './finders.ts';
 import { HOW_TO } from './how-to.ts';
 import { assertMatchDemo } from './match-demo.ts';
 import { MATCH, MATCH_SOURCE } from './match.ts';
 import { NEWSROOM, NOT_SHOWING } from './not-showing.ts';
+import { SAFE } from './safe.ts';
 import { SEARCH_DE } from './search-de.ts';
 import { SEARCH_EN } from './search-en.ts';
 import { SEARCH_INTERNATIONAL } from './search-international.ts';
@@ -38,16 +41,21 @@ const article = (headline: string, description: string, locale: Locale, images?:
   author: { '@type': 'Organization', name: 'Wrapped Audio Twin' }, ...(images && { image: images }),
 });
 
+/** The guides with a file of their own: the Wrapped guide, the explainer, and the three that answer questions about finders. */
+const own = (locale: Locale) => ({
+  'spotify-wrapped-2026': WRAPPED_2026[locale], 'what-is-audio-twin': WHAT_IS[locale],
+  'audio-twin-faq': FAQ[locale], 'is-audio-twin-finder-safe': SAFE[locale], 'audio-twin-finders-compared': FINDERS_GUIDE[locale],
+});
 const SEARCH_GUIDES: Record<Locale, Record<SearchGuideSlug, SearchGuide>> = {
-  en: { ...SEARCH_EN, 'spotify-wrapped-2026': WRAPPED_2026.en, 'what-is-audio-twin': WHAT_IS.en },
-  de: { ...SEARCH_DE, 'spotify-wrapped-2026': WRAPPED_2026.de, 'what-is-audio-twin': WHAT_IS.de },
-  es: { ...SEARCH_INTERNATIONAL.es, 'spotify-wrapped-2026': WRAPPED_2026.es, 'what-is-audio-twin': WHAT_IS.es },
-  pt: { ...SEARCH_INTERNATIONAL.pt, 'spotify-wrapped-2026': WRAPPED_2026.pt, 'what-is-audio-twin': WHAT_IS.pt },
-  fr: { ...SEARCH_INTERNATIONAL.fr, 'spotify-wrapped-2026': WRAPPED_2026.fr, 'what-is-audio-twin': WHAT_IS.fr },
-  it: { ...SEARCH_INTERNATIONAL.it, 'spotify-wrapped-2026': WRAPPED_2026.it, 'what-is-audio-twin': WHAT_IS.it },
-  nl: { ...SEARCH_INTERNATIONAL.nl, 'spotify-wrapped-2026': WRAPPED_2026.nl, 'what-is-audio-twin': WHAT_IS.nl },
-  pl: { ...SEARCH_INTERNATIONAL.pl, 'spotify-wrapped-2026': WRAPPED_2026.pl, 'what-is-audio-twin': WHAT_IS.pl },
-  tr: { ...SEARCH_INTERNATIONAL.tr, 'spotify-wrapped-2026': WRAPPED_2026.tr, 'what-is-audio-twin': WHAT_IS.tr },
+  en: { ...SEARCH_EN, ...own('en') },
+  de: { ...SEARCH_DE, ...own('de') },
+  es: { ...SEARCH_INTERNATIONAL.es, ...own('es') },
+  pt: { ...SEARCH_INTERNATIONAL.pt, ...own('pt') },
+  fr: { ...SEARCH_INTERNATIONAL.fr, ...own('fr') },
+  it: { ...SEARCH_INTERNATIONAL.it, ...own('it') },
+  nl: { ...SEARCH_INTERNATIONAL.nl, ...own('nl') },
+  pl: { ...SEARCH_INTERNATIONAL.pl, ...own('pl') },
+  tr: { ...SEARCH_INTERNATIONAL.tr, ...own('tr') },
 };
 export const searchGuide = (locale: Locale, slug: SearchGuideSlug): SearchGuide => SEARCH_GUIDES[locale][slug];
 
@@ -74,11 +82,11 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
   const posterSection = slug === 'contact-audio-twin' ? `<h2>${esc(t.draftPoster)}</h2><p>${esc(t.draftPosterHint)}</p>` : '';
   const sections = guide.sections.map(([question, html], i) => `<h2>${esc(question)}</h2>${html.replaceAll('{home}', home)}${i === 3 ? cta : ''}`);
   return {
-    title: guide.title, description: guide.desc, ogAlt: t.ogAlt, className: '', crumb: guide.h1,
+    title: guide.title, description: guide.desc, ogAlt: t.ogAlt, className: slug === 'audio-twin-finders-compared' ? 'finders' : '', crumb: guide.h1,
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}`
       + posterSection + searchResources(locale, slug)
       + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${notShowing ? '' : `<div class="row">${start}${compare}</div>`}`,
-    jsonLd: slug === 'audio-twin'
+    jsonLd: slug === 'audio-twin' || slug === 'audio-twin-faq'
       ? {
         '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale, dateModified: buildDate(),
         mainEntity: guide.sections.map(([question, html]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: plain(html) } })),

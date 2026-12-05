@@ -7,8 +7,9 @@ How Wrapped Audio Twin is built and why. The [README](../README.md) has the shor
 | Promise | How | Code |
 |---|---|---|
 | Screenshots never leave the device | Tesseract.js reads them in the browser. The Content Security Policy allows connections to the site's own origin only. | [`src/client/scan.ts`](../src/client/scan.ts), [`src/server/headers.ts`](../src/server/headers.ts) |
-| No accounts | Saving returns a random 32-byte key that is stored only as a SHA-256 hash. The link carries it after the `#`, which browsers never send to a server. After that the page sends it as a bearer header, and the server also stores it in a first-party cookie (`wat_key`, 400 days, readable by the page, not HttpOnly) so that a browser which wipes script storage does not lose the card. Every request to the site carries that cookie. | [`src/server/api.ts`](../src/server/api.ts), [`src/client/session.ts`](../src/client/session.ts) |
+| No accounts | Saving returns a random 32-byte key that the server stores only as a SHA-256 hash. In the link the key sits after the `#`, so the address itself never reaches a server. The browser does send the key to the site to open the card: in an `Authorization` header, and in a first-party `wat_key` cookie that the server sets (400 days, not `HttpOnly`) so that the card survives a browser that clears its storage. | [`src/server/api.ts`](../src/server/api.ts), [`src/client/session.ts`](../src/client/session.ts) |
 | Cards cannot be browsed unless their owner opts in | Only people who switched on “Show me to people like me” appear in the people list, and only people who switched it on see it. Someone who is not listed still gets a first look: up to three listed people who share artists, with name, photo and those artists, nothing else. It never shows a contact before both said hi, never an email, never coordinates (a profile shows a distance rounded to 10, 50 or 100 km, and only for a card that names a place). The name and the short profile text follow the chat's rule: no links, handles or phone numbers. Photos are re-encoded in the browser; the server checks that a file is a whole JPEG or WebP and keeps only the picture's own segments (a JPEG's EXIF, XMP, ICC profile, vendor and comment segments go), without decoding the picture. The public `/api/pulse` returns totals only: counts, at most 40 centres of a 5° grid, and what the cards name most often (a country from 3 cards, an artist or genre from 5; see [`src/domain/stand.ts`](../src/domain/stand.ts)). | [`src/domain/people.ts`](../src/domain/people.ts), [`src/server/api.ts`](../src/server/api.ts) |
+| A question about yourself shows no card | “Is a card already describing you?” (`POST /api/peek`) takes a country, an age and a star sign and answers with one number: how many stored cards describe a twin with that country, that sign and an age within a year of it, **told only from three cards on** (the floor of `MIN_PLACE` in [`src/domain/stand.ts`](../src/domain/stand.ts), as for a country on the public totals). Below three the answer is `null`, the same for none, one or two, so asking around a card (the next ages, the neighbouring years) cannot show that one exists. No card, place, name or list comes back, and the three facts are only compared and never stored. An address gets 30 questions an hour (an IPv6 network of 64 bits counts as one address). What this does not do: the limit is per network, not per person, so a crowd of addresses can still ask more, and anyone who writes cards into a bucket can lift it over the floor, as with every threshold (`/api/pulse` has the same limit); what that reads is a table of country, sign and age of the cards, without a link to any card or person. The count includes cards whose owner is not listed in the people list, like the totals of `/api/pulse`. | [`src/server/api.ts`](../src/server/api.ts), [`src/components/Peek.tsx`](../src/components/Peek.tsx) |
 | Your own location stays coarse | It is rounded to 0.1° (about 10 km) before it is stored. | [`src/server/entry.ts`](../src/server/entry.ts) |
 | Contact needs two yeses | Both sides confirm the match and both say they are open to be contacted before the chat opens or either sees a name or contact detail. | [`src/domain/match.ts`](../src/domain/match.ts) |
 | The chat stays between the two | Text only: links, handles, mail addresses and phone numbers are refused in the browser and on the server (after Unicode normalisation, so full-width and Arabic-Indic digits count). It is a best-effort filter in both directions: a contact spelled out in words nobody foresaw gets through ("insta bealistens", "bea at gmail", "spotify:user:…"), and a few plain texts are refused (a run of years such as "Class of 2015 2016 2017 2018"). 30 messages an hour. Taking back the yes, blocking or deleting a card deletes the chat; "Block & report" keeps one copy for review. Mails say only that the twin wrote. | [`src/domain/chat.ts`](../src/domain/chat.ts), [`src/server/api.ts`](../src/server/api.ts) |
@@ -82,9 +83,9 @@ flowchart LR
 | `src/server/` | API, validation of untrusted input, storage (`pg` / `node:sqlite`), email, security headers |
 | `src/domain/` | Shared by browser and server: languages, addresses, card types, matching rules |
 | `src/i18n/` | Interface texts in English, German, Spanish, Portuguese, French, Italian, Dutch, Polish and Turkish |
-| `src/content/` | Guides and legal texts |
+| `src/content/` | Guides and legal texts. The FAQ (`faq.ts`), the safety guide (`safe.ts`) and the dated comparison of finder sites (`finders.ts`) name files of this repository and numbers that live in code; `test/finders.test.ts` opens every file they link and checks those numbers, so a change to a promise fails there until the guide is changed too. Every row of the comparison says on which day its pages were read. |
 | `src/proxy.ts` | Picks the language of the bare address `/` |
-| `scripts/` | `prebuild.ts` (city files, `robots.txt`, sitemap), `seed.ts`, `indexnow.ts`, `build-cities.py` |
+| `scripts/` | `prebuild.ts` (city files, `robots.txt`, `llms.txt`, sitemap), `seed.ts`, `indexnow.ts`, `build-cities.py` |
 | `test/`, `e2e/` | Unit and API tests, end-to-end tests |
 
 ### Decisions worth knowing
@@ -98,6 +99,17 @@ flowchart LR
   the site started with (`#/eintragen`, `#/ich`, …) keep working, because emails with those links are out there.
 - **Private comparison.** Two people who already found each other can compare cards at `#/compare`. The card
   travels in the link fragment and is scored in the browser; nothing is sent or stored.
+- **Recognition link.** A twin card's clues (place, age, star sign, listening time, join date and the first connection
+  artist, never the second one, never anything about the sender) can travel in the fragment of `/#/you?…`. The page
+  that opens shows them in the reader's language and asks "Is this you?"; nothing is sent, looked up or stored, so
+  there is no row to delete. "That's me" copies the clues into the reader's own draft (`src/client/recognition.ts`);
+  they are saved only if the reader saves a card. The join month and the artist are not copied: the link is the
+  sender's claim word for word, so what it carries cannot also be what proves the reader is the twin, and a month both
+  cards share is what matching counts as a rare detail. Everything read from the fragment is untrusted and checked
+  field by field, a place only when it is a city in the place index. The share kit (`src/client/share-kit.ts`) hands
+  the post to WhatsApp, Telegram, Reddit and X as plain links, written in the language of the twin's country
+  (`twinLocale`), English where it is none of ours. It follows the poster's clue switch (`src/client/poster-pref.ts`):
+  with the clues off, text, links, copy and picture carry nothing about the twin, not even its language.
 - **Links in emails come from configuration** (`PUBLIC_URL`), never from a request header.
 - **Storage under concurrency.** Each instance keeps a snapshot of all cards in memory. It is read once at a time
   (requests that arrive meanwhile wait for that read), built aside and swapped in whole, so no request ever sees a
@@ -156,6 +168,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `PUT /api/me/photo` / `DELETE /api/me/photo` | Profile photo: a WebP or JPEG data URL, cropped and re-encoded in the browser (no EXIF), checked to be a whole JPEG or WebP of limited length, every segment but the picture itself and two small colour headers (JFIF, Adobe) cut out of a JPEG, EXIF and XMP out of a WebP; kept in `photos`, outside the card and the snapshot |
 | `POST /api/mail` | Confirm an email address or unsubscribe |
 | `GET /api/pulse` | Public: number of cards, coarse grid cells and the totals behind the `#/pulse` view |
+| `POST /api/peek` | Public: `{ country, age, sign }` in, `{ count }` out: the cards that describe a twin with that country, that sign and an age within a year of `age` (18 to 110); `count` is `null` below three cards, so none, one and two read the same. Needs no key, stores nothing, 30 an hour per address (an IPv6 /64 is one address; 429 `rate_limited`), 400 `invalid` for anything else. Behind the `#/peek` view and the home page's “Is a card already describing you?” |
 | `GET /api/health` | Public uptime check: `{ok, entries, rev, events}`; reads the database and answers only while it does |
 | `POST /api/count` | Public funnel counter for `start`, `saved`, `match` or `chat`: only the event name is stored, never the caller; the totals appear in `/api/health` |
 
@@ -183,7 +196,7 @@ An address with a prefix always shows that language. Only the bare `/` follows t
 4. English.
 
 Countries with several of the nine languages, such as Switzerland, Belgium or Canada, skip step 2. A request
-without a known country and without a language gets English. Invitation and comparison links name no language:
+without a known country and without a language gets English. Invitation, recognition and comparison links name no language:
 they open in the language of whoever receives them. The rules are in
 [`src/domain/preferred-locale.ts`](../src/domain/preferred-locale.ts).
 

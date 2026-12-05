@@ -374,7 +374,8 @@ export function score(q: Query, target: Party): Score {
   const demoAgree = demo.filter((x) => x.o === 'agree').length;
   // Country and place are one fact: together at most one contradiction.
   const contradictions = new Set(demo.filter((x) => x.o === 'disagree').map((x) => (x.f === 'place' ? 'country' : x.f))).size + (sameCountry ? 2 : 0);
-  const rareAgree = fields.filter((x) => x.o === 'agree' && (x.f === 'joined' ? Boolean(c.joined?.m) : !DEMO.has(x.f))).length;
+  // A join month is rare only when both cards name one and they agree: a year that matches a claim's month says no more than the year.
+  const rareAgree = fields.filter((x) => x.o === 'agree' && (x.f === 'joined' ? Boolean(c.joined?.m && s.joined?.m) : !DEMO.has(x.f))).length;
   return { bits, fields, demoAgree, rareAgree, contradictions, cardAgree };
 }
 

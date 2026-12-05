@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { AdvanceResponse, ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MeUnchanged, MessagesResponse, NewsResponse, PeekResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
+import type { AdvanceResponse, ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MeUnchanged, MessagesResponse, NewsResponse, PeekResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse, WeeklyResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -81,13 +81,15 @@ export const api = {
   peek: (country: string, age: number, sign: string) => request<PeekResponse>('POST', '/api/peek', { country, age, sign }),
   where: () => request<{ country: string | null }>('GET', '/api/where'),
   /** Cookieless funnel step: only the name is sent. */
-  count: (event: 'start' | 'saved' | 'match' | 'chat') => request<{ ok: true }>('POST', '/api/count', { event }),
+  count: (event: 'start' | 'saved' | 'match' | 'chat' | 'back1' | 'back7' | 'back30') => request<{ ok: true }>('POST', '/api/count', { event }),
   createEntry: (entry: EntryInput) => request<CreateEntryResponse>('POST', '/api/entries', entry),
   me,
   updateEntry: (entry: EntryInput) => request<UpdateEntryResponse>('PUT', '/api/me', entry),
   deleteEntry: () => request<{ ok: true }>('DELETE', '/api/me'),
   /** `again`: the person asked for the mail once more ("Send the mail again"), so a link that is already on its way does not stop it. */
-  setEmail: (email: string, again = false) => request<EmailResponse>('PUT', '/api/me/email', again ? { email, again } : { email }),
+  setEmail: (email: string, again = false, weekly?: boolean) => request<EmailResponse>('PUT', '/api/me/email', { email, ...(again ? { again } : {}), ...(weekly === undefined ? {} : { weekly }) }),
+  /** The quiet weekly note, on or off. It needs an address and is sent only once that address is confirmed. */
+  setWeekly: (on: boolean) => request<WeeklyResponse>('PUT', '/api/me/weekly', { on }),
   verdict: (pair: string, confirm: boolean, share: boolean) => request<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm, share }),
   /** "That's me", proven by the hidden second artist of the connection card. */
   answerCandidate: (pair: string, answer: string) => request<CandidateResponse>('POST', '/api/me/candidate', { pair, answer }),
@@ -112,5 +114,5 @@ export const api = {
   chat: (pair: string, body?: string) => request<MessagesResponse>('POST', '/api/me/chat', body === undefined ? { pair } : { pair, body }),
   /** Ends the connection for good; `report` keeps a copy of the chat for review. */
   block: (pair: string, report: boolean) => request<VerdictResponse>('POST', '/api/me/block', { pair, report }),
-  mail: (code: string, action: 'ok' | 'stop') => request<MailActionResponse>('POST', '/api/mail', { code, action }),
+  mail: (code: string, action: 'ok' | 'stop' | 'stopweekly') => request<MailActionResponse>('POST', '/api/mail', { code, action }),
 };

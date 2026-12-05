@@ -151,7 +151,7 @@ export interface ArtistsResponse { artists: string[] }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */
 /** `rev`: the revision of the cards and verdicts that `entry` and `status` are from (-1: unknown). */
-export interface MeResponse { rev: number; entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
+export interface MeResponse { rev: number; entry: Entry; status: Status; mail: 'ok' | 'asked' | null; /** The person asked for the weekly note (it is sent only to a confirmed address). */ weekly: boolean; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
 /** What GET /api/me answers when the page names the `rev` it already has: everything but `entry` and `status`, which are the same. */
 export type MeUnchanged = Omit<MeResponse, 'entry' | 'status'> & { unchanged: true };
 /** One open chat in the message list: with a connected twin or with someone who said hi back. Newest message first. */
@@ -172,6 +172,7 @@ export interface ChatMessage { id: string; mine: boolean; body: string; at: numb
 export interface MessagesResponse { messages: ChatMessage[]; open: boolean }
 export interface UpdateEntryResponse { ok: true; mail: MailState }
 export interface EmailResponse { mail: MailState }
+export interface WeeklyResponse { weekly: boolean }
 export interface VerdictResponse { status: Status }
 /** `correct: false` means the typed artist was not the hidden one. */
 export interface CandidateResponse { correct: boolean; status: Status }

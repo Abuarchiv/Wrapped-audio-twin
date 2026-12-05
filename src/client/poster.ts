@@ -397,3 +397,27 @@ export async function makeFoundPoster(t: FoundMessages, music: { artists: string
   paint(fit(t.found.call, PLAIN, COLUMN, 42, 28, 1), PLAIN, INK, M, CALL_Y);
   return new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
 }
+
+export const FAR_FILE = 'wrapped-audio-twin-distance.jpg';
+export type FarMessages = Pick<Messages, 'farPoster' | 'farCall' | 'posterCall'>;
+
+/**
+ * "My Audio Twin lives 4,300 km away. How far is yours?": a 9:16 picture built like the search poster, for someone whose
+ * twin has not been found. The one sentence in tall type, the question under it, and, only if the person chose to,
+ * the two places. The distance is already rounded; nothing else about the card goes into the picture.
+ */
+export async function makeFarPoster(t: FarMessages, far: { km: string; rough: boolean }, places: string | null, locale: Locale = 'en'): Promise<Blob | null> {
+  const card = await drawCard(`far|${far.km}|${far.rough}`, { cells: MARK }, locale, 'km', 0);
+  if (!card) return null;
+  const { out, fit, paint, color } = card;
+  let y = BODY_TOP;
+  if (places) {
+    const named = fit(places, PLAIN, BODY, 40, 26, 2);
+    y = paint(named, PLAIN, DIM, M, y + named.size * 0.9, 1.2) + 18;
+  }
+  const title = fit(t.farPoster(far.km, far.rough), TALL, BODY, 164, 96, 3);
+  y = paint(title, TALL, color, M, y + title.size * 0.8, 0.9) + 30;
+  paint(fit(t.farCall, DISPLAY, BODY, 62, 38, 2), DISPLAY, INK, M, y + 56, 1.1);
+  paint(fit(t.posterCall, PLAIN, COLUMN, 42, 28, 1), PLAIN, INK, M, CALL_Y);
+  return new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
+}

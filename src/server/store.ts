@@ -53,6 +53,8 @@ const DDL = [
   // A copy of a chat, kept only when someone reported it, for review. Deleted with the retention period.
   'CREATE TABLE IF NOT EXISTS reports (pair TEXT NOT NULL, reporter TEXT NOT NULL, at BIGINT NOT NULL, copy TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS reports_at ON reports (at)',
+  // The weekly note: a row means "yes, send me the note", `last` is when it was last sent (or asked for). Goes with the address and the card.
+  'CREATE TABLE IF NOT EXISTS weekly (id TEXT PRIMARY KEY, last BIGINT NOT NULL)',
 ];
 /** How many messages of one chat are kept and returned: the newest ones. */
 const CHAT_KEEP = 200;
@@ -181,6 +183,15 @@ export interface Store {
   dropMessages(pair: string): Promise<void>;
   /** Keeps a copy of a chat for review. */
   report(pair: string, reporter: string, copy: string, now: number): Promise<void>;
+  /** When the weekly note of a card was last sent (or asked for), or null while it is off. */
+  weekly(id: string): Promise<number | null>;
+  /** Turns the weekly note on, counted from `now`. Does nothing for a card that has it on already. */
+  startWeekly(id: string, now: number): Promise<void>;
+  delWeekly(id: string): Promise<void>;
+  /** Cards that want the note and have a confirmed address, whose last note is no newer than `before`: the longest waiting first. */
+  weeklyDue(before: number, limit: number): Promise<{ id: string; last: number }[]>;
+  /** Moves the time of the last note from `from` to `to`, only if nobody else did meanwhile: the one that gets true sends the note. */
+  moveWeekly(id: string, from: number, to: number): Promise<boolean>;
   mailByCode(code: string): Promise<MailRow | null>;
   setMail(row: MailRow): Promise<void>;
   delMail(id: string): Promise<void>;
@@ -279,6 +290,7 @@ export async function openStore(db: Driver): Promise<Store> {
       const batch = ids.slice(i, i + BATCH), marks = batch.map(() => '?').join(', ');
       const pairs = batch.map(() => 'pair LIKE ? OR pair LIKE ?').join(' OR '), like = batch.flatMap((id) => [`${id}:%`, `%:${id}`]);
       await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
+      await db.all(`DELETE FROM weekly WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
       for (const table of ['messages', 'flags', 'hellos', 'verdicts', 'advances']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
       await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
@@ -416,6 +428,17 @@ export async function openStore(db: Driver): Promise<Store> {
     },
     async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
     async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },
+    async weekly(id) {
+      const row = (await db.all<{ last: number }>('SELECT last FROM weekly WHERE id = ?', [id]))[0];
+      return row ? Number(row.last) : null;
+    },
+    async startWeekly(id, now) { await db.all('INSERT INTO weekly (id, last) VALUES (?, ?) ON CONFLICT(id) DO NOTHING', [id, now]); },
+    async delWeekly(id) { await db.all('DELETE FROM weekly WHERE id = ?', [id]); },
+    async weeklyDue(before, limit) {
+      const rows = await db.all<{ id: string; last: number }>('SELECT w.id, w.last FROM weekly w JOIN mail m ON m.id = w.id WHERE m.ok = 1 AND w.last <= ? ORDER BY w.last, w.id LIMIT ?', [before, limit]);
+      return rows.map((r) => ({ id: r.id, last: Number(r.last) }));
+    },
+    async moveWeekly(id, from, to) { return (await db.all('UPDATE weekly SET last = ? WHERE id = ? AND last = ? RETURNING id', [to, id, from])).length > 0; },
     mailByCode: (code) => mailRow('code', code),
     async setMail(m) {
       await db.all('INSERT INTO mail VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET email = excluded.email, code = excluded.code, ok = excluded.ok, asked = excluded.asked, told = excluded.told', [m.id, m.email, m.code, m.ok, m.asked, m.told]);

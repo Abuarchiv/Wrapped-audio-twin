@@ -142,6 +142,26 @@ flowchart LR
   limits itself (`src/client/limits.ts`) and names the field that is wrong.
 - **Private comparison.** Two people who already found each other can compare cards at `#/compare`. The card
   travels in the link fragment and is scored in the browser; nothing is sent or stored.
+- **"How alike do we listen?"** The same view also takes a friend's top artists: `#/compare/taste` makes a link
+  `#/compare?a=…` that holds the names the sender typed (ten at most, none that points elsewhere) and nothing else.
+  The receiver gives their own artists (or the device offers the ones it knows) and the overlap is worked out in their
+  browser with the search's own rule for "same artist" (`tasteOverlap` in `src/client/compare.ts`). The list stays in
+  the tab only, like the other person's card, and the result ends in one line to `#/add`. No request is made.
+- **Returns are counted without people.** The device keeps the time of the last look at a card (`wat.visit`); when
+  "my search" opens after at least 1, 7 or 30 days away it sends the bare event `back1`, `back7` or `back30` to
+  `POST /api/count`. One name per visit, no key, no card and no history behind it.
+- **Distance picture.** `makeFarPoster` draws "My Audio Twin lives 4,300 km away. How far is yours?" on the device from
+  the two places of the card (`src/client/distance.ts`): a city with coordinates, else the country's main city, rounded
+  to 100 km (500 when a country stands in). The places are named only if the person ticks it.
+- **Weekly note.** A person who gives an address can also ask for a weekly note (its own tick next to the address and in
+  the card's settings, off by default, a row in `weekly`). It is sent only to a confirmed address, at most once in seven
+  days, only when cards were added since the last one, and says two numbers: the cards added and, from ten cards on, how
+  many of the recent ones name the country of the twin. Never a card, a place or a name. Its footer unsubscribes the note
+  alone (`do=stopweekly`); "No more emails" ends everything, the note included. Nothing schedules it: the first request
+  to `GET /api/health` after the week has passed runs a pass (the daily Vercel cron and the half-hourly uptime check
+  are such requests). The pass takes no input from the caller, so it needs no secret; it runs at most once an hour, sends
+  at most 20 notes within six seconds, moves the time of the last note with a compare-and-set before it sends (two
+  instances cannot both send), and counts every note against the mailbox caps below.
 - **Recognition link.** A twin card's clues (place, age, star sign, listening time, join date and the first connection
   artist, never the second one, never anything about the sender) can travel in the fragment of `/#/you?…`. The page
   that opens shows them in the reader's language and asks "Is this you?"; nothing is sent, looked up or stored, so
@@ -186,6 +206,7 @@ across instances; connections count by IPv4 address or IPv6 /64.
 |---|---|
 | New cards | 30 an hour per connection |
 | Confirmation mails | 5 an hour per connection, 3 a day per mailbox, one per address and hour while it waits for the click, unless the person presses "Send the mail again" (`again: true` on `PUT /api/me/email`; the other caps still count it). Counted apart from the row below |
+| Weekly note | One a week per person, 20 a pass, one pass an hour on all instances together; it counts against the 10 a day of the next row |
 | Mails to one mailbox | 10 a day in all (not counting confirmations), 3 a day of them "someone said hi". A hello that the narrow cap refuses uses no slot of the wide one, so a flood of hellos cannot silence "yes", "mutual" or "message"; a mail that fails to send does use its slot |
 | What a mailbox is | The address in lower case without a `+tag`; at Gmail and Googlemail also without dots. Other providers keep their dots |
 | Saving a whole card (`PUT /api/me`) | 10 an hour per card |
@@ -206,7 +227,8 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 |---|---|
 | `POST /api/entries` | Save a card. Returns the key. |
 | `GET` / `PUT` / `DELETE /api/me` | Read, change or delete your card and see its matches. `GET` answers `rev` (the revision of the cards that `entry` and `status` are from); asked with `?rev=` of the current one it answers `unchanged: true` and leaves those two out. Mail, counts, unread and chats are always sent: they come from tables that do not move the revision |
-| `PUT /api/me/email` | Set or remove the address for notifications |
+| `PUT /api/me/email` | Set or remove the address for notifications; `weekly: true` asks for the weekly note together with a new address |
+| `PUT /api/me/weekly` | Switch the weekly note on or off (needs an address) |
 | `POST /api/me/verdict` | Confirm or reject a match, and say whether you are open to be contacted |
 | `POST /api/me/chat` | Read the chat with a connected twin (marks it read), and send a message if `body` is given |
 | `POST /api/me/block` | End a connection for good; `report: true` keeps a copy of the chat for review |
@@ -218,12 +240,12 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `POST /api/me/hello` | Say hi to someone in the list, hide them for good (`hide: true`), or report them (`report: 'photo' \| 'profile'`: hides like `hide` and stores a row in `flags` for review) |
 | `POST /api/me/profile` | One person's profile (`pair`), or one's own as others see it (no `pair`): the list entry plus bio, genres, top songs, join date, a rounded distance and the twin card without the second connection artist |
 | `PUT /api/me/photo` / `DELETE /api/me/photo` | Profile photo: a WebP or JPEG data URL, cropped and re-encoded in the browser (no EXIF), checked to be a whole JPEG or WebP of limited length, every segment but the picture itself and two small colour headers (JFIF, Adobe) cut out of a JPEG, EXIF and XMP out of a WebP; kept in `photos`, outside the card and the snapshot |
-| `POST /api/mail` | Confirm an email address or unsubscribe |
+| `POST /api/mail` | Confirm an email address, unsubscribe from everything (`stop`) or only from the weekly note (`stopweekly`) |
 | `GET /api/pulse` | Public: number of cards, coarse grid cells and the totals behind the `#/pulse` view |
 | `GET /api/artists` | Public: the artists that at least five cards name (the floor of the public totals), one spelling each, the most named first, at most 100; a name that points elsewhere never counts. The form filters the list in the browser, so what a person types is never sent; the CDN may cache it |
 | `POST /api/peek` | Public: `{ country, age, sign }` in, `{ count }` out: the cards that describe a twin with that country, that sign and an age within a year of `age` (18 to 110); `count` is `null` below ten cards (`MIN_CROWD`, as for the public totals of an age or a star sign), so none and up to nine read the same. Needs no key, stores nothing, 30 an hour per address (an IPv6 /64 is one address; 429 `rate_limited`), 400 `invalid` for anything else. Behind the `#/peek` view and the home page's “Is a card already describing you?” |
-| `GET /api/health` | Public uptime check: `{ok, entries, rev, events}`; reads the database and answers only while it does |
-| `POST /api/count` | Public funnel counter for `start`, `saved`, `match` or `chat`: only the event name is stored, never the caller; the totals appear in `/api/health` |
+| `GET /api/health` | Public uptime check: `{ok, entries, rev, events}`; reads the database and answers only while it does. Also runs the weekly-note pass when one is due (see above) |
+| `POST /api/count` | Public funnel counter for `start`, `saved`, `match`, `chat`, or a return after at least a day (`back1`), a week (`back7`) or a month (`back30`): only the event name is stored, never the caller; the totals appear in `/api/health` |
 
 ## Installable app
 

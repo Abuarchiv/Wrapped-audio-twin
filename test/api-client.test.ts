@@ -26,3 +26,23 @@ test('the page and its header asking in the same moment share one request; a lat
   await api.me().catch(() => undefined);
   assert.equal(b.calls(), 2);
 });
+
+test('a look names the revision of its last full answer, and an "unchanged" answer is filled in from it, for the same key only', async () => {
+  const urls: string[] = [];
+  const full = { rev: 3, entry: { alias: 'Ana' }, status: { links: [] }, mail: null, people: { visible: false, total: 0, hi: 0 }, unread: {}, chats: [] };
+  const answers: object[] = [full, { unchanged: true, rev: 3, mail: 'ok', people: { visible: false, total: 4, hi: 0 }, unread: { 'a:b': 1 }, chats: [] }, full];
+  browser(() => new Response('{}'));
+  Object.assign(globalThis, { fetch: async (url: string) => { urls.push(url); return new Response(JSON.stringify(answers.shift())); } });
+  session.set(KEY);
+  const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5));
+  await tick(); // the look of the test before has ended
+  assert.equal((await api.me()).rev, 3);
+  await tick();
+  const again = await api.me();
+  assert.deepEqual([again.entry, again.status, again.mail, again.people.total, again.unread], [full.entry, full.status, 'ok', 4, { 'a:b': 1 }]);
+  // Another key may not be shown what was read with the first one, nor be asked about its revision.
+  session.set('j'.repeat(43));
+  await tick();
+  await api.me();
+  assert.deepEqual(urls, ['/api/me/', '/api/me/?rev=3', '/api/me/']);
+});

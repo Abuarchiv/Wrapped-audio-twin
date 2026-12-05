@@ -9,8 +9,10 @@ import { email as normalizeEmail, normalizeEntry, plain, ValidationError } from 
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
+import { Crowd } from '../domain/crowd.ts';
 import { answersCandidate, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
-import { listed, MAX_OFFSET, MAX_QUERY, peopleFor, profileFor } from '../domain/people.ts';
+import { listed, MAX_OFFSET, MAX_QUERY, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
+import type { PeoplePool } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
 import { standOf } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
@@ -54,6 +56,8 @@ export interface ApiRequest {
   body: unknown;
   /** The country of the caller's connection as the host reports it (two letters). Handed back to the caller only, never stored. */
   country?: string | undefined;
+  /** The query string, parsed (first value of each name). */
+  query?: Readonly<Record<string, string | undefined>> | undefined;
 }
 export interface ApiResponse {
   status: number;
@@ -142,12 +146,18 @@ export interface ApiOptions {
 
 /** New cards per address and hour. Phone carriers and dorm networks put many people behind one address, so it is generous; the mail limit and the other limits still guard against abuse. */
 const CARDS_PER_HOUR = 30;
+/** How many twin searches are kept for one generation of the data. */
+const MAX_KEPT_STATUSES = 20_000;
 /** One new card tells at most this many people about a possible twin. A pair many cards share would otherwise mail them all. */
 const CANDIDATE_MAILS = 5;
 
 export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR, mailsPerHour = 5 }: ApiOptions): Api {
-  // Derived data, valid for one generation of the snapshot.
-  let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
+  // Derived data, valid for one generation of the snapshot: whatever does not depend on who asks is built once per change of
+  // the data, not once per request. `statuses` keeps each person's twin search (the card it was made for, to be sure).
+  interface Derived { gen: number; list?: StoredEntry[]; stats?: Stats; indexed?: boolean; pool?: PeoplePool; statuses: Map<string, { u: StoredEntry; status: Status }>; pulse?: { entries: number; cells: PulseCell[] } }
+  let derived: Derived = { gen: -1, statuses: new Map() };
+  // The index of cards behind the twin search. It lives on from one generation to the next: only the cards that changed cost work.
+  const crowd = new Crowd();
   let lastPurge = 0;
 
   async function handle(req: ApiRequest): Promise<ApiResponse> {
@@ -160,9 +170,19 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       lastPurge = now;
       try { await store.purge(now - RETENTION_DAYS * DAY_MS); } catch (e) { lastPurge = now - DAY_MS + 3_600_000; console.error('Purge failed:', e instanceof Error ? e.message : e); }
     }
-    const all = (): StoredEntry[] => [...db.entries.values()];
-    const memo = (): typeof derived => (derived.gen === db.gen ? derived : (derived = { gen: db.gen }));
-    const status = (u: StoredEntry) => statusFor(u, all(), db.verdicts, (memo().stats ??= buildStats(all())));
+    const memo = (): Derived => (derived.gen === db.gen ? derived : (derived = { gen: db.gen, statuses: new Map() }));
+    const all = (): StoredEntry[] => (memo().list ??= [...db.entries.values()]);
+    const statsOf = (): Stats => (memo().stats ??= buildStats(all()));
+    const index = (): Crowd => { const m = memo(); if (!m.indexed) { crowd.update(all()); m.indexed = true; } return crowd; };
+    // One twin search per person and generation, however often the request asks (the list, the chats and the counts all need it).
+    const status = (u: StoredEntry): Status => {
+      const m = memo(), known = m.statuses.get(u.id);
+      if (known?.u === u) return known.status;
+      const result = statusFor(u, all(), db.verdicts, statsOf(), index());
+      if (m.statuses.size >= MAX_KEPT_STATUSES) m.statuses.clear(); // a long quiet spell must not keep everyone who ever looked
+      m.statuses.set(u.id, { u, status: result });
+      return result;
+    };
     // Connected = both cards exist and both said yes and are open to contact (twins), or both said hi (people). A pair
     // both confirmed always stays a connection (statusFor pins it), so this needs no matching: a lookup, cheap enough
     // for a chat that polls. Both kinds share one chat, keyed by the pair id.
@@ -280,9 +300,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     // of the new card; the possible twins take one pass over the cards, scoring the new card against each of them.
     const tellLinks = async (u: StoredEntry): Promise<void> => {
       for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, 'match');
-      const st = memo().stats ??= buildStats(all()), q = prepare(u, st);
+      const st = statsOf(), q = prepare(u, st);
       const fits: { x: StoredEntry; bits: number }[] = [];
-      for (const x of all()) {
+      // Only the cards the index says could reach the bar are scored; the others cannot be worth a mail.
+      for (const x of index().reaching(q, st)) {
         if (x.id === u.id || !x.email) continue;
         const r = score(q, x);
         if (worthAMail(r, st.n)) fits.push({ x, bits: r.bits });
@@ -331,7 +352,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (u) {
         for (const l of status(u).links) if (!l.connected) await tell(u.id, l.pair, 'match');
         // A possible twin the same way, if its card agrees on the connection card.
-        const st = memo().stats ??= buildStats(all());
+        const st = statsOf();
         for (const c of status(u).candidates) {
           const x = db.entries.get(other(c.pair, u.id) ?? '');
           if (x && worthAMail(score(prepare(x, st), u), st.n)) await tell(u.id, c.pair, 'match');
@@ -344,6 +365,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     const bearer = /^Bearer ([A-Za-z0-9_-]{30,80})$/.exec(req.authorization ?? '')?.[1];
     const userId = bearer ? await store.idByToken(hash(bearer)) : null;
     const u = userId ? db.entries.get(userId) : undefined;
+    // Read together with the card and before any await: what is sent below is at least as new as this number says, never older.
+    const rev = db.rev;
     // The key is right but this instance does not hold the card yet: that is our lag, not a deleted card. A 401 would
     // make the page throw the key away, so say "try again" instead.
     if (userId && !u) return error(503, 'unavailable', 'Your card is not loaded yet. Try again in a moment.');
@@ -351,8 +374,15 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
 
     if (route === 'GET /api/me') {
       const { id, ...own } = u, row = await store.mail(id);
-      const p = await people(u, {});
-      return reply(200, { entry: own, status: status(u), mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, people: { visible: p.visible, total: p.total, hi: p.hi }, unread: await store.unread(id), chats: await chats(u) });
+      // The page's look at its card: only the counts of the people list, not the list (that has a route of its own).
+      const m = memo(), counts = peopleCounts(u, db.entries, (m.pool ??= peoplePool(all())), await store.hellos(id), twinPairs(u), () => index().sharing(u));
+      const rest = { mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, people: counts, unread: await store.unread(id), chats: await chats(u) } as const;
+      // The page says which revision of the cards its copy of `entry` and `status` is from. Both depend on the cards and the
+      // verdicts alone, which every change of them moves to a new revision, so the same one means the same answer: the
+      // rest (mail, chats, counts) comes from tables that do not move it and is always sent. A revision of -1 is unknown.
+      const had = /^\d{1,15}$/.test(req.query?.rev ?? '') ? Number(req.query?.rev) : -1;
+      if (rev >= 0 && had === rev) return reply(200, { unchanged: true, rev, ...rest });
+      return reply(200, { rev, entry: own, status: status(u), ...rest });
     }
     if (route === 'PUT /api/me') {
       // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it
@@ -453,7 +483,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (!(await store.allow(`ppl:${u.id}`, PEOPLE_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests. Try again in an hour.');
       const x = pair === undefined ? u : db.entries.get(other(pair, u.id) ?? '');
       // The twin search of either side can claim the pair: then it belongs there, not here.
-      const profile = x && (pair === undefined || (pairKey(u.id, x.id) === pair && !twinPairs(x).has(pair))) ? profileFor(u, x, await store.hellos(u.id), twinPairs(u), x.id !== u.id && couldDescribe(x, u, (memo().stats ??= buildStats(all())))) : null;
+      const profile = x && (pair === undefined || (pairKey(u.id, x.id) === pair && !twinPairs(x).has(pair))) ? profileFor(u, x, await store.hellos(u.id), twinPairs(u), x.id !== u.id && couldDescribe(x, u, statsOf())) : null;
       if (!profile || !x) return error(404, 'link_gone', 'This person is not listed (any more).');
       const photo = await store.photo(x.id);
       return reply(200, { ...profile, photo: photo && !photo.hidden ? photo.full : null, ...(x.id === u.id ? { photoHidden: photo?.hidden === true } : {}) });

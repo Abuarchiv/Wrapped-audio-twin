@@ -172,6 +172,69 @@ test(`Store (${backend}): of two instances asking for the purge at once one gets
   }
 });
 
+// Cards "saved" in the first seconds of 1970: due at any cutoff the tests pick, and older than any card another test leaves.
+const ANCIENT = 10_000;
+
+test(`Store (${backend}): a purge takes slices until none is due, and one whose time is up leaves the rest for the next run`, async () => {
+  const store = await openStore(await driver());
+  const ids = Array.from({ length: 5 }, (_, i) => `slices-${Date.now()}-${i}`);
+  try {
+    for (const [i, id] of ids.entries()) await store.insert(id, `h-${id}`, card('Old'), 1_000 + i);
+    assert.equal(await store.purge(ANCIENT, Infinity, 2), 5, 'three slices of at most two');
+    for (const [i, id] of ids.entries()) await store.insert(id, `h-${id}`, card('Old'), 1_000 + i);
+    assert.equal(await store.purge(ANCIENT, Date.now() - 1, 2), 2, 'the time is up after the first slice');
+    assert.equal(await store.purge(ANCIENT, Date.now() - 1, 2), 2, 'the next run takes the next slice');
+    assert.equal(await store.purge(ANCIENT, Infinity, 2), 1);
+    const left = (await store.sync()).entries;
+    assert.deepEqual(ids.filter((id) => left.has(id)), []);
+  } finally {
+    for (const id of ids) await store.remove(id);
+    await store.close();
+  }
+});
+
+test(`Store (${backend}): a purge that breaks after deleting cards still drops them from the snapshot and tells the other instances`, async () => {
+  const inner = await driver();
+  const failing = await openStore({ all: async (sql, params) => { if (sql.startsWith('DELETE FROM photos WHERE id NOT IN')) throw new Error('connection lost'); return inner.all(sql, params) as never; }, close: () => inner.close() });
+  const other = await openStore(await driver());
+  const id = `broken-${Date.now()}`;
+  try {
+    await failing.sync(); // current, so that its own writes keep its snapshot instead of reloading it
+    await failing.insert(id, `h-${id}`, card('Old'), 1_000);
+    assert.equal((await failing.sync()).entries.has(id), true);
+    assert.equal((await other.sync()).entries.has(id), true);
+    await assert.rejects(failing.purge(ANCIENT), /connection lost/);
+    assert.equal((await failing.sync()).entries.has(id), false, 'this instance no longer offers the deleted card');
+    assert.equal((await other.sync()).entries.has(id), false, 'and the other instance reads that it is gone');
+  } finally {
+    await other.remove(id);
+    await failing.close(); await other.close();
+  }
+});
+
+test('Postgres: a visit that holds the card while the purge waits for it keeps the card', { skip: !pg }, async () => {
+  const { default: client } = await import('pg');
+  const store = await openStore(await driver());
+  const id = `held-${Date.now()}`, now = Date.now();
+  const visit = new client.Client({ connectionString: pg });
+  try {
+    await store.insert(id, `h-${id}`, card('Held'), 1_000);
+    await visit.connect();
+    // The visit's transaction has written the card and holds its row; the purge's DELETE picked the card while it was due.
+    await visit.query('BEGIN');
+    await visit.query('UPDATE entries SET updated = $1 WHERE id = $2', [now, id]);
+    const run = store.purge(ANCIENT);
+    await sleep(300);
+    await visit.query('COMMIT');
+    assert.equal(await run, 0, 'the DELETE checks the card again as the visit left it');
+    assert.equal((await store.sync()).entries.has(id), true);
+  } finally {
+    await visit.end();
+    await store.remove(id);
+    await store.close();
+  }
+});
+
 test('Postgres driver: a connection that breaks while idle is logged, not thrown at the whole process', async (t) => {
   const { default: client } = await import('pg');
   const Real = client.Pool;

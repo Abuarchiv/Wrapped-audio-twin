@@ -232,6 +232,7 @@ export const nl: Messages = {
   candText: 'Deze kaarten beschrijven iemand die jij zou kunnen zijn. Ben jij het, dan noemt je eigen verbindingskaart twee artiesten. Typ de tweede om de kaart op te eisen.',
   candAsk: (artist: string): string => `Hun verbindingskaart begint met ${artist}. Welke artiest komt daarna?`,
   candOwnText: 'Deze kaart zou jou kunnen beschrijven. Ben jij het, dan is één tik genoeg: het antwoord staat op je eigen verbindingskaart.',
+  candEcho: 'Hierin zegt de kaart hetzelfde als jij over jezelf:',
   candOwnAsk: (a: string, b: string): string => `Hun verbindingskaart begint met ${a}. Op die van jou komt daarna ${b}.`,
   candLabel: 'Tweede artiest',
   candYes: 'Dat ben ik',

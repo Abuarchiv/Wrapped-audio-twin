@@ -230,6 +230,7 @@ export const es: Messages = {
   candText: 'Estas tarjetas describen a alguien que podrías ser tú. Si eres tú, tu propia tarjeta de conexión nombra dos artistas. Escribe el segundo para reclamarla.',
   candAsk: (artist: string): string => `Su tarjeta de conexión empieza con ${artist}. ¿Qué artista viene después?`,
   candOwnText: 'Esta tarjeta podría describirte. Si eres tú, basta un toque: la respuesta está en tu propia tarjeta de conexión.',
+  candEcho: 'En esto la tarjeta dice lo mismo que tú sobre ti:',
   candOwnAsk: (a: string, b: string): string => `Su tarjeta de conexión empieza con ${a}. En la tuya sigue ${b}.`,
   candLabel: 'Segundo artista',
   candYes: 'Soy yo',

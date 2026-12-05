@@ -569,3 +569,28 @@ test('a changed card is filtered anew: what its lists hide follows the connectio
     await s.close();
   }
 });
+
+// What an offer of a possible twin shows. It used to carry the offered card's six facts about its twin; a stranger whose card
+// shared the person's music was offered the person and read their twin's facts there, and with them wrote a card that mirrors
+// the person's. Now it shows the viewer's own facts, only where the card says the same.
+test('an offer shows a stranger nothing about the card they did not type themselves, and a twin who typed little their own facts confirmed', () => {
+  const crowd = crowdOf(500);
+  // Not listed, so that a card with nothing but the pair is offered at all (a listed card's offers follow below). The real twin
+  // is there too, so that the cards below are offers and not her twin.
+  const ana = stored('ana', { ...OPEN_BOOK, visible: false });
+  const bea = stored('bea', { ...BEA, claim: { ...BEA.claim, link: { ...BEA.claim.link, artists: ['Kacey Musgraves', 'Trueno'] } } });
+  const taste = { artists: ['Trueno', 'Kacey Musgraves', 'Karol G'], genres: ['latin r&b'] }, claim = { link: { artists: ['Trueno', 'Kacey Musgraves'] } };
+  const nothing = stored('v0', person('Nothing', { visible: false, self: taste, claim }));
+  // Twenty kilometres from the place on her card, a year off in age, the join year without the month.
+  const little = stored('v1', person('Little', { visible: false, self: { ...taste, country: 'ES', place: { label: 'Sabadell', lat: 41.55, lon: 2.11 }, age: 34, joined: { y: 2020, m: null } }, claim }));
+  const all = [...crowd, ana, bea, nothing, little], st = buildStats(all);
+  const offer = (u: StoredEntry) => statusFor(u, all, new Map(), st).candidates.find((c) => c.pair === pairKey(u.id, 'ana'));
+  const none = offer(nothing), some = offer(little);
+  assert.ok(none && some, 'both are offered her card');
+  assert.deepEqual([none.card, none.checks], [{ country: null, place: null, age: null, sign: null, listen: null, joined: null }, {}], 'typed nothing, shown nothing');
+  assert.deepEqual([some.card, some.checks], [{ country: 'ES', place: 'Sabadell', age: null, sign: null, listen: null, joined: { y: 2020, m: null } }, { country: 'agree', place: 'agree', joined: 'agree' }],
+    'the own facts the card agrees with, in the viewer\'s own words; the age it puts one year off is not shown');
+  // Her card says Barcelona, 33, Virgo, late at night, June 2020: none of it is in an offer.
+  for (const c of [none, some]) for (const secret of ['Barcelona', '33', 'virgo', 'latenight', '"m":6', 'disagree', 'near']) assert.equal(JSON.stringify(c).includes(secret), false, `${secret} in ${JSON.stringify(c)}`);
+});
+

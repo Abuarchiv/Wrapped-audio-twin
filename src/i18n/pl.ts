@@ -239,6 +239,7 @@ export const pl: Messages = {
   candText: 'Te karty opisują kogoś, kto może być tobą. Jeśli to ty, twoja karta połączenia wymienia dwóch artystów. Wpisz drugiego, żeby to potwierdzić.',
   candAsk: (artist) => `Jego karta połączenia zaczyna się od ${artist}. Który artysta jest następny?`,
   candOwnText: 'Ta karta może opisywać ciebie. Jeśli to ty, wystarczy jedno stuknięcie: odpowiedź jest na twojej karcie połączenia.',
+  candEcho: 'W tym karta mówi to samo, co ty o sobie:',
   candOwnAsk: (a: string, b: string): string => `Jego karta połączenia zaczyna się od ${a}. Na twojej dalej jest ${b}.`,
   candLabel: 'Drugi artysta',
   candYes: 'To ja',

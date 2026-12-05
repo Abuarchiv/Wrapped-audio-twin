@@ -268,7 +268,9 @@ test('candidates: loosely fitting cards with an artist pair are offered with a c
   const [c] = s.candidates;
   assert.equal(c?.pair, pairKey('U', 'X'));
   assert.equal(c?.artist, 'Paper Orbit', 'the first artist is shown');
-  assert.deepEqual(c?.card, { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: null, joined: { y: 2016, m: 4 } }, 'only what the card says about U');
+  // The card also names a place and a join date; U typed neither, so the offer shows neither.
+  assert.deepEqual(c?.card, { country: 'DE', place: null, age: 29, sign: 'pisces', listen: null, joined: null }, 'only U\'s own facts that the card says the same about');
+  assert.deepEqual(c?.checks, { country: 'agree', age: 'agree', sign: 'agree' });
   const shown = JSON.stringify(s.candidates);
   for (const secret of ['Neon Heron', 'Secret', 'Xaver', 'xaver', 'Own Secret', 'Private Song', 'Paris', '"shared"', '99']) assert.ok(!shown.includes(secret), `candidate must not contain ${secret}`);
   assert.equal(Object.keys(c?.checks ?? {}).some((k) => k.startsWith('card') || k.startsWith('link')), false, 'no check may reveal anything about the hidden artist');
@@ -311,7 +313,8 @@ test('one-way: a card that describes someone else\'s own details is offered behi
   assert.equal(c?.pair, pairKey('OA', 'OB'));
   assert.equal(c?.ask, 'song');
   assert.equal(c?.artist, '', 'the offer shows nothing of the card\'s music');
-  assert.deepEqual(c?.card, { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 } }, 'only what the card says about the viewer');
+  // B gave the place as coordinates without a name: it fits, but there is no name of B's own to show.
+  assert.deepEqual(c?.card, { country: 'DE', place: null, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 } }, 'only the viewer\'s own facts that the card says the same about');
   const shown = JSON.stringify(s.candidates);
   for (const secret of ['Afterlight', 'Neon Heron', 'Paper Orbit', 'Indie', 'Shared Song', 'shared', 'plays', 'gift']) assert.ok(!shown.includes(secret), `the offer must not contain ${secret}`);
   assert.equal(Object.keys(c?.checks ?? {}).some((k) => k.startsWith('card') || k.startsWith('link') || k.startsWith('gift')), false);

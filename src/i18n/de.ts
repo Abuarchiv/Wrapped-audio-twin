@@ -230,6 +230,7 @@ export const de: Messages = {
   candText: 'Diese Karten beschreiben jemanden, der du sein könntest. Wenn du es bist, nennt deine eigene Verbindungskarte zwei Artists. Tipp den zweiten ein, um die Karte zu beanspruchen.',
   candAsk: (artist: string): string => `Auf der Verbindungskarte der anderen Person steht zuerst ${artist}. Welcher Artist kommt danach?`,
   candOwnText: 'Diese Karte könnte dich beschreiben. Bist du es, reicht ein Tipp: Die Antwort steht auf deiner eigenen Verbindungskarte.',
+  candEcho: 'Hier sagt die Karte dasselbe wie du über dich:',
   candOwnAsk: (a: string, b: string): string => `Auf der Verbindungskarte der anderen Person steht zuerst ${a}. Auf deiner folgt ${b}.`,
   candLabel: 'Zweiter Artist',
   candYes: 'Das bin ich',

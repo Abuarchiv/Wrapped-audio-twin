@@ -234,6 +234,7 @@ export const en = {
   candText: 'These cards describe someone who might be you. If it is you, your own connection card names two artists. Type the second one to claim it.',
   candAsk: (artist: string): string => `Their connection card starts with ${artist}. Which artist comes next?`,
   candOwnText: 'This card might describe you. If it is you, one tap is enough: the answer is on your own connection card.',
+  candEcho: 'Here the card says the same as you did about yourself:',
   candOwnAsk: (a: string, b: string): string => `Their connection card starts with ${a}. Yours says ${b} next.`,
   candLabel: 'Second artist',
   candYes: 'That’s me',

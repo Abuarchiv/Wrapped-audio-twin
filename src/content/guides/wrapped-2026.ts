@@ -50,7 +50,7 @@ export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   },
   pt: {
     link: 'Guia da Retrospectiva Spotify 2026',
-    title: 'Retrospectiva Spotify 2026: como ver o Wrapped e achar seu Audio Twin',
+    title: 'Retrospectiva Spotify 2026: como ver e achar seu Audio Twin',
     desc: 'Veja onde abrir sua Retrospectiva Spotify 2026, salvar suas músicas mais ouvidas e encontrar o Audio Twin. Saiba o que fazer se ele não aparecer.',
     h1: 'Como abrir a Retrospectiva Spotify 2026 e encontrar seu Audio Twin',
     lede: 'O Spotify lançou a Retrospectiva 2026 em 2 de dezembro. No app para celular, abra o filtro da Retrospectiva na página inicial e toque nas suas histórias. Se você recebeu um gêmeo musical, ele aparece ao avançar pelo resumo.',

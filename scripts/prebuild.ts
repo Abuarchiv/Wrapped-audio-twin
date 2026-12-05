@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CITY_SHARDS, cityShard } from '../src/client/places.ts';
+import { CITY_SHARDS, cityLineNames, cityShard } from '../src/client/places.ts';
 import { searchGuide } from '../src/content/guides/index.ts';
 import { DEFAULT_LOCALE, LOCALES, allPagePaths, buildDate, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 
@@ -14,13 +14,13 @@ const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'pu
 
 /**
  * The city list (public/cities.txt, about 30,000 lines) split by the first letter of each folded name:
- * cities/a.txt … z.txt, and 0.txt for everything else. A city is filed under every first letter of its names.
+ * cities/a.txt … z.txt, and 0.txt for everything else. A city is filed under every first letter of its names, aliases included.
  * Folding and keys come from the same module the browser uses, so both always agree.
  */
 export function cityShards(cities: string): Record<string, string> {
   const parts = new Map<string, string[]>(CITY_SHARDS.map((key) => [key, []]));
   for (const line of cities.split('\n')) {
-    if (line) for (const key of new Set((line.split('|')[0] ?? '').split(';').map(cityShard))) parts.get(key)?.push(line);
+    if (line) for (const key of new Set(cityLineNames(line).map(cityShard))) parts.get(key)?.push(line);
   }
   return Object.fromEntries([...parts].map(([key, lines]) => [`cities/${key}.txt`, lines.join('\n') + (lines.length ? '\n' : '')]));
 }

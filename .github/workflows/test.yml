@@ -58,8 +58,15 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      # Only the files that open a store or start the API. The rest does not touch a database and runs in the job above.
-      - run: node --test test/store.test.ts test/store-concurrency.test.ts test/api.test.ts
+      # Only the files that open a store or start the API (the rest does not touch a database and runs in the job
+      # above). The list is found, not written down, so a new file with a database (such as the abuse limits) is not
+      # left on SQLite alone.
+      - name: Store and API tests on Postgres
+        run: |
+          files=$(grep -lE "helpers/(api-server|database)\.ts|openStore" test/*.test.ts)
+          test -n "$files"
+          echo "$files"
+          node --test $files
 
   # One run of the whole suite took 22 of these 25 minutes and grows with every test. Four shards each build the site,
   # start their own server and run a quarter of the tests, one at a time, as before (playwright.config.ts).

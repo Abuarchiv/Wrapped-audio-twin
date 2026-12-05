@@ -158,7 +158,7 @@ flowchart LR
   (requests that arrive meanwhile wait for that read), built aside and swapped in whole, so no request ever sees a
   half-filled set. Rate limits are one counter row per key, updated by a single statement, which holds across instances
   and behind a transaction-mode pooler. Schema changes are additive (`CREATE ... IF NOT EXISTS`), because old and new
-  instances run side by side during a deploy. CI runs the store and API tests on SQLite and on a real Postgres.
+  instances run side by side during a deploy. CI runs the store and API tests on SQLite and on a real Postgres: every test file that opens a store or starts the API, the abuse limits included.
 - **Search at scale.** `statusFor` compares a card with every other card, in both directions: that plain version stays the
   reference (`plainScan`). The server runs it through an index (`src/domain/crowd.ts`) that is kept up to date as the
   cards change and skips a card only when the most its fields could add stays below the bars (shown, offered, mailed) and
@@ -271,8 +271,8 @@ TypeScript and the test “every language is complete” report whatever is stil
 | `npm run check` | Typecheck, lint and unit tests in one go |
 | `npm run typecheck` | TypeScript, strict |
 | `npm run lint` | ESLint with the Next.js rules |
-| `npm test` | Unit and API tests on Node's built-in test runner (about a minute) |
-| `npm run test:e2e` | Playwright: builds the site and drives it in a browser (about 3 minutes) |
+| `npm test` | Unit and API tests on Node's built-in test runner (1.5 minutes in CI, 4 to 9 minutes on a laptop) |
+| `npm run test:e2e` | Playwright: builds the site and drives it in a browser, one test at a time (15 to 40 minutes on a laptop; CI runs it as four shards of 2 to 8 minutes each, `-- --shard=1/4`) |
 
 ## Configuration
 

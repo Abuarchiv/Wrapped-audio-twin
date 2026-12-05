@@ -24,6 +24,9 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # A known hole in what production runs fails the build. Dev dependencies (ESLint, Playwright, TypeScript) never
+      # reach the live site, and an advisory deep in their tree would block every pull request for nothing.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -58,12 +61,26 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      # Only the files that open a store or start the API. The rest does not touch a database and runs in the job above.
-      - run: node --test test/store.test.ts test/store-concurrency.test.ts test/api.test.ts
+      # Only the files that open a store or start the API (the rest does not touch a database and runs in the job
+      # above). The list is found, not written down, so a new file with a database (such as the abuse limits) is not
+      # left on SQLite alone.
+      - name: Store and API tests on Postgres
+        run: |
+          files=$(grep -lE "helpers/(api-server|database)\.ts|openStore|sqliteDriver|pgDriver" test/*.test.ts)
+          test -n "$files"
+          echo "$files"
+          node --test $files
 
+  # One run of the whole suite took 22 of these 25 minutes and grows with every test. Four shards each build the site,
+  # start their own server and run a quarter of the tests, one at a time, as before (playwright.config.ts).
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
+    name: e2e (${{ matrix.shard }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,4 +92,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       # Builds the site the way production does and drives it in a real browser.
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}

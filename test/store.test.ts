@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Entry } from '../src/domain/types.ts';
@@ -222,4 +223,31 @@ test(`Store (${backend}): a photo reported by three different people is hidden u
   } finally {
     await store.close();
   }
+});
+
+test(`Store (${backend}): every change of the cards or the verdicts moves the revision that the page's "unchanged" answers rest on`, async () => {
+  const store = await openStore(await driver());
+  try {
+    const id = `r-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`;
+    let rev = (await store.sync()).rev;
+    const moved = async (what: string, write: () => Promise<unknown>): Promise<void> => {
+      await write();
+      const now = (await store.sync()).rev;
+      assert.notEqual(now, rev, `${what} did not move the revision`);
+      rev = now;
+    };
+    await moved('a new card', () => store.insert(id, `h-${id}`, card('R'), Date.now()));
+    await moved('a changed card', () => store.update(id, card('R2'), Date.now()));
+    await moved('a verdict', () => store.setVerdict(pair, id, 1, 1, Date.now()));
+    await moved('a deleted card', () => store.remove(id));
+  } finally { await store.close(); }
+});
+
+test('Store: a change of the in-memory cards is always followed by moving the revision', async () => {
+  // Reading the source is blunt, but a later write path that forgets `bump` would make a page keep a stale answer for good.
+  const source = await readFile(new URL('../src/server/store.ts', import.meta.url), 'utf8');
+  const lines = source.split('\n');
+  const writes = lines.map((text, i) => ({ text, i })).filter(({ text }) => /^\s+change\(/.test(text));
+  assert.ok(writes.length >= 4, 'the writes were found');
+  for (const { text, i } of writes) assert.match(lines[i + 1] ?? '', /await bump\(\)/, `after "${text.trim()}" (line ${i + 1}) comes bump()`);
 });

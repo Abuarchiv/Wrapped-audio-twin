@@ -15,6 +15,8 @@ const POINTS: Record<PeopleReason, number> = { artists: 3, genres: 2, city: 3, c
 const ORDER = Object.keys(POINTS) as PeopleReason[];
 const CITY_KM = 40;
 const AGE_GAP = 2;
+/** 40 km is never more than this many degrees of latitude (1° is 111.19 km): a cheap test before the distance. */
+const CITY_LAT = 0.36;
 
 const uniq = (names: readonly string[]): string[] => names.filter((a, i) => names.findIndex((b) => same(a, b)) === i);
 /** The viewer's names (in their spelling) that the other list also has. */
@@ -163,6 +165,102 @@ export function peopleFor(u: StoredEntry, entries: readonly StoredEntry[], hello
   const hi = rows.filter((r) => r.person.hi.them && !r.person.hi.me).length;
   if (query.rows) return { visible: true, total: found.length, hi, people: [], countries: [], groups: groupsOf(u, found) };
   return { visible: true, total: found.length, hi, people: found.slice(offset, offset + PAGE), countries: [...countries].sort() };
+}
+
+/**
+ * What a card says about its person in the list without comparing it with anybody: a name or a fact the list displays.
+ * Cached per card, because the answer never depends on who looks (`compare` and `shows` give the rest, the shared genres).
+ */
+const showsAlone = new WeakMap<StoredEntry, boolean>();
+function aloneShows(x: StoredEntry): boolean {
+  let v = showsAlone.get(x);
+  if (v === undefined) {
+    const s = x.self;
+    showsAlone.set(x, (v = Boolean(tidyName(x.alias) || tidyPlace(s.place?.label) || s.country || s.age != null || s.sign || s.listen || uniq(musicOf(x).artists).length)));
+  }
+  return v;
+}
+
+/** The cards that are listed at all (they switched it on), for the counts of everyone's list: built once per change of the cards. */
+export interface PeoplePool {
+  /** Everyone who is listed, in the order of the cards. */
+  listed: StoredEntry[];
+  /** How many of them show without being compared with anybody (see `aloneShows`). */
+  alone: number;
+  /** Those who do not: they show only by a genre they share with the viewer, or by having said hi. */
+  loose: StoredEntry[];
+  /** For viewers who are not listed themselves: how many of the listed people share anything with them, by viewer. The card is kept to be sure it is still the one counted. */
+  shared: Map<string, { u: StoredEntry; count: number }>;
+}
+/** How many viewers' counts one pool keeps. */
+const KEPT_COUNTS = 20_000;
+export function peoplePool(entries: Iterable<StoredEntry>): PeoplePool {
+  const pool: PeoplePool = { listed: [], alone: 0, loose: [], shared: new Map() };
+  for (const x of entries) {
+    if (x.visible !== true) continue;
+    pool.listed.push(x);
+    if (aloneShows(x)) pool.alone++; else pool.loose.push(x);
+  }
+  return pool;
+}
+
+/**
+ * `visible`, `total` and `hi` of `peopleFor(u, entries, hellos, twinPairs, {})`, without building the list: what the
+ * page asks for every time it looks at the card. `sharing` may name the cards that could share an artist or a genre with
+ * `u` (more is fine, fewer is not): it only saves comparing the others.
+ */
+export function peopleCounts(
+  u: StoredEntry, byId: ReadonlyMap<string, StoredEntry>, pool: PeoplePool, hellos: Hellos, twinPairs: ReadonlySet<string>,
+  sharing?: () => ReadonlySet<StoredEntry>,
+): { visible: boolean; total: number; hi: number } {
+  // Who is out for this viewer (a twin pair, or one of the two hid the other) and who said hi: both lists are short.
+  const out = new Set<string>(), said = new Set<string>();
+  const partner = (pair: string): string | null => { const ids = pair.split(':'); const x = ids.length === 2 ? ids.find((id) => id !== u.id) : undefined; return x !== undefined && ids.includes(u.id) && pairKey(u.id, x) === pair ? x : null; };
+  for (const pair of twinPairs) { const x = partner(pair); if (x) out.add(x); }
+  for (const [key, state] of hellos) {
+    const [pair = '', person = ''] = key.split('|'), x = partner(pair);
+    if (!x) continue;
+    if (state === 0) out.add(x);
+    else if (person === x) said.add(x);
+  }
+  const isListed = (x: StoredEntry | undefined): x is StoredEntry => x !== undefined && x.visible === true && x.id !== u.id && !out.has(x.id);
+  const um = musicOf(u), mineArtists = uniq(um.artists), mineGenres = uniq(um.genres);
+  const meets = (mine: readonly string[], theirs: readonly string[]): boolean => mine.some((a) => theirs.some((b) => same(a, b)));
+  const shareGenre = (x: StoredEntry): boolean => meets(mineGenres, musicOf(x).genres);
+  if (u.visible === true) {
+    // Everyone who shows, except the people who are out; whoever said hi stays listed. `hi`: those who still wait for an answer.
+    let total = pool.alone, hi = 0;
+    for (const id of out) { const x = byId.get(id); if (x && x.visible === true && x.id !== u.id && aloneShows(x)) total--; }
+    const own = byId.get(u.id);
+    if (own?.visible === true && aloneShows(own)) total--; // the viewer's own card is in the pool
+    for (const x of pool.loose) if (isListed(x) && (said.has(x.id) || shareGenre(x))) total++;
+    for (const id of said) if (isListed(byId.get(id)) && hellos.get(`${pairKey(u.id, id)}|${u.id}`) !== 1) hi++;
+    return { visible: true, total, hi };
+  }
+  // Not listed oneself: the people who share anything with the viewer, as a number.
+  const a = u.self, ga = geo(a.place);
+  const anyShared = (x: StoredEntry, near?: ReadonlySet<StoredEntry>): boolean => {
+    const b = x.self;
+    if ((a.country && a.country === b.country) || (a.sign && a.sign === b.sign) || (a.listen && a.listen === b.listen)
+      || (a.age != null && b.age != null && Math.abs(a.age - b.age) <= AGE_GAP) || (a.joined && a.joined.y === b.joined?.y)) return true;
+    if (ga) { const gb = geo(b.place); if (gb !== null && Math.abs(ga.lat - gb.lat) <= CITY_LAT && km(ga, gb) <= CITY_KM) return true; }
+    return (!near || near.has(x)) && (meets(mineArtists, musicOf(x).artists) || shareGenre(x));
+  };
+  const counts = (x: StoredEntry, near?: ReadonlySet<StoredEntry>): boolean => anyShared(x, near) && (aloneShows(x) || shareGenre(x));
+  // The count over everyone listed is the long part and moves only with the cards: kept, and then corrected for the few
+  // who are out and the few who said hi (they show without sharing a genre).
+  let kept = pool.shared.get(u.id);
+  if (kept?.u !== u) {
+    const near = sharing?.();
+    let count = 0;
+    for (const x of pool.listed) if (x.id !== u.id && counts(x, near)) count++;
+    if (pool.shared.size >= KEPT_COUNTS) pool.shared.clear();
+    pool.shared.set(u.id, (kept = { u, count }));
+  }
+  let total = kept.count;
+  for (const id of out) { const x = byId.get(id); if (x && x.visible === true && x.id !== u.id && counts(x)) total--; }
+  for (const id of said) { const x = byId.get(id); if (isListed(x) && !counts(x) && anyShared(x)) total++; }
+  return { visible: false, total, hi: 0 };
 }
 
 const TEASER = 3;

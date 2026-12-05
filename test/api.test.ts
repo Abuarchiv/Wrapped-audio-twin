@@ -5,6 +5,7 @@ import type { Mail } from '../src/server/mail.ts';
 import { createHash } from 'node:crypto';
 import { createApi } from '../src/server/api.ts';
 import { openStore, sqliteDriver } from '../src/server/store.ts';
+import type { Store } from '../src/server/store.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
 
@@ -1575,5 +1576,37 @@ test('Email: two messages sent at once are one "your twin wrote" mail', async ()
     assert.equal(toBea().length - before, 1);
   } finally {
     await s.close();
+  }
+});
+
+// The API in-process around a store whose methods a test may wrap, to put another request's write exactly between two
+// statements of this one. SQLite only: what is tested is the order of the statements, not the database.
+async function wrappedApi(wrap: (inner: Store) => Partial<Store>, send: (m: Mail) => Promise<void> = async () => {}) {
+  const inner = await openStore(await sqliteDriver(':memory:'));
+  const sent: Mail[] = [];
+  const api = createApi({ store: { ...inner, ...wrap(inner) }, send: Object.assign(async (m: Mail) => { await send(m); sent.push(m); }, { ready: true }), publicUrl: 'https://twin.example' });
+  let n = 0;
+  const call = async <T = Record<string, unknown>>(method: string, path: string, body?: unknown, token?: string) => {
+    const r = await api({ method, path, body, ip: `10.1.0.${(n++ % 250) + 1}`, authorization: token ? `Bearer ${token}` : undefined });
+    return { code: r.status, json: r.body as T };
+  };
+  const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
+  return { call, store: inner, sent, codeOf, toBea: () => sent.filter((m) => m.to === 'bea@example.org') };
+}
+
+test('Email: the "no more mails" link of an old address does not remove a newer one set meanwhile', async () => {
+  let newer: (() => Promise<void>) | null = null;
+  const t = await wrappedApi((inner) => ({
+    mailByCode: async (code) => { const row = await inner.mailByCode(code); const n = newer; newer = null; await n?.(); return row; },
+  }));
+  try {
+    const token = (await t.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, email: 'old@example.org' })).json.token;
+    const old = t.codeOf(t.sent.at(-1));
+    newer = async () => { assert.equal((await t.call<EmailResponse>('PUT', '/api/me/email', { email: 'new@example.org' }, token)).json.mail, 'asked'); };
+    assert.equal((await t.call('POST', '/api/mail', { code: old, action: 'stop' })).code, 200);
+    const me = (await t.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.deepEqual([me.entry.email, me.mail], ['new@example.org', 'asked'], 'the newer address stays, on the card and as a subscription');
+  } finally {
+    await t.store.close();
   }
 });

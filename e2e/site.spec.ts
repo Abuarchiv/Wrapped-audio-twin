@@ -2188,3 +2188,31 @@ test('a yes given in advance: a card that mirrors mine without doubt connects at
   expect(problems).toEqual([]);
   await Promise.all([contextA, contextC, contextD, contextE, form.context()].map((context) => context.close()));
 });
+
+test('typing a card by hand loads no text recognition, in English and in German; picking screenshots still loads it at once', async ({ page }) => {
+  const vendor: string[] = [];
+  page.context().on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/vendor/')) vendor.push(new URL(r.url()).pathname); });
+  const tag = `V${Date.now().toString(36)}`;
+  for (const locale of ['en', 'de'] as const) {
+    vendor.length = 0;
+    await page.goto(locale === 'en' ? '/' : '/de/');
+    await page.locator('.drop a[href="#/add?type"]').first().click();
+    await expect(page.locator('#flow-title')).toHaveText(MESSAGES[locale].tTitle);
+    await page.fill('#f-claim-place', 'Reykjav');
+    const option = page.locator('#cities option[value^="Reykjav" i]').first();
+    await option.waitFor({ state: 'attached' });
+    await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+    await page.fill('#f-claim-a1', `${tag} ${locale} Glass Ferry`);
+    await page.fill('#f-claim-a2', `${tag} ${locale} Moth Choir`);
+    // Idle callbacks run in the order they were asked for: once this one ran, a warm-up asked for on arrival has started.
+    await page.evaluate(() => new Promise<void>((resolve) => { requestIdleCallback(() => resolve()); }));
+    await page.click('[data-typed-save]');
+    await expect(page).toHaveURL(/#\/saved$/);
+    expect(vendor, `${locale}: from the form to the saved card, nothing of the reading tool`).toEqual([]);
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.context().clearCookies();
+  }
+  // Someone who opens the screenshot form gets the reading tool while looking for the pictures, before any is chosen.
+  await page.goto('/#/add');
+  await page.waitForRequest((r) => new URL(r.url()).pathname.startsWith('/vendor/tesseract/'), { timeout: 60_000 });
+});

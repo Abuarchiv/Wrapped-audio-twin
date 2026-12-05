@@ -11,7 +11,13 @@ export type HelloState = 0 | 1;
 /** Key `${pair}|${personId}`, like verdicts. */
 export type Hellos = ReadonlyMap<string, HelloState>;
 
-const POINTS: Record<PeopleReason, number> = { artists: 3, genres: 2, city: 3, country: 2, age: 1, sign: 1, listen: 1, joined: 1 };
+// Music decides who is "like you": a shared artist is worth 3 to 6 points and a shared genre 2 to 3, depending on how rare
+// it is among the listed people (see `rarityOf`). Everything about a person's life together stays under 1.25, so one shared
+// genre outranks any amount of the same age, city and year. Star sign and listening time are shared by about one person in
+// five, which says almost nothing: they only name a reason and never rank.
+const POINTS: Record<PeopleReason, number> = { artists: 3, genres: 2, city: 0.5, country: 0.25, age: 0.25, sign: 0, listen: 0, joined: 0.25 };
+/** What a rare artist or genre adds on top of its base points. */
+const RARE_BONUS = { artists: 3, genres: 1 };
 const ORDER = Object.keys(POINTS) as PeopleReason[];
 const CITY_KM = 40;
 const AGE_GAP = 2;
@@ -48,23 +54,43 @@ export function musicOf(e: Pick<StoredEntry, 'self' | 'claim'>): { artists: stri
   };
 }
 
+/** How rare a name is among the listed people, from 0 (everybody has it) to 1 (one person has it). */
+export type Rarity = (kind: 'artists' | 'genres', name: string) => number;
+const flat: Rarity = () => 0;
+/** The rarity of artists and genres among these cards: one vote per card and name. */
+function rarityOf(crowd: readonly StoredEntry[]): Rarity {
+  const votes = { artists: new Map<string, number>(), genres: new Map<string, number>() };
+  for (const x of crowd) {
+    const m = musicOf(x);
+    for (const kind of ['artists', 'genres'] as const) for (const key of new Set(m[kind].map(norm))) if (key) votes[kind].set(key, (votes[kind].get(key) ?? 0) + 1);
+  }
+  const n = crowd.length;
+  return (kind, name) => (n > 1 ? Math.min(1, Math.max(0, 1 - Math.log(Math.max(1, votes[kind].get(norm(name)) ?? 1)) / Math.log(n))) : 0);
+}
+
 interface Row { x: StoredEntry; person: Person; /** Their artists, shared ones first. */ ordered: string[]; shared: number }
 
-function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): Row {
+function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos, rare: Rarity = flat): Row {
   const a = u.self, b = x.self, am = musicOf(u), bm = musicOf(x);
   const sharedArtists = common(am.artists, bm.artists), sharedGenres = common(am.genres, bm.genres);
   const ga = geo(a.place), gb = geo(b.place);
-  const why: Record<PeopleReason, number> = {
-    artists: sharedArtists.length * POINTS.artists,
-    genres: sharedGenres.length * POINTS.genres,
-    city: ga && gb && km(ga, gb) <= CITY_KM ? POINTS.city : 0,
-    country: a.country && a.country === b.country ? POINTS.country : 0,
-    age: a.age != null && b.age != null && Math.abs(a.age - b.age) <= AGE_GAP ? POINTS.age : 0,
-    sign: a.sign && a.sign === b.sign ? POINTS.sign : 0,
-    listen: a.listen && a.listen === b.listen ? POINTS.listen : 0,
-    joined: a.joined && a.joined.y === b.joined?.y ? POINTS.joined : 0,
+  const why: Record<PeopleReason, boolean> = {
+    artists: sharedArtists.length > 0,
+    genres: sharedGenres.length > 0,
+    city: Boolean(ga && gb && km(ga, gb) <= CITY_KM),
+    country: Boolean(a.country && a.country === b.country),
+    age: a.age != null && b.age != null && Math.abs(a.age - b.age) <= AGE_GAP,
+    sign: Boolean(a.sign && a.sign === b.sign),
+    listen: Boolean(a.listen && a.listen === b.listen),
+    joined: Boolean(a.joined && a.joined.y === b.joined?.y),
   };
-  const reasons = ORDER.filter((r) => why[r] > 0).sort((p, q) => why[q] - why[p]); // stable: ties keep ORDER
+  const points: Record<PeopleReason, number> = {
+    ...Object.fromEntries(ORDER.map((r) => [r, why[r] ? POINTS[r] : 0])) as Record<PeopleReason, number>,
+    artists: sharedArtists.reduce((sum, n) => sum + POINTS.artists + RARE_BONUS.artists * rare('artists', n), 0),
+    genres: sharedGenres.reduce((sum, n) => sum + POINTS.genres + RARE_BONUS.genres * rare('genres', n), 0),
+  };
+  // Strongest reason first. A reason that is only named (sign, listening time) has no points: it keeps its place in ORDER.
+  const reasons = ORDER.filter((r) => why[r]).sort((p, q) => points[q] - points[p]); // stable: ties keep ORDER
   const theirs = uniq(bm.artists), isShared = (n: string): boolean => sharedArtists.some((s) => same(n, s));
   const ordered = [...theirs.filter(isShared), ...theirs.filter((n) => !isShared(n))];
   const me = hellos.get(`${pair}|${u.id}`) === 1, them = hellos.get(`${pair}|${x.id}`) === 1;
@@ -74,7 +100,7 @@ function compare(u: StoredEntry, x: StoredEntry, pair: string, hellos: Hellos): 
       pair, alias: tidyName(x.alias), age: b.age, country: b.country, place: tidyPlace(b.place?.label), sign: b.sign, listen: b.listen,
       artists: ordered.slice(0, 5), artistsShared: Math.min(theirs.filter(isShared).length, 5),
       sharedArtists, sharedGenres, reasons,
-      score: ORDER.reduce((sum, r) => sum + why[r], 0),
+      score: Math.round(ORDER.reduce((sum, r) => sum + points[r], 0) * 100) / 100,
       hi: { me, them },
       photo: null, // filled in by the API, which reads photos only for the people listed
     },
@@ -144,14 +170,15 @@ export function profileFor(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinP
 export function peopleFor(u: StoredEntry, entries: readonly StoredEntry[], hellos: Hellos, twinPairs: ReadonlySet<string>, query: PeopleQuery): PeopleResponse {
   const rows: Row[] = [];
   const countries = new Set<string>();
-  for (const x of entries) {
-    if (x.id === u.id || !listed(u, x, hellos, twinPairs, true)) continue;
-    const row = compare(u, x, pairKey(u.id, x.id), hellos);
+  const crowd = entries.filter((x) => x.id !== u.id && listed(u, x, hellos, twinPairs, true));
+  const rare = rarityOf(crowd);
+  for (const x of crowd) {
+    const row = compare(u, x, pairKey(u.id, x.id), hellos, rare);
     if (!shows(row.person) && !row.person.hi.them) continue; // someone who said hi stays listed
     if (x.self.country) countries.add(x.self.country);
     rows.push(row);
   }
-  if (u.visible !== true) return { visible: false, total: rows.filter((r) => r.person.score > 0).length, hi: 0, people: [], countries: [], teaser: teaserOf(rows) };
+  if (u.visible !== true) return { visible: false, total: rows.filter((r) => r.person.reasons.length > 0).length, hi: 0, people: [], countries: [], teaser: teaserOf(rows) };
 
   // Everyone who is listed shows, the ones who share most first. The search text is compared as text, never as a pattern.
   const q = norm(query.q), country = query.country ?? null;
@@ -273,7 +300,9 @@ function teaserOf(rows: readonly Row[]): Person[] {
     .map(({ person: p, ordered }) => ({
       pair: p.pair, alias: p.alias, age: null, country: null, place: null, sign: null, listen: null,
       artists: ordered.slice(0, p.artistsShared), artistsShared: p.artistsShared, sharedArtists: p.sharedArtists.slice(0, 3), sharedGenres: [],
-      reasons: [], score: p.score, hi: { me: false, them: false }, photo: null,
+      // No score: it weighs how rare each shared artist is among the listed, so for someone who did not opt in it could be
+      // turned back into how many listed people have an artist. The order above is all the teaser says.
+      reasons: [], score: 0, hi: { me: false, them: false }, photo: null,
     }));
 }
 

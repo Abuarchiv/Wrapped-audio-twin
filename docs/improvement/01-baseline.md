@@ -42,9 +42,19 @@ Oberfläche. Auffällig niedrig: `src/client/hash-route.ts` (14 % der Funktionen
 | `/de/` | 97 | 100 | 100 | 100 | 2,0 s | 160 ms | 0 | 373 KB | 22 |
 | `/audio-twin/` (Ratgeber) | 93 | 100 | 100 | 100 | 3,1 s | 100 ms | 0 | 377 KB | 24 |
 
-`/` und `/de/` laden dieselbe Seite in zwei Sprachen; der Unterschied von 86 zu 97 ist Streuung eines Einzellaufs
-(die animierte Szene rendert headless in Software). Für die Scorecard wird der Median aus fünf Läufen genommen.
-Lokal ohne CDN gemessen; die Live-Seite auf Vercel wurde nicht gemessen.
+**Korrektur nach dem Frontend-Audit:** Headless Chrome folgt ohne Sprachangabe der Systemsprache, und `/` leitet dann
+auf `/de/` um. Die Zeile `/` oben hat deshalb vermutlich die deutsche Seite gemessen, und der Unterschied von 86 zu 97
+ist Streuung eines Einzellaufs. Belastbar ist der Median aus fünf Läufen (`audit-frontend.md`, mit `--lang=en-US`
+für `/`, gemessen unter Last durch parallele Audits):
+
+| Seite | Performance | LCP (simuliert) | TBT | CLS |
+|---|---|---|---|---|
+| `/` | 93 | 3,01 s | 129 ms | 0 |
+| `/de/` | 94 | 3,02 s | 97 ms | 0 |
+| `/audio-twin/` | 94 | 3,04 s | 43 ms | 0 |
+
+Der LCP von 3 s ist ein Simulationswert von Lighthouse. In einem echten gedrosselten Browserlauf lag er bei 0,94 s
+(`/`) und 1,59 s (Ratgeber). Lokal ohne CDN gemessen; die Live-Seite auf Vercel wurde nicht gemessen.
 
 Größte JavaScript-Dateien im Build (unkomprimiert): `framework` 219 KB, `main` 141 KB, Chunk `61` 139 KB,
 `polyfills` 113 KB, Chunk `489` 85 KB. `public/vendor` (Tesseract, nur beim Screenshot-Import geladen) 25 MB.

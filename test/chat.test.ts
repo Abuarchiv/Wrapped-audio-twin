@@ -61,13 +61,29 @@ const ORDINARY = [
   // tr
   'Konser 15.08.2026 saat 21:00', 'Bu yıl 54.321 dakika dinledim', 'Albüme 10/10 veriyorum', '2019-2022 arası hep onu dinledim',
   'Şarkı 3:21, remiks 4:44', '1, 2, 3 ve 7. şarkılar en iyisi',
+  // Prices with a decimal comma, numbered copies, screen sizes, ratios, counts and file names: two groups under nine digits.
+  'Bilet kosztował 15000,00 zł', 'Araba 12500,50 TL', 'Ich hab 10000,00 € gespart', 'Gehalt 45000,00', 'my copy is 0042/1000', 'Edition 0001/5000',
+  'Screen 1920*1080', 'ratio 16:9 and 1920:1080', '3000/4000 streams', '1500/2000 Minuten bis Platin', 'Elo 2100/2200', 'km 1200/1300',
+  'Score 1000:999', 'tour 2024:2025', 'IMG_2024_1205', 'listened 1:23:45:67', 'timestamp 01:02:03:04', 'Fueron 1.234/2.000 entradas',
+  'file_2024_12_05.mp3', 'Class of 2015 2016 2017 2018',
 ];
 
 test('chat messages: phone numbers split by slashes, commas, colons, stars or underscores are refused, ordinary numbers are not', () => {
   for (const bad of [
     '0151,2345,6789', '0151/2345/6789', '+49 151 / 2345 / 6789', '0151*2345*6789', '0151_2345_6789', '0151:2345:6789', '0151,2345/6789',
     '+49_151_2345_6789', '0151:23 45:67 89', '+49 (151) 2345/6789', '030/123/4567', '٠١٥١/٢٣٤٥/٦٧٨٩', '０１５１／２３４５／６７８９', '0151，2345，6789',
+    // A date or a time inside the chain is part of the number, also with the dashes and dots that were always counted.
+    '0151/2345/67/89', '0532/123/45/67', '+52/55/1234/5678', '0151-23-45-6789', '06.12.34.56.78', '0(532)123/45/67',
+    // Groups of two between the marks.
+    '0151_23_45_6789', '0151*23*45*6789', '06/12/34/56/78', '06:12:34:56:78', '06*12*34*56*78',
+    // Nine digits in three groups, as Spain and Poland write them.
+    '612/345/678', '512/345/678', '+48/512/345/678',
+    // Look-alike marks that NFKC leaves as they are.
+    '0151∕2345∕6789', '0151⁄2345⁄6789', '0151·2345·6789', '٠١٥١،٢٣٤٥،٦٧٨٩', '0151、2345、6789',
   ]) assert.equal(checkMessage(bad), null, bad);
-  assert.ok(ORDINARY.length >= 60);
+  assert.equal(ORDINARY.length, 93, 'docs/architecture.md names this number');
   for (const ok of ORDINARY) assert.equal(checkMessage(ok), ok, ok);
+  // Where a number and ordinary text look the same, one side wins, and docs/architecture.md says which.
+  for (const refused of ['128/140/170 bpm', 'Rang 1.000/10.000']) assert.equal(checkMessage(refused), null, `${refused}: nine digits, as a number`);
+  for (const open of ['612,345,678', '0151, 2345, 6789', '0151;2345;6789']) assert.equal(checkMessage(open), open, `${open}: written like a count, a list or with a mark not counted`);
 });

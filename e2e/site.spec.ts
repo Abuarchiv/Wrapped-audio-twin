@@ -107,7 +107,8 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
-  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(90);
+  // One address per page: counted from the page list, so adding a guide never needs this number edited by hand.
+  expect((await (await request.get('/sitemap.xml')).text()).match(/<loc>/g)).toHaveLength(allPagePaths().length);
   for (const path of ['/og.jpg', '/og/en.jpg', '/og/de.jpg', '/og/es.jpg', '/og/pt.jpg', '/og/fr.jpg', '/og/it.jpg', '/og/nl.jpg', '/og/pl.jpg', '/og/tr.jpg']) expect((await request.get(path)).headers()['content-type'], path).toBe('image/jpeg');
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);

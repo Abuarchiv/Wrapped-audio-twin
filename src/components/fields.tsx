@@ -98,7 +98,7 @@ export function ArtistField({ path, value, onChange, label, known, invalid }: Ar
     <div className="field wide">
       <label htmlFor={id}><FieldLabel text={label} optional={false} /></label>
       <input
-        className="input" id={id} data-k={path} value={value} list={`${id}-l`} autoComplete="off" autoCapitalize="words" spellCheck={false} maxLength={80}
+        className="input" id={id} data-k={path} value={value} list={`${id}-l`} autoComplete="off" autoCapitalize="words" spellCheck={false}
         aria-invalid={invalid || undefined} aria-describedby={mean ? `${id}-h` : undefined}
         onChange={(e) => onChange(e.target.value)}
         onBlur={() => { const listed = canonicalArtist(known, value); if (listed !== value) onChange(listed); }}

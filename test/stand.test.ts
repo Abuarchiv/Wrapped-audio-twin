@@ -69,3 +69,17 @@ test('Artist names for suggestions: the floor of the public totals, one spelling
   assert.deepEqual(artistNames(cards, 1), ['Trueno'], 'the list is cut at its limit');
   assert.deepEqual(artistNames(many(4, (i) => card(`d${i}`, { artists: ['Trueno'] }))), [], 'nothing below the floor, whatever the limit');
 });
+
+test('Artist names and totals: a name that points elsewhere gets no votes, however many cards write it', () => {
+  const ads = ['Free tix: tix-scam.example/x', 'follow @someone', 'call +49 170 1234567', 'mail me bea at gmail dot com', 'https://tix.example'];
+  const cards = many(5, (i) => card(`a${i}`, { artists: [...ads, 'Blink-182'], link: ['21 Savage', 'The 1975'] }));
+  assert.deepEqual(artistNames(cards).sort(), ['21 Savage', 'Blink-182', 'The 1975'], 'names with digits are artists; links, handles and numbers to call are not');
+  assert.deepEqual(standOf(cards, new Map(), new Map(), NOW).artists.map(([name]) => name).sort(), ['21 Savage', 'Blink-182', 'The 1975'], 'the pulse shows the same');
+});
+
+test('Artist names: the list is short, so that it says little about the cards behind it', () => {
+  // Ten artists a card, fifteen cards of five apiece: 150 names that each reach the floor.
+  const cards = Array.from({ length: 15 }, (_, g) => many(5, (i) => card(`g${g}-${i}`, { artists: Array.from({ length: 10 }, (_, k) => `Band ${g * 10 + k}`) }))).flat();
+  assert.equal(artistNames(cards).length, 100, 'at most one hundred');
+  assert.equal(artistNames(cards, 150).length, 150, 'the cut is the limit, not the floor');
+});

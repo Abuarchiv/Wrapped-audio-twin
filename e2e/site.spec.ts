@@ -1820,6 +1820,59 @@ test('typing a card takes one screen: the place and two artists, spelled as othe
   expect(problems).toEqual([]);
 });
 
+test('answering a piece of "make the match surer" leaves the notification address and the card\'s language as they are', async ({ page, request }) => {
+  const problems = watch(page);
+  const tag = `Su${Date.now().toString(36)}`;
+  const made = await request.post('/api/entries/', {
+    data: { lang: 'de', consent: { adult: true, store: true }, self: { country: 'PT', age: 31, artists: [`${tag} Own`] }, claim: { country: 'JP', age: 70, link: { artists: [`${tag} One`, `${tag} Two`] } } },
+  });
+  expect(made.status()).toBe(201);
+  const key = ((await made.json()) as { token: string }).token;
+  const meNow = async () => (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { entry: { email: string | null; lang: string; claim: { joined: { y: number } | null } }; mail: string | null };
+  await page.addInitScript((k) => localStorage.setItem('wat.key', k), key);
+  await page.goto('/#/me');
+  // The block is on the page first; the address is entered after it appeared, by the route of its own.
+  const surer = page.locator('[data-surer]');
+  await expect(surer).toHaveAttribute('data-surer', 'twinJoined', { timeout: 60_000 });
+  await page.fill('#notify-in', 'keep@e2e.example');
+  await page.click('[data-notify] button');
+  await expect(page.locator('.me .notify')).toContainText(MESSAGES.en.mailWait('keep@e2e.example'));
+  expect((await meNow()).entry.email).toBe('keep@e2e.example');
+  await surer.locator('select').nth(1).selectOption('2019');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(page.locator('.surer-done')).toBeVisible();
+  const after = await meNow();
+  expect(after.entry.claim.joined?.y, 'the piece was saved').toBe(2019);
+  expect(after.entry.email, 'the address entered meanwhile is still there').toBe('keep@e2e.example');
+  expect(after.mail, 'and its confirmation still waits').toBe('asked');
+  expect(after.entry.lang, 'a card saved in German stays German when it is added to on the English page').toBe('de');
+  expect(problems).toEqual([]);
+});
+
+test('the typed screen says when a place is unknown, names an artist that is too long, and the suggestion list takes no link', async ({ page, request }) => {
+  // Five cards name the same link text; the list everybody sees must not carry it, however many wrote it.
+  const tag = `P${Date.now().toString(36)}`;
+  for (let i = 0; i < 5; i++) {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, self: { country: 'FR', age: 30 + i, artists: [`${tag} Plain Name`, `Free tix: ${tag}-tix.example/x`] }, claim: { country: 'FR', age: 40 + i } } });
+    expect(res.status()).toBe(201);
+  }
+  const listed = ((await (await request.get('/api/artists/')).json()) as { artists: string[] }).artists;
+  expect(listed).toContain(`${tag} Plain Name`);
+  expect(listed.filter((name) => name.includes('tix.example'))).toEqual([]);
+
+  await page.goto('/#/add?type');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.tTitle);
+  await page.fill('#f-claim-place', 'Qzxwv Nowhereville');
+  await page.locator('#f-claim-place').blur();
+  await expect(page.locator('#f-claim-place-h'), 'a place nobody knows is said to be left out of the comparison').toHaveText(MESSAGES.en.placeUnknownTyped);
+  // A name over the limit is not cut silently: the field is named.
+  await page.fill('#f-claim-a1', 'A'.repeat(100));
+  await expect(page.locator('#f-claim-a1')).toHaveValue('A'.repeat(100));
+  await page.fill('#f-claim-a2', 'Some Other Band');
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errLong(MESSAGES.en.f.cardPair, 80));
+});
+
 test('the first screen shows which screenshots are meant, and the fields people get wrong say what they want', async ({ page }) => {
   await page.goto('/#/add');
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);

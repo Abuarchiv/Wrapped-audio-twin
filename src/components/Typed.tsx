@@ -44,7 +44,7 @@ export function Typed({ bind, placeHint, placeMean, onPlaceMean, cities, onPlace
       <form className="form" noValidate data-typed onSubmit={onSave}>
         <TextField
           {...bind('claim.place')} label={t.twinPlace} wide optional={false} hint={placeHint}
-          input={{ list: 'cities', maxLength: 80, onBlur: onPlaceBlur, ...(invalid('claim.place') ? { 'aria-invalid': true } : {}) }}
+          input={{ list: 'cities', onBlur: onPlaceBlur, ...(invalid('claim.place') ? { 'aria-invalid': true } : {}) }}
         />
         {placeMean && <button type="button" className="textlink did-mean wide" data-place-mean onClick={() => onPlaceMean(placeMean)}>{t.didMean(placeMean)}</button>}
         <ArtistField {...bind('claim.a1')} label={t.linkFrom} known={known} invalid={invalid('claim.a1')} />

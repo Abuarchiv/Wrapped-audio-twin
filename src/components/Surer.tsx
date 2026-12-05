@@ -71,14 +71,21 @@ export function Surer({ entry, onSaved }: { entry: Entry; onSaved(): void }) {
   const filled = path ? getText(draft, path).trim() !== '' : year !== '';
 
   const skip = (): void => { writeAway(); setAway(true); };
+  // The piece goes onto the card as the server holds it right now, never onto a copy from when this block appeared:
+  // the notification address and the other switches are saved by routes of their own, and a copy would send their old
+  // value back and undo them (the address answered a moment ago would silently be gone).
   const save = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
     const problem = limitProblem(draft, t, path ? [path] : []);
     if (problem) { setError(problem.text); return; }
     setBusy(true);
     try {
-      await index.ensure(draft.claim.place, draft.self.place); // otherwise a smaller city would be sent without coordinates
-      await api.updateEntry(toPayload(draft, locale, index));
+      const { entry: current } = await api.me();
+      let next = fromEntry(current);
+      for (const p of [...(path ? [path] : []), ...(piece.id === 'twinJoined' ? (['claim.jm', 'claim.jy'] as const) : []), ...(piece.id === 'joined' ? (['self.jm', 'self.jy'] as const) : [])]) next = setText(next, p, getText(draft, p));
+      await index.ensure(next.claim.place, next.self.place); // otherwise a smaller city would be sent without coordinates
+      // The card keeps the language of the page it was saved on: its mails are written in that one.
+      await api.updateEntry(toPayload(next, current.lang, index));
       setDone([...done, piece.id]);
       onSaved();
     } catch (err) {
@@ -105,8 +112,8 @@ export function Surer({ entry, onSaved }: { entry: Entry; onSaved(): void }) {
       <h2 className="say" id="surer-q">{question}</h2>
       <form className="surer-form" noValidate onSubmit={(e) => void save(e)}>
         {piece.id === 'country' && <SelectField {...bind('self.country')} label={question} options={countries} empty={t.chooseCountry} optional={false} hint={t.myCountryHint} />}
-        {piece.id === 'age' && <TextField {...bind('self.age')} label={question} numeric optional={false} hint={t.myAgeHint} />}
-        {piece.id === 'twinAge' && <TextField {...bind('claim.age')} label={question} numeric optional={false} hint={t.claimAgeHint} />}
+        {piece.id === 'age' && <TextField {...bind('self.age')} label={question} numeric optional={false} hint={t.myAgeHint} input={{ placeholder: t.age }} />}
+        {piece.id === 'twinAge' && <TextField {...bind('claim.age')} label={question} numeric optional={false} hint={t.claimAgeHint} input={{ placeholder: t.age }} />}
         {piece.id === 'twinSign' && <SelectField {...bind('claim.sign')} label={question} options={signs} empty={t.unknown} optional={false} />}
         {piece.id === 'twinJoined' && joined('claim', text.twinJoinedHint)}
         {piece.id === 'joined' && joined('self', t.joinedHelpText)}

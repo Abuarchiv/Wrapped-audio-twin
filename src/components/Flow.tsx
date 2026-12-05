@@ -438,7 +438,7 @@ export function Flow(props: FlowProps) {
     return (
       <Typed
         bind={bind} cities={suggestions} onPlaceBlur={() => void settlePlace('claim', draft, 'place')}
-        placeHint={t.claimCountryHint} placeMean={placeMean}
+        placeHint={placeChecked && draft.claim.place && !placeMean && !draftCity(index, draft, 'claim') ? t.placeUnknownTyped : t.claimCountryHint} placeMean={placeMean}
         onPlaceMean={(label) => { bind('claim.place').onChange(label); void settlePlace('claim', setText(draft, 'claim.place', label), 'place'); }}
         error={error} errorPath={errorPath} busy={busy} onSave={(e) => void typedSave(e)} onBack={back} object={object} titleRef={titleRef}
       />

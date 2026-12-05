@@ -63,6 +63,14 @@ const DAY_MS = 86_400_000;
 const PRUNE_MS = 60_000;
 /** Cards deleted per statement, and the most cards one purge run takes on. */
 const BATCH = 100, PURGE_SLICE = 2000;
+/**
+ * The other half of `pair`, for a row whose column `half` names one half. Ids hold no ':', so the pair is `half:other`
+ * or `other:half`. Only substr, length and || : the same on SQLite and Postgres.
+ */
+const partner = (half: string): string =>
+  `(CASE WHEN substr(pair, 1, length(${half}) + 1) = ${half} || ':' THEN substr(pair, length(${half}) + 2) ELSE substr(pair, 1, length(pair) - length(${half}) - 1) END)`;
+/** Rows of a pair table whose either half has no card any more (`half` is the column that names one half). */
+const orphaned = (half: string): string => `${half} NOT IN (SELECT id FROM entries) OR ${partner(half)} NOT IN (SELECT id FROM entries)`;
 
 export async function sqliteDriver(file: string): Promise<Driver> {
   const { DatabaseSync } = await import('node:sqlite');
@@ -327,6 +335,17 @@ export async function openStore(db: Driver): Promise<Store> {
       // A backlog is worked off in slices, so that no single run takes long; the next run takes the next slice.
       const old = await db.all<{ id: string }>('SELECT id FROM entries WHERE updated < ? ORDER BY updated LIMIT ?', [cutoff, PURGE_SLICE]);
       await removeMany(old.map((r) => r.id));
+      // Rows whose card is gone. Deleting a card takes everything with it, but a request that was still running could write
+      // after that (an address written back after a mail, a message sent while the twin deleted). Every pair table names
+      // one half in a column of its own.
+      await db.all('DELETE FROM mail WHERE id NOT IN (SELECT id FROM entries)');
+      await db.all('DELETE FROM photos WHERE id NOT IN (SELECT id FROM entries)');
+      for (const [table, half] of [['messages', 'sender'], ['flags', 'reporter'], ['hellos', 'person'], ['advances', 'person']] as const) await db.all(`DELETE FROM ${table} WHERE ${orphaned(half)}`);
+      const gone = await db.all<{ pair: string; person: string }>(`DELETE FROM verdicts WHERE ${orphaned('person')} RETURNING pair, person`);
+      if (gone.length) {
+        change((into) => { for (const v of gone) into.verdicts.delete(`${v.pair}|${v.person}`); });
+        await bump();
+      }
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
       return old.length;

@@ -4,6 +4,7 @@ import { go } from '../client/hash-route.ts';
 import { handOverScreenshots } from '../client/pending-scan.ts';
 import { warmScan } from '../client/scan.ts';
 import { useApp } from './app-context.ts';
+import { HomeFaq } from './HomeFaq.tsx';
 import { HomeStory } from './HomeStory.tsx';
 import { prefersReducedMotion } from './hooks.ts';
 
@@ -58,11 +59,15 @@ export function HomeDrop() {
   }); // re-bound each render so `open` sees the current texts
 
   const picked = (e: ChangeEvent<HTMLInputElement>): void => { open([...(e.target.files ?? [])]); e.target.value = ''; };
+  // How it works and the questions come after the task, in a section of their own: the drop zone keeps no links.
   return (
+    <>
     <section className={over ? 'drop over' : 'drop'} aria-labelledby="drop-title">
       <h1 className="sr" id="drop-title">{t.homeH1}: {t.dropTitle}</h1>
       <HomeStory over={over} note={note} pick={() => { warmScan(locale); picker.current?.click(); }} />
       <input ref={picker} className="sr" type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" onChange={picked} />
     </section>
+    <HomeFaq />
+    </>
   );
 }

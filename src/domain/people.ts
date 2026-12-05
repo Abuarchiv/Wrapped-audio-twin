@@ -1,6 +1,6 @@
 // People like you: everyone who opted in and shares something with a card, ranked by what they share.
 // Both directions: only people who are listed themselves see the list.
-import { km, norm, pairKey, same, sameOnCard } from './match.ts';
+import { km, norm, pairKey, same, sameOnCardNorm } from './match.ts';
 import type { ClaimCard, Entry, Place, GroupKind, PeopleGroup, PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry, TwinSummary } from './types.ts';
 
 export const PAGE = 20;
@@ -45,16 +45,30 @@ const tidyPlaced = (p: Place | null): Place | null => (p ? { ...p, label: tidyPl
 export const tidied = <E extends Entry>(e: E): E => ({ ...e, alias: tidyName(e.alias), self: { ...e.self, place: tidyPlaced(e.self.place) }, claim: { ...e.claim, place: tidyPlaced(e.claim.place) } });
 
 /**
+ * A text as words, keeping what `norm` drops on purpose: "(feat. …)", "ft. …", "(with …)" and "[… Remix]" name another
+ * artist, and the text a stranger reads still shows it.
+ */
+const wordsOf = (s: string | null | undefined): string[] =>
+  (s ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean);
+
+/**
  * Whether a name or a song from a person's own lists would tell a stranger what keeps anybody from posing as this person's
  * twin: the second artist on the connection card (the check question, and half of the pair a card needs to mirror theirs
  * beyond doubt), the song that card names and the gifted song (the other check question). Twins share their taste, so a
- * person's own top artists and songs usually hold all three. Compared as the two connection cards are (`sameOnCard`), and
- * as a word of a longer name ("Golden Hour – Kacey Musgraves"), so that a slip of one letter is no way round.
+ * person's own top artists and songs usually hold all three. A secret counts when any run of the text's words, credits
+ * and brackets included, is the secret as the two connection cards compare names (`sameOnCard`), so neither a credit
+ * ("Hielo (feat. Kacey Musgraves)", "Karol G & Kacey Musgraves") nor a slip of one letter is a way round. A short secret
+ * hides every name that holds it as a word: hidden "Air" also hides "Air Supply". That is more than needed, and accepted,
+ * because "Air Supply" could as well be a credit of Air, and hiding too much costs a name in a list, too little a twin.
  */
 export function givesAway(e: Pick<StoredEntry, 'claim'>, ...texts: (string | null | undefined)[]): boolean {
   const { link, gift } = e.claim;
-  const secrets = [link.artists[1], link.song?.title, gift.title].map(norm).filter(Boolean);
-  return texts.some((t) => { const x = norm(t); return x !== '' && secrets.some((k) => sameOnCard(x, k) || ` ${x} `.includes(` ${k} `)); });
+  // A secret in its own credited form ("Mamichula (feat. X)") is found by its title alone, which is what `norm` keeps.
+  const secrets = [link.artists[1], link.song?.title, gift.title].map(norm).filter(Boolean).map((k) => ({ k, n: k.split(' ').length }));
+  return texts.some((t) => {
+    const forms = [wordsOf(t), norm(t).split(' ').filter(Boolean)];
+    return secrets.some(({ k, n }) => forms.some((w) => w.some((_, i) => i + n <= w.length && sameOnCardNorm(w.slice(i, i + n).join(' '), k))));
+  });
 }
 
 export function musicOf(e: Pick<StoredEntry, 'self' | 'claim'>): { artists: string[]; genres: string[] } {

@@ -132,6 +132,8 @@ export interface Stand {
   countries: number;
   /** Country codes. */
   places: [string, number][];
+  /** Country codes the twin cards of the last three days name most, each from ten cards on (at most three). An answer cached before this existed has none. */
+  wanted: [string, number][];
   artists: [string, number][];
   genres: [string, number][];
   sign: Sign | null; listen: ListenTime | null;

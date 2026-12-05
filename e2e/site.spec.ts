@@ -913,6 +913,29 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
   expect(problems).toEqual([]);
 });
 
+test('the country guessed from the connection gives way to the city one types, while a chosen country holds', async ({ page }) => {
+  await page.route(/\/api\/where\/?$/, (route) => route.fulfill({ json: { country: 'DE' } }));
+  await page.goto('/');
+  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await page.fill('#f-claim-place', 'Reykjavik');
+  await page.click('#next');
+  await page.fill('#f-claim-a1', 'Sigur Rós');
+  await page.click('[data-save-now]');
+  await page.click('[data-back]');
+  await page.click('#next');
+  await page.click('#next');
+  await expect(page.locator('#f-self-country'), 'the connection says Germany').toHaveValue('DE');
+  await page.fill('#f-self-place', 'Zürich');
+  await page.locator('#f-self-place').blur();
+  await expect(page.locator('#f-self-country'), 'a city of Switzerland corrects the guess').toHaveValue('CH');
+  // Now the person chooses a country themselves: a city of another country does not override it.
+  await page.selectOption('#f-self-country', 'DE');
+  await page.fill('#f-self-place', 'Wien');
+  await page.locator('#f-self-place').blur();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#f-self-country')).toHaveValue('DE');
+});
+
 test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {
   // A stored key takes the home page to "my search" by itself, so the key is there from the first moment and the
   // request is held back from the first moment too.

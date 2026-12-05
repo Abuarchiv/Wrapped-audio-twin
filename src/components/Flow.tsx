@@ -4,7 +4,7 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
@@ -123,13 +123,18 @@ export function Flow(props: FlowProps) {
   const settlePlace = async (who: 'claim' | 'self', next: Draft, changed: 'place' | 'country'): Promise<void> => {
     const place = next[who].place;
     await index.ensure(place);
-    const city = index.resolve(place, next[who].country);
-    if (city && changed === 'place') setDraft((d) => (d[who].place === place ? setText(d, `${who}.country`, city.cc) : d));
+    const city = draftCity(index, next, who);
+    // The country that a city brings along is a result, not a choice: typing another city afterwards must not be held to it.
+    if (city && changed === 'place') {
+      setDraft((d) => (d[who].place !== place || d[who].country === city.cc ? d : { ...setText(d, `${who}.country`, city.cc), guessed: { ...d.guessed, [who]: true } }));
+    }
     if (who === 'claim') setPlaceChecked(true);
   };
   const countryBinding = (who: 'claim' | 'self'): FieldBinding => {
     const binding = bind(`${who}.country`);
-    return { ...binding, onChange(value) { binding.onChange(value); void settlePlace(who, setText(draft, `${who}.country`, value), 'country'); } };
+    // Whatever the person picks is theirs, even when it is the guess again.
+    const chosen = (d: Draft): Draft => ({ ...d, guessed: { ...d.guessed, [who]: false } });
+    return { ...binding, onChange(value) { binding.onChange(value); setDraft(chosen); void settlePlace(who, chosen(setText(draft, `${who}.country`, value)), 'country'); } };
   };
 
   // One's own country, suggested from where the connection comes from, so the quick screen asks for a tap, not a search.
@@ -138,7 +143,7 @@ export function Flow(props: FlowProps) {
     if (mode !== 'new') return;
     let live = true;
     api.where().then(({ country }) => {
-      if (live && country && (COUNTRIES as readonly string[]).includes(country)) setDraft((d) => (d.self.country ? d : setText(d, 'self.country', country)));
+      if (live && country && (COUNTRIES as readonly string[]).includes(country)) setDraft((d) => (d.self.country ? d : { ...setText(d, 'self.country', country), guessed: { ...d.guessed, self: true } }));
     }, () => { /* no suggestion is the quiet default */ });
     return () => { live = false; };
   }, [mode]);
@@ -251,13 +256,15 @@ export function Flow(props: FlowProps) {
     const apply = (fields: Partial<Record<string, string>>, unclear: string[]): Draft => {
       // Typed details win over the screenshot; in the music lists the screenshot adds what is new.
       const before = live.current.draft;
-      const next: Draft = who === 'claim' ? { ...before, claim: (full ? mergeScan : replaceScan)(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
-      const changed = (field: string): boolean => (next[who] as unknown as Record<string, unknown>)[field] !== (before[who] as unknown as Record<string, unknown>)[field];
+      const read: Draft = who === 'claim' ? { ...before, claim: (full ? mergeScan : replaceScan)(before.claim, fields) } : { ...before, self: mergeSummary(before.self, fields) };
+      const changed = (field: string): boolean => (read[who] as unknown as Record<string, unknown>)[field] !== (before[who] as unknown as Record<string, unknown>)[field];
+      // A country read off a screenshot is what the picture said, not a choice: a place typed over it is not held to it.
+      const next: Draft = who === 'claim' && changed('country') ? { ...read, guessed: { ...read.guessed, claim: true } } : read;
       const filled = Object.keys(fields).filter(changed);
       const marked: Partial<Record<TextPath, ScanMark>> = {};
       for (const field of filled) marked[`${who}.${field}` as TextPath] = unclear.includes(field) ? 'check' : 'ok';
       // A place we cannot put on the map is worth a second look too.
-      if (who === 'claim' && filled.includes('place') && !index.resolve(next.claim.place, next.claim.country)) marked['claim.place'] = 'check';
+      if (who === 'claim' && filled.includes('place') && !draftCity(index, next, 'claim')) marked['claim.place'] = 'check';
       live.current.draft = next;
       setDraft(next);
       // A marked field that the new card no longer holds (another twin replaced it) loses its mark.
@@ -459,7 +466,7 @@ export function Flow(props: FlowProps) {
           {scanBox('claim')}
           <TextField
             {...bind('claim.place')} label={t.twinPlace} wide
-            hint={placeChecked && draft.claim.place && !index.resolve(draft.claim.place, draft.claim.country) ? t.placeUnknown : t.placeHint}
+            hint={placeChecked && draft.claim.place && !draftCity(index, draft, 'claim') ? t.placeUnknown : t.placeHint}
             input={{ list: 'cities', onBlur: () => void settlePlace('claim', draft, 'place') }}
           />
           <SelectField {...countryBinding('claim')} label={t.country} options={countries} empty={t.unknown} />

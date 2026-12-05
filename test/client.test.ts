@@ -5,7 +5,7 @@ import { notePeople, SEEN_MAX } from '../src/client/people-seen.ts';
 import { attention, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
 import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
 import { PUBLIC_INVITE_URL, shareInvitation, xIntent } from '../src/client/invite.ts';
@@ -47,6 +47,34 @@ test('form -> server validation: a draft becomes a valid card, and back again fo
   assert.equal(fromEntry(listed).bio, 'Vinyl on Sundays', 'editing keeps the bio');
   assert.equal(back.bio, '');
   assert.equal(normalizeEntry(JSON.parse(JSON.stringify(toPayload(fromEntry(listed), 'de', index)))).visible, true);
+});
+
+test('a country that was only guessed gives way to the city that is typed; one that was chosen does not', async () => {
+  const { index } = fileIndex();
+  await index.loadAll();
+  const guess = (place: string, guessed: boolean, country = 'DE') => {
+    const draft = filledDraft();
+    draft.self = { ...draft.self, place, country };
+    return { ...draft, guessed: { ...draft.guessed, self: guessed } };
+  };
+  // Someone on a connection that says Germany types a city of Switzerland.
+  assert.equal(draftCity(index, guess('Zürich', true), 'self')?.cc, 'CH');
+  assert.deepEqual(draftCoords(index, guess('Zürich', true), 'self')?.map(Math.round), [9, 47]);
+  const sent = toPayload(guess('Zürich', true), 'en', index).self;
+  assert.equal(sent?.country, 'CH', 'the card says where the city is');
+  assert.equal(Math.round(sent?.place?.lat ?? 0), 47);
+  // A guess still settles a name that several cities share, as long as it is a city of that country.
+  assert.equal(index.resolve('Valencia'), null, 'Valencia in Spain and in Venezuela');
+  assert.equal(draftCity(index, guess('Valencia', true, 'ES'), 'self')?.cc, 'ES');
+  assert.equal(draftCity(index, guess('Valencia', true, 'VE'), 'self')?.cc, 'VE');
+  // Chosen: the country decides, no coordinates of a city abroad.
+  assert.equal(draftCity(index, guess('Zürich', false), 'self'), null);
+  assert.equal(toPayload(guess('Zürich', false), 'en', index).self?.country, 'DE');
+  // Drafts saved before the flag existed load as chosen.
+  const store = new Map<string, string>();
+  Object.assign(globalThis, { sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) } });
+  store.set('wat.draft', JSON.stringify({ ...filledDraft(), guessed: undefined }));
+  assert.deepEqual(loadDraft().guessed, { claim: false, self: false });
 });
 
 test('"use my location" sends rounded coordinates, and typing a place drops them', () => {

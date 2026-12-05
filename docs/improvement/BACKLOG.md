@@ -82,6 +82,16 @@ gewichtet.
 
 ## Offen
 
+### B-042 Ein Angebot „möglicher Twin“ zeigt nur, was die Person selbst getippt hat    [ ] open
+- Sources: Review von PR #139 (Rest-Wege a und b), Folge von SEC-02
+- Problem: `statusFor` baut `Candidate.card` aus der Zwillingskarte der angebotenen Person (`src/domain/match.ts:619`: Land, Ort, Alter, Sternzeichen, Hörzeit, Beitritt). Eine aus dem Profil abgeschriebene Karte bekommt die Person als möglichen Twin angeboten und liest dort diese sechs Angaben. Mit ihnen wird eine zweite Kopie `mutual`, und der verborgene zweite Artist lässt sich mit einer Karte je Versuch erraten, ohne die Prüffrage und ihr Limit von zehn Antworten am Tag zu berühren. Lokal gemessen: 13 Karten, etwa 20 Anfragen, bei 2.000 Karten `mutual/sure` mit 54,4 Bit, wenn der echte Twin fehlt. Ein Chat öffnet sich dadurch nicht von selbst (PR #139).
+- Change: Ein Angebot trägt nur noch die Angaben, die mit dem übereinstimmen, was die betrachtende Person über sich selbst getippt hat (Echo). Ein echter Twin sieht seine eigenen Angaben bestätigt, ein Fremder erfährt nichts Neues. Das Tageslimit der Prüffrage zählt je Zielkarte, egal welche Karte fragt, und eine Karte, die beide Verbindungs-Artists einer anderen nennt, verschwindet für Dritte nicht mehr erkennbar aus der Personenliste.
+- Acceptance: `test/abuse.test.ts` „an offer shows a stranger nothing they did not type“ und „a copy built from an offer never becomes mutual or sure, at 2,000 and 5,000 cards“ (heute rot); „guessing the pair with one card per guess learns nothing: neither that card's own status nor the people list tells a right guess from a wrong one before the person answered“; `test/stress.test.ts` zeigt für echte Paare dieselben Zahlen wie vorher (beide Werte im PR).
+- Impact 5 x Confidence 0.8 / Effort M = 2.0 (hoch: Sicherheit, steht vor dem Score)
+- Needs the owner's decision: no
+- Depends on: B-001 (PR #139). Abstimmung mit der Session team/* (Paket match3 ändert `src/domain/match.ts`).
+- Files: `src/domain/match.ts`, `src/components/Candidates.tsx`, `src/server/api.ts`, `test/abuse.test.ts`, `docs/architecture.md`
+
 ### B-004 Eine Person, die ihre Karte zweimal getippt hat, zählt als eine    [>] übernimmt Session team/* (Paket match3, Zug-PR)
 - Sources: UX-01
 - Problem: Wer seinen Link verliert und dieselbe Karte neu tippt, erscheint seinem Twin doppelt, und die neue Karte bekommt keinen Treffer mehr, weil `src/domain/match.ts:409` die alte Kopie als gleich guten Zweitbesten zählt.

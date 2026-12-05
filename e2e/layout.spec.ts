@@ -45,7 +45,7 @@ test.afterEach(async ({ request }) => {
 
 /** Two cards that describe each other and that no other card of the run resembles (ages and join year differ per call). */
 let serial = 0;
-async function connectedPair(request: APIRequestContext, answered = true): Promise<{ keyA: string; keyB: string }> {
+async function connectedPair(request: APIRequestContext, answered = true, names: [string, string] = ['Ana', 'Bea']): Promise<{ keyA: string; keyB: string }> {
   serial += 1;
   const tag = `Lay${serial}x${Date.now() % 100_000}`;
   const ageA = 18 + Math.floor(Math.random() * 40), ageB = 18 + Math.floor(Math.random() * 40), joined = { y: 2006 + Math.floor(Math.random() * 20), m: 1 + Math.floor(Math.random() * 12) };
@@ -53,8 +53,8 @@ async function connectedPair(request: APIRequestContext, answered = true): Promi
     alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
     self: { artists: artists.slice(0, 2), ...own }, claim: { ...twin, link: { artists, shared: 5, genre: 'latin r&b' } },
   });
-  const a = await request.post('/api/entries/', { data: card('Ana', { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, [`${tag} One`, `${tag} Two`]) });
-  const b = await request.post('/api/entries/', { data: card('Bea', { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [`${tag} One`]) });
+  const a = await request.post('/api/entries/', { data: card(names[0], { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, [`${tag} One`, `${tag} Two`]) });
+  const b = await request.post('/api/entries/', { data: card(names[1], { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [`${tag} One`]) });
   expect(a.status()).toBe(201);
   expect(b.status()).toBe(201);
   const keyA = await keep(a), keyB = await keep(b);
@@ -240,6 +240,38 @@ test('the pair of avatars keeps one colour per role: you are lavender, your twin
   });
   expect(colours.you, 'you').toBe(colours.lav);
   expect(colours.twin, 'your twin').toBe(colours.coral);
+  await context.close();
+});
+
+test('a name of about twenty letters without a space stays inside the connected twin\'s card and ends before the close button in the chat header at 390 px @phone', async ({ browser, request }) => {
+  const long = 'Wolfeschlegelsteinhausen';
+  const { keyA } = await connectedPair(request, true, ['Ana', long]);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${keyA}`);
+  await expect(page.locator('.story')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.story')).toHaveCount(0);
+  const name = page.locator('.link-card.connected .twin-pair figcaption b', { hasText: long });
+  await expect(name).toBeVisible();
+  // The name is whole (it may break to a second line, never run out of its figure or the card, or under the other twin's name).
+  const box = async (selector: string) => page.evaluate((sel) => { const r = (document.querySelector(sel) as HTMLElement).getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width, scroll: (document.querySelector(sel) as HTMLElement).scrollWidth, client: (document.querySelector(sel) as HTMLElement).clientWidth }; }, selector);
+  const caption = await box('.link-card.connected .twin-pair figure:last-child figcaption'), card = await box('.link-card.connected'), shown = await box('.link-card.connected .twin-pair figure:last-child figcaption b');
+  expect(shown.scroll, 'the name does not run over its own box').toBeLessThanOrEqual(shown.client + 1);
+  expect(shown.right, 'inside the caption').toBeLessThanOrEqual(caption.right + 1);
+  expect(shown.right, 'inside the card').toBeLessThanOrEqual(card.right + 1);
+  expect(shown.left, 'inside the card on the left').toBeGreaterThanOrEqual(card.left - 1);
+  const mine = await box('.link-card.connected .twin-pair figure:first-child figcaption');
+  expect(mine.right, 'the two names do not run into each other').toBeLessThanOrEqual((await box('.link-card.connected .twin-pair figure:last-child figcaption')).left + 1);
+  expect((await widest(page, 600)).page, 'the page is not wider than the phone').toBeLessThanOrEqual(390);
+  // The chat header: the name wraps inside its column and ends before the close button.
+  await page.locator('[data-chat]').click();
+  const head = page.locator('.chat-head');
+  await expect(head.locator('#chat-name')).toContainText(long);
+  const title = await box('.chat-head #chat-name'), close = await box('.chat-head .chat-x');
+  expect(title.scroll, 'the name does not run over its own box').toBeLessThanOrEqual(title.client + 1);
+  expect(title.right, 'the name ends before the close button').toBeLessThanOrEqual(close.left);
+  expect(close.right, 'and the close button is on the screen').toBeLessThanOrEqual(390);
   await context.close();
 });
 

@@ -365,13 +365,13 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const p = await people(u, {});
       return reply(200, { entry: own, status: status(u), mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, people: { visible: p.visible, total: p.total, hi: p.hi }, unread: await store.unread(id), chats: await chats(u) });
     }
-    // What is new since the person's last visit (a time only this device knows), from totals only. Counted from the hour before,
-    // so that two asks cannot single out one card by the minute it came.
+    // What is new since the person's last visit (a time only this device knows), from totals only. The country part is a
+    // day-old yes or no (see `newsSince`): asking again, or asking about another time, tells nothing about single cards.
     if (route === 'POST /api/me/news') {
       const since = isRecord(req.body) ? req.body.since : undefined;
       if (typeof since !== 'number' || !Number.isInteger(since) || since < 0) return error(400, 'invalid', 'since (milliseconds) expected');
       if (!(await store.allow(`news:${u.id}`, NEWS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests. Try again in an hour.');
-      return reply(200, newsSince(db.entries.values(), db.created, u, Math.max(now - RETENTION_DAYS * DAY_MS, Math.floor(Math.min(since, now) / HOUR_MS) * HOUR_MS)));
+      return reply(200, newsSince(db.entries.values(), db.created, u, Math.max(now - RETENTION_DAYS * DAY_MS, Math.min(since, now)), now));
     }
     if (route === 'PUT /api/me') {
       // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it

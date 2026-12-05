@@ -281,8 +281,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
 
   // An address that has not answered its confirmation mail yet: it can be sent again or changed on this page.
   const pending = data.mail === 'asked' ? entry.email : null;
-  // Once a twin is shown, the card to post and the state of the search are no longer what this page is for.
-  const offer = usePosterOffer(first ? undefined : entry.claim);
+  const wantsPoster = searchStage < 3;
+  const offer = usePosterOffer(wantsPoster ? entry.claim : undefined);
 
   // A look that is under way shows in the cells: they fly apart among the waiting cards and gather again.
   const searching = checking;
@@ -303,15 +303,16 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
 
   // A possible twin is the question of the page: it takes the heading, and "post your card" waits below it.
   const asking = !first && searchStage < 3 && status.candidates.length > 0;
-  // Coming back, the news comes before the advice to post the card: it is what the person came to see.
-  const fresh = !first && news && news.added > 0 ? `${t.newSince(news.added)}${news.inCountry && news.country ? ` ${t.newSinceIn(news.inCountry, regionName(news.country, locale))}` : ''}` : '';
+  // Coming back, the news comes before the advice to post the card: it is what the person came to see. Not while a possible twin
+  // waits for an answer: the question has the heading then, and two more lines would push its button down under the tab bar.
+  const fresh = !first && !asking && news && news.added > 0 ? `${t.newSince(news.added)}${news.inCountry && news.country ? ` ${t.newSinceIn(regionName(news.country, locale))}` : ''}` : '';
   const lede = fresh || (searchStage === 0 && !asking ? t.openText : '');
   // The connection card is the one both twins see alike. A card without it is hard to recognise, and finds no people.
   const needsLink = searchStage === 0 && entry.claim.link.artists.length < 2;
-  const share = !first && (
-    <section className="panel share first" aria-label={t.postCard}>
-      <PosterCard offer={offer} bare />
-      <Invitation poster={offer.poster} bare claim={entry.claim} />
+  const share = wantsPoster && (
+    <section className={first ? 'panel share' : 'panel share first'} aria-label={first ? undefined : t.postCard} aria-labelledby={first ? 'inv' : undefined}>
+      <PosterCard offer={offer} bare={!first} />
+      <Invitation poster={offer.poster} bare={!first} claim={entry.claim} />
     </section>
   );
   // What waits for an answer comes first, before any search content: a twin to decide about, a possible twin, a hello.
@@ -324,6 +325,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   );
   const ask = searchStage < 3 && <NextDetail key={nextDetail(entry.self) ?? 'none'} entry={entry} onSaved={onRefresh} />;
   const waiting = <>{hello}{ask}</>;
+  // The private comparison is for two people who found each other somewhere else: one sentence, right below what waits.
+  const way = searchStage < 3 && <p className="quiet way" data-compare-way>{t.standCompare} <a className="textlink" href="#/compare">{t.cmpNav}</a></p>;
   return (
     <section className="me">
       <div className="duo" aria-hidden="true" ref={duo} />
@@ -335,20 +338,23 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       {/* Someone who might be the twin comes before everything else: one tap claims it. */}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} own={entry.claim.link.artists} titled={!asking} />}
       {!first && waiting}
+      {!first && way}
       {/* While nobody is found, the card to post is the one thing to do here. */}
-      {share}
+      {!first && share}
       {needsLink && <div className="callout" data-need-link><p>{t.qNeedLink}</p><a className="textlink" href="#/edit">{t.qAddLink}</a></div>}
       {links.map((l, i) => l.connected
         ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {first && waiting}
+      {first && way}
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
       {searchStage === 3 && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about="chat" />}
       {/* While nobody is found there is something to read: how the search stands, and what to do about the odds. */}
-      {!first && <PulseGlance />}
+      {searchStage < 3 && <PulseGlance />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {/* A found twin who has not said yes yet: the mail is about that answer, not about a twin showing up. */}
-      {searchStage < 3 && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
+      {wantsPoster && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
+      {first && share}
       {/* The only way back from another browser or device, so it is always at hand and not behind a menu. */}
       <KeyLink />
     </section>

@@ -54,10 +54,9 @@ export function NowPill({ pulse, t, locale }: { pulse: PulseResponse; t: Message
 const FINDERS_GUIDE = 'audio-twin-finders-compared';
 
 /**
- * In "My search", while no twin is found: how the search stands as a receipt, and what that means. A pair needs both
- * people on the same site, so the honest advice is to be on other finders too. The way into the private comparison is
- * here as well: two people who found each other elsewhere need no twin from us. The numbers wait for the first
- * answer; the sentences do not.
+ * In "My search", while the search is open: how the search stands as a receipt, and what that means. A pair needs both
+ * people on the same site, so the honest advice is to be on other finders too. The numbers wait for the first answer;
+ * the sentences do not.
  */
 export function PulseGlance() {
   const { t, locale, pulse } = useApp();
@@ -78,7 +77,6 @@ export function PulseGlance() {
       <h2 id="pulse-glance">{t.state.title}</h2>
       {rows.length > 0 && <ul className="facts">{rows.map(([label, value]) => <li key={label}><span className="k">{label}</span><span className="v">{value}</span></li>)}</ul>}
       <p className="quiet" data-odds>{t.standOdds}{guide && <> <a className="textlink" href={guide}>{t.standGuide}</a></>}</p>
-      <p className="quiet" data-compare-way>{t.standCompare} <a className="textlink" href="#/compare">{t.cmpNav}</a></p>
       {rows.length > 0 && <div className="row"><a className="btn-line" href="#/pulse">{t.state.all}</a></div>}
     </section>
   );

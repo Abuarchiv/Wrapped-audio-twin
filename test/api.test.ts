@@ -1150,7 +1150,7 @@ async function clocked(t: import('node:test').TestContext, start: number) {
   const call = (method: string, path: string, body?: unknown, key?: string) => api({ method, path, ip: `10.0.0.${++n % 250}`, body, ...(key ? { authorization: `Bearer ${key}` } : {}) });
   return { store, touches, call, close: () => store.close() };
 }
-const DAY = 86_400_000;
+const DAY = 86_400_000, HOUR_MS = 3_600_000;
 
 test('API: a visit keeps the card: the 180 days count from the last visit, not from the last change', async (t) => {
   const start = Date.UTC(2026, 11, 1);
@@ -1180,21 +1180,42 @@ test('API: a visit is noted at most once a day, so polling writes nothing', asyn
   } finally { await s.close(); }
 });
 
-test('API: news since the last visit counts cards from totals only, floors the country at three, and asks for a time', async (t) => {
+test('API: news since the last visit counts cards from totals only, names the country only as several, and asks for a time', async (t) => {
   const start = Date.UTC(2026, 11, 1);
   const s = await clocked(t, start);
   try {
-    const add = async (day: number, country: string) => { t.mock.timers.setTime(start + day * DAY); return ((await s.call('POST', '/api/entries', { ...BEA, self: { ...BEA.self, country } })).body as CreateEntryResponse).token; };
+    const add = async (day: number, country: string) => { t.mock.timers.setTime(start + day * DAY + HOUR_MS); return ((await s.call('POST', '/api/entries', { ...BEA, self: { ...BEA.self, country } })).body as CreateEntryResponse).token; };
     const mine = await add(0, 'ES');
     await add(1, 'DE');
-    for (const day of [3, 4, 5]) await add(day, 'DE');
+    for (const day of [3, 3, 4, 4, 5]) await add(day, 'DE');
     await add(5, 'FR');
-    t.mock.timers.setTime(start + 6 * DAY);
+    t.mock.timers.setTime(start + 6 * DAY + HOUR_MS);
     const news = (since: unknown) => s.call('POST', '/api/me/news', { since }, mine);
-    assert.deepEqual((await news(start + 2 * DAY)).body, { added: 4, inCountry: 3, country: 'DE' });
-    assert.deepEqual((await news(start + 4.5 * DAY)).body, { added: 2, inCountry: null, country: 'DE' });
-    assert.deepEqual((await news(start + 6 * DAY)).body, { added: 0, inCountry: null, country: 'DE' });
+    assert.deepEqual((await news(start + 2 * DAY)).body, { added: 6, inCountry: true, country: 'DE' });
+    assert.deepEqual((await news(start + 4.5 * DAY)).body, { added: 2, inCountry: false, country: 'DE' }, 'cards counted from the day of the time asked about on');
+    assert.deepEqual((await news(start + 6 * DAY + HOUR_MS)).body, { added: 0, inCountry: false, country: 'DE' });
     for (const bad of [undefined, 'yesterday', -1, 1.5, null, Number.NaN]) assert.equal((await news(bad)).status, 400, String(bad));
     assert.equal((await s.call('POST', '/api/me/news', { since: start })).status, 401, 'no key, no news');
+  } finally { await s.close(); }
+});
+
+test('API: asking for news again does not show when a card from a country arrives, not even a country chosen by whoever asks', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  const s = await clocked(t, start);
+  try {
+    const add = async (country: string, claimCountry = 'FR') => ((await s.call('POST', '/api/entries', { ...BEA, self: { ...BEA.self, country }, claim: { ...BEA.claim, country: claimCountry } })).body as CreateEntryResponse).token;
+    // A spy whose twin "lives" in Iceland: anyone can edit their own card to say so.
+    const spy = await add('DE', 'IS');
+    for (let i = 0; i < 4; i++) await add('IS'); // one short of "several"
+    t.mock.timers.setTime(start + DAY + 10 * HOUR_MS);
+    const poll = async (since: number) => (await s.call('POST', '/api/me/news', { since }, spy)).body;
+    const before = await poll(start - DAY), beforeLater = await poll(start + 30 * 60_000);
+    await add('IS'); // the fifth card from Iceland, today, from someone who never chose to be listed
+    t.mock.timers.tick(HOUR_MS);
+    const after = await poll(start - DAY), afterLater = await poll(start + 30 * 60_000);
+    assert.deepEqual({ ...after, added: 0 }, { ...before, added: 0 }, 'the country answer is the same before and after the card');
+    assert.deepEqual({ ...afterLater, added: 0 }, { ...beforeLater, added: 0 });
+    assert.equal(typeof (after as { inCountry: unknown }).inCountry, 'boolean', 'a yes or no, never a number');
+    assert.equal((after as { added: number }).added - (before as { added: number }).added, 1, 'all cards are counted exactly: that count is public anyway');
   } finally { await s.close(); }
 });

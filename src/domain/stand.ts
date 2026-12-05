@@ -68,18 +68,28 @@ export function standOf(entries: Iterable<StoredEntry>, created: ReadonlyMap<str
   };
 }
 
+/** A country is only said to be among the news when this many cards name it: "several", never a number that moves by one card. */
+const MIN_NEWS_COUNTRY = 5;
+
 /**
- * What is new for one person since a time, from totals only: cards added since then, and how many of them name the
- * country the person's twin lives in. Like the public numbers, a country is named from three cards on: below that the
- * answer is null, so no single card can be told from the difference of two visits.
+ * What is new for one person since a time, from totals only: cards added since then (exactly, like the public count of
+ * all cards), and whether several of the recent ones name the country the person's twin lives in.
+ *
+ * The country part is the one that could single out a card, because anyone can point their own twin's country at any
+ * country, and the cards counted include those of people who did not choose to be listed. So it answers a yes or no
+ * from five cards on, over whole UTC days, and leaves out today: the answer for a country changes at most once a day,
+ * at midnight, the same for everybody who asks. No one can tell the minute a card came from asking again, or from
+ * choosing a different `since`.
  */
-export function newsSince(entries: Iterable<StoredEntry>, created: ReadonlyMap<string, number>, viewer: StoredEntry, since: number): NewsResponse {
+export function newsSince(entries: Iterable<StoredEntry>, created: ReadonlyMap<string, number>, viewer: StoredEntry, since: number, now: number): NewsResponse {
   const country = viewer.claim.country;
+  const today = Math.floor(now / DAY) * DAY, firstDay = Math.floor(since / DAY) * DAY;
   let added = 0, inCountry = 0;
   for (const e of entries) {
-    if (e.id === viewer.id || (created.get(e.id) ?? 0) <= since) continue;
-    added++;
-    if (country && e.self.country === country) inCountry++;
+    if (e.id === viewer.id) continue;
+    const at = created.get(e.id) ?? 0;
+    if (at > since) added++;
+    if (country && e.self.country === country && at >= firstDay && at < today) inCountry++;
   }
-  return { added, inCountry: inCountry >= MIN_PLACE ? inCountry : null, country };
+  return { added, inCountry: inCountry >= MIN_NEWS_COUNTRY, country };
 }

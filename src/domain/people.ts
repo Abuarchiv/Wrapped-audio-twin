@@ -202,7 +202,9 @@ function teaserOf(rows: readonly Row[]): Person[] {
     .map(({ person: p, ordered }) => ({
       pair: p.pair, alias: p.alias, age: null, country: null, place: null, sign: null, listen: null,
       artists: ordered.slice(0, p.artistsShared), artistsShared: p.artistsShared, sharedArtists: p.sharedArtists.slice(0, 3), sharedGenres: [],
-      reasons: [], score: p.score, hi: { me: false, them: false }, photo: null,
+      // No score: it weighs how rare each shared artist is among the listed, so for someone who did not opt in it could be
+      // turned back into how many listed people have an artist. The order above is all the teaser says.
+      reasons: [], score: 0, hi: { me: false, them: false }, photo: null,
     }));
 }
 

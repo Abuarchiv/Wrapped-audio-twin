@@ -7,7 +7,7 @@ import { COUNTRIES, regionName } from '../client/places.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { Entry, SelfCard } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
-import { SelectField, TextField } from './fields.tsx';
+import { AreaField, SelectField, TextField } from './fields.tsx';
 
 const FIRST_YEAR = 2008, LAST_YEAR = new Date().getFullYear();
 const YEARS: [string, string][] = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => { const y = String(LAST_YEAR - i); return [y, y]; });
@@ -35,25 +35,26 @@ export function NextDetail({ entry, onSaved }: { entry: Entry; onSaved(): void }
   }, [detail]);
   if (!detail) return null;
 
-  const patch = (): Partial<SelfCard> | string | null => {
+  // Never saved empty: an answer that is missing says so, instead of the button doing nothing.
+  const patch = (): Partial<SelfCard> | string => {
     const value = text.trim();
     switch (detail) {
-      case 'country': return value ? { country: value } : null;
-      case 'age': return /^\d+$/.test(value) && Number(value) >= 18 && Number(value) <= 110 ? { age: Number(value) } : value ? t.errAge : null;
-      case 'sign': return value ? { sign: value as NonNullable<SelfCard['sign']> } : null;
-      case 'listen': return value ? { listen: value as NonNullable<SelfCard['listen']> } : null;
-      case 'joined': return value ? { joined: { y: Number(value), m: month ? Number(month) : null } } : null;
-      case 'artists': { const artists = parseArtists(value); return artists.length ? { artists } : null; }
+      case 'country': return value ? { country: value } : t.nextEmpty;
+      case 'age': return /^\d+$/.test(value) && Number(value) >= 18 && Number(value) <= 110 ? { age: Number(value) } : value ? t.errAge : t.nextEmpty;
+      case 'sign': return value ? { sign: value as NonNullable<SelfCard['sign']> } : t.nextEmpty;
+      case 'listen': return value ? { listen: value as NonNullable<SelfCard['listen']> } : t.nextEmpty;
+      case 'joined': return value ? { joined: { y: Number(value), m: month ? Number(month) : null } } : t.nextEmpty; // a month alone is no answer: the year is
+      case 'artists': { const artists = parseArtists(value); return artists.length ? { artists } : t.nextEmpty; }
     }
   };
   const save = (e: FormEvent): void => {
     e.preventDefault();
     const next = patch();
     if (typeof next === 'string') { setProblem(next); return; }
-    if (!next) return;
     setBusy(true);
     setProblem('');
-    api.updateEntry(detailInput(entry, next)).then(onSaved, (err: unknown) => { setProblem(errorText(err, t)); setBusy(false); });
+    // The card as it is now, not as this page loaded it: a tab that stayed open must not undo a change made on another device.
+    api.me().then(({ entry: now }) => api.updateEntry(detailInput(now, next))).then(onSaved, (err: unknown) => { setProblem(errorText(err, t)); setBusy(false); });
   };
 
   const bind = (path: 'self.country' | 'self.age' | 'self.sign' | 'self.listen' | 'self.jy' | 'self.artists') => ({ path, value: text, onChange: setText });
@@ -75,7 +76,7 @@ export function NextDetail({ entry, onSaved }: { entry: Entry; onSaved(): void }
             </div>
           </fieldset>
         )}
-        {detail === 'artists' && <TextField {...bind('self.artists')} label={t.nextArtists} optional={false} input={{ placeholder: 'Trueno, Kacey Musgraves' }} />}
+        {detail === 'artists' && <AreaField {...bind('self.artists')} label={t.nextArtists} placeholder={'Trueno\nKacey Musgraves'} optional={false} />}
         <button className="btn" type="submit" data-next-save disabled={busy}>{t.saveShort}</button>
       </form>
       <p className="error" role="alert">{problem}</p>

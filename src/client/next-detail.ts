@@ -16,10 +16,10 @@ export function nextDetail(self: SelfCard): Detail | null {
   return null;
 }
 
-/** Artists typed on one line or several, separated by commas, semicolons or line breaks. At most ten, as on the full form. */
+/** Artists typed one per line, as on the full form (a semicolon works too). A comma stays in the name: "Tyler, The Creator" and "Earth, Wind & Fire" are one artist each. At most ten. */
 export function parseArtists(text: string): string[] {
   const names: string[] = [];
-  for (const raw of text.split(/[,;\n]/)) {
+  for (const raw of text.split(/[;\n]/)) {
     const name = raw.trim();
     if (name && !names.some((n) => fold(n) === fold(name))) names.push(name);
   }

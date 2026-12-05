@@ -140,7 +140,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `POST /api/me/chat` | Read the chat with a connected twin (marks it read), and send a message if `body` is given |
 | `POST /api/me/block` | End a connection for good; `report: true` keeps a copy of the chat for review |
 | `POST /api/me/candidate` | Answer the check question of a possible match, or dismiss it |
-| `POST /api/me/news` | What is new since a time this device remembers (`since`, in milliseconds, counted from the hour before): cards added, and how many name the country of the person's twin (from 3 on, like every public number). Totals only; 60 an hour per card |
+| `POST /api/me/news` | What is new since a time this device remembers (`since`, in milliseconds): how many cards were added since then (exactly: the count of all cards is public), and `inCountry`, a yes or no for whether five or more of the recent ones name the country of the person's twin. The country part counts whole UTC days before today only, so its answer changes at most once a day, at midnight, and is the same for everybody who asks: no card can be told from asking again, from another `since` or from another twin country (which anyone can set on their own card). 60 an hour per card |
 | `POST /api/me/people` | People like you: filtered (`by`), searched (`q`, `country`), 20 at a time (`offset`) |
 | `PUT /api/me/visible` | Switch “Show me to people like me” on or off |
 | `POST /api/me/hello` | Say hi to someone in the list, hide them for good (`hide: true`), or report them (`report: 'photo' \| 'profile'`: hides like `hide` and stores a row in `flags` for review) |

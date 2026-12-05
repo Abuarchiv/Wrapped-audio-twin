@@ -65,6 +65,16 @@ test('both directions: an invisible card is not listed, and an invisible viewer 
   }
 });
 
+test('the first look of someone who is not listed carries no score: it would tell how many listed people have an artist', () => {
+  // The score weighs a shared artist by how rare it is among the listed. For a person who did not opt in, one number per
+  // artist could be turned back into that count, with no floor.
+  const spy = card('s', { artists: ['Rare Name', 'Common Name'] }, { visible: false });
+  const crowd = [card('a', { artists: ['Rare Name', 'Common Name'] }), ...Array.from({ length: 9 }, (_, i) => card(`c${i}`, { artists: ['Common Name'] }))];
+  const teaser = peopleFor(spy, [spy, ...crowd], none, new Set(), {}).teaser ?? [];
+  assert.ok(teaser.length > 0);
+  assert.deepEqual(teaser.map((p) => p.score), teaser.map(() => 0));
+});
+
 test('twins, hidden pairs and the viewer are left out', () => {
   const me = card('m', { artists: ['Radiohead'] });
   const twin = card('a', { artists: ['Radiohead'] }), hid = card('b', { artists: ['Radiohead'] }), hidMe = card('c', { artists: ['Radiohead'] });

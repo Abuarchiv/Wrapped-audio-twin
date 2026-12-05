@@ -327,6 +327,7 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .next-form .fieldset { display: grid; gap: 0.3rem; }
 .next-form legend { padding: 0; color: var(--dim); font-size: 0.8125rem; }
 .sheet.next .error { text-align: center; }
+.me .way { margin: 0 auto 1.5rem; text-align: center; font-size: 0.95rem; }
 .rows :is(a, button):active { opacity: 0.7; }
 .rows .danger, .rows .danger:hover { color: var(--coral); }
 /* Inviting the twin: the search poster as a card in the hand, the one action below it. */

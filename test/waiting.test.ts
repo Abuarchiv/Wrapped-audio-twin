@@ -1,7 +1,7 @@
 // What makes "my search" worth coming back to: the visit this device remembers, and the one detail the card still lacks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { enterVisit } from '../src/client/visit.ts';
+import { enterVisit, forgetVisit } from '../src/client/visit.ts';
 import { detailInput, nextDetail, parseArtists } from '../src/client/next-detail.ts';
 import type { Entry } from '../src/domain/types.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
@@ -40,10 +40,26 @@ test('the next detail is asked for in the order the matching needs it: country a
   for (const [self, want] of order) assert.equal(nextDetail({ ...BLANK, ...self }), want, JSON.stringify(self));
 });
 
-test('artists are typed as one line: commas, new lines and repeats are tidied, at most ten', () => {
-  assert.deepEqual(parseArtists(' Radiohead,Björk ;\nradiohead, , Fishmans '), ['Radiohead', 'Björk', 'Fishmans']);
-  assert.equal(parseArtists(Array.from({ length: 14 }, (_, i) => `Artist ${i}`).join(', ')).length, 10);
+test('artists are typed one per line: commas belong to a name, repeats are tidied, at most ten', () => {
+  assert.deepEqual(parseArtists(' Radiohead\nBjörk ;\nradiohead\n\n Fishmans '), ['Radiohead', 'Björk', 'Fishmans']);
+  assert.deepEqual(parseArtists('Tyler, The Creator\nEarth, Wind & Fire'), ['Tyler, The Creator', 'Earth, Wind & Fire']);
+  assert.equal(parseArtists(Array.from({ length: 14 }, (_, i) => `Artist ${i}`).join('\n')).length, 10);
   assert.deepEqual(parseArtists('  '), []);
+});
+
+test('the visit memory survives what other scripts or old versions may have stored, and goes when the card goes', () => {
+  device();
+  for (const odd of ['null', '7', '"x"', '[]', '{"aaaaaaaa":null}', '{"aaaaaaaa":{"at":"x"}}', '{']) {
+    localStorage.setItem('wat.visit', odd);
+    assert.equal(enterVisit(A, 1_800_000_000_000), null, odd);
+  }
+  device();
+  enterVisit(A, 1_800_000_000_000); enterVisit(B, 1_800_000_000_000);
+  forgetVisit(A);
+  assert.equal(enterVisit(A, 1_800_000_000_000 + DAY), null, 'a card signed out starts over');
+  assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem('wat.visit') ?? '{}')).sort(), ['aaaaaaaa', 'bbbbbbbb']);
+  forgetVisit(A);
+  assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem('wat.visit') ?? '{}')), ['bbbbbbbb'], 'nothing of the key stays behind');
 });
 
 test('saving one detail sends the whole card as the server expects it, and changes nothing else', () => {

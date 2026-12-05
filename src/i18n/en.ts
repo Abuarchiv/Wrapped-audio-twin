@@ -540,6 +540,7 @@ export const en = {
   pplReportSure: 'Report and hide for good?',
   errors: {
     rate_limited: 'Too many requests from this connection in a short time. Please try again in an hour.',
+    rate_limited_day: 'That is the limit for today. Please try again tomorrow.',
     unauthorized: 'This link is invalid or the card has been deleted.',
     mail_link_invalid: 'This link is no longer valid.',
     link_gone: 'This connection is no longer visible.',

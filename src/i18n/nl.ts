@@ -534,6 +534,7 @@ export const nl: Messages = {
   pplReportSure: 'Melden en voorgoed verbergen?',
   errors: {
     rate_limited: 'Te veel verzoeken vanaf deze verbinding in korte tijd. Probeer het over een uur opnieuw.',
+    rate_limited_day: 'Dat is de limiet voor vandaag. Probeer het morgen opnieuw.',
     unauthorized: 'Deze link is ongeldig of de kaart is verwijderd.',
     mail_link_invalid: 'Deze link is niet meer geldig.',
     link_gone: 'Deze verbinding is niet meer zichtbaar.',

@@ -534,6 +534,7 @@ export const tr: Messages = {
   pplReportSure: 'Şikâyet edilip kalıcı olarak gizlensin mi?',
   errors: {
     rate_limited: 'Bu bağlantıdan kısa sürede çok fazla istek geldi. Bir saat sonra tekrar dene.',
+    rate_limited_day: 'Bugünlük sınıra ulaştın. Yarın tekrar dene.',
     unauthorized: 'Bu bağlantı geçersiz ya da kart silinmiş.',
     mail_link_invalid: 'Bu bağlantı artık geçerli değil.',
     link_gone: 'Bu bağlantı artık görünmüyor.',

@@ -178,7 +178,7 @@ export interface CandidateResponse { correct: boolean; status: Status }
 export interface MailActionResponse { state: 'ok' | 'stopped' }
 
 /** Stable machine-readable error codes. The browser translates the ones a person can run into. */
-export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'internal';
+export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'rate_limited_day' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'internal';
 export interface ErrorResponse { error: string; code: ErrorCode }
 
 /**

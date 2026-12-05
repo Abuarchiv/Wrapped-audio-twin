@@ -543,6 +543,7 @@ export const pl: Messages = {
   pplReportSure: 'Zgłosić i ukryć na stałe?',
   errors: {
     rate_limited: 'Za dużo żądań z tego połączenia w krótkim czasie. Spróbuj ponownie za godzinę.',
+    rate_limited_day: 'To limit na dziś. Spróbuj ponownie jutro.',
     unauthorized: 'Ten link jest nieprawidłowy albo karta została usunięta.',
     mail_link_invalid: 'Ten link nie jest już ważny.',
     link_gone: 'To połączenie nie jest już widoczne.',

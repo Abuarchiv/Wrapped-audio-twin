@@ -29,7 +29,7 @@ npm run test:e2e                       # builds the site and drives it in a brow
 ```
 
 The whole end-to-end suite runs one test at a time, because all tests share one server and its rate limits. CI
-splits it into four shards that each build the site, start their own server and take 3 to 8 minutes. To run one
+splits it into four shards that each build the site, start their own server and take 2 to 8 minutes. To run one
 shard, one file or one test locally:
 
 ```sh

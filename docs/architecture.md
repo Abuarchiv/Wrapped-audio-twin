@@ -272,7 +272,7 @@ TypeScript and the test “every language is complete” report whatever is stil
 | `npm run typecheck` | TypeScript, strict |
 | `npm run lint` | ESLint with the Next.js rules |
 | `npm test` | Unit and API tests on Node's built-in test runner (1.5 minutes in CI, 4 to 9 minutes on a laptop) |
-| `npm run test:e2e` | Playwright: builds the site and drives it in a browser, one test at a time (15 to 40 minutes on a laptop; CI runs it as four shards of 3 to 8 minutes each, `-- --shard=1/4`) |
+| `npm run test:e2e` | Playwright: builds the site and drives it in a browser, one test at a time (15 to 40 minutes on a laptop; CI runs it as four shards of 2 to 8 minutes each, `-- --shard=1/4`) |
 
 ## Configuration
 

@@ -7,6 +7,8 @@ export function viewTitle(view: View, t: Messages): string {
     case 'add': return t.qPick;
     case 'key': return t.keyTitle;
     case 'pulse': return t.state.title;
+    case 'peek': return t.peek.title;
+    case 'you': return t.recTitle;
     case 'compare': case 'compare/card': return t.cmpTitle;
     case 'imprint': return t.imprint;
     case 'privacy': return t.privacy;

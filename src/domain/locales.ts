@@ -20,7 +20,7 @@ export type GuideSlug = (typeof GUIDE_SLUGS)[number];
 export const isGuideSlug = (value: unknown): value is GuideSlug => typeof value === 'string' && (GUIDE_SLUGS as readonly string[]).includes(value);
 
 /** Guides that answer what people search for. */
-export const SEARCH_GUIDE_SLUGS = ['what-is-audio-twin', 'contact-audio-twin', 'audio-twin-card-checklist', 'spotify-wrapped-2026'] as const;
+export const SEARCH_GUIDE_SLUGS = ['what-is-audio-twin', 'contact-audio-twin', 'audio-twin-card-checklist', 'spotify-wrapped-2026', 'audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
 export type SearchGuideSlug = (typeof SEARCH_GUIDE_SLUGS)[number];
 export const isSearchGuideSlug = (value: unknown): value is SearchGuideSlug => typeof value === 'string' && (SEARCH_GUIDE_SLUGS as readonly string[]).includes(value);
 

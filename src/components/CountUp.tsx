@@ -18,12 +18,14 @@ interface CountUpProps {
   cheers?: readonly string[];
   /** False holds the count at zero, until the number has reached the reader. */
   run?: boolean;
+  /** Lets a heading name itself with the number (`aria-labelledby`). */
+  id?: string;
   /** The count has arrived. */
   onDone?(): void;
 }
 
 /** A number that counts up once, with praise on the way (brand book, chapter 13). */
-export function CountUp({ to, locale, cheers, run = true, onDone }: CountUpProps) {
+export function CountUp({ to, locale, cheers, run = true, id, onDone }: CountUpProps) {
   const [at, setAt] = useState(() => (prefersReducedMotion() ? 1 : 0));
   const done = useEffectEvent(() => onDone?.());
   useEffect(() => {
@@ -47,7 +49,7 @@ export function CountUp({ to, locale, cheers, run = true, onDone }: CountUpProps
       {cheers && <p className="ramp" aria-hidden="true"><span key={cheer}>{cheer || ' '}</span></p>}
       {/* Sized for the final number, so three digits and more still fit a phone and nothing jumps while counting. */}
       {/* The real number stays in the text, so readers, screen readers and search engines never get the counting zero. */}
-      <p className="numeral" data-chars={new Intl.NumberFormat(locale).format(to).length}>
+      <p className="numeral" id={id} data-chars={new Intl.NumberFormat(locale).format(to).length}>
         <span aria-hidden="true">{new Intl.NumberFormat(locale).format(shown)}</span>
         <span className="sr">{new Intl.NumberFormat(locale).format(to)}</span>
       </p>

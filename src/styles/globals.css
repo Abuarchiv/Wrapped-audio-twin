@@ -645,8 +645,9 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 /* One colour per role on every screen: you are lavender, your twin is coral (as the twin's name in Messages and the twin story are). */
 .twin-pair .b .face { background: var(--coral); color: #120806; }
 .twin-pair .tick { position: absolute; right: 0.1rem; bottom: 0.1rem; width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 0.22rem solid var(--bg); background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 5.2l3 3 6-6.4'/%3E%3C/svg%3E") center / 0.9rem no-repeat; animation: tick-pop 0.55s var(--ease) 0.6s both; }
-.twin-pair figcaption { display: grid; gap: 0.1rem; text-align: center; }
-.twin-pair figcaption b { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 1.05rem; }
+.twin-pair figcaption { display: grid; gap: 0.1rem; min-width: 0; text-align: center; }
+/* A name has no space to break at: it breaks where it must, instead of running under the other twin or out of the card. */
+.twin-pair figcaption b { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 1.05rem; overflow-wrap: anywhere; }
 .twin-pair figcaption span { color: var(--dim); font-size: 0.82rem; }
 .twin-pair .on figcaption span { color: var(--story); }
 .twin-pair.small { justify-content: flex-start; gap: 1.4rem; }
@@ -703,7 +704,8 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 @media (min-width: 700px) { .chat { margin: auto; border-radius: 1.8rem; } }
 .chat-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--rule); }
 .av-mini { display: grid; place-items: center; width: 2.6rem; aspect-ratio: 1; border-radius: 50%; background: var(--lav); color: #0b0a1d; font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: 1.2rem; box-shadow: 0 0 0 2px #181818, 0 0 0 4px var(--story); }
-.chat-who h2 { display: flex; align-items: center; gap: 0.5rem; color: var(--ink); font-size: 1.05rem; font-weight: 800; }
+.chat-who { min-width: 0; }
+.chat-who h2 { display: flex; align-items: center; gap: 0.5rem; min-width: 0; color: var(--ink); font-size: 1.05rem; font-weight: 800; overflow-wrap: anywhere; }
 .chat-who p { color: var(--dim); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pill { color: var(--story); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
 .chat-x { width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.08); color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer; }

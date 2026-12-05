@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { nextDetail } from '../client/next-detail.ts';
 import { attention, candidatesTitle, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
@@ -21,7 +20,6 @@ import { Candidates } from './Candidates.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { KeyLink } from './KeyLink.tsx';
-import { NextDetail } from './NextDetail.tsx';
 import { Notify } from './Notify.tsx';
 import { People } from './People.tsx';
 import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
@@ -29,6 +27,7 @@ import { ChatHost } from './ChatHost.tsx';
 import { MutualMoment } from './MutualMoment.tsx';
 import { PulseGlance } from './Pulse.tsx';
 import { Story } from './Story.tsx';
+import { Surer } from './Surer.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
@@ -323,7 +322,10 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       <div className="row"><a className="btn" href="#/people">{t.hiSee}</a></div>
     </div>
   );
-  const ask = searchStage < 3 && <NextDetail key={nextDetail(entry.self) ?? 'none'} entry={entry} onSaved={onRefresh} />;
+  // The rest of the card, one piece at a time, makes the search surer: the one place on this page that asks for a missing own
+  // detail (`Surer`, which the screen after saving uses too, so nobody is asked twice or in two wordings). Not while a twin or a
+  // possible twin waits: their question is the one thing to answer then.
+  const ask = !first && !asking && <Surer entry={entry} onSaved={onRefresh} />;
   const waiting = <>{hello}{ask}</>;
   // The private comparison is for two people who found each other somewhere else: one sentence, right below what waits.
   const way = searchStage < 3 && <p className="quiet way" data-compare-way>{t.standCompare} <a className="textlink" href="#/compare">{t.cmpNav}</a></p>;

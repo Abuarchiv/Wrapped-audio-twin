@@ -1,5 +1,7 @@
 // The form's building blocks. Fields look like rows on a Wrapped card: a small label, the value below it.
+import { useMemo } from 'react';
 import type { InputHTMLAttributes, ReactNode } from 'react';
+import { canonicalArtist, didYouMean, suggestArtists } from '../client/artists.ts';
 import { fieldId } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
 import type { ScanMark } from '../client/draft.ts';
@@ -57,17 +59,52 @@ interface SelectFieldProps extends FieldBinding {
   optional?: boolean;
   /** Text of the empty choice. */
   empty: string;
+  /** One short line under the field: what the field wants. */
+  hint?: string;
 }
-export function SelectField({ path, value, onChange, mark, label, options, optional = true, empty }: SelectFieldProps) {
+export function SelectField({ path, value, onChange, mark, label, options, optional = true, empty, hint }: SelectFieldProps) {
   const id = fieldId(path);
   return (
     <div className="field">
       <label htmlFor={id}><FieldLabel text={label} optional={optional} /></label>
-      <select className={inputClass(mark)} id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={mark === 'check' || undefined}>
+      <select className={inputClass(mark)} id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={mark === 'check' || undefined} aria-describedby={hint ? `${id}-h` : undefined}>
         <option value="">{empty}</option>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>
+      {hint && <span className="hint" id={`${id}-h`}>{hint}</span>}
       <ScanNote mark={mark} />
+    </div>
+  );
+}
+
+interface ArtistFieldProps extends FieldBinding {
+  label: string;
+  /** The artists the site's cards name often enough to suggest. */
+  known: readonly string[];
+  /** The save was refused because of this field. */
+  invalid?: boolean;
+}
+/**
+ * An artist of the connection card. Both twins have to write the name alike, so the field suggests the spellings other
+ * cards use, takes the listed spelling over once the person leaves the field (capitals, accents, "the"), and offers the
+ * listed artist a slip of a letter away. A name nobody listed stays as typed: the list only helps.
+ */
+export function ArtistField({ path, value, onChange, label, known, invalid }: ArtistFieldProps) {
+  const { t } = useSite();
+  const id = fieldId(path);
+  const options = useMemo(() => suggestArtists(known, value), [known, value]);
+  const mean = useMemo(() => didYouMean(known, value), [known, value]);
+  return (
+    <div className="field wide">
+      <label htmlFor={id}><FieldLabel text={label} optional={false} /></label>
+      <input
+        className="input" id={id} data-k={path} value={value} list={`${id}-l`} autoComplete="off" autoCapitalize="words" spellCheck={false}
+        aria-invalid={invalid || undefined} aria-describedby={mean ? `${id}-h` : undefined}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={() => { const listed = canonicalArtist(known, value); if (listed !== value) onChange(listed); }}
+      />
+      <datalist id={`${id}-l`}>{options.map((name) => <option key={name} value={name} />)}</datalist>
+      {mean && <button type="button" className="textlink did-mean" id={`${id}-h`} data-mean onClick={() => onChange(mean)}>{t.didMean(mean)}</button>}
     </div>
   );
 }

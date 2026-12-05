@@ -26,3 +26,48 @@ test('chat messages: the ways around the filter that were found are closed', () 
   assert.equal(pointsElsewhere('Dreampop since 2016, 3-hour drives'), false);
   assert.equal(pointsElsewhere('add me @bea'), true);
 });
+
+// Ordinary messages with numbers in the nine languages: dates, times, scores, ratings, years, track lengths and counts.
+// Every one of them passed before phone numbers split by / * _ , or : were refused, and every one must pass still.
+const ORDINARY = [
+  // en
+  'Track 4 is 3:45 long and I replay it daily', '7/10 for the album, 9/10 for the tour', 'Concert on 12.03.2026, doors at 19:30',
+  'Over 10,000 hours of music this year', 'My 2015/2016 era was all emo', 'Top 5: Mitski, Phoebe, Lorde, SZA, Björk', '1,2,3 go',
+  'Wrapped said 52,340 minutes, top 1% of fans', 'Spotify says 1,000,000 streams for that song', 'Seen them 3 times: 2019, 2022, 2024',
+  'Tracks 1, 2, 3, 7 and 12 are the best', 'Side A 18:42, side B 21:07', 'Times: 3:45, 4:12, 5:01, 3:58', 'tennis was 6:3 6:4 7:5',
+  'Ratings 10/10 10/10 9/10', 'Volume 1: 12 songs, 47:12 total', '5* album, 4* tour', 'mix_2024_v3 is the one', 'it was 2024: 52,340 minutes',
+  'from 2019,2020,2021 on repeat', 'Played 1,024 times, 3x more than #2', 'The podcast is 1:03:45 long', 'we met on 24/12/2025 at 6:15',
+  // de
+  'Konzert am 05.12.2026 um 20:00 Uhr', 'Platz 1 bis 3: 120.000 Minuten?', 'Seit 2016/17 höre ich das', 'Note 1,3 im Abi, 2,7 in Mathe',
+  'Das Lied hat 128 bpm, der Remix 140', 'Ich war 3x da: 2018, 2021 und 2023', 'Bewertung 8/10, Stimme 10/10', 'Wir haben 12 Songs gemeinsam',
+  // es
+  'El concierto es el 14/02/2026 a las 21:30', 'Escuché 45.231 minutos, top 2%', 'Mi canción favorita dura 4:20', 'Le doy un 9/10, la gira 10/10',
+  'Del 2019 al 2023 sin parar', 'Fuimos 4, 5 o 6 personas',
+  // pt
+  'Ouvi 87.654 minutos em 2026', 'Show dia 20/11 às 22h, 3 horas', 'Nota 8,5 pro álbum, 7,5 pro single', 'Faixa 3 tem 3:33, a 7 tem 5:55',
+  'Tô nessa desde 2014-2018', 'Top 10: 1 a 5 são Anitta',
+  // fr
+  'Concert le 18/05/2026 à 20h30', 'J’ai écouté 12 345 minutes', 'Note 17/20 pour l’album', 'Les titres 2, 4 et 9 sont les meilleurs',
+  'Je suis là depuis 2012 : 14 ans déjà', 'Il est 3h, je réécoute 2:58 de pur bonheur',
+  // it
+  'Il concerto è il 3.7.2026 alle 21:00', 'Voto 8/10, il tour 9/10', 'Ho ascoltato 33.000 minuti', 'Dal 2017 al 2020, poi basta',
+  'Canzoni 1, 2 e 3 in loop', 'Durata 3:12, 4:05 e 2:49',
+  // nl
+  'Concert op 21-06-2026 om 19:45', 'Cijfer 7,5 voor het album', 'Ik luisterde 23.456 minuten', 'Top 3: nummer 1, 2 en 3 van Froukje',
+  'Al fan sinds 2010/2011', 'Score 2-1, daarna 3:1',
+  // pl
+  'Koncert 10.10.2026 o 19:00', 'Słuchałem 15 000 minut', 'Ocena 9/10, trasa 8/10', 'Od 2018 do 2022 non stop', 'Utwory 1, 5 i 11 są najlepsze',
+  'Piosenka trwa 3:58, druga 4:01',
+  // tr
+  'Konser 15.08.2026 saat 21:00', 'Bu yıl 54.321 dakika dinledim', 'Albüme 10/10 veriyorum', '2019-2022 arası hep onu dinledim',
+  'Şarkı 3:21, remiks 4:44', '1, 2, 3 ve 7. şarkılar en iyisi',
+];
+
+test('chat messages: phone numbers split by slashes, commas, colons, stars or underscores are refused, ordinary numbers are not', () => {
+  for (const bad of [
+    '0151,2345,6789', '0151/2345/6789', '+49 151 / 2345 / 6789', '0151*2345*6789', '0151_2345_6789', '0151:2345:6789', '0151,2345/6789',
+    '+49_151_2345_6789', '0151:23 45:67 89', '+49 (151) 2345/6789', '030/123/4567', '٠١٥١/٢٣٤٥/٦٧٨٩', '０１５１／２３４５／６７８９', '0151，2345，6789',
+  ]) assert.equal(checkMessage(bad), null, bad);
+  assert.ok(ORDINARY.length >= 60);
+  for (const ok of ORDINARY) assert.equal(checkMessage(ok), ok, ok);
+});

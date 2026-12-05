@@ -155,6 +155,7 @@ export const pl: Messages = {
   profMore: 'Więcej',
   profCouldBeYou: 'To możesz być ty',
   dropKicker: 'Audio Twin',
+  homeH1: 'Znajdź swojego Audio Twin ze Spotify Wrapped',
   dropNoTwin: 'Nie ma tu twina? Wtedy zobaczysz osoby najbliższe tobie.',
   bioSaved: 'Zapisano.',
   saveShort: 'Zapisz',

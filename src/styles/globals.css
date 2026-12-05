@@ -985,6 +985,9 @@ main[data-view='pulse'] ~ .legal { width: fit-content; max-width: calc(100% - 1r
 .flow.quick { display: grid; justify-items: center; gap: 1rem; padding-top: clamp(4.6rem, 10svh, 6.5rem); text-align: center; }
 .flow.quick .step { margin: 0; }
 .flow.quick .title { margin: 0; }
+/* What the reading was not sure of, or left out, stands above the card in the colour of a warning, not tucked under a field. */
+.flow.quick > .warn { margin: 0; max-width: 22rem; }
+.flow.quick > .warn .textlink { font-weight: 600; }
 .flow.quick .pcard, .flow.notwin .pcard { width: min(62vw, 40svh * 9 / 16, 15.5rem); }
 /* The card that was just read is there to be checked: as large as the screen allows, and standing straight. */
 .flow.quick .pcard { width: min(70vw, 47svh * 9 / 16, 18rem); animation: none; }

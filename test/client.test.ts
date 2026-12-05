@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { notePeople, SEEN_MAX } from '../src/client/people-seen.ts';
-import { attention, coincidence, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
+import { attention, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
 import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCoords, fromBirthday, fromEntry, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
@@ -314,6 +314,15 @@ test('the home dot counts unanswered connections, hellos and unread messages in 
   assert.equal(attention({ status: { links } as unknown as MeResponse['status'], chats: [chat('a:e', 'twin', 3), chat('f:g', 'person', 1)], people: { visible: true, total: 5, hi: 2 } }), 7, 'one unanswered, four new messages (twin and person), two hellos');
   assert.equal(attention({ status: { links: [] } as unknown as MeResponse['status'], chats: [], people: { visible: false, total: 0, hi: 0 } }), 0);
   assert.equal(attention({ status: { links: [], candidates: [{}, {}] } as unknown as MeResponse['status'], chats: [], people: { visible: false, total: 0, hi: 0 } }), 2, 'a possible twin waits for an answer too');
+});
+
+test('the Twin tab dot counts unanswered twins and possible twins, but not possible twins next to a connected twin', () => {
+  const link = (confirm: 0 | 1 | null, connected = false) => ({ me: { confirm, share: false }, connected }) as unknown as Link;
+  const candidates = [{}, {}] as unknown as MeResponse['status']['candidates'];
+  assert.equal(twinWaiting({ links: [], candidates }), 2, 'a possible twin waits for an answer');
+  assert.equal(twinWaiting({ links: [link(null), link(1)], candidates }), 3);
+  assert.equal(twinWaiting({ links: [link(1, true)], candidates }), 0, 'the page hides possible twins once a twin is connected');
+  assert.equal(twinWaiting({ links: [], candidates: [] }), 0);
 });
 
 test('invite: the post on X carries the text, the public link and the tag, and nothing else', () => {

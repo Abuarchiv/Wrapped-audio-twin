@@ -13,7 +13,7 @@ How Wrapped Audio Twin is built and why. The [README](../README.md) has the shor
 | Contact needs two yeses | Both sides confirm the match and both say they are open to be contacted before the chat opens or either sees a name or contact detail. | [`src/domain/match.ts`](../src/domain/match.ts) |
 | The chat stays between the two | Text only: links, handles and phone numbers are refused in the browser and on the server. 30 messages an hour. Taking back the yes, blocking or deleting a card deletes the chat; "Block & report" keeps one copy for review. Mails say only that the twin wrote. | [`src/domain/chat.ts`](../src/domain/chat.ts), [`src/server/api.ts`](../src/server/api.ts) |
 | Nothing is kept forever | A card is deleted after 180 days without a change, or at once by its owner. | [`src/server/api.ts`](../src/server/api.ts) |
-| Email is opt-in | The address is confirmed first, and no card detail appears in a mail. | [`src/server/mail.ts`](../src/server/mail.ts) |
+| Email is opt-in | The address is confirmed first, and no card detail appears in a mail. Each event is mailed once per pair; a possible twin (a card naming the same two artists, no more than five people per new card, one such mail per person and day) gets the same "someone fits your card" mail as a match. | [`src/server/mail.ts`](../src/server/mail.ts) |
 | No tracking | No analytics and no third-party requests. The only cookie remembers a language picked in the footer. | [`src/server/headers.ts`](../src/server/headers.ts), [`src/proxy.ts`](../src/proxy.ts) |
 
 ## Matching

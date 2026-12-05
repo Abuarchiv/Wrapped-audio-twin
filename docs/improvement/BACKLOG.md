@@ -268,6 +268,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-013 (gleiche CSS-Datei)
 - Files: `src/components/Pulse.tsx`, `src/styles/globals.css`, `e2e/a11y.spec.ts`
+- Gebaut 2026-12-05: PR #156 (`improve/a11y-small`), je Fix ein Commit mit einem Test, der auf main rot ist. Laut Implementierer: `npm run check` 364 von 365 grün, `e2e/a11y.spec.ts` und `e2e/layout.spec.ts` 70 von 70, übrige E2E-Specs 74 von 74. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.** A11Y-03: Mit „Calm background“ startet die Infopille keinen Timer und der Equalizer steht. A11Y-09: Die Region heißt jetzt „4 countries are in.“ statt „countries are in.“.
 
 ### B-020 Drei CSS-Korrekturen für Lesbarkeit: Guide-Menü, Kontrast im Vergleich, Linie leerer Felder    [~] in Arbeit (Linie leerer Felder); Guide-Menü und Kontrast übernimmt Session team/* (Paket layout)
 - Sources: A11Y-04, A11Y-06, A11Y-11
@@ -278,6 +279,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-019 (gleiche CSS-Datei)
 - Files: `src/styles/globals.css`, `e2e/layout.spec.ts`
+- Gebaut 2026-12-05: PR #156 (`improve/a11y-small`), je Fix ein Commit mit einem Test, der auf main rot ist. Laut Implementierer: `npm run check` 364 von 365 grün, `e2e/a11y.spec.ts` und `e2e/layout.spec.ts` 70 von 70, übrige E2E-Specs 74 von 74. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.** Nur A11Y-11: Die ruhende Linie leerer Felder nutzt `--mute` (#8a8a8a), 4,77:1 statt 1,45:1; Fokus bleibt 2 px Lavendel (7,09:1). Bilder in `screenshots/a11y-small/`. Guide-Menü (A11Y-04) und Kontrast im Vergleich (A11Y-06) bleiben bei der Session team/*.
 
 ### B-021 Der E2E-Job läuft in drei Teilen und weit unter seinem Zeitlimit    [x] done
 - Sources: QA-02
@@ -391,6 +393,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-027 (gleiche Datei)
 - Files: `src/components/Shell.tsx`, `src/components/HomeStory.tsx`, `e2e/a11y.spec.ts`
+- Gebaut 2026-12-05: PR #156 (`improve/a11y-small`), je Fix ein Commit mit einem Test, der auf main rot ist. Laut Implementierer: `npm run check` 364 von 365 grün, `e2e/a11y.spec.ts` und `e2e/layout.spec.ts` 70 von 70, übrige E2E-Specs 74 von 74. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.** A11Y-07: Das `<nav>` erscheint nur noch mit Link. A11Y-10: Nach „Zurück“ zur Startseite liegt der Fokus auf der h1, beim ersten Laden nicht.
 
 ### B-032 Aufräumen im Frontend: Schriften-Cache, tote CSS-Klassen, Listener der Startseite    [ ] open
 - Sources: FE-05, FE-06, FE-07

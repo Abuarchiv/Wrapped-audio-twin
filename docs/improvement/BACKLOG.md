@@ -59,6 +59,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Branch: `improve/profile-leak`. Files: `src/domain/people.ts`, `src/server/api.ts`, `test/advance.test.ts`, `test/abuse.test.ts`
+- Stand 2026-12-05: PR #139 nach zwei Review-Runden mit „changes needed“; die Nachbesserung 7ead259 (Schreibweisen ohne Leerzeichen, unsichtbare Zeichen, umgedrehte Namen, Cache je Karte) ist gepusht, aber **noch nicht nachgeprüft**. Nicht mergen, bevor ein dritter Review durch ist.
 
 ### B-002 Eine Mail im Versand macht Abbestellen und Löschen nicht mehr rückgängig    [x] done
 - Sources: BE-01, DB-01, BE-05
@@ -146,7 +147,7 @@ gewichtet.
 - Depends on: B-002 (gleiche Funktion `tell`)
 - Files: `src/server/api.ts`, `.github/workflows/uptime.yml`, `test/api.test.ts`, `docs/architecture.md`
 
-### B-009 Wer seine Karte von Hand tippt, lädt keine Texterkennung    [~] in Arbeit
+### B-009 Wer seine Karte von Hand tippt, lädt keine Texterkennung    [x] done (CI-E2E beim letzten Blick offen)
 - Sources: FE-01
 - Problem: Der Effekt in `src/components/Flow.tsx:348-354` wärmt die Texterkennung auch auf `#/add?type` vor; das kostet 4,9 MB (Englisch) bis 6,3 MB (Deutsch) Datenvolumen und einen WebAssembly-Worker, obwohl kein Bild gewählt wird.
 - Change: Die Bedingung lautet `if (mode !== 'new' || typing || slowConnection()) return;`, mit `typing` in den Abhängigkeiten.
@@ -155,6 +156,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/components/Flow.tsx`, `e2e/site.spec.ts`
+- Gebaut 2026-12-05: PR #149 (`improve/typed-no-ocr`), eine Bedingung in `Flow.tsx` und ein E2E-Test. Gemessen vom Implementierer: `/vendor/` auf dem Tipp-Weg 4.453.731 B (en) und 5.784.647 B (de) vorher, 0 B nachher; Screenshot-Weg unverändert. `npm run check` 364 von 365 grün. Review durch den Orchestrator (Diff gelesen, 3 Zeilen), kein eigener Review-Agent. E2E der CI beim letzten Blick noch nicht fertig: vor dem Merge `gh pr checks 149` ansehen.
 
 ### B-010 Die Datenschutzerklärung nennt keine Kopie ohne Löschfrist mehr    [ ] open
 - Sources: SEC-03
@@ -176,7 +178,7 @@ gewichtet.
 - Depends on: B-002 (gleiche Funktion `tell`)
 - Files: `src/server/api.ts`, `test/api.test.ts`
 
-### B-012 Ein Link in die App zeigt sofort ein Ladezeichen statt einer leeren Seite    [~] in Arbeit
+### B-012 Ein Link in die App zeigt sofort ein Ladezeichen statt einer leeren Seite    [x] done (CI-E2E beim letzten Blick offen)
 - Sources: UX-02
 - Problem: `public/route.js:14` versteckt bei jedem `#/…`-Link den Inhalt, bis die App übernimmt (`src/styles/globals.css:1229`); auf schwachem Netz sieht man etwa 10 s eine dunkle Seite ohne Zeichen und hält den privaten Link für kaputt.
 - Change: Ein Ladezeichen nur aus CSS (`body::after` mit den drei Balken von `.quiet.loading`, ohne Text) erscheint, solange `html[data-app]` gesetzt ist. Das Verstecken selbst bleibt, wie in `public/route.js:3-5` begründet.
@@ -185,6 +187,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/styles/globals.css`, `e2e/layout.spec.ts`
+- Gebaut 2026-12-05: PR #150 (`improve/deep-link-mark`), ein CSS-Block und ein E2E-Test. Vorher 3,3 s bis 7,6 s dunkle Seite ohne Zeichen (gedrosselt auf 400 kbit/s), jetzt drei Balken in der Mitte, die mit der App-Ansicht verschwinden; CLS unverändert. Bilder in `screenshots/B-012/`. `npm run check` 364 von 365 grün, `e2e/layout.spec.ts` 58 von 58 lokal. Review durch den Orchestrator (Diff und Bild gelesen), kein eigener Review-Agent. E2E der CI beim letzten Blick noch nicht fertig: vor dem Merge `gh pr checks 150` ansehen.
 
 ### B-013 Auf dem iPhone zoomt kein Feld, und eine Überschrift bekommt keinen dunklen Kasten    [x] done (UX-03), UX-04 übernimmt Session team/*
 - Sources: UX-03, UX-04
@@ -206,6 +209,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/domain/chat.ts`, `test/chat.test.ts`
+- Stand 2026-12-05: PR #137 nach drei Review-Runden. Runde 3 fand eine Lücke (4 oder mehr Leerzeichen zwischen Zifferngruppen); behoben in c88d773 durch den Orchestrator nach Vorgabe des Reviewers, dessen 90 Leerzeichen-Varianten danach gleich antworten wie vor dem Tempo-Fix, 30 ungesehene Nummern 0 durchgelassen, 30 gewöhnliche Sätze 0 abgelehnt, Median unter 0,1 ms bei 2.000 Zeichen. `npm run check` 368 von 369 grün. Der letzte Commit hat keine vierte Review-Runde und die CI lief beim letzten Blick noch: vor dem Merge `gh pr checks 137` ansehen.
 
 ### B-015 Die öffentliche Karte zeigt einen Punkt erst ab drei Karten    [~] in Arbeit
 - Sources: SEC-05
@@ -216,6 +220,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/server/api.ts`, `test/api.test.ts`, `docs/architecture.md`
+- Stand 2026-12-05: PR #137 nach drei Review-Runden. Runde 3 fand eine Lücke (4 oder mehr Leerzeichen zwischen Zifferngruppen); behoben in c88d773 durch den Orchestrator nach Vorgabe des Reviewers, dessen 90 Leerzeichen-Varianten danach gleich antworten wie vor dem Tempo-Fix, 30 ungesehene Nummern 0 durchgelassen, 30 gewöhnliche Sätze 0 abgelehnt, Median unter 0,1 ms bei 2.000 Zeichen. `npm run check` 368 von 369 grün. Der letzte Commit hat keine vierte Review-Runde und die CI lief beim letzten Blick noch: vor dem Merge `gh pr checks 137` ansehen.
 
 ### B-016 Kartenschalter haben ein Limit    [>] übernimmt Session team/* (PR #144)
 - Sources: BE-08

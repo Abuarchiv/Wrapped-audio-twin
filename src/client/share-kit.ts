@@ -4,6 +4,7 @@
 import type { Locale } from '../domain/locales.ts';
 import type { Messages } from '../i18n/index.ts';
 import { PUBLIC_INVITE_URL, xIntent } from './invite.ts';
+import type { PlaceIndex } from './places.ts';
 import { clueRows } from './poster-text.ts';
 import type { PosterClaim, PosterTexts } from './poster-text.ts';
 import { cluesOfClaim, recognitionLink } from './recognition.ts';
@@ -15,8 +16,19 @@ export const NETWORKS = ['whatsapp', 'telegram', 'reddit', 'x'] as const;
 export type Network = (typeof NETWORKS)[number];
 export const NETWORK_NAMES: Record<Network, string> = { whatsapp: 'WhatsApp', telegram: 'Telegram', reddit: 'Reddit', x: 'X' };
 
-/** A post on X is 280 characters with its link (counted as 23) and the tag. Reddit's title may be longer; one limit serves all. */
-const MAX_TEXT = 245;
+/**
+ * A post on X is 280 characters: this text, a space, the link (counted as 23), a space and the tag "#AudioTwin" (10).
+ * That is 245 + 1 + 23 + 1 + 10, so the longest post lands exactly on the limit. Reddit's title may be longer; one limit serves all.
+ * Characters that X counts double (Chinese, Japanese, Korean) could tip it over: the clues are place names and a first artist, which a post in our nine languages rarely writes in them.
+ */
+export const MAX_TEXT = 245;
+
+/** The country a post for this card is written for: the card's own, or the one its place is in. Null when neither says. */
+export function twinCountry(claim: PosterClaim, index: PlaceIndex): string | null {
+  if (claim.country) return claim.country;
+  // Only a name that is one city: a guess from coordinates could land across a border and write to the wrong country.
+  return (claim.place?.label ? index.resolve(claim.place.label)?.cc : null) ?? null;
+}
 
 /**
  * The post for a twin card, in the language of `t`. Without any clue on the card it is the plain invitation, which

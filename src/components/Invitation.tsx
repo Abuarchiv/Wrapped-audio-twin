@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { copyPosterImage, shareInvitation } from '../client/invite.ts';
 import type { PosterClaim } from '../client/poster-text.ts';
 import { POSTER_FILE } from '../client/poster.ts';
+import { cluesWanted, subscribeClues } from '../client/poster-pref.ts';
+import { cluesOfClaim } from '../client/recognition.ts';
 import { NETWORKS, NETWORK_NAMES, networkUrl, postFor } from '../client/share-kit.ts';
 import { LOCALE_NAMES } from '../domain/locales.ts';
 import { useApp } from './app-context.ts';
-import { useCopy, useTwinTexts } from './hooks.ts';
+import { useCopy, useTwinCountry, useTwinTexts } from './hooks.ts';
 import type { DrawnPoster } from './PosterPreview.tsx';
 
 interface InvitationProps {
@@ -19,17 +21,26 @@ interface InvitationProps {
 
 /**
  * Inviting the twin: a post written for where the twin lives, with a link that asks them "Is this you?", and plain links
- * to the networks that post can go to. Nothing in it carries the private key or anything about the owner; it says
- * only what Wrapped already printed on the twin's card.
+ * to the networks that post can go to. Nothing in it carries the private key or the owner's name, place or card; it says
+ * only what Wrapped already printed on the twin's card, and only while the switch under the poster lets the clues out:
+ * turned off, the text, the four links, the copy and the link are the plain invitation, in the sender's own language.
  */
 export function Invitation({ poster, bare = false, claim }: InvitationProps) {
   const { t, locale } = useApp();
   const [status, setStatus] = useState('');
   const copy = useCopy(setStatus, t.copied);
+  const country = useTwinCountry(claim);
+  // The switch under the poster governs what is posted, not only the picture.
+  const cluesOn = useSyncExternalStore(subscribeClues, cluesWanted, () => true);
+  const named = useMemo(() => (cluesOn && claim ? { ...claim, country: claim.country ?? country } : null), [cluesOn, claim, country]);
+  const onCard = claim != null && cluesOfClaim(claim) !== null;
+  const hasClues = onCard && named !== null;
   // The twin lives in another country: the words are theirs, whatever the sender reads.
-  const twin = useTwinTexts(claim?.country);
-  const post = useMemo(() => postFor(twin.t, twin.locale, claim), [twin.t, twin.locale, claim]);
+  const twin = useTwinTexts(country, hasClues);
+  const post = useMemo(() => postFor(twin.t, twin.locale, named), [twin.t, twin.locale, named]);
   const { text, url } = post;
+  // Until the twin's language has arrived the words would be the sender's: a tap now would post them without a note.
+  const ready = twin.ready;
 
   const share = async (): Promise<void> => {
     const file = poster ? new File([poster.blob], POSTER_FILE, { type: 'image/jpeg' }) : null;
@@ -52,19 +63,21 @@ export function Invitation({ poster, bare = false, claim }: InvitationProps) {
     <div className="invite">
       {!bare && <><h2 id="inv">{t.invite}</h2><p className="quiet">{t.inviteText}</p></>}
       <div className="row">
-        <button type="button" className="btn" data-invite onClick={() => void share()}>{bare ? t.postCard : t.shareBtn}</button>
+        <button type="button" className="btn" data-invite disabled={!ready} onClick={() => void share()}>{bare ? t.postCard : t.shareBtn}</button>
         {poster !== undefined && <button type="button" className="btn-line" data-poster disabled={!poster} onClick={savePoster}>{t.savePoster}</button>}
       </div>
       {/* Plain links: no script of another site and no request to it until a tap. */}
       <div className="row nets" data-nets>
         {NETWORKS.map((network) => (
-          <a key={network} className="btn-line" data-net={network} href={networkUrl(network, post)} target="_blank" rel="noopener noreferrer" aria-label={t.shareOn(NETWORK_NAMES[network])}>{NETWORK_NAMES[network]}</a>
+          // No address until the words are final: a link that is already live could be tapped with the wrong language in it.
+          <a key={network} className="btn-line" data-net={network} href={ready ? networkUrl(network, post) : undefined} aria-disabled={ready ? undefined : true} role={ready ? undefined : 'link'} target="_blank" rel="noopener noreferrer" aria-label={t.shareOn(NETWORK_NAMES[network])}>{NETWORK_NAMES[network]}</a>
         ))}
-        <button type="button" className="btn-line" data-copy={url} onClick={() => void copy(`${text} ${url}`)}>{t.copyPost}</button>
+        <button type="button" className="btn-line" data-copy={url} disabled={!ready} onClick={() => void copy(`${text} ${url}`)}>{t.copyPost}</button>
       </div>
       <p className="hint" data-share-note>
-        {twin.locale !== locale && <span data-share-lang>{t.shareLangNote(LOCALE_NAMES[twin.locale])}</span>}
-        <span>{t.shareAdvice}</span>
+        {twin.failed ? <span data-share-lang="failed">{t.shareLangFailed(LOCALE_NAMES[twin.wanted], LOCALE_NAMES[twin.locale])}</span>
+          : hasClues && twin.locale !== locale && <span data-share-lang>{t.shareLangNote(LOCALE_NAMES[twin.locale])}</span>}
+        {onCard && !cluesOn ? <span data-share-off>{t.shareCluesOff}</span> : <span>{t.shareAdvice}</span>}
       </p>
       <p className="status-live" aria-live="polite">{status}</p>
     </div>

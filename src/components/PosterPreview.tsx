@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { POSTER_SIZE, makePoster } from '../client/poster.ts';
+import { cluesWanted, subscribeClues, wantClues } from '../client/poster-pref.ts';
 import { hasClues, posterClues } from '../client/poster-text.ts';
 import type { PosterClaim } from '../client/poster-text.ts';
 import type { Locale } from '../domain/locales.ts';
 import { useApp } from './app-context.ts';
-import { useTwinTexts } from './hooks.ts';
+import { useTwinCountry, useTwinTexts } from './hooks.ts';
 
 export interface DrawnPoster { blob: Blob; url: string }
 export interface PosterOffer {
@@ -23,13 +24,9 @@ export interface PosterOffer {
   drawing: boolean;
 }
 
-const PREF_KEY = 'wat.posterClues', LOOK_KEY = 'wat.posterLook';
+const LOOK_KEY = 'wat.posterLook';
 const readLook = (): number => {
   try { return Number(localStorage.getItem(LOOK_KEY)) || 0; } catch { return 0; }
-};
-const readPref = (): boolean => {
-  // The card is made to be posted so the twin recognises it: the clue side is up unless its owner turned it down.
-  try { return localStorage.getItem(PREF_KEY) !== 'off'; } catch { return true; }
 };
 type Side = 'plain' | 'story';
 interface Sides { claim: PosterClaim | null; locale: Locale; look: number; plain: DrawnPoster | null; story: DrawnPoster | null }
@@ -39,20 +36,18 @@ interface Sides { claim: PosterClaim | null; locale: Locale; look: number; plain
  * with the twin's clues, which is turned up only after the owner opts in. Both are drawn again when the language or
  * the claim changes. `null` draws the one side that is the same for everyone; `undefined` draws nothing.
  * The words on it are in the language of the twin's country (English where it has none of ours), not of whoever
- * sends it: a twin reads the card that was written for them.
+ * sends it: a twin reads the card that was written for them. The language stays when the clue side is turned down: the
+ * picture would otherwise be drawn again, and revoke the one a person is about to save, at every tap on the switch.
  */
 export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOffer {
-  const { t, locale, ready } = useTwinTexts(claim?.country);
-  const [wanted, setWanted] = useState(readPref);
+  const wanted = useSyncExternalStore(subscribeClues, cluesWanted, () => true);
+  const country = useTwinCountry(claim);
+  const { t, locale, ready } = useTwinTexts(country);
   const [sides, setSides] = useState<Sides | null>(null);
   const [look, setLook] = useState(readLook);
   const shuffle = (): void => {
     setLook(look + 1);
     try { localStorage.setItem(LOOK_KEY, String(look + 1)); } catch { /* the look just does not stick */ }
-  };
-  const setClues = (on: boolean): void => {
-    setWanted(on);
-    try { localStorage.setItem(PREF_KEY, on ? 'on' : 'off'); } catch { /* the choice just does not stick */ }
   };
   const flippable = useMemo(() => claim != null && hasClues(posterClues(claim, t, locale)), [claim, t, locale]);
   useEffect(() => {
@@ -62,7 +57,7 @@ export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOff
     const draw = async (): Promise<void> => {
       // The side that is turned up first; the other one follows once the page has settled, because each drawing
       // holds a WebGL context of its own and keeps a slow device busy for a moment.
-      const order: Side[] = !flippable ? ['plain'] : readPref() ? ['story', 'plain'] : ['plain', 'story'];
+      const order: Side[] = !flippable ? ['plain'] : cluesWanted() ? ['story', 'plain'] : ['plain', 'story'];
       for (const side of order) {
         if (side !== order[0]) await new Promise((resolve) => setTimeout(resolve, 1400));
         if (!live) return;
@@ -80,7 +75,7 @@ export function usePosterOffer(claim: PosterClaim | null | undefined): PosterOff
   // A card in its old look stays up until the new one is drawn: an empty frame in between would look like a fault.
   const current = sides && sides.claim === claim && sides.locale === locale ? sides : null;
   const clues = wanted && flippable, plain = current?.plain ?? null, story = current?.story ?? null;
-  return { poster: clues ? story : plain, plain, story, clues, setClues, flippable, shuffle, drawing: current !== null && current.look !== look };
+  return { poster: clues ? story : plain, plain, story, clues, setClues: wantClues, flippable, shuffle, drawing: current !== null && current.look !== look };
 }
 
 /**

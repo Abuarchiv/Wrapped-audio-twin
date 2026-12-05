@@ -102,9 +102,13 @@ flowchart LR
   artist, never the second one, never anything about the sender) can travel in the fragment of `/#/you?…`. The page
   that opens shows them in the reader's language and asks "Is this you?"; nothing is sent, looked up or stored, so
   there is no row to delete. "That's me" copies the clues into the reader's own draft (`src/client/recognition.ts`);
-  they are saved only if the reader saves a card. Everything read from the fragment is untrusted and checked field by
-  field. The share kit (`src/client/share-kit.ts`) hands the post to WhatsApp, Telegram, Reddit and X as plain links,
-  written in the language of the twin's country (`twinLocale`), English where it is none of ours.
+  they are saved only if the reader saves a card. The join month and the artist are not copied: the link is the
+  sender's claim word for word, so what it carries cannot also be what proves the reader is the twin, and a month both
+  cards share is what matching counts as a rare detail. Everything read from the fragment is untrusted and checked
+  field by field, a place only when it is a city in the place index. The share kit (`src/client/share-kit.ts`) hands
+  the post to WhatsApp, Telegram, Reddit and X as plain links, written in the language of the twin's country
+  (`twinLocale`), English where it is none of ours. It follows the poster's clue switch (`src/client/poster-pref.ts`):
+  with the clues off, text, links, copy and picture carry nothing about the twin, not even its language.
 - **Links in emails come from configuration** (`PUBLIC_URL`), never from a request header.
 - **Storage under concurrency.** Each instance keeps a snapshot of all cards in memory. It is read once at a time
   (requests that arrive meanwhile wait for that read), built aside and swapped in whole, so no request ever sees a

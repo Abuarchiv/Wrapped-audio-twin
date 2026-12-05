@@ -109,13 +109,14 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   expect(twin.toServer.filter((line) => line.includes('/api/') && /Berlin|First|Secret/.test(line)), 'nothing of the clues was sent to the server').toEqual([]);
   expect(await pulse(), 'and no row was stored for the question').toBe(before);
 
-  // "That's me": the clues are the reader's own details, and the draft holds them.
+  // "That's me": the clues are the reader's own details, and the draft holds them. The note names what the link carried and nothing else.
   await twin.page.click('[data-rec-yes]');
   await expect(twin.page).toHaveURL(/#\/add\?from=you$/);
   await expect(twin.page.locator('[data-carried]')).toContainText('Berlin');
   await expect(twin.page.locator('[data-carried]')).toContainText('28');
+  await expect(twin.page.locator('[data-carried]'), 'the join month is not carried: it is the reader\'s to type').not.toContainText('Juni');
   await twin.page.click('[data-full]');
-  // The twin's own Wrapped cards: someone else entirely (a twin in Tokyo). The details from the link fill the "you" part.
+  // The twin's own Wrapped cards: the card about the sender (who lives in Porto), as a real twin would have it.
   const place = async (id: string, typed: string): Promise<void> => {
     await twin.page.fill(id, typed);
     const option = twin.page.locator(`#cities option[value^="${typed}" i]`).first();
@@ -123,8 +124,9 @@ test('the share kit writes for where the twin lives, and the link it carries ope
     await twin.page.fill(id, (await option.getAttribute('value')) ?? '');
     await twin.page.locator(id).blur();
   };
-  await place('#f-claim-place', 'Tokyo');
-  await twin.page.fill('#f-claim-age', '40');
+  await place('#f-claim-place', 'Porto');
+  await twin.page.fill('#f-claim-age', '31');
+  await twin.page.selectOption('#f-claim-sign', 'taurus');
   await twin.page.click('#next');
   await twin.page.fill('#f-claim-a1', `${tag} First`);
   await twin.page.fill('#f-claim-a2', `${tag} Secret`);
@@ -135,8 +137,9 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   await expect(twin.page.locator('#f-self-age')).toHaveValue('28');
   await expect(twin.page.locator('#f-self-sign')).toHaveValue('leo');
   await expect(twin.page.locator('#f-self-listen')).toHaveValue('evening');
-  await expect(twin.page.locator('#f-self-jm')).toHaveValue('6');
   await expect(twin.page.locator('#f-self-jy')).toHaveValue('2019');
+  await expect(twin.page.locator('#f-self-jm'), 'the month is left for the reader').toHaveValue('');
+  await twin.page.selectOption('#f-self-jm', '6');
   await twin.page.click('#next');
   await twin.page.click('#next');
   await twin.page.check('[data-k="consent"]');
@@ -147,9 +150,48 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   const saved = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key2}` } })).json()) as { entry: { self: Record<string, unknown>; claim: Record<string, unknown> } };
   expect(saved.entry.self).toMatchObject({ country: 'DE', age: 28, sign: 'leo', listen: 'evening', joined: { y: 2019, m: 6 } });
   expect((saved.entry.self.place as { label: string }).label).toMatch(/Berlin/);
-  expect(saved.entry.claim, 'the card about the reader\'s own twin is what they typed').toMatchObject({ country: 'JP', age: 40 });
+  expect(saved.entry.claim, 'the card about the reader\'s own twin is what they typed').toMatchObject({ country: 'PT', age: 31 });
   expect(await pulse(), 'the card exists now, and only because the twin saved it').toBe(before + 1);
+  // And the two cards find each other: the sender's search now shows this person, and this person's shows the sender.
+  const search = async (token: string): Promise<{ links: { kind: string }[] }> =>
+    ((await (await request.get('/api/me/', { headers: { authorization: `Bearer ${token}` } })).json()) as { status: { links: { kind: string }[] } }).status;
+  expect((await search(key)).links.map((l) => l.kind)).toEqual(['mutual']);
+  expect((await search(key2 ?? '')).links.map((l) => l.kind)).toEqual(['mutual']);
   await twin.context.close();
+  expect(problems).toEqual([]);
+});
+
+test('someone who says "That\'s me" without being the twin saves a card that finds nobody: the proof is on the connection card, not in the link', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  const tag = `S${Date.now().toString(36)}`;
+  const key = await senderCard(request, tag, berlinTwin(tag));
+  const stranger = await visit(browser, 'en-US');
+  const problems = watch(stranger.page);
+  await stranger.page.goto('/#/you?p=Berlin&c=DE&a=28&s=leo&l=evening&j=2019-6');
+  await stranger.page.click('[data-rec-yes]');
+  await stranger.page.click('[data-full]');
+  // Their own twin card is somebody else entirely, and they have never seen the sender's connection card.
+  await stranger.page.fill('#f-claim-place', 'Tokyo');
+  await stranger.page.fill('#f-claim-age', '40');
+  await stranger.page.click('#next');
+  await stranger.page.fill('#f-claim-a1', `${tag} Foo`);
+  await stranger.page.fill('#f-claim-a2', `${tag} Bar`);
+  await stranger.page.click('#next');
+  await stranger.page.click('#next');
+  await expect(stranger.page.locator('#f-self-jm')).toHaveValue('');
+  await stranger.page.click('#next');
+  await stranger.page.click('#next');
+  await stranger.page.check('[data-k="consent"]');
+  await stranger.page.click('#next');
+  await expect(stranger.page).toHaveURL(/#\/saved$/);
+  const key2 = await stranger.page.evaluate(() => localStorage.getItem('wat.key')) ?? '';
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key2}` } })).json()) as { entry: { self: { joined: { y: number; m: number | null } } }; status: { links: unknown[] } };
+  expect(me.entry.self.joined, 'the year came from the link, the month did not').toEqual({ y: 2019, m: null });
+  expect(me.status.links, 'no card of anyone is shown to them').toEqual([]);
+  expect(JSON.stringify(me.status), 'least of all the second artist').not.toContain(`${tag} Secret`);
+  const sender = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { status: { links: unknown[] } };
+  expect(sender.status.links, 'and the sender sees nobody they could take for their twin').toEqual([]);
+  await stranger.context.close();
   expect(problems).toEqual([]);
 });
 
@@ -177,6 +219,20 @@ test('"Not me" says thanks and offers the normal way in, and a hostile or empty 
     await expect(asked.page.locator('main')).not.toContainText('evil.example');
     await expect(asked.page.locator('[data-recognise] a.btn')).toHaveAttribute('href', '#/add');
   }
+  // A place that is not a city is not a place: a sentence there is dropped, and a link with nothing else is incomplete.
+  await asked.page.goto('/#/you?p=Your%20Spotify%20account%20is%20locked%3A%20reply%20to%20support&a=28');
+  await expect(asked.page.locator('[data-recognise="ask"] .facts .v')).toHaveText(['28']);
+  await expect(asked.page.locator('main')).not.toContainText('locked');
+  await asked.page.goto('/#/you?p=Nowhereville');
+  await asked.page.reload();
+  await expect(asked.page.locator('[data-recognise="bad"] h1')).toHaveText(MESSAGES.en.recBad);
+  // A city in a country it is not in is not shown either, but a city the link gives no country for gets its own.
+  await asked.page.goto('/#/you?p=Berlin&c=US&a=28');
+  await expect(asked.page.locator('[data-recognise="ask"] .facts .v')).toHaveText(['United States', '28']);
+  await asked.page.goto('/#/you?p=Berlin&a=28');
+  await expect(asked.page.locator('[data-recognise="ask"] .facts .v')).toHaveText(['Berlin, Germany', '28']);
+  // Nobody here has a card: no word about a second one.
+  await expect(asked.page.locator('[data-rec-have]')).toHaveCount(0);
   // One bad fact among good ones: the rest still asks the question.
   await asked.page.goto('/#/you?a=28&r=%3Cb%3E&s=leo');
   await expect(asked.page.locator('[data-recognise="ask"] .facts .v')).toHaveText(['28', MESSAGES.en.signs[4] ?? '']);
@@ -205,4 +261,80 @@ test('a twin in a country with none of our languages gets English, whatever the 
   await sender.page.click('[data-nets] [data-copy]');
   expect(await sender.page.evaluate(() => navigator.clipboard.readText())).toBe(`${text} ${new URL(await sender.page.locator('[data-net="telegram"]').getAttribute('href') ?? '').searchParams.get('url')}`);
   await sender.context.close();
+});
+
+test('with the clue side turned off, nothing about the twin is posted: not in the text, the four links, the copy or the picture', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  const tag = `O${Date.now().toString(36)}`;
+  const key = await senderCard(request, tag, berlinTwin(tag));
+  const sender = await visit(browser, 'en-US', key);
+  await sender.context.addInitScript(() => localStorage.setItem('wat.posterClues', 'off'));
+  const problems = watch(sender.page);
+  await sender.page.goto('/#/saved');
+  await expect(sender.page.locator('[data-nets] [data-net="telegram"][href]')).toBeVisible();
+  const everything = async (): Promise<string> => (await sender.page.locator('[data-net]').evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).href))).map((href) => decodeURIComponent(href)).join('\n');
+  const off = await everything();
+  for (const clue of ['Berlin', 'Germany', `${tag} First`, 'Leo', 'Evening', '2019', '28', '#/you', 'Deutsch']) expect(off, `"${clue}" stays off while the switch is off`).not.toContain(clue);
+  expect(off).toContain(MESSAGES.en.inviteMsg);
+  expect(off).toContain(`${PUBLIC}/#/add`);
+  await expect(sender.page.locator('[data-share-off]')).toHaveText(MESSAGES.en.shareCluesOff);
+  await expect(sender.page.locator('[data-share-lang]'), 'the words are the sender\'s own, so there is no language to explain').toHaveCount(0);
+  await sender.context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await sender.page.click('[data-nets] [data-copy]');
+  expect(await sender.page.evaluate(() => navigator.clipboard.readText())).toBe(`${MESSAGES.en.inviteMsg} ${PUBLIC}/#/add`);
+  await expect(sender.page.locator('[data-poster]')).toBeEnabled();
+  const poster = (await sender.drawn()).join(' ');
+  expect(poster).not.toContain('Berlin');
+  // Turning the clues on again (a tap on the poster) puts them back, with the twin's language, without a reload.
+  await sender.page.locator('.pcard[data-flippable]').click();
+  await expect.poll(everything).toContain('#/you');
+  expect(await everything()).toContain(MESSAGES.de.shareWanted);
+  await expect(sender.page.locator('[data-share-off]')).toHaveCount(0);
+  await sender.context.close();
+  expect(problems).toEqual([]);
+});
+
+test('while the twin\'s language is on its way the links wait, and when it cannot be fetched the page says which language the text is in', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  const tag = `D${Date.now().toString(36)}`;
+  const key = await senderCard(request, tag, berlinTwin(tag));
+
+  // Slow: five seconds. Until it has arrived no link has an address and nothing can be posted in the wrong language.
+  const slow = await visit(browser, 'en-US', key);
+  let release: () => void = () => undefined;
+  const arrives = new Promise<void>((resolve) => { release = resolve; });
+  await slow.context.route(/texts-de/, async (route) => { await arrives; await route.continue(); });
+  await slow.page.goto('/#/saved');
+  const links = slow.page.locator('[data-nets] [data-net]');
+  await expect(links).toHaveCount(4);
+  await slow.page.waitForTimeout(800);
+  for (const link of await links.all()) {
+    await expect(link).not.toHaveAttribute('href', /.+/);
+    await expect(link).toHaveAttribute('aria-disabled', 'true');
+  }
+  await expect(slow.page.locator('[data-invite]')).toBeDisabled();
+  await expect(slow.page.locator('[data-nets] [data-copy]')).toBeDisabled();
+  release();
+  await expect(slow.page.locator('[data-net="telegram"]')).toHaveAttribute('href', /text=Ich%20suche/);
+  await expect(slow.page.locator('[data-invite]')).toBeEnabled();
+  await slow.context.close();
+
+  // Failed: the sender's own language, and a note that says so instead of the advice alone.
+  const failed = await visit(browser, 'en-US', key);
+  await failed.context.route(/texts-de/, (route) => route.abort());
+  await failed.page.goto('/#/saved');
+  await expect(failed.page.locator('[data-share-lang="failed"]')).toHaveText(MESSAGES.en.shareLangFailed('Deutsch', 'English'));
+  const text = new URL(await failed.page.locator('[data-net="telegram"]').getAttribute('href') ?? '').searchParams.get('text') ?? '';
+  expect(text).toContain(MESSAGES.en.shareWanted);
+  expect(text, 'the clues are still the twin\'s').toContain('Berlin');
+  await failed.context.close();
+});
+
+test('someone who already has a card here is told that "That\'s me" starts a second one', async ({ browser, request }) => {
+  const tag = `R${Date.now().toString(36)}`;
+  const key = await senderCard(request, tag, berlinTwin(tag));
+  const returning = await visit(browser, 'en-US', key);
+  await returning.page.goto('/#/you?p=Berlin&c=DE&a=28');
+  await expect(returning.page.locator('[data-rec-have]')).toHaveText(MESSAGES.en.recHaveCard(MESSAGES.en.mine));
+  await returning.context.close();
 });

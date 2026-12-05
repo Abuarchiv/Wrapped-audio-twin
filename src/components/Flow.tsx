@@ -9,7 +9,7 @@ import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
-import { ownFacts } from '../client/recognition.ts';
+import { forgetCarried, ownFacts, peekCarried } from '../client/recognition.ts';
 import { parseSummary, parseWrapped, scanImages, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
@@ -43,8 +43,9 @@ export function Flow(props: FlowProps) {
   /** A new card starts as one screen: the screenshots read, the card shown, one button. The full form is one link away. */
   /** "#/add?type": someone chose to type. They get the form at once, and Back leads to where they came from. */
   const [typing] = useState(() => parseHash(hashStore.get()).params.has('type'));
-  /** "#/add?from=you": "That's me" on a recognition link brought details of the person; they are told which. */
-  const [fromLink] = useState(() => mode === 'new' && parseHash(hashStore.get()).params.get('from') === 'you');
+  /** "#/add?from=you": "That's me" on a recognition link brought details of the person; they are told which, and only those. */
+  const [carried] = useState(() => (mode === 'new' && parseHash(hashStore.get()).params.get('from') === 'you' ? peekCarried() : null));
+  useEffect(() => { forgetCarried(); }, []);
   // Changing a card starts the same way: more screenshots are the usual reason to come back.
   const [full, setFull] = useState(mode === 'compare' || (mode === 'new' && (newCardStep > 0 || typing)));
   const stepCount = mode === 'compare' ? COMPARE_STEP_COUNT : STEP_COUNT;
@@ -349,7 +350,7 @@ export function Flow(props: FlowProps) {
         <div className="step">
           <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{ready ? t.qTitle : t.qPick}</h1>
           {!ready && <p className="quiet">{t.qPickText}</p>}
-          {fromLink && ownFacts(draft.self, t, locale) && <p className="hint" data-carried>{t.recCarried(ownFacts(draft.self, t, locale))}</p>}
+          {carried && <p className="hint" data-carried>{t.recCarried(ownFacts(carried, t, locale))}</p>}
         </div>
         {scanProblem && <p className="error wide" role="alert" data-scan-problem>{scanProblem}</p>}
         {ready && <DraftCard draft={draft} />}

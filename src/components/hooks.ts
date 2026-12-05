@@ -5,6 +5,8 @@ import type { HashRoute } from '../client/hash-route.ts';
 import { places } from '../client/places.ts';
 import type { PlaceIndex } from '../client/places.ts';
 import { session } from '../client/session.ts';
+import type { PosterClaim } from '../client/poster-text.ts';
+import { twinCountry } from '../client/share-kit.ts';
 import { loadTexts } from '../client/twin-texts.ts';
 import type { Locale } from '../domain/locales.ts';
 import { twinLocale } from '../domain/preferred-locale.ts';
@@ -59,24 +61,46 @@ export function useCopy(say: (message: string) => void, copied: string): (text: 
 
 export const prefersReducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export interface TwinTexts { t: Messages; locale: Locale; /** The texts of the twin's language have arrived: until then these are the reader's own. */ ready: boolean }
+export interface TwinTexts {
+  t: Messages;
+  locale: Locale;
+  /** The texts are final: the twin's language has arrived, or it was given up on. Until then these are the reader's own, and a post written with them would be in the wrong language. */
+  ready: boolean;
+  /** The twin's language could not be fetched: `t` and `locale` are the reader's own for good, which the page should say. */
+  failed: boolean;
+  /** The language that was wanted, whether or not it arrived. */
+  wanted: Locale;
+}
 
 /**
  * The texts a post and a poster for a twin in `country` are written in: that country's language where it is one of
- * ours, otherwise English (see `twinLocale`). The reader's own language needs no download.
+ * ours, otherwise English (see `twinLocale`). The reader's own language needs no download. With `follow` off nothing
+ * about the twin goes out, so nothing about the twin (not even the language, which says the country) picks the words.
  */
-export function useTwinTexts(country: string | null | undefined): TwinTexts {
+export function useTwinTexts(country: string | null | undefined, follow = true): TwinTexts {
   const { t, locale } = useApp();
-  const wanted = twinLocale(country);
+  const wanted = follow ? twinLocale(country) : locale;
   const [loaded, setLoaded] = useState<{ locale: Locale; t: Messages | null } | null>(null);
   useEffect(() => {
     if (wanted === locale) return;
     let live = true;
-    // A language that cannot be fetched leaves the reader's own: a post in it still works.
+    // A language that cannot be fetched leaves the reader's own: a post in it still works, and the page says so.
     loadTexts(wanted).then((texts) => { if (live) setLoaded({ locale: wanted, t: texts }); }, () => { if (live) setLoaded({ locale: wanted, t: null }); });
     return () => { live = false; };
   }, [wanted, locale]);
-  if (wanted === locale) return { t, locale, ready: true };
-  if (loaded?.locale !== wanted) return { t, locale, ready: false };
-  return loaded.t ? { t: loaded.t, locale: wanted, ready: true } : { t, locale, ready: true };
+  if (wanted === locale) return { t, locale, ready: true, failed: false, wanted };
+  if (loaded?.locale !== wanted) return { t, locale, ready: false, failed: false, wanted };
+  return loaded.t ? { t: loaded.t, locale: wanted, ready: true, failed: false, wanted } : { t, locale, ready: true, failed: true, wanted };
+}
+
+/**
+ * The country of a twin card: the one on it, or the one of its place when the card names only the place. The cities a
+ * place could be filed under load first, so a card opened straight from a link finds it too.
+ */
+export function useTwinCountry(claim: PosterClaim | null | undefined): string | null {
+  const index = usePlaces();
+  const label = claim?.place?.label ?? '';
+  const needed = Boolean(claim && !claim.country && label);
+  useEffect(() => { if (needed) void index.ensure(label); }, [needed, label, index]);
+  return claim ? twinCountry(claim, index) : null;
 }

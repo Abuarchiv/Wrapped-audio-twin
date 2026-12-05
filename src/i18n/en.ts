@@ -254,6 +254,11 @@ export const en = {
   shareAsk: 'Is this you? Tap the link.',
   shareOn: (n: string): string => `Share on ${n}`,
   copyPost: 'Copy text and link',
+  /** Opens the text a person pastes into another finder: what follows are their twin's clues, as Wrapped showed them. */
+  findersOpen: 'Spotify Wrapped showed me this about my Audio Twin:',
+  findersCopy: 'Copy for other finders',
+  findersCopied: 'Copied. Paste it on another finder or in a post.',
+  findersNote: 'Your twin’s clues as text, to paste on other finders. Copying sends nothing.',
   shareAdvice: 'Post where your twin lives. The link shows only what Wrapped already printed on your twin card. It has no name, place or card of yours.',
   shareLangNote: (l: string): string => `Text and picture are in ${l}, so your twin can read them.`,
   shareLangFailed: (w: string, o: string): string => `${w} could not be loaded, so text and picture are in ${o}. Your twin may not be able to read them.`,

@@ -8,7 +8,7 @@ Neue Zeile pro Messung, alte Zeilen bleiben stehen. So sieht man den Verlauf.
 
 | Messtag | Zeitraum der Daten | Indexierte Seiten | In Sitemap | Klicks | Impressionen | Ø Position | Suchbegriffe |
 |---|---|---|---|---|---|---|---|
-| 2026-12-05 | 02.–03.12.2026 | Bericht „wird verarbeitet“; Stichprobe 3 von 3 Ratgeberseiten indexiert | 90 | 116 | 865 | 6,1 | 151 |
+| 2026-12-05 | 02.–03.12.2026 | Bericht „wird verarbeitet“; Stichprobe 3 von 3 Ratgeberseiten indexiert | 90 (ab 05.12. abends: 117, alle mit Status 200) | 116 | 865 | 6,1 | 151 |
 
 Woher: Search Console → Leistung (Zeitraum 7 Tage) und → Seiten. Die Daten hängen 2 Tage hinterher.
 
@@ -31,6 +31,19 @@ Unsere Position aus der Search Console (Durchschnitt, Google, alle Länder). Kon
 „Wer oben steht“: Google im Browser mit deutscher IP am 05.12.2026, `gl=us` bzw. `gl=de`, Einzelmessung (Details und Quellen in `seo-competitors.md`). Die Search-Console-Werte sind Durchschnitte über alle Länder und die ersten zwei Tage; sie fallen deshalb besser aus als die Einzelmessung.
 
 Seiten mit Impressionen: `/` 690 (Ø 5,2), `/de/` 159 (Ø 9,7), alle Ratgeberseiten zusammen unter 30. Länder vorne: Deutschland (184), USA (133), UK (49), Mexiko (38), Kanada (31).
+
+### Inhalt der Startseite, wie Google sie rendert
+
+Google führt JavaScript aus und wertet die gerenderte Seite. Bis 05.12. ersetzte die Startseite nach dem Laden ihren erklärenden Text durch die Live-Zahlen; übrig blieben fast nur Zahlen.
+
+| Messtag | Seite | Wörter gerendert | Davon erklärend | Fragen beantwortet |
+|---|---|---|---|---|
+| 2026-12-05 (vorher, live) | `/` | 232 | ca. 25 | 0 |
+| 2026-12-05 (nachher, lokal, leere Datenbank) | `/` | 384 | 270 (neuer Block) | 5 |
+| 2026-12-05 (nachher, live, nach #126 und #123) | `/` | 883 | ca. 560 | 5 (plus FAQ-Seite mit eigener Adresse) |
+| 2026-12-05 (nachher, live) | `/de/` | 810 | ca. 520 | 5 |
+
+Messen: Headless Chromium ohne GPU mit Googlebot-User-Agent, `document.body.innerText` nach `networkidle`.
 
 ### Lighthouse und Core Web Vitals (Mobil, Lighthouse 12, live)
 

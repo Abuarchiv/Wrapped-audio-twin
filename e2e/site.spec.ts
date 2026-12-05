@@ -1757,7 +1757,8 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   await expect(peek.locator('.numeral'), 'few is no big number').toHaveCount(0);
   await expect(peek.getByRole('button', { name: MESSAGES.en.peek.add }), 'the button is where the keyboard lands').toBeFocused();
   expect(asked.filter((r) => r.url.startsWith('/api/')), 'one question, which carries the three facts and nothing else').toEqual([{ url: '/api/peek/', body: JSON.stringify({ country: 'NZ', age, sign: 'capricorn' }) }]);
-  expect(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k !== 'wat.pulse')), 'asking keeps nothing on the device').toEqual([]);
+  // wat.slow is the animated background's own note that this device was too slow (set on a runner without a graphics card); it has nothing to do with the question.
+  expect(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k !== 'wat.pulse' && k !== 'wat.slow')), 'asking keeps nothing on the device').toEqual([]);
 
   // Cards then describe such a person (a year either way counts). Two say nothing: the answer is the same as for none, so no single card can be read.
   const describe = async (n: number, at: number): Promise<void> => {

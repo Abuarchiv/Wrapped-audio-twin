@@ -206,7 +206,8 @@ test('Email notifications: only after confirmation, each event once, never card 
     await s.call('PUT', '/api/me', BEA, tb);
     assert.equal(sent.length, 2);
     assert.match(sent[1]?.subject ?? '', /passt zu deiner Karte/, 'in the language of the recipient');
-    assert.doesNotMatch(JSON.stringify(sent[1]), /Bea|bea\.listens|Barcelona|Trueno|virgo/i, 'no card data in the mail');
+    // The unsubscribe code is random: it must not be searched for names (a code that happens to contain "bEa" failed this on main).
+    assert.doesNotMatch(JSON.stringify(sent[1]).replace(/c=[\w-]+/g, 'c=CODE'), /Bea|bea\.listens|Barcelona|Trueno|virgo/i, 'no card data in the mail');
     assert.match(sent[1]?.text ?? '', /twin\.example\/de\/#\/me\n/);
     assert.match(sent[1]?.text ?? '', /do=stop&c=/);
 

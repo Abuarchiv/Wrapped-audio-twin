@@ -99,3 +99,16 @@ test('German: du-form without a formal-looking "Ihre", and a notification that r
   // One imperative form: the short one ("Wähl", not "Wähle").
   assert.doesNotMatch(de, /\b(Wähle|Prüfe|Füge|Tippe|Bestätige|Speichere)\b/);
 });
+
+test('home FAQ: every language answers the same questions, French keeps its no-break spaces, German its short imperatives', async () => {
+  const { HOME_FAQ } = await import('../src/content/home-faq.ts');
+  for (const locale of LOCALES) {
+    const faq = HOME_FAQ[locale];
+    assert.equal(faq.faq.length, HOME_FAQ.en.faq.length, `${locale}: same number of questions`);
+    assert.deepEqual(faq.faq.map((item) => item.more?.[0]), HOME_FAQ.en.faq.map((item) => item.more?.[0]), `${locale}: same guides linked`);
+    if (locale !== 'en') assert.notEqual(faq.how, HOME_FAQ.en.how, `${locale}: translated`);
+  }
+  const fr = strings(HOME_FAQ.fr).join('\n');
+  assert.doesNotMatch(fr, /[^  \s] [?:;!»]/);
+  assert.doesNotMatch(strings(HOME_FAQ.de).join('\n'), /\b(Wähle|Prüfe|Füge|Tippe|Bestätige|Speichere|Ihre)\b/);
+});

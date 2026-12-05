@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
@@ -222,6 +223,8 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
             <p className="lede">{t.feedEndText}</p>
             <button type="button" className="btn" data-invite onClick={invite}>{t.feedInvite}</button>
             <p className="status-live" aria-live="polite">{copied}</p>
+            {/* The feed covers the page, so the footer is not there: its legal links are, at the end of the list. */}
+            <p className="feed-legal"><Link href="/imprint/" locale={locale}>{t.imprint}</Link><Link href="/privacy/" locale={locale}>{t.privacy}</Link></p>
           </div>
         </section>
       )}

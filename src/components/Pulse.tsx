@@ -22,9 +22,9 @@ function ago(at: number, locale: string): string {
 export function NowPill({ pulse, t, locale }: { pulse: PulseResponse; t: Messages; locale: string }) {
   const stand = pulse.stand as PulseResponse['stand'] | undefined; // an answer cached before this existed has none
   const facts: [number, string][] = [[pulse.entries, t.nowWaiting]];
-  if (stand && stand.day > 0 && stand.day < pulse.entries) facts.push([stand.day, t.state.pill.day]); // not the same number twice
-  if (stand && stand.twins > 0) facts.push([stand.twins, t.state.pill.twins]);
-  if (stand && stand.countries >= 3) facts.push([stand.countries, t.state.pill.countries]);
+  if (stand && stand.day > 0 && stand.day < pulse.entries) facts.push([stand.day, t.state.pill.day(stand.day)]); // not the same number twice
+  if (stand && stand.twins > 0) facts.push([stand.twins, t.state.pill.twins(stand.twins)]);
+  if (stand && stand.countries >= 3) facts.push([stand.countries, t.state.pill.countries(stand.countries)]);
   const [turn, setTurn] = useState(0);
   const many = facts.length > 1;
   useEffect(() => {
@@ -147,7 +147,7 @@ export function StandMoments() {
         <Moment story="match" scene={(s) => momentScene(s, 'typical')} className="m-typical" aria-labelledby="pulse-typical">
           <div className="tcard">
             <h2 id="pulse-typical">{t.state.typical}</h2>
-            <dl>{typical.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+            <dl>{typical.map(([label, value]) => <div key={label}><dt>{label}</dt><dd style={vars({ '--chars': Math.max(...value.split(' ').map((word) => word.length)) })}>{value}</dd></div>)}</dl>
           </div>
         </Moment>
       )}
@@ -157,10 +157,19 @@ export function StandMoments() {
 
 /** The same moments as a view of their own, for the link from "My search". */
 export function Pulse() {
-  const { t, pulse, refreshPulse, sessionKey } = useApp();
+  const { t, pulse, pulseFailed, refreshPulse, sessionKey } = useApp();
   const titleRef = useTitleFocus();
   useEffect(refreshPulse, [refreshPulse]);
-  if (!pulse) return <section className="pulse" aria-busy="true" />;
+  if (!pulse && pulseFailed) {
+    return (
+      <section className="flow solo">
+        <h1 className="title" tabIndex={-1} ref={titleRef}>{t.state.title}</h1>
+        <p className="quiet" role="alert">{t.errors.generic}</p>
+        <div className="row"><a className="btn-line" href="#/">{t.back}</a><button type="button" className="btn" data-refresh onClick={refreshPulse}>{t.tryAgain}</button></div>
+      </section>
+    );
+  }
+  if (!pulse) return <section className="flow solo" aria-busy="true"><p className="quiet loading"><span className="eq" aria-hidden="true"><i /><i /><i /></span></p></section>;
   return (
     <section className="pulse scrolly">
       <h1 className="sr" tabIndex={-1} ref={titleRef}>{t.state.title}</h1>

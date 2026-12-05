@@ -134,6 +134,7 @@ export const pl: Messages = {
   tabPeople: 'Ludzie',
   tabMessages: 'Wiadomości',
   msgEmpty: 'Na razie brak wiadomości. Zaczną się, gdy ty i ktoś inny oboje powiecie „cześć” albo gdy połączysz się ze swoim twinem.',
+  msgFindPeople: 'Zobacz osoby takie jak ty',
   msgYou: 'Ty: ',
   msgTwinName: 'Twój twin',
   pplRowArtist: (artist) => `Słucha tego samego artysty co ty: ${artist}`,
@@ -357,6 +358,7 @@ export const pl: Messages = {
   mailOn: (a) => `Napiszemy na ${a}, gdy tylko coś się wydarzy.`,
   mailWait: (a) => `Najpierw kliknij link w e-mailu wysłanym na ${a}. Dopiero wtedy będziemy do ciebie pisać.`,
   refreshSearch: 'Sprawdź dopasowania',
+  tryAgain: 'Spróbuj ponownie',
   checkingSearch: 'Sprawdzam twoje wyszukiwanie…',
   mailUnavailable: 'Powiadomienia e-mail są teraz wyłączone. Zachowaj swój prywatny link i wróć tu, żeby sprawdzić dopasowanie.',
   mailOff: 'Nie dostaniesz e-maila, gdy pojawi się dopasowanie. Adres możesz dodać w „Edytuj kartę”.',
@@ -404,6 +406,7 @@ export const pl: Messages = {
   signs: ['Baran', 'Byk', 'Bliźnięta', 'Rak', 'Lew', 'Panna', 'Waga', 'Skorpion', 'Strzelec', 'Koziorożec', 'Wodnik', 'Ryby'],
   listens: ['Rano', 'Po południu', 'Wieczorem', 'Późną nocą'],
   notFound: 'Ta strona nie istnieje.',
+  notFoundHome: 'Przejdź do strony głównej',
   // People like you: shown on "my search", most of all while there is no twin.
   pplTitle: (n) => n === 1 ? 'Jeszcze bez twina. Ale 1 osoba jest do ciebie podobna.' : `Jeszcze bez twina. Ale ${plural(n, '', `${n} osoby są do ciebie podobne`, `${n} osób jest do ciebie podobnych`)}.`,
   pplTitleTwin: 'Osoby takie jak ty',
@@ -505,7 +508,7 @@ export const pl: Messages = {
     rowNew: 'Nowe w ciągu 24 godzin',
     rowPairs: 'Odnalezione pary',
     rowTop: 'Najwięcej kart z',
-    pill: { day: 'nowych w 24 h', twins: 'odnalezionych par', countries: 'krajów' },
+    pill: { day: (n: number) => plural(n, 'nowa w 24 h', 'nowe w 24 h', 'nowych w 24 h'), twins: (n: number) => plural(n, 'odnaleziona para', 'odnalezione pary', 'odnalezionych par'), countries: (n: number) => plural(n, 'kraj', 'kraje', 'krajów') },
   },
   savedCount: 'w puli. Twoja karta jest jedną z nich.',
   // Connecting with the twin, and the chat.

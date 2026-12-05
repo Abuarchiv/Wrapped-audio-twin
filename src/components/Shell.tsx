@@ -64,7 +64,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   useEffect(() => { if (offered) keepRef.current?.focus(); }, [offered]);
   const [stage, setStage] = useState<Stage | null>(null);
   const [storyOpen, setStoryOpen] = useState(false);
-  const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number }>({ data: null, fresh: 0 });
+  const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number; failed: boolean }>({ data: null, fresh: 0, failed: false });
   const layout = useLayoutTick();
   const sessionKey = useSessionKey();
   const route = useHashRoute();
@@ -130,8 +130,8 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
       let last = 0;
       // Blocked storage only means "new since the last visit" cannot be told: the count itself still shows.
       try { last = Number(localStorage.getItem(PULSE_SEEN)) || 0; localStorage.setItem(PULSE_SEEN, String(data.entries)); } catch { /* no memory of earlier visits */ }
-      setPulse((prev) => ({ data, fresh: last && data.entries > last ? data.entries - last : prev.fresh }));
-    }).catch(() => { /* the line stays at "nobody yet" */ });
+      setPulse((prev) => ({ data, fresh: last && data.entries > last ? data.entries - last : prev.fresh, failed: false }));
+    }).catch(() => { setPulse((prev) => (prev.failed ? prev : { ...prev, failed: true })); }); // the line stays at "nobody yet"; the view of the numbers says so
   }, []);
   useEffect(refreshPulse, [refreshPulse]);
 
@@ -146,7 +146,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     stage?.flood();
   }, [shown, stage]);
 
-  const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
+  const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, pulseFailed: pulse.failed, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
   const app = useMemo<App | null>(
     () => (stage ? { ...site, stage, layout, mainRef, setStoryOpen, lastMail, setLastMail, newCardStep, setNewCardStep } : null),
     [site, stage, layout, lastMail, newCardStep],

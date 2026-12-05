@@ -27,6 +27,8 @@ export interface Draft {
   alias: string; email: string; adult: boolean; store: boolean;
   /** "Show me to people like me": never pre-selected. */
   visible: boolean;
+  /** "Say yes for me when a card mirrors mine without doubt": never pre-selected. */
+  advance: boolean;
   /** A few words for the profile. */
   bio: string;
   /**
@@ -45,7 +47,7 @@ export type ScanMark = 'ok' | 'check';
 export const blankDraft = (): Draft => ({
   claim: { place: '', country: '', age: '', sign: '', listen: '', jm: '', jy: '', a1: '', a2: '', shared: '', genre: '', songT: '', songA: '', giftT: '', giftA: '', plays: '' },
   self: { place: '', country: '', geo: null, age: '', sign: '', listen: '', jm: '', jy: '', artists: '', genres: '', songs: '' },
-  alias: '', email: '', adult: false, store: false, visible: false, bio: '',
+  alias: '', email: '', adult: false, store: false, visible: false, advance: false, bio: '',
   guessed: { claim: false, self: false },
 });
 
@@ -108,6 +110,7 @@ export function toPayload(draft: Draft, locale: Locale, index: PlaceIndex): Entr
     alias: draft.alias, email: draft.email.trim() || null, lang: locale,
     consent: { adult: draft.adult, store: draft.store },
     visible: draft.visible,
+    advance: draft.advance,
     bio: draft.bio.trim() || null,
     self: {
       country: country(s.country, draft.guessed.self, selfCity), place: placeFor(s.place, selfCity, s.geo), age: num(s.age), sign: (s.sign || null) as Entry['self']['sign'], listen: (s.listen || null) as Entry['self']['listen'],
@@ -137,7 +140,7 @@ export function fromEntry(entry: Entry): Draft {
       age: v(s.age), sign: v(s.sign), listen: v(s.listen), jm: v(s.joined?.m), jy: v(s.joined?.y),
       artists: s.artists.join('\n'), genres: s.genres.join('\n'), songs: s.songs.map((x) => (x.artist ? `${x.title} – ${x.artist}` : x.title)).join('\n'),
     },
-    alias: v(entry.alias), email: v(entry.email), adult: true, store: true, visible: entry.visible === true, bio: v(entry.bio),
+    alias: v(entry.alias), email: v(entry.email), adult: true, store: true, visible: entry.visible === true, advance: entry.advance === true, bio: v(entry.bio),
     guessed: { claim: false, self: false },
   };
 }

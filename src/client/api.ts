@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MeUnchanged, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
+import type { AdvanceResponse, CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MeUnchanged, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -93,6 +93,7 @@ export const api = {
   people: (query: PeopleQuery) => request<PeopleResponse>('POST', '/api/me/people', query),
   /** "Show me to people like me". */
   setVisible: (on: boolean) => request<VisibleResponse>('PUT', '/api/me/visible', { on }),
+  setAdvance: (on: boolean) => request<AdvanceResponse>('PUT', '/api/me/advance', { on }),
   /** One person's profile; without a pair, one's own as others see it. */
   profile: (pair?: string) => request<PersonProfile>('POST', '/api/me/profile', pair === undefined ? {} : { pair }),
   sayHi: (pair: string) => request<PeopleResponse>('POST', '/api/me/hello', { pair }),

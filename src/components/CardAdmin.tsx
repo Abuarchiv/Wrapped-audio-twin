@@ -19,6 +19,7 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
   const [profile, setProfile] = useState<PersonProfile | null>(null);
   const [bio, setBio] = useState(data.entry.bio ?? '');
   const [visible, setVisible] = useState(data.people.visible);
+  const [advance, setAdvance] = useState(data.entry.advance === true);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
@@ -43,6 +44,13 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
     setBusy(true);
     setStatus('');
     api.setVisible(on).then((res) => { setVisible(res.visible); load(res.visible); onChanged(); }, (err: unknown) => { setVisible(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
+  };
+  const toggleAdvance = (on: boolean): void => {
+    setAdvance(on);
+    setBusy(true);
+    setStatus('');
+    // Switching it on can say yes to a pair that waits: the search behind this view has to look again.
+    api.setAdvance(on).then((res) => { setAdvance(res.advance); onChanged(); }, (err: unknown) => { setAdvance(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
   };
   const remove = (): void => {
     if (!deleteArmed) { setDeleteArmed(true); return; }
@@ -70,6 +78,11 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
         <summary>{t.pplWhoSees}</summary>
         <p className="hint">{t.pplSwitchHint}</p>
       </details>
+      <label className="check">
+        <input type="checkbox" data-advance checked={advance} disabled={busy} onChange={(e) => toggleAdvance(e.target.checked)} />
+        <span>{t.advanceSwitch}</span>
+      </label>
+      <p className="hint" data-advance-hint>{t.advanceHint}</p>
       {profile?.photoHidden && <p className="callout" data-photo-hidden>{t.profPhotoHidden}</p>}
       {visible && profile && <ProfileView profile={profile} own />}
       <form className="bio-form" noValidate onSubmit={(e) => { e.preventDefault(); if (pointsElsewhere(bio)) { setStatus(t.chat.refused); return; } run(() => api.setBio(bio.trim() || null), t.bioSaved); }}>

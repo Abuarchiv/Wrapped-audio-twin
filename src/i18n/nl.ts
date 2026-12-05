@@ -519,7 +519,6 @@ export const nl: Messages = {
   profLooking: 'Wie ik zoek',
   profLookingHint: 'Wat mijn Wrapped over mijn twin liet zien.',
   profDistance: (km: number): string => km === 0 ? 'minder dan 10 km bij je vandaan' : `ongeveer ${km} km bij je vandaan`,
-  profPlays: (n: number): string => n === 1 ? '1 keer afgespeeld' : `${n} keer afgespeeld`,
   profBio: 'Over jou',
   profBioHint: 'Optioneel, maximaal 160 tekens. Staat op je profiel.',
   profPhoto: 'Profielfoto',

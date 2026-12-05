@@ -247,23 +247,10 @@ export interface PersonProfile extends Person {
   twinFits: boolean;
 }
 /**
- * "Who I'm looking for": the twin card without the second connection artist, which is the check question that keeps
- * anyone from claiming to be someone's twin.
+ * "Who I'm looking for": of the twin card only its first connection artist. The twin's facts and the rest of the connection
+ * card stay with the card: next to the person's own facts they would be both halves of a card that mirrors theirs.
  */
-export interface TwinSummary {
-  country: string | null;
-  place: string | null;
-  age: number | null;
-  sign: Sign | null;
-  listen: ListenTime | null;
-  joined: Joined | null;
-  /** The first connection artist only. */
-  artist: string | null;
-  shared: number | null;
-  genre: string | null;
-  song: Song | null;
-  gift: { title: string; artist: string | null; plays: number | null } | null;
-}
+export interface TwinSummary { artist: string }
 /** `rows`: group the people by the reason they are listed instead of returning one flat page. */
 export interface PeopleQuery { by?: PeopleFilter; q?: string; country?: string; offset?: number; rows?: boolean }
 /** What a row of people has in common: they said hi, listen to one artist, or share the city, country, age, star sign or listening time. */

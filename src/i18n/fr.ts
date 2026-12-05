@@ -519,7 +519,6 @@ export const fr: Messages = {
   profLooking: 'Qui je cherche',
   profLookingHint: 'Ce que mon Wrapped a montré de mon twin.',
   profDistance: (km: number): string => km === 0 ? 'à moins de 10 km' : `à environ ${km} km`,
-  profPlays: (n: number): string => n === 1 ? '1 écoute' : `${n} écoutes`,
   profBio: 'À propos de toi',
   profBioHint: 'Facultatif, 160 caractères au plus. Visible sur ton profil.',
   profPhoto: 'Photo de profil',

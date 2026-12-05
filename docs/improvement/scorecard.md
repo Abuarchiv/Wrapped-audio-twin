@@ -18,15 +18,17 @@ Unsere Position aus der Search Console (Durchschnitt, Google, alle Länder). Kon
 
 | Suchbegriff | Impressionen | Unsere Ø Position (02.–03.12.) | Wer oben steht |
 |---|---|---|---|
-| wrapped twin finder | 42 | 9,0 | siehe `seo-competitors.md` |
-| find my audio twin | 26 | 6,6 | siehe `seo-competitors.md` |
-| find my wrapped twin | 25 | 10,9 | siehe `seo-competitors.md` |
-| audio twin finder | 11 | 10,5 | siehe `seo-competitors.md` |
-| spotify twin finder | 7 | 21,0 | siehe `seo-competitors.md` |
-| spotify wrapped twin finden | 7 | 23,7 | siehe `seo-competitors.md` |
-| spotify twin finden | 4 | 10,0 | siehe `seo-competitors.md` |
-| find my audio twin spotify wrapped | 6 | 2,2 | siehe `seo-competitors.md` |
-| how to find spotify wrapped twin | 4 | 3,0 | siehe `seo-competitors.md` |
+| wrapped twin finder | 42 | 9,0 | nicht gemessen (Google-Captcha) |
+| find my audio twin | 26 | 6,6 | findmyaudiotwin.com, audiotwinapp.com, audio-twin.vercel.app (wir: nicht in den ersten 55) |
+| find my wrapped twin | 25 | 10,9 | nicht gemessen |
+| audio twin finder | 11 | 10,5 | audiotwinapp.com, findmyaudiotwin.com, newsroom.spotify.com (wir: nicht in den ersten 54) |
+| spotify twin finder | 7 | 21,0 | nicht gemessen |
+| spotify wrapped twin finden | 7 | 23,7 | nicht gemessen |
+| spotify audio twin finden | – | – | br.de, findmyaudiotwin.com, Instagram (wir: ca. 40 mit `/de/audio-twin/`) |
+| audio twin finden | – | – | findmyaudiotwin.com, musikexpress.de, audio-twin.vercel.app (wir: nicht in den ersten 57) |
+| audio twin meaning | – | – | newsroom.spotify.com, techcrunch.com, cosmopolitan.com (wir: ca. 46) |
+
+„Wer oben steht“: Google im Browser mit deutscher IP am 05.12.2026, `gl=us` bzw. `gl=de`, Einzelmessung (Details und Quellen in `seo-competitors.md`). Die Search-Console-Werte sind Durchschnitte über alle Länder und die ersten zwei Tage; sie fallen deshalb besser aus als die Einzelmessung.
 
 Seiten mit Impressionen: `/` 690 (Ø 5,2), `/de/` 159 (Ø 9,7), alle Ratgeberseiten zusammen unter 30. Länder vorne: Deutschland (184), USA (133), UK (49), Mexiko (38), Kanada (31).
 

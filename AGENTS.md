@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Branches
+
+`main` is the only lasting branch. GitHub deletes a pull request's branch when it is merged or closed. After that, remove your own worktree and local branch: `git worktree remove <dir> && git branch -D <branch>`. Never remove a worktree that holds another session's uncommitted changes. Keep abandoned work as a tag `archive/<name>`, not as a branch.

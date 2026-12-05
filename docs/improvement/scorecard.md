@@ -8,7 +8,7 @@ Neue Zeile pro Messung, alte Zeilen bleiben stehen. So sieht man den Verlauf.
 
 | Messtag | Zeitraum der Daten | Indexierte Seiten | In Sitemap | Klicks | Impressionen | Ø Position | Suchbegriffe |
 |---|---|---|---|---|---|---|---|
-| 2026-12-05 | 02.–03.12.2026 | Bericht „wird verarbeitet“; Stichprobe 3 von 3 Ratgeberseiten indexiert | 90 | 116 | 865 | 6,1 | 151 |
+| 2026-12-05 | 02.–03.12.2026 | Bericht „wird verarbeitet“; Stichprobe 3 von 3 Ratgeberseiten indexiert | 90 (ab 05.12. abends: 117, alle mit Status 200) | 116 | 865 | 6,1 | 151 |
 
 Woher: Search Console → Leistung (Zeitraum 7 Tage) und → Seiten. Die Daten hängen 2 Tage hinterher.
 
@@ -40,6 +40,8 @@ Google führt JavaScript aus und wertet die gerenderte Seite. Bis 05.12. ersetzt
 |---|---|---|---|---|
 | 2026-12-05 (vorher, live) | `/` | 232 | ca. 25 | 0 |
 | 2026-12-05 (nachher, lokal, leere Datenbank) | `/` | 384 | 270 (neuer Block) | 5 |
+| 2026-12-05 (nachher, live, nach #126 und #123) | `/` | 883 | ca. 560 | 5 (plus FAQ-Seite mit eigener Adresse) |
+| 2026-12-05 (nachher, live) | `/de/` | 810 | ca. 520 | 5 |
 
 Messen: Headless Chromium ohne GPU mit Googlebot-User-Agent, `document.body.innerText` nach `networkidle`.
 

@@ -189,3 +189,10 @@ Laut `seo-todo-fuer-mich.md` standen in einer Bing-basierten Websuche Product-Hu
 - Linkzählung nur in Artikeln, die ich gefunden habe; kein Backlink-Werkzeug (Ahrefs/Semrush) verbunden, daher keine vollständigen Linkprofile.
 - Wörterzahlen aus dem HTML ohne Skripte; Seiten, die Text erst per JavaScript nachladen, sind dadurch unterschätzt.
 - Rankings in dieser Woche schwanken stark; neu messen frühestens in 3–7 Tagen (Eintrag dann in `scorecard.md`).
+
+## Nachtrag 2026-12-05: Ein Konkurrent mit fast unserem Namen
+
+- **wrappedaudiotwin.app** ist eine fremde Seite (anderes Produkt: Ticket-Design „ADMIT TWO“, Top-5-Abgleich, Spiele), Title „Spotify Wrapped 2026 Audio Twin Finder — Find Your Audio Twin“, Canonical auf sich selbst. Geprüft per `curl` am 05.12.
+- `https://wrappedaudiotwin.netlify.app/` leitet per 301 auf diese Seite weiter. Der Netlify-Name gehört also nicht zu uns.
+- Am 03.12. stand wrappedaudiotwin.app bei der Suche nach unserem Namen „wrappedaudiotwin“ auf Platz 6, wir nicht in den Top 6 (`/Users/abu/Spotify/marketing/GOOGLE-PLATZ-1.md`). In der Search Console (02.–03.12.) stehen wir für „wrappedaudiotwin“ inzwischen im Schnitt auf 6,4 mit 38,9 % Klickrate.
+- Folge: Wer uns über den Namen sucht, kann beim Namensvetter landen. Gegenmittel ohne Spam: dass andere Seiten uns mit der vollen Domain `wrappedaudiotwin.com` nennen und verlinken (Presse, README, Profile), und überall dieselbe Schreibweise „Wrapped Audio Twin“ mit `.com`.

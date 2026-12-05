@@ -146,6 +146,7 @@ export const es: Messages = {
   profMore: 'Más',
   profCouldBeYou: 'Podrías ser tú',
   dropKicker: 'Audio Twin',
+  homeH1: 'Encuentra a tu Audio Twin de Spotify Wrapped',
   dropNoTwin: '¿No hay twin? Entonces ves a la gente más cercana a ti.',
   bioSaved: 'Guardado.',
   saveShort: 'Guardar',

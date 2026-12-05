@@ -330,7 +330,7 @@ test('the bare address follows the visitor (country, then device); a prefix or a
   await page.goto('/');
   await expect(page).toHaveURL(/\/fr\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await expect(page.locator('#drop-title')).toHaveText(`${MESSAGES.fr.dropKicker}: ${MESSAGES.fr.dropTitle}`);
+  await expect(page.locator('#drop-title')).toHaveText(`${MESSAGES.fr.homeH1}: ${MESSAGES.fr.dropTitle}`);
   // A shared link names no language: it opens in the receiver's, with the view behind the "#" intact.
   await page.goto('/#/key');
   await expect(page).toHaveURL(/\/fr\/#\/key$/);
@@ -384,7 +384,7 @@ test('without JavaScript the page stays readable', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.static h1')).toHaveText(`${MESSAGES.en.dropKicker} ${MESSAGES.en.dropTitle}`);
+  await expect(page.locator('.static h1')).toHaveText(`${MESSAGES.en.homeH1} ${MESSAGES.en.dropTitle}`);
   await expect(page.locator('.static')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.static-intro h1')).toBeInViewport();
   await expect(page.locator('.static-intro [data-go]')).toBeInViewport();
@@ -1073,7 +1073,7 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await page.context().clearCookies();
   await page.goto('/');
   const home = page.locator('.drop');
-  await expect(home.locator('h1')).toHaveText(`${MESSAGES.en.dropKicker}: ${MESSAGES.en.dropTitle}`);
+  await expect(home.locator('h1')).toHaveText(`${MESSAGES.en.homeH1}: ${MESSAGES.en.dropTitle}`);
   // The first screen is the task. The page goes on below it, and its last screen offers the task again.
   const first = home.locator('.moment').first();
   await expect(first.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();

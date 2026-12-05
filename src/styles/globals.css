@@ -163,6 +163,7 @@ body:has(.legal-page) .bar::before, body:has(.home-tab) .bar::before, body:has(.
 
 /* Keep the first view in the same position while the animated story loads. */
 .static-intro { min-height: 100svh; }
+.static-intro .kicker { display: block; margin-bottom: 0.4rem; text-wrap: balance; }
 .static-detail { display: grid; justify-items: center; gap: 0.7rem; max-width: 38rem; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; text-align: center; }
 .static-detail h2 { margin-top: 1.6rem; color: var(--story); font-family: var(--display); font-weight: 800; font-stretch: 136%; font-size: 1.2rem; line-height: 1.2; text-wrap: balance; }
 

@@ -65,7 +65,8 @@ export const api = {
   me,
   updateEntry: (entry: EntryInput) => request<UpdateEntryResponse>('PUT', '/api/me', entry),
   deleteEntry: () => request<{ ok: true }>('DELETE', '/api/me'),
-  setEmail: (email: string) => request<EmailResponse>('PUT', '/api/me/email', { email }),
+  /** `again`: the person asked for the mail once more ("Send the mail again"), so a link that is already on its way does not stop it. */
+  setEmail: (email: string, again = false) => request<EmailResponse>('PUT', '/api/me/email', again ? { email, again } : { email }),
   verdict: (pair: string, confirm: boolean, share: boolean) => request<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm, share }),
   /** "That's me", proven by the hidden second artist of the connection card. */
   answerCandidate: (pair: string, answer: string) => request<CandidateResponse>('POST', '/api/me/candidate', { pair, answer }),

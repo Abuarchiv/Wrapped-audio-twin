@@ -115,7 +115,7 @@ across instances; connections count by IPv4 address or IPv6 /64.
 | What | Limit |
 |---|---|
 | New cards | 30 an hour per connection |
-| Confirmation mails | 5 an hour per connection, 3 a day per mailbox, one per address and hour while it waits for the click. Counted apart from the row below |
+| Confirmation mails | 5 an hour per connection, 3 a day per mailbox, one per address and hour while it waits for the click, unless the person presses "Send the mail again" (`again: true` on `PUT /api/me/email`; the other caps still count it). Counted apart from the row below |
 | Mails to one mailbox | 10 a day in all (not counting confirmations), 3 a day of them "someone said hi". A hello that the narrow cap refuses uses no slot of the wide one, so a flood of hellos cannot silence "yes", "mutual" or "message"; a mail that fails to send does use its slot |
 | What a mailbox is | The address in lower case without a `+tag`; at Gmail and Googlemail also without dots. Other providers keep their dots |
 | Saving a whole card (`PUT /api/me`) | 10 an hour per card |

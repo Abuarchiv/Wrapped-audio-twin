@@ -57,6 +57,24 @@ test('mail: saving the same unconfirmed address again does not send it again wit
   }
 });
 
+test('mail: "Send the mail again" goes past the one-hour wait, and the address still gets three confirmation mails a day at most', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
+  try {
+    const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...person('Ola'), email: 'ola@example.org' })).json.token;
+    const put = async (again: boolean) => (await s.call<{ mail: string }>('PUT', '/api/me/email', { email: 'ola@example.org', again }, token)).json.mail;
+    assert.equal(await put(false), 'asked');
+    assert.equal(sent.length, 1, 'a plain save of the same address sends nothing new');
+    assert.equal(await put(true), 'asked');
+    assert.equal(await put(true), 'asked');
+    assert.equal(sent.length, 3, 'asked for again, it is sent again');
+    assert.equal(await put(true), 'limit', 'but never past the daily cap of the address');
+    assert.equal(sent.length, 3);
+  } finally {
+    await s.close();
+  }
+});
+
 test('mail: a person who is said hi to by many new cards gets three hello mails a day', async () => {
   const sent: Mail[] = [];
   const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });

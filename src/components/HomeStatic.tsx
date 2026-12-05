@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import type { HomeLinks } from '../content/guides/index.ts';
 import { AUTHOR_URL } from '../domain/locales.ts';
 import { useSite } from './app-context.ts';
+import { HomeFaq } from './HomeFaq.tsx';
 
 /** The first screen without scripts: the same line, one way in, and the way back for people who have a key. */
 export function HomeIntro() {
@@ -40,6 +41,7 @@ export function HomeStatic({ links }: { links: HomeLinks }) {
         <ul>
           <li>{t.v1k}: {t.v1}</li><li>{t.v2k}: {t.v2}</li><li>{t.v3k}: {t.v3}</li><li>{t.v4k}: {t.v4}</li>
         </ul>
+        <HomeFaq />
         <p>
           <Link className="textlink" href="/audio-twin/" locale={locale}>{t.guide}</Link>
           {' · '}<Link className="textlink" href="/audio-twin-match/" locale={locale}>{links.match}</Link>

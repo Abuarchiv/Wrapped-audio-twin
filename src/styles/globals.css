@@ -166,6 +166,13 @@ body:has(.legal-page) .bar::before, body:has(.home-tab) .bar::before, body:has(.
 .static-intro .kicker { display: block; margin-bottom: 0.4rem; text-wrap: balance; }
 .static-detail { display: grid; justify-items: center; gap: 0.7rem; max-width: 38rem; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; text-align: center; }
 .static-detail h2 { margin-top: 1.6rem; color: var(--story); font-family: var(--display); font-weight: 800; font-stretch: 136%; font-size: 1.2rem; line-height: 1.2; text-wrap: balance; }
+/* How it works and the questions people ask: plain reading text under the story, the same with and without scripts. */
+.home-faq { position: relative; max-width: 40rem; margin: 0 auto; padding: 4rem 1.25rem 6rem; text-align: left; }
+.home-faq h2 { margin: 2.2rem 0 0.7rem; color: var(--story); font-family: var(--display); font-weight: 800; font-stretch: 136%; font-size: 1.2rem; line-height: 1.2; text-wrap: balance; }
+.home-faq h3 { margin: 1.3rem 0 0.3rem; color: var(--ink); font-size: 1rem; font-weight: 700; line-height: 1.3; }
+.home-faq ol { display: grid; gap: 0.6rem; padding-left: 1.3rem; }
+.home-faq p, .home-faq li { max-width: 38rem; text-wrap: pretty; }
+.static-detail .home-faq { padding: 0; }
 
 /* ---------- Adding a card ---------- */
 /* Every step is a frame of the story: a live fact on top, one line in the middle, the fields below it. */

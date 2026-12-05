@@ -5,6 +5,8 @@ import { FINALE_ONE, dropScene, finaleScene, homeScene, introScene } from '../cl
 import { useApp } from './app-context.ts';
 import { Words } from './CountUp.tsx';
 import { prefersReducedMotion } from './hooks.ts';
+import { HomeExample } from './HomeExample.tsx';
+import { HomeShare, ProofMoment, WantedMoment } from './HomeProof.tsx';
 import { Moment, StageHeld } from './Moment.tsx';
 import { PeekMoment } from './Peek.tsx';
 import { StandMoments } from './Pulse.tsx';
@@ -19,6 +21,8 @@ export interface HomeStoryProps {
   note: string;
   /** Opens the file picker. */
   pick(): void;
+  /** Pairs of invented strangers the stress test tried, for the proof below the first screen. */
+  tries: number;
 }
 
 /**
@@ -26,7 +30,7 @@ export interface HomeStoryProps {
  * over the screenshots. Below it comes the state of the search, one screen per fact (see `StandMoments`), the question
  * whether a card already describes the reader, and at the end two bodies that scrolling pulls together until they are one, with the same task again.
  */
-export function HomeStory({ over, note, pick }: HomeStoryProps) {
+export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
   const { t, stage, layout } = useApp();
   const root = useRef<HTMLDivElement>(null);
   // One "started" per visit, however often the task is clicked: the home page shows it twice.
@@ -45,7 +49,11 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
   };
   const action = (extra?: ReactNode) => (
     <div className="home-action">
-      <button type="button" className="btn" onClick={() => { countStart(); pick(); }} onPointerEnter={() => stage.field.beat(0.22)}>{t.dropPick}</button>
+      {/* That the pictures stay on the device is said right beside the button that opens the gallery. */}
+      <div className="pick-row">
+        <button type="button" className="btn" aria-describedby="drop-promise" onClick={() => { countStart(); pick(); }} onPointerEnter={() => stage.field.beat(0.22)}>{t.dropPick}</button>
+        <span className="stays" data-stays>{t.front.stays}</span>
+      </div>
       <a className="textlink" href="#/add?type" data-go onClick={countStart}>{t.dropType}</a>
       {extra}
     </div>
@@ -67,17 +75,23 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
             <p className="sub">{t.r2s}</p>
           </div>
           <div className="frame-foot">
-            {/* Which pictures to choose, and that they stay here, before the first tap opens the gallery. */}
-            <p className="drop-hint">{t.dropPromise}</p>
+            {/* Which pictures to bring and what comes out, drawn, before the first tap opens the gallery. The words are for those who do not see the drawing. */}
+            <p className="sr" id="drop-promise">{t.dropPromise}</p>
+            <HomeExample />
             {/* The note only says something when a pick went wrong. */}
             {action(<p className="drop-note" role="status">{note}</p>)}
             <button type="button" className="nextb" data-next onClick={down}><span aria-hidden="true">↓</span>{t.state.title}</button>
           </div>
         </Moment>
         <StandMoments />
+        {/* Why the numbers can be trusted, and where twins are wanted. */}
+        <ProofMoment tries={tries} />
+        <WantedMoment />
         {/* Before the last screen asks for a card: is one already about the reader? */}
         <PeekMoment />
         <Finale>{action()}</Finale>
+        {/* A pair forms only if the twin hears of the site too: the invitation does not wait for a card. */}
+        <HomeShare />
         {/* On the aura, type is stage ink in the poster voice. */}
         <p className="drop-word poster" hidden={!over}>{t.dropRelease}</p>
       </div>

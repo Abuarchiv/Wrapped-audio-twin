@@ -550,7 +550,7 @@ export const pl: Messages = {
     invalid: 'Sprawdź swoje dane i spróbuj jeszcze raz.',
     generic: 'Coś poszło nie tak. Spróbuj za chwilę.',
   },
-  dropTitle: 'Kto słucha tak jak ty?',
+  dropTitle: 'Wrapped pokazał ci miasto, wiek i znak zodiaku nieznajomego.',
   dropRelease: 'Upuść je tutaj.',
   dropPick: 'Wybierz zrzuty ekranu',
   dropType: 'Wpisz ręcznie',
@@ -591,6 +591,19 @@ export const pl: Messages = {
     someSub: 'Opisują kogoś takiego jak ty. Czy któraś z nich to twój twin, okaże się, gdy twoja karta będzie już dodana.',
     add: 'Dodaj moją kartę',
     again: 'Zmień moje dane',
+  },
+  // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
+  front: {
+    out: 'Dwie karty, które opisują się nawzajem.',
+    stays: 'Zostaje na twoim urządzeniu',
+    proof: {
+      say: (n: string): string => `Ani jednego fałszywego dopasowania w ${n} próbach.`,
+      sub: 'Jedna próba to para zmyślonych nieznajomych, którą nasz test obciążeniowy przepuszcza przez prawdziwe reguły wyszukiwania. Prawdziwe twiny mogą zachowywać się inaczej.',
+      link: 'Jak działa dopasowanie',
+      sofar: 'Na razie',
+    },
+    wanted: { say: 'Gdzie teraz szuka się twina', sub: 'Kraje, które karty twinów wymieniały najczęściej w ostatnich 3 dniach. Tylko sumy: kraj pojawia się od 10 kart.' },
+    share: { say: 'Twój twin też musi się o tym dowiedzieć.', sub: 'Para potrzebuje was obojga tutaj. Wyślij zaproszenie komuś, kto dostał kartę Audio Twin. Nic o tobie nie mówi.' },
   },
   savedCount: 'w puli. Twoja karta jest jedną z nich.',
   // Connecting with the twin, and the chat.

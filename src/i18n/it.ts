@@ -544,7 +544,7 @@ export const it: Messages = {
     invalid: 'Controlla i tuoi dati e riprova.',
     generic: 'Qualcosa è andato storto. Riprova tra un attimo.',
   },
-  dropTitle: 'Chi ascolta come te?',
+  dropTitle: 'Wrapped ti ha mostrato città, età e segno di uno sconosciuto.',
   dropRelease: 'Rilasciali qui.',
   dropPick: 'Scegli gli screenshot',
   dropType: 'Scrivilo a mano',
@@ -585,6 +585,19 @@ export const it: Messages = {
     someSub: 'Descrivono qualcuno come te. Se una di loro è il tuo twin, lo vedrai appena ci sarà anche la tua scheda.',
     add: 'Aggiungi la mia scheda',
     again: 'Cambia i miei dati',
+  },
+  // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
+  front: {
+    out: 'Due schede che si descrivono a vicenda.',
+    stays: 'Resta sul tuo dispositivo',
+    proof: {
+      say: (n: string): string => `Nessuna falsa corrispondenza in ${n} tentativi.`,
+      sub: 'Un tentativo è una coppia di sconosciuti inventati che il nostro stress test fa passare per le regole di ricerca vere. I twin veri possono comportarsi in modo diverso.',
+      link: 'Come funziona la corrispondenza',
+      sofar: 'Finora',
+    },
+    wanted: { say: 'Dove si cerca un twin in questi giorni', sub: 'I paesi che le schede dei twin hanno nominato di più negli ultimi 3 giorni. Solo totali: un paese compare da 10 schede.' },
+    share: { say: 'Anche il tuo twin deve saperlo.', sub: 'Una coppia ha bisogno di entrambi. Manda l’invito a chi ha ricevuto una scheda Audio Twin. Non dice nulla di te.' },
   },
   savedCount: 'schede sono già dentro. La tua è una di queste.',
   // Connecting with the twin, and the chat.

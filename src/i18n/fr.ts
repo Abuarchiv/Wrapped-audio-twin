@@ -541,7 +541,7 @@ export const fr: Messages = {
     invalid: 'Vérifie tes informations et réessaie.',
     generic: 'Une erreur s’est produite. Réessaie dans un instant.',
   },
-  dropTitle: 'Qui écoute comme toi ?',
+  dropTitle: 'Wrapped t’a donné la ville, l’âge et le signe d’un inconnu.',
   dropRelease: 'Lâche-les ici.',
   dropPick: 'Choisir des captures',
   dropType: 'Plutôt saisir à la main',
@@ -582,6 +582,19 @@ export const fr: Messages = {
     someSub: 'Elles décrivent quelqu’un comme toi. Si l’une d’elles est ton twin, tu le verras dès que ta carte sera ajoutée.',
     add: 'Ajouter ma carte',
     again: 'Modifier mes réponses',
+  },
+  // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
+  front: {
+    out: 'Deux cartes qui se décrivent l’une l’autre.',
+    stays: 'Reste sur ton appareil',
+    proof: {
+      say: (n: string): string => `Aucun faux match en ${n} essais.`,
+      sub: 'Un essai est une paire d’inconnus inventés que notre test de charge fait passer par les vraies règles de recherche. De vrais twins peuvent se comporter autrement.',
+      link: 'Comment fonctionne le match',
+      sofar: 'Jusqu’ici',
+    },
+    wanted: { say: 'Où l’on cherche un twin en ce moment', sub: 'Les pays que les cartes de twin ont le plus cités ces 3 derniers jours. Des totaux seulement : un pays apparaît à partir de 10 cartes.' },
+    share: { say: 'Ton twin doit l’apprendre aussi.', sub: 'Un duo a besoin de vous deux ici. Envoie l’invitation à quelqu’un qui a reçu une carte Audio Twin. Elle ne dit rien de toi.' },
   },
   savedCount: 'cartes sont là. La tienne en fait partie.',
   // Se connecter avec le twin, et le chat.

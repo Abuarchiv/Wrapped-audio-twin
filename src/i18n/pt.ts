@@ -541,7 +541,7 @@ export const pt: Messages = {
     invalid: 'Confira seus dados e tente de novo.',
     generic: 'Algo deu errado. Tente de novo em instantes.',
   },
-  dropTitle: 'Quem ouve como você?',
+  dropTitle: 'O Wrapped te mostrou a cidade, a idade e o signo de um estranho.',
   dropRelease: 'Solte aqui.',
   dropPick: 'Escolher capturas',
   dropType: 'Prefiro digitar',
@@ -582,6 +582,19 @@ export const pt: Messages = {
     someSub: 'Eles descrevem alguém como você. Se um deles é seu twin, isso aparece quando o seu cartão estiver aqui.',
     add: 'Adicionar meu cartão',
     again: 'Mudar meus dados',
+  },
+  // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
+  front: {
+    out: 'Dois cartões que descrevem um ao outro.',
+    stays: 'Fica no seu aparelho',
+    proof: {
+      say: (n: string): string => `Nenhum match falso em ${n} tentativas.`,
+      sub: 'Uma tentativa é um par de estranhos inventados que nosso teste de estresse passa pelas regras reais de busca. Twins de verdade podem se comportar de outro jeito.',
+      link: 'Como o match funciona',
+      sofar: 'Até agora',
+    },
+    wanted: { say: 'Onde procuram um twin agora', sub: 'Os países que os cartões de twin mais citaram nos últimos 3 dias. Só totais: um país aparece a partir de 10 cartões.' },
+    share: { say: 'Seu twin também precisa saber disso.', sub: 'Um par precisa dos dois aqui. Mande o convite para alguém que recebeu um cartão de Audio Twin. Ele não diz nada sobre você.' },
   },
   savedCount: 'cartões já estão aqui. O seu é um deles.',
   // Conectar com o twin, e o chat.

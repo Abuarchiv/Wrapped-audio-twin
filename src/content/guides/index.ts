@@ -7,10 +7,12 @@ import { LEGAL, LEGAL_DESCRIPTIONS, legalOperator } from '../legal.ts';
 import { FAQ } from './faq.ts';
 import { FINDERS_GUIDE } from './finders.ts';
 import { HOW_TO } from './how-to.ts';
+import { STRANGER_TRIES } from '../../domain/stress-figures.ts';
 import { assertMatchDemo } from './match-demo.ts';
 import { MATCH, MATCH_SOURCE } from './match.ts';
 import { NEWSROOM, NOT_SHOWING } from './not-showing.ts';
 import { SAFE } from './safe.ts';
+import { shareEnd } from './share.ts';
 import { SEARCH_DE } from './search-de.ts';
 import { SEARCH_EN } from './search-en.ts';
 import { SEARCH_INTERNATIONAL } from './search-international.ts';
@@ -85,7 +87,7 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
     title: guide.title, description: guide.desc, ogAlt: t.ogAlt, className: slug === 'audio-twin-finders-compared' ? 'finders' : '', crumb: guide.h1,
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}`
       + posterSection + searchResources(locale, slug)
-      + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${notShowing ? '' : `<div class="row">${start}${compare}</div>`}`,
+      + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${notShowing ? '' : `<div class="row">${start}${compare}</div>`}${shareEnd(locale)}`,
     jsonLd: slug === 'audio-twin' || slug === 'audio-twin-faq'
       ? {
         '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale, dateModified: buildDate(),
@@ -104,9 +106,12 @@ function matchPage(locale: Locale): GuidePage {
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)} <a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>.</p>`
       + `<h2>${esc(guide.compareTitle)}</h2><p>${esc(guide.compareIntro)}</p><ol>${guide.compareSteps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol>`
       + `<p>${esc(guide.comparePrivacy)}</p><p><a class="btn" href="${homePath(locale)}#/compare">${esc(guide.compareLink)}</a></p>`
-      + `<h2>${esc(guide.demoTitle)}</h2><p>${esc(guide.demoIntro)}</p>${cases}<p class="quiet">${esc(guide.caveat)}</p>`
+      + `<h2>${esc(guide.demoTitle)}</h2><p>${esc(guide.demoIntro)}</p>${cases}`
+      // What the stress test measures, with the number of tries taken from the test's own population: see src/domain/stress-figures.ts.
+      + `<h2>${esc(t.front.proof.say(new Intl.NumberFormat(locale).format(STRANGER_TRIES)))}</h2><p>${esc(t.front.proof.sub)}</p><p class="live" data-live-line></p>`
+      + `<p class="quiet">${esc(guide.caveat)}</p>`
       + `<p>${esc(t.builtBy)} <a class="textlink" href="${AUTHOR_URL}">Abuarchiv</a>. <a class="textlink" href="${MATCH_SOURCE}">${esc(guide.source)}</a></p>`
-      + `<div class="row"><a class="btn" href="${homePath(locale)}#/add">${esc(t.start)}</a><a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(guide.next)}</a></div>`,
+      + `<div class="row"><a class="btn" href="${homePath(locale)}#/add">${esc(t.start)}</a><a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(guide.next)}</a></div>${shareEnd(locale)}`,
     jsonLd: article(guide.h1, guide.desc, locale),
   };
 }

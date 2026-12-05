@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, errorText } from '../client/api.ts';
+import { api, ApiError, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, JOIN_YEARS, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, JOIN_YEARS, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, draftRequest, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { limitProblem } from '../client/limits.ts';
@@ -226,7 +226,11 @@ export function Flow(props: FlowProps) {
         setLastMail((await api.updateEntry(payload)).mail);
         go('#/me');
       } else {
-        const { token, mail } = await api.createEntry(payload);
+        // A draft that changed since a try the server stored is another card: it is named anew and saved as such.
+        const { token, mail } = await api.createEntry(payload, draftRequest()).catch((err: unknown) => {
+          if (err instanceof ApiError && err.code === 'conflict') return api.createEntry(payload, draftRequest(true));
+          throw err;
+        });
         setLastMail(mail);
         session.set(token);
         clearDraft();

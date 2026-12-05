@@ -186,7 +186,7 @@ export const es: Messages = {
 
   keyTitle: 'Volver con tu enlace',
   keyText: 'Pega tu enlace privado. Lo viste al guardar tu tarjeta, y tu página de búsqueda lo vuelve a mostrar.',
-  keyMail: '¿Abriste esto desde un correo? Los correos nunca llevan tu enlace, porque no llega a nuestro servidor. Abre tu búsqueda en el navegador donde guardaste la tarjeta, copia allí el enlace y pégalo aquí.',
+  keyMail: '¿Abriste esto desde un correo? Los correos nunca llevan tu enlace: del secreto que contiene solo guardamos un hash, así que no podemos escribirlo en un correo. Abre tu búsqueda en el navegador donde guardaste la tarjeta, copia allí el enlace y pégalo aquí.',
   keyNone: '¿Aún no tienes tarjeta?',
   keyOpen: 'Abrir mi búsqueda',
   keyBad: 'Eso no parece tu enlace. Su última parte tiene 43 caracteres.',
@@ -196,7 +196,7 @@ export const es: Messages = {
   openText: "Publica tu tarjeta para que tu twin te encuentre.",
   count: (n) => n === 1 ? 'Por ahora solo está tu tarjeta.' : `${num(n)} tarjetas esperan ahora mismo.`,
   newSince: (n) => n === 1 ? 'Una nueva desde tu última visita.' : `${num(n)} nuevas desde tu última visita.`,
-  newSinceIn: (place) => `Varias tarjetas recientes son de ${place}, el país de tu twin.`,
+  newSinceIn: (place) => `Varias tarjetas recientes son del país de tu twin: ${place}.`,
   standOdds: 'Una pareja necesita a los dos en la misma web. Añade tu tarjeta también en otras webs que buscan a tu twin: puede que esté esperando allí.',
   standGuide: 'Las webs para encontrar a tu twin, comparadas',
   standCompare: '¿Ya se encontraron en otro sitio?',

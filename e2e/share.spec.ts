@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
+import { languageName } from '../src/client/places.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
 const PORT = process.env.E2E_PORT ?? 4391;
@@ -94,7 +95,7 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   expect(x.searchParams.get('url')).toBe(link);
   for (const secret of [`${tag} Secret`, `${tag} Own`, 'Porto', `Sender ${tag}`, key]) expect(`${link} ${text} ${Object.values(hrefs).join(' ')}`, `${secret} stays off`).not.toContain(secret);
   // What the sender sees in their own language: why the words are German, and the advice on posting safely.
-  await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.en.shareLangNote('Deutsch'));
+  await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.en.shareLangNote(languageName('de', 'en')));
   await expect(sender.page.locator('[data-share-note]')).toContainText(MESSAGES.en.shareAdvice);
   // The poster's words follow: the twin's language, not the sender's.
   await expect(sender.page.locator('[data-poster]')).toBeEnabled();
@@ -269,7 +270,7 @@ test('a twin in a country with none of our languages gets English, whatever the 
   expect(text).toContain(MESSAGES.en.shareWanted);
   expect(text).toContain('Tokyo');
   expect(text).not.toContain(`${tag} Secret`);
-  await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.de.shareLangNote('English'));
+  await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.de.shareLangNote(languageName('en', 'de')));
   await expect(sender.page.locator('[data-poster]')).toBeEnabled();
   expect(await sender.drawn()).toContain(MESSAGES.en.storyCall);
   // The copy button takes the text and the link together.
@@ -339,7 +340,7 @@ test('while the twin\'s language is on its way the links wait, and when it canno
   const failed = await visit(browser, 'en-US', key);
   await failed.context.route(/texts-de/, (route) => route.abort());
   await failed.page.goto('/#/saved');
-  await expect(failed.page.locator('[data-share-lang="failed"]')).toHaveText(MESSAGES.en.shareLangFailed('Deutsch', 'English'));
+  await expect(failed.page.locator('[data-share-lang="failed"]')).toHaveText(MESSAGES.en.shareLangFailed(languageName('de', 'en'), languageName('en', 'en')));
   const text = new URL(await failed.page.locator('[data-net="telegram"]').getAttribute('href') ?? '').searchParams.get('text') ?? '';
   expect(text).toContain(MESSAGES.en.shareWanted);
   expect(text, 'the clues are still the twin\'s').toContain('Berlin');

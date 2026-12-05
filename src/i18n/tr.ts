@@ -188,7 +188,7 @@ export const tr: Messages = {
 
   keyTitle: 'Bağlantınla geri dön',
   keyText: 'Özel bağlantını yapıştır. Kartını kaydederken görmüştün, arama sayfan da onu yeniden gösterir.',
-  keyMail: 'Bunu bir e-postadan mı açtın? E-postalar bağlantını asla taşımaz, çünkü sunucumuza ulaşmaz. Kartı kaydettiğin tarayıcıda aramanı aç, bağlantıyı orada kopyala ve buraya yapıştır.',
+  keyMail: 'Bunu bir e-postadan mı açtın? E-postalar bağlantını asla taşımaz: içindeki sırdan yalnızca bir hash saklıyoruz, bu yüzden onu e-postaya yazamayız. Kartı kaydettiğin tarayıcıda aramanı aç, bağlantıyı orada kopyala ve buraya yapıştır.',
   keyNone: 'Henüz kartın yok mu?',
   keyGone: 'Bu bağlantı artık hiçbir kartı açmıyor. Kart silinmiş ya da 180 gün ziyaret olmadığı için süresi dolmuş.',
   keyOpen: 'Aramamı aç',

@@ -186,7 +186,7 @@ export const fr: Messages = {
 
   keyTitle: 'Revenir avec ton lien',
   keyText: 'Colle ton lien privé. Tu l’as vu en enregistrant ta carte, et ta page de recherche l’affiche de nouveau.',
-  keyMail: 'Tu viens d’un e-mail ? Les e-mails ne contiennent jamais ton lien, car il n’arrive pas sur notre serveur. Ouvre ta recherche dans le navigateur où tu as enregistré la carte, copie le lien là-bas et colle-le ici.',
+  keyMail: 'Tu viens d’un e-mail ? Les e-mails ne contiennent jamais ton lien : nous ne gardons du secret qu’il contient qu’un hash, donc nous ne pouvons pas l’écrire dans un e-mail. Ouvre ta recherche dans le navigateur où tu as enregistré la carte, copie le lien là-bas et colle-le ici.',
   keyNone: 'Pas encore de carte\u00a0?',
   keyOpen: 'Ouvrir ma recherche',
   keyBad: 'Cela ne ressemble pas à ton lien. Sa dernière partie fait 43 caractères.',
@@ -252,7 +252,7 @@ export const fr: Messages = {
   copyPost: 'Copier le texte et le lien',
   shareAdvice: 'Publie là où vit ton twin. Le lien montre seulement ce que Wrapped a déjà imprimé sur la carte de ton twin. Il ne porte ni ton nom, ni ton lieu, ni ta carte.',
   shareLangNote: (l) => `Le texte et l’image sont en ${l}, pour que ton twin puisse les lire.`,
-  shareLangFailed: (w, o) => `La langue ${w} n’a pas pu être chargée\u00a0: le texte et l’image sont en ${o}. Ton twin ne pourra peut-être pas les lire.`,
+  shareLangFailed: (w, o) => `Le ${w} n’a pas pu être chargé\u00a0: le texte et l’image sont en ${o}. Ton twin ne pourra peut-être pas les lire.`,
   shareCluesOff: 'Les indices sont désactivés\u00a0: ce message ne dit rien de ton twin et son lien ouvre le moteur normal. Touche l’affiche pour les activer.',
   recTitle: 'C’est toi\u00a0?',
   recLede: 'Quelqu’un cherche son Audio Twin. Voilà ce que Wrapped lui a montré\u00a0:',

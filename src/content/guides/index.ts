@@ -1,9 +1,10 @@
 // The guides as ready-made pages: HTML for the article, plus what search engines read about it.
 // Runs at build time only (getStaticProps). The texts are our own static content, so they are trusted HTML.
-import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, buildDate, homePath, isLegalSlug, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
-import type { GuideSlug, LegalSlug, Locale, SearchGuideSlug } from '../../domain/locales.ts';
+import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, homePath, isLegalSlug, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
+import type { GuideSlug, LegalSlug, Locale, PageSlug, SearchGuideSlug } from '../../domain/locales.ts';
 import { MESSAGES } from '../../i18n/index.ts';
 import { LEGAL, LEGAL_DESCRIPTIONS, legalOperator } from '../legal.ts';
+import { UPDATED } from '../updated.ts';
 import { FAQ } from './faq.ts';
 import { FINDERS_GUIDE } from './finders.ts';
 import { HOW_TO } from './how-to.ts';
@@ -36,9 +37,9 @@ export interface GuidePage {
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 const plain = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:;?!])/g, '$1').trim();
 /** `images`: paths of the article's own pictures. The page turns them into URLs, or names the site's picture. */
-const article = (headline: string, description: string, locale: Locale, images?: string[]): Record<string, unknown> => ({
-  '@context': 'https://schema.org', '@type': 'Article', headline, description, inLanguage: locale, dateModified: buildDate(),
-  author: { '@type': 'Organization', name: 'Wrapped Audio Twin' }, ...(images && { image: images }),
+const article = (headline: string, description: string, locale: Locale, slug: PageSlug, images?: string[]): Record<string, unknown> => ({
+  '@context': 'https://schema.org', '@type': 'Article', headline, description, inLanguage: locale, datePublished: UPDATED[slug].published, dateModified: UPDATED[slug].modified,
+  author: { '@type': 'Organization', name: 'Wrapped Audio Twin' }, publisher: { '@type': 'Organization', name: 'Wrapped Audio Twin' }, ...(images && { image: images }),
 });
 
 /** The guides with a file of their own: the Wrapped guide, the explainer, and the three that answer questions about finders. */
@@ -88,10 +89,10 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
       + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${notShowing ? '' : `<div class="row">${start}${compare}</div>`}`,
     jsonLd: slug === 'audio-twin' || slug === 'audio-twin-faq'
       ? {
-        '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale, dateModified: buildDate(),
+        '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale, dateModified: UPDATED[slug].modified,
         mainEntity: guide.sections.map(([question, html]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: plain(html) } })),
       }
-      : article(guide.h1, guide.desc, locale, search?.images),
+      : article(guide.h1, guide.desc, locale, slug, search?.images),
   };
 }
 
@@ -107,7 +108,7 @@ function matchPage(locale: Locale): GuidePage {
       + `<h2>${esc(guide.demoTitle)}</h2><p>${esc(guide.demoIntro)}</p>${cases}<p class="quiet">${esc(guide.caveat)}</p>`
       + `<p>${esc(t.builtBy)} <a class="textlink" href="${AUTHOR_URL}">Abuarchiv</a>. <a class="textlink" href="${MATCH_SOURCE}">${esc(guide.source)}</a></p>`
       + `<div class="row"><a class="btn" href="${homePath(locale)}#/add">${esc(t.start)}</a><a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(guide.next)}</a></div>`,
-    jsonLd: article(guide.h1, guide.desc, locale),
+    jsonLd: article(guide.h1, guide.desc, locale, 'audio-twin-match'),
   };
 }
 
@@ -118,7 +119,7 @@ function legalPage(locale: Locale, slug: LegalSlug): GuidePage {
   return {
     title: `${title} | Wrapped Audio Twin`, description: LEGAL_DESCRIPTIONS[locale][slug], ogAlt: MESSAGES[locale].ogAlt, className: '', crumb: title,
     html: `<h1 class="title">${esc(title)}</h1>${html}<div class="row"><a class="textlink" href="${pagePath(locale, other)}">${esc(LEGAL[locale][other][0])}</a> · <a class="textlink" href="${homePath(locale)}">Wrapped Audio Twin</a></div>`,
-    jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: title, inLanguage: locale, dateModified: buildDate() },
+    jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: title, inLanguage: locale, dateModified: UPDATED[slug].modified },
   };
 }
 

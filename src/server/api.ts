@@ -136,6 +136,8 @@ export interface ApiOptions {
   salt?: string;
   /** New cards per address and hour. Raised only for the end-to-end tests, which create many cards from one address. */
   cardsPerHour?: number;
+  /** Confirmation mails per connection and hour. Raised only for the end-to-end tests, whose mail tests all come from one address. */
+  mailsPerHour?: number;
 }
 
 /** New cards per address and hour. Phone carriers and dorm networks put many people behind one address, so it is generous; the mail limit and the other limits still guard against abuse. */
@@ -143,7 +145,7 @@ const CARDS_PER_HOUR = 30;
 /** One new card tells at most this many people about a possible twin. A pair many cards share would otherwise mail them all. */
 const CANDIDATE_MAILS = 5;
 
-export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR }: ApiOptions): Api {
+export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR, mailsPerHour = 5 }: ApiOptions): Api {
   // Derived data, valid for one generation of the snapshot.
   let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
   let lastPurge = 0;
@@ -189,7 +191,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const m = { id: u.id, email: u.email, code: row?.email === u.email ? row.code : randomBytes(24).toString('base64url'), ok: 0, asked: 0, told: '' };
       await store.setMail(m);
       // The receiver's cap comes first: a mail that is refused there must not use up the sender's five an hour.
-      if (!(await store.allow(`mr:${receiver(u.email)}`, CONFIRM_MAILS_PER_ADDRESS_DAY, DAY_MS, now)) || !(await store.allow(`m:${ip}`, 5, HOUR_MS, now))) return 'limit';
+      if (!(await store.allow(`mr:${receiver(u.email)}`, CONFIRM_MAILS_PER_ADDRESS_DAY, DAY_MS, now)) || !(await store.allow(`m:${ip}`, mailsPerHour, HOUR_MS, now))) return 'limit';
       if (!(await trySend(mailText(u.lang, 'confirm', publicUrl, m.code, m.email)))) return 'failed';
       await store.setMail({ ...m, asked: now }); // only a mail that went out keeps the next ask waiting
       return 'asked';

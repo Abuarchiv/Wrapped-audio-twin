@@ -1107,8 +1107,10 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64'),
   });
   await expect(page).toHaveURL(/#\/add$/);
-  // What the screenshots said is told back as a short story first; it then hands over to the form by itself.
-  await expect(page.locator('.reveal .say')).toContainText('Barcelona');
+  // What the screenshots said is told back as a short story first; it then hands over to the form by itself. Where the browser
+  // can only draw the scene in software (a CI runner) the page keeps it dark and tells no story: the one screen comes at once.
+  await expect(page.locator('.reveal .say, .quick').first()).toBeVisible({ timeout: 30_000 });
+  if (await page.locator('.reveal .say').count()) await expect(page.locator('.reveal .say')).toContainText('Barcelona');
   // Then one screen: the card as it will be posted, and one button. The form is only for corrections.
   // (The story has a panel per clue; without a graphics card each one takes its time.)
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });

@@ -44,11 +44,36 @@ than “lives in Tromsø”. A missing field adds nothing; it is never a contrad
   Cards whose artist pairs differ still count against the pair, so B sees A's card as a connection only if B told the
   site enough about themselves (full details: 88 % in the stress test; country and age only: not shown). Letting a
   differing card weigh nothing was measured and refused: it raised false connections (one stranger pair at 5,000
-  cards that shares every basic and the genre) and false offers from 0.03 to 0.35 per person.
+  cards that shares every basic and the genre) and false offers from 0.03 to 0.35 per person. Such a card is offered
+  behind a check instead, see the one-way offer below.
 - Twins almost never live in the same country, so two people from one country count against a match unless their
   connection cards agree completely.
-- A plausible card below the bar is offered behind a check question: name the second artist on the connection
-  card. A wrong answer reveals nothing about the other person. Tries are limited to five an hour per person and ten a day per card, whoever asks: a new card costs nothing, so a limit per person alone would not stop a list of names.
+- A plausible card below the bar is offered behind a check question. The question is the second artist on the
+  connection card, which the person's own card shows, whenever that card is the same one: also when they typed only one
+  of its two artists, and when they typed none (they may have it in Wrapped). Only when the person's own connection
+  card is typed and is another one (twins are not necessarily mutual) is that artist on no card of theirs, and the
+  question is the song Wrapped gifted: the card in the app says it is "selected from your Twin's top tracks" (as in the
+  card guide, `src/content/guides/search-en.ts`, read from the app's card in December 2026, not from a Spotify
+  statement), so only the person described can name it, from their own listening. Should Spotify gift differently,
+  real one-way twins fail the check more often; a stranger is not helped by it. The offer shows what the card says about
+  them and, for the artist question, the first artist; for the song question nothing of the card's music at all. A
+  page that carries a song offer reads "a card describes someone like you" and keeps those offers in a panel of their
+  own, never under "could this be your twin?". A wrong answer reveals nothing about the other person. Tries are limited to five an hour per person and ten a day per card, whoever asks: a new card costs nothing, so a limit per person alone would not stop a list of names. A real person with a long list of top songs can use up the five tries; the page does not say how long that list is.
+- The one-way offer (`oneWayFits`, `ONE_WAY_OFFERS`): a card with a gifted song whose connection card is not the
+  viewer's own is offered when the evidence *without* the comparison of the two connection cards reaches the bar of a
+  connection (three matching basics, one rare detail, at most one deviating field), the card points at the viewer
+  and at nobody else (the viewer leads every other person by 8 bits on that count), and the viewer has not said no.
+  At most two such cards are offered to one person, best fit first, and never as a link: it stays an offer until
+  the person has named the gifted song, then the pair continues like every other pair (the card's owner first hears
+  of it then, and the chat opens only after both said yes). No mail goes out for an offer. Measured on invented
+  populations (`test/stress.test.ts`, and the numbers in the pull request): a person who gave only country and age
+  cannot be found this way, because those two facts are worth about 7 bits and no honest bar is below that; the
+  answer for them is to add more of their own details. The chance to name the gifted song by luck, with the best
+  guesses first, is about 0.8 % a try and 3.4 % over the ten tries one card allows a day (the second artist: 2.1 % and
+  8.5 %), measured on a Zipf-shaped list of songs, an assumption, not a fact about real listening. How often a real
+  one-way twin names the song is not measured. Only the best eight cards by fit are looked at for the "points at nobody
+  else" test (it is the expensive part), so a genuine ninth card is not found; and a person who saved their card
+  twice has a rival with the same details, whom no card leads by 8 bits, so neither copy is offered a one-way card.
 
 The rules live in [`src/domain/match.ts`](../src/domain/match.ts) and run unchanged on the server and in the browser.
 [`test/stress.test.ts`](../test/stress.test.ts) measures false and missed matches on thousands of invented cards, and
@@ -146,7 +171,7 @@ across instances; connections count by IPv4 address or IPv6 /64.
 | Mails to one mailbox | 10 a day in all (not counting confirmations), 3 a day of them "someone said hi". A hello that the narrow cap refuses uses no slot of the wide one, so a flood of hellos cannot silence "yes", "mutual" or "message"; a mail that fails to send does use its slot |
 | What a mailbox is | The address in lower case without a `+tag`; at Gmail and Googlemail also without dots. Other providers keep their dots |
 | Saving a whole card (`PUT /api/me`) | 10 an hour per card |
-| Check-question answers | 5 an hour per person, 10 a day per target card |
+| Check-question answers (the second artist or the gifted song) | 5 an hour per person, 10 a day per target card |
 | Hellos, reports | 30 an hour, 10 a day per person |
 | A photo hides after | 3 reports from cards that were a day old when they reported |
 
@@ -166,7 +191,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `POST /api/me/verdict` | Confirm or reject a match, and say whether you are open to be contacted |
 | `POST /api/me/chat` | Read the chat with a connected twin (marks it read), and send a message if `body` is given |
 | `POST /api/me/block` | End a connection for good; `report: true` keeps a copy of the chat for review |
-| `POST /api/me/candidate` | Answer the check question of a possible match, or dismiss it |
+| `POST /api/me/candidate` | Answer the check question of a possible match (its `ask` says which: the second `artist` or the gifted `song`), or dismiss it |
 | `POST /api/me/people` | People like you: filtered (`by`), searched (`q`, `country`), 20 at a time (`offset`) |
 | `PUT /api/me/visible` | Switch “Show me to people like me” on or off |
 | `POST /api/me/hello` | Say hi to someone in the list, hide them for good (`hide: true`), or report them (`report: 'photo' \| 'profile'`: hides like `hide` and stores a row in `flags` for review) |

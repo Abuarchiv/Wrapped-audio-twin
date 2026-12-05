@@ -11,7 +11,7 @@ import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
 import { Crowd } from '../domain/crowd.ts';
-import { answersCandidate, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
+import { answers, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
 import { listed, MAX_OFFSET, MAX_QUERY, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
 import type { PeoplePool } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
@@ -21,7 +21,7 @@ import type { Snapshot, Store } from './store.ts';
 const RETENTION_DAYS = 180;
 const DAY_MS = 86_400_000, HOUR_MS = 3_600_000;
 const MAX_BODY_CHARS = 32_000;
-/** Tries at naming a candidate's hidden artist, per person and hour. Right or wrong, every try counts. */
+/** Tries at a candidate's check question (its hidden artist or its gifted song), per person and hour. Right or wrong, every try counts. */
 const ANSWER_TRIES = 5;
 /** People-list requests and hellos per person and hour. */
 const PEOPLE_PER_HOUR = 300, HELLOS_PER_HOUR = 30, PHOTOS_PER_HOUR = 20;
@@ -39,7 +39,7 @@ const EVENTS = ['start', 'saved', 'match', 'chat'] as const;
  */
 const CONFIRM_MAILS_PER_ADDRESS_DAY = 3, HELLO_MAILS_PER_ADDRESS_DAY = 3, MAILS_PER_ADDRESS_DAY = 10;
 /**
- * Wrong or right, tries at naming the hidden artist of one card, from everybody together and per day. The limit per person
+ * Wrong or right, tries at the check question of one card, from everybody together and per day. The limit per person
  * alone is no limit: a new card is one request. A few days of this still stops a list of names from being run through.
  */
 const ANSWER_TRIES_PER_CARD_DAY = 10;
@@ -478,19 +478,22 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       await store.dropMessages(pair);
       return reply(200, { status: status(u) });
     }
-    // A possible match that is not shown yet: "that's me" needs the hidden second artist of the connection card, "not me"
-    // hides it for good. Nothing about the other person is revealed by either answer.
+    // A possible match that is not shown yet: "that's me" needs what only that person can name (the hidden second artist of
+    // the connection card, or for a card whose connection card is not theirs the song gifted from their own top tracks),
+    // "not me" hides it for good. Nothing about the other person is revealed by either answer. Both questions count the
+    // same tries, so the limits below hold whichever is asked.
     if (route === 'POST /api/me/candidate') {
       const b = isRecord(req.body) ? req.body : {};
       const { pair, answer, notMe } = b;
       if (typeof pair !== 'string' || (notMe !== true && (typeof answer !== 'string' || answer.length > 120))) return error(400, 'invalid', 'pair and answer (or notMe) expected');
-      if (!status(u).candidates.some((c) => c.pair === pair)) return error(404, 'link_gone', 'This card is not offered (any more).');
+      const offer = status(u).candidates.find((c) => c.pair === pair);
+      if (!offer) return error(404, 'link_gone', 'This card is not offered (any more).');
       if (notMe === true) return reply(200, { correct: false, status: await decide(u, pair, false, false) } satisfies CandidateResponse);
       // The limit comes before the comparison, so the artist cannot be found by trying names.
       if (!(await store.allowCandidateAnswer(u.id, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
       const x = db.entries.get(other(pair, u.id) ?? '');
       if (x && !(await store.allow(`cand:${x.id}`, ANSWER_TRIES_PER_CARD_DAY, DAY_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
-      if (!x || !answersCandidate(x, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
+      if (!x || !answers(x, offer.ask, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
       return reply(200, { correct: true, status: await decide(u, pair, true, false) } satisfies CandidateResponse);
     }
     // People like you: the list, filtered or searched. Someone who is not listed gets only a count.

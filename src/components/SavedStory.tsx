@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, errorText } from '../client/api.ts';
+import { candidatesTitle } from '../client/cards.ts';
 import { go } from '../client/hash-route.ts';
 import { workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
@@ -120,7 +121,7 @@ function NoTwinYet({ claim, people, mailStored, mailPending, onPeople, candidate
   };
   return (
     <section className="flow solo notwin" data-twin-none>
-      <h1 className="say big">{candidates.length ? t.candTitle : t.revTwinNone}</h1>
+      <h1 className="say big">{candidates.length ? candidatesTitle(candidates, t) : t.revTwinNone}</h1>
       {/* "Not here yet" would be wrong while a card here might be the twin's: claiming it is the one thing to do. */}
       <Candidates candidates={candidates} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={() => go('#/me')} own={claim.link.artists} titled={false} />
       {!candidates.length && <p className="quiet need-both" data-need-both>{t.revTwinNoneText}</p>}

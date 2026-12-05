@@ -92,3 +92,27 @@ export function oneWayPopulation(own: Own): { list: StoredEntry[]; pairs: Set<st
   }
   return { list, pairs };
 }
+
+// The same one-way case behind a check: B told the site every basic (not the music), and the card that describes B is
+// offered to B, not shown as a connection. A's card names a gifted song; B's own connection card is another one, typed in full.
+export function oneWayOfferPopulation(): { list: StoredEntry[]; pairs: Set<string> } {
+  const list: StoredEntry[] = [];
+  const gift = (): object => ({ title: `Song ${int(1, 400)}`, artist: pick(POP) });
+  const claimOf = (about: Person, artists: string[]): object => ({ ...(cardOf(about, artists) as object), gift: gift() });
+  // A connection card names two different artists; B's own card is typed in full.
+  const two = (): string[] => { const first = pick(POP); let second = pick(POP); while (second === first) second = pick(POP); return [first, second]; };
+  for (let i = 0; i < 800; i++) list.push(make(`w${i}`, { ...person(), artists: [pick(POP), pick(POP), pick(POP)], genres: ['pop'] }, claimOf(person(), [pick(POP), pick(POP)])));
+  const pairs = new Set<string>();
+  for (let i = 0; i < 40; i++) {
+    const b = person();
+    // Twins almost never live in one country, and the matcher counts two people from one country against the pair.
+    let a = person();
+    while (a.country === b.country) a = person();
+    list.push(
+      make(`oa${i}`, { ...a, artists: [pick(POP)], genres: ['pop'] }, claimOf(b, [pick(NICHE), pick(POP)])),
+      make(`ob${i}`, b, claimOf(person(), two())),
+    );
+    pairs.add(pairKey(`oa${i}`, `ob${i}`));
+  }
+  return { list, pairs };
+}

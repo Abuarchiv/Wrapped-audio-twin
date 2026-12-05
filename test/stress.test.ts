@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildStats, statusFor } from '../src/domain/match.ts';
-import { oneWayPopulation, population, quickPopulation, rnd } from './helpers/populations.ts';
+import { oneWayOfferPopulation, oneWayPopulation, population, quickPopulation, rnd } from './helpers/populations.ts';
 import type { Own } from './helpers/populations.ts';
 
 function measure(opts: { niche: boolean; slips?: boolean }): { recall: number; wrong: number } {
@@ -89,3 +89,31 @@ for (const own of ['full', 'quick', 'none'] as const) {
     if (own === 'full') assert.ok(r.seen >= 0.8);
   });
 }
+
+// B told the site every basic (not the music), and the card that describes B is offered to B, not shown as a connection.
+// People without a twin are in the crowd and must not be offered strangers' cards. The population is in
+// helpers/populations.ts: the test of the index (crowd.test.ts) holds the index to the plain search on it as well.
+function oneWayOffers(): { seen: number; asked: number; falseOffers: number; longest: number; wrong: number } {
+  const { list, pairs } = oneWayOfferPopulation();
+  const st = buildStats(list);
+  let seen = 0, asked = 0, falseOffers = 0, longest = 0, wrong = 0, people = 0;
+  for (const u of list.filter((e) => !e.id.startsWith('w') || rnd() < 0.2)) {
+    const s = statusFor(u, list, new Map(), st);
+    wrong += s.links.filter((l) => !pairs.has(l.pair)).length;
+    longest = Math.max(longest, s.candidates.length);
+    for (const c of s.candidates) {
+      if (pairs.has(c.pair) && u.id.startsWith('ob')) { seen++; if (c.ask === 'song') asked++; } else if (!pairs.has(c.pair)) falseOffers++;
+    }
+    if (!u.id.startsWith('o')) people++;
+  }
+  return { seen: seen / pairs.size, asked: asked / Math.max(seen, 1), falseOffers: falseOffers / people, longest, wrong };
+}
+test('one-way twins who told every basic: the card that describes them is offered behind the gifted song, strangers get no offers, no false connection', () => {
+  const r = oneWayOffers();
+  console.log(`  one-way offers: ${Math.round(r.seen * 100)} % of the described people are offered the card (${Math.round(r.asked * 100)} % of those with the song question), ${r.falseOffers.toFixed(3)} false offers per person, longest list ${r.longest}, ${r.wrong} false connections`);
+  assert.equal(r.wrong, 0);
+  assert.ok(r.seen >= 0.9);
+  assert.equal(r.asked, 1, 'a card with another connection card asks for the song');
+  assert.ok(r.falseOffers <= 0.05, `${r.falseOffers} false offers per person`);
+  assert.ok(r.longest <= 3);
+});

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { notePeople, SEEN_MAX } from '../src/client/people-seen.ts';
-import { attention, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
+import { attention, candidateGroups, candidatesTitle, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
 import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, withOwnFacts } from '../src/client/draft.ts';
@@ -373,4 +373,16 @@ test('invite: the post on X carries the text, the public link and the tag, and n
   assert.deepEqual([...u.searchParams.keys()], ['text', 'url', 'hashtags']);
   assert.equal(u.searchParams.get('text'), MESSAGES.de.inviteMsg);
   assert.equal(u.searchParams.get('url'), 'https://wrappedaudiotwin.com/#/add');
+});
+
+test('offers: a page with one card that only describes the person never says "your twin", and the two kinds are told apart', () => {
+  const offer = (pair: string, ask: 'artist' | 'song') => ({ pair, ask, artist: ask === 'artist' ? 'Zeta Moon' : '', card: { country: 'DE', place: null, age: 29, sign: null, listen: null, joined: null }, checks: {} });
+  const artist = offer('a', 'artist'), song = offer('b', 'song');
+  for (const lang of Object.keys(MESSAGES) as (keyof typeof MESSAGES)[]) {
+    const t = MESSAGES[lang];
+    assert.equal(candidatesTitle([artist], t), t.candTitle);
+    assert.equal(candidatesTitle([song], t), t.candOneTitle);
+    assert.equal(candidatesTitle([artist, song], t), t.candOneTitle, `${lang}: one song offer among artist offers is still a card that describes someone like them`);
+  }
+  assert.deepEqual(candidateGroups([artist, song, offer('c', 'song')]), { artist: [artist], song: [song, offer('c', 'song')] });
 });

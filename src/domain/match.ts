@@ -66,6 +66,13 @@ export const CANDIDATE_SLACK = 8;
  */
 export const candidateBar = (n: number): number => Math.max(12, threshold(n) - CANDIDATE_SLACK);
 export const MAX_CANDIDATES = 5;
+/**
+ * Of those, at most this many are cards whose connection card is not the viewer's own (see `oneWayFits`). Each is one more
+ * stranger's card on someone's page, so the number stays small however many cards fit.
+ */
+export const ONE_WAY_OFFERS = 2;
+/** The offers a person's page checks for "does this card point at them alone" (each check reads every card). */
+const ONE_WAY_LOOKED_AT = 8;
 
 export const blend = (count: number, n: number, prior: number): number => (count + ALPHA * prior) / (n + ALPHA);
 
@@ -163,10 +170,12 @@ export interface Stats {
   /** The same for the connection cards (what the claims say, not what people say about themselves). */
   cardArtists: Counts<string>; cardShared: Counts<number>; cardGenres: Counts<string>; cardSongs: Counts<string>;
   prepared: WeakMap<ClaimCard, Query>;
+  /** Per card: the person it describes best without the connection cards, and by how many bits. Read at most once a generation. */
+  pointed: WeakMap<ClaimCard, { id: string; lead: number }>;
 }
 
 export function buildStats(entries: readonly StoredEntry[]): Stats {
-  const st: Stats = { n: entries.length, country: new Map(), age: new Map(), sign: new Map(), listen: new Map(), joinedYM: new Map(), joinedY: new Map(), artists: new Map(), genres: new Map(), songs: new Map(), grid: new Map(), cardArtists: new Map(), cardShared: new Map(), cardGenres: new Map(), cardSongs: new Map(), prepared: new WeakMap() };
+  const st: Stats = { n: entries.length, country: new Map(), age: new Map(), sign: new Map(), listen: new Map(), joinedYM: new Map(), joinedY: new Map(), artists: new Map(), genres: new Map(), songs: new Map(), grid: new Map(), cardArtists: new Map(), cardShared: new Map(), cardGenres: new Map(), cardSongs: new Map(), prepared: new WeakMap(), pointed: new WeakMap() };
   for (const { self: s, claim } of entries) {
     bump(st.country, s.country);
     bump(st.age, s.age);
@@ -266,11 +275,15 @@ function prepareUncached({ self, claim }: Party, st: Stats): Query {
 export interface FieldResult { f: string; o: Outcome; w: number }
 export interface Score {
   bits: number; fields: FieldResult[]; demoAgree: number; rareAgree: number; contradictions: number;
+  /** Rare details that agree, not counting the comparison of the two connection cards. */
+  rareOwn: number;
   /** Both connection cards name the same two artists (either order). */
   cardAgree: boolean;
 }
 
 const DEMO = new Set(['country', 'place', 'age', 'sign', 'listen', 'joined']);
+/** The fields that compare the two connection cards with each other. */
+const CARD = new Set(['cardPair', 'cardArtist', 'cardShared', 'cardGenre', 'cardSong']);
 
 /** Evidence that `target` is the person described by the claim in `q`. */
 export function score(q: Query, target: Party): Score {
@@ -371,8 +384,13 @@ export function score(q: Query, target: Party): Score {
   // Country and place are one fact: together at most one contradiction.
   const contradictions = new Set(demo.filter((x) => x.o === 'disagree').map((x) => (x.f === 'place' ? 'country' : x.f))).size + (sameCountry ? 2 : 0);
   // A join month is rare only when both cards name one and they agree: a year that matches a claim's month says no more than the year.
-  const rareAgree = fields.filter((x) => x.o === 'agree' && (x.f === 'joined' ? Boolean(c.joined?.m && s.joined?.m) : !DEMO.has(x.f))).length;
-  return { bits, fields, demoAgree, rareAgree, contradictions, cardAgree };
+  let rareAgree = 0, rareOwn = 0;
+  for (const x of fields) {
+    if (x.o !== 'agree' || !(x.f === 'joined' ? Boolean(c.joined?.m && s.joined?.m) : !DEMO.has(x.f))) continue;
+    rareAgree++;
+    if (!CARD.has(x.f)) rareOwn++;
+  }
+  return { bits, fields, demoAgree, rareAgree, rareOwn, contradictions, cardAgree };
 }
 
 /**
@@ -447,8 +465,9 @@ export function plainScan(entries: readonly StoredEntry[]): Scan {
 
 interface Found { out: Score | null; in: Score | null }
 
-const CARD = new Set(['cardPair', 'cardArtist', 'cardShared', 'cardGenre', 'cardSong']);
 const cardBits = (r: Score): number => r.fields.reduce((a, f) => a + (CARD.has(f.f) ? f.w : 0), 0);
+/** The evidence without the comparison of the two connection cards. */
+const blindBits = (r: Score): number => r.bits - cardBits(r);
 /** Extra evidence a pair found through both directions must carry beyond the one-direction threshold. */
 export const PAIR_EXTRA = 4;
 
@@ -463,6 +482,37 @@ export const strongPair = (out: Score, inn: Score, n: number): boolean =>
   out.bits + inn.bits - Math.min(cardBits(out), cardBits(inn)) >= threshold(n) + PAIR_EXTRA;
 
 /**
+ * A card that describes `u` although the connection card on `u`'s own card is another one: Spotify's twins are not
+ * necessarily mutual, so A's card can describe B while B's card describes somebody else. That cannot be a connection:
+ * a differing card costs about 11 bits, and not charging it linked two strangers who share every basic and the genre
+ * (see docs/architecture.md). Behind a check question it can be an offer, with the evidence a connection would need
+ * (the same bar, the same rule of three matching basics and one rare detail) and without the two cards' comparison.
+ */
+export const oneWayFits = (r: Score, n: number): boolean =>
+  !r.cardAgree && r.contradictions <= 1 && r.demoAgree >= 3 && r.rareOwn >= 1 && blindBits(r) >= threshold(n);
+
+/**
+ * Does the card of `c` point at `target` and at nobody else, by the same count without the connection cards? An offer is
+ * for the person the card describes best, and only if that person leads the rest by as much as a connection's runner-up
+ * rule asks. People who blocked each other still count as rivals, which keeps the answer the same for everyone and lets
+ * it be remembered for the generation of the data.
+ */
+function pointsAt(c: StoredEntry, target: StoredEntry, entries: readonly StoredEntry[], st: Stats): boolean {
+  let hit = st.pointed.get(c.claim);
+  if (!hit) {
+    const q = prepare(c, st);
+    let best = '', top = -Infinity, second = -Infinity;
+    for (const y of entries) {
+      if (y.id === c.id) continue;
+      const b = blindBits(score(q, y));
+      if (b > top) { second = top; top = b; best = y.id; } else if (b > second) second = b;
+    }
+    st.pointed.set(c.claim, (hit = { id: best, lead: top - second }));
+  }
+  return hit.id === target.id && hit.lead >= MARGIN;
+}
+
+/**
  * Everything person `u` may see. Never another person's data, except what that person's Wrapped says about `u`,
  * and the chat only once both confirmed and both agreed to share.
  */
@@ -472,6 +522,7 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
   const links = new Map<string, Found>(); // other id -> evidence in each direction
 
   const candidates: { x: StoredEntry; r: Score }[] = [];
+  const oneWay: { x: StoredEntry; r: Score }[] = [];
   const mine = scan.best(u, st, isBlocked);
   let myTarget = mine.valid && mine.best ? mine.best.x.id : null;
   if (mine.best && myTarget) links.set(myTarget, { out: mine.best.r, in: null });
@@ -489,6 +540,7 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
     if (x.id === u.id || isBlocked(u.id, x.id)) continue;
     const r = score(prepare(x, st), u);
     if (hasPair(x.claim) && plausible(r, st.n)) candidates.push({ x, r });
+    else if (hasGift(x.claim) && oneWayFits(r, st.n)) oneWay.push({ x, r });
     if (!strong(r, st.n)) continue;
     const mutual = x.id === myTarget;
     if (!mutual && r.bits < threshold(st.n) + ONE_WAY_EXTRA) continue;
@@ -534,28 +586,59 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
       together: connected ? u.self.artists.filter((a) => x.self.artists.some((b) => same(a, b))) : [],
     });
   }
-  // Cards that might describe u but are not shown as a connection (yet): u can claim one by naming the hidden artist.
+  // Cards that might describe u but are not shown as a connection (yet): u can claim one by answering its check question.
   const shown = new Set(result.map((l) => l.pair));
-  const offered = candidates
-    .filter(({ x }) => !shown.has(pairKey(u.id, x.id)) && v(pairKey(u.id, x.id), u.id) === null)
-    .sort((a, b) => b.r.bits - a.r.bits || (a.x.id < b.x.id ? -1 : 1))
-    .slice(0, MAX_CANDIDATES)
-    .map(({ x, r }): Candidate => ({
+  const open = ({ x }: { x: StoredEntry }): boolean => !shown.has(pairKey(u.id, x.id)) && v(pairKey(u.id, x.id), u.id) === null;
+  // Cards whose own connection card is not u's: the best fits first, and only those that point at u alone.
+  const order = (a: { x: StoredEntry; r: Score }, b: { x: StoredEntry; r: Score }): number => blindBits(b.r) - blindBits(a.r) || (a.x.id < b.x.id ? -1 : 1);
+  const oneWayOffers = oneWay.filter(open).sort(order).slice(0, ONE_WAY_LOOKED_AT).filter(({ x }) => pointsAt(x, u, entries, st)).slice(0, ONE_WAY_OFFERS);
+  const offered = [
+    ...candidates.filter(open).sort((a, b) => b.r.bits - a.r.bits || (a.x.id < b.x.id ? -1 : 1)).slice(0, MAX_CANDIDATES - oneWayOffers.length).map((o) => ({ ...o, extra: false })),
+    ...oneWayOffers.map((o) => ({ ...o, extra: true })),
+  ].map(({ x, r, extra }): Candidate => {
+    // When the two connection cards are the same card, u's own shows the hidden artist. When u typed a card that differs,
+    // only u's own listening can answer: the gifted song is one of u's top tracks (it is taken from the twin's own). A card
+    // u typed only in part (one artist) that still fits is the same card, and so is no card at all (u may have it in
+    // Wrapped without having typed it): both keep the artist question. A one-way offer is admitted without a pair on the
+    // card, so for it the artist question could never be answered.
+    const compared = r.fields.some((f) => (f.f === 'cardPair' || f.f === 'cardArtist') && f.o !== 'agree');
+    const song = hasGift(x.claim) && (extra || (!r.cardAgree && compared));
+    return {
       pair: pairKey(u.id, x.id),
-      // Only what x's Wrapped says about u (data about u) and the first connection artist. Never the second artist, the
-      // shared-artist count, genre or songs, never anything x says about themselves.
+      // Only what x's Wrapped says about u (data about u) and, for the artist question, the first connection artist. Never
+      // the second artist, the shared-artist count, genre, songs, the gift, never anything x says about themselves.
       card: { country: x.claim.country, place: x.claim.place?.label ?? null, age: x.claim.age, sign: x.claim.sign, listen: x.claim.listen, joined: x.claim.joined },
-      artist: x.claim.link.artists[0] ?? '',
+      ask: song ? 'song' : 'artist',
+      artist: song ? '' : x.claim.link.artists[0] ?? '',
       checks: Object.fromEntries(r.fields.filter((f) => DEMO.has(f.f)).map((f) => [f.f, f.o])),
-    }));
+    };
+  });
   return { links: result, candidates: offered, search: { hasRareDetail: claimHasRareDetail(u.claim), entries: st.n } };
 }
 
 /** Does the card name two different connection artists? Only then can it be offered with a check question. */
 const hasPair = (c: ClaimCard): boolean => uniq(c.link.artists).length === 2;
 
+/** Does the card carry a gifted song that can be asked for? */
+const hasGift = (c: ClaimCard): boolean => norm(c.gift.title).length >= 2;
+
 /** The hidden second artist of a candidate card is `answer`? Typos tolerated like everywhere else. */
 export const answersCandidate = (x: StoredEntry, answer: string): boolean => hasPair(x.claim) && same(answer, x.claim.link.artists[1]);
+
+/**
+ * The gifted song of a candidate card is `answer`: its title, or "Title – Artist" the way songs are written everywhere
+ * on the site (then the artist has to fit too, if the card names one). Typos tolerated like everywhere else.
+ */
+export const answersGift = (x: StoredEntry, answer: string): boolean => {
+  const { title, artist } = x.claim.gift;
+  if (!hasGift(x.claim)) return false;
+  if (same(answer, title)) return true;
+  const [name, by, ...more] = answer.split(/\s+[–—-]\s+/);
+  return by !== undefined && more.length === 0 && same(name, title) && (!artist || same(by, artist));
+};
+
+/** Which of the two check questions a candidate asks, answered. */
+export const answers = (x: StoredEntry, ask: Candidate['ask'], answer: string): boolean => (ask === 'song' ? answersGift(x, answer) : answersCandidate(x, answer));
 
 const checks = (r: Score): Checks => Object.fromEntries(r.fields.map((f) => [f.f, f.o]));
 

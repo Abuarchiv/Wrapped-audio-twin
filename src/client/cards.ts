@@ -1,5 +1,5 @@
 // Turning cards and connections into the words shown on screen.
-import type { Checks, ChatSummary, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
+import type { Candidate, Checks, ChatSummary, ClaimCard, Link, MeResponse, Outcome, PublicCard, Song } from '../domain/types.ts';
 import { listenName, signName } from '../i18n/labels.ts';
 import type { Messages } from '../i18n/index.ts';
 import { placeText } from './places.ts';
@@ -80,3 +80,17 @@ export const personLink = (c: Pick<ChatSummary, 'pair' | 'alias' | 'shared'>): L
   pair: c.pair, kind: 'mutual', aboutMe: null, myCard: null, contradictions: 0, me: { confirm: 1, share: true }, them: { confirm: 1, open: true },
   connected: true, bits: 0, alias: c.alias, together: c.shared,
 });
+
+/**
+ * The offers of one page in the two kinds they come in: a card whose connection card is the person's own (the hidden
+ * artist answers) and a card that only describes them (the gifted song answers). They are told apart on the page,
+ * because "could this be your twin?" over a card that is not the twin's own is the one thing the second kind must not say.
+ */
+export const candidateGroups = (candidates: readonly Candidate[]): { artist: Candidate[]; song: Candidate[] } => ({
+  artist: candidates.filter((c) => c.ask !== 'song'),
+  song: candidates.filter((c) => c.ask === 'song'),
+});
+
+/** The heading of a page that carries offers: it says "twin" only when no offer on the page is of the second kind. */
+export const candidatesTitle = (candidates: readonly Candidate[], t: Pick<Messages, 'candTitle' | 'candOneTitle'>): string =>
+  (candidates.some((c) => c.ask === 'song') ? t.candOneTitle : t.candTitle);

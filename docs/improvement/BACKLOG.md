@@ -60,7 +60,7 @@ gewichtet.
 - Depends on: –
 - Branch: `improve/profile-leak`. Files: `src/domain/people.ts`, `src/server/api.ts`, `test/advance.test.ts`, `test/abuse.test.ts`
 
-### B-002 Eine Mail im Versand macht Abbestellen und Löschen nicht mehr rückgängig    [~] in Arbeit
+### B-002 Eine Mail im Versand macht Abbestellen und Löschen nicht mehr rückgängig    [x] done
 - Sources: BE-01, DB-01, BE-05
 - Problem: `tell()` (`src/server/api.ts:205-228`) liest die `mail`-Zeile, wartet auf den Versand und schreibt sie per Upsert (`src/server/store.ts:386`) ganz zurück; so kommt eine gelöschte oder abbestellte Adresse wieder, ein Ereignis kann zweimal gemailt werden, und `purge()` findet Zeilen ohne Karte nie.
 - Change: Die Marke „schon erzählt“ wird vor dem Versand atomar gesetzt (`UPDATE mail SET told = ? WHERE id = ? AND code = ? AND ok = 1 AND told = ?`), gesendet wird nur, wenn das eine Zeile traf; Bestätigen und `asked` nur per `UPDATE`; Nachrichten bekommen eine optionale `cid` vom Gerät (`ON CONFLICT DO NOTHING`); `purge()` löscht Zeilen in `mail`, `verdicts`, `hellos`, `flags`, `advances` ohne Karte.
@@ -69,6 +69,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Branch: `improve/mail-race`. Files: `src/server/api.ts`, `src/server/store.ts`, `src/client/api.ts`, `test/api.test.ts`
+- Erledigt 2026-12-05: PR #135 (`improve/mail-race`). `setMail` ist ersetzt durch vier Einzelanweisungen (`askMail`, `markAsked`, `confirmMail`, `markTold`) und `stopMail`; die Marke wird vor dem Versand gesetzt, der Purge löscht verwaiste Zeilen. Verifiziert: `npm run check` 377 von 378 grün (1 übersprungen), Store- und API-Tests auf Postgres 17 85 von 85, unabhängiger Review in zwei Runden, 20 von 20 Mutationen von Tests gefangen. Wartet auf den Merge durch den Betreiber.
 
 ### B-003 Eine Karte wird nur einmal gespeichert, und der Schlüssel kommt immer an    [~] in Arbeit
 - Sources: BE-02, DB-04

@@ -256,6 +256,9 @@ export const fr: Messages = {
   shareCluesOff: 'Les indices sont désactivés\u00a0: ce message ne dit rien de ton twin et son lien ouvre le moteur normal. Touche l’affiche pour les activer.',
   recTitle: 'C’est toi\u00a0?',
   recLede: 'Quelqu’un cherche son Audio Twin. Voilà ce que Wrapped lui a montré\u00a0:',
+  // What a chat shows of a recognition link, which the server answers with the page of the twin's language: the title is `recTitle` and the line.
+  youLine: 'Le Spotify Wrapped de quelqu’un décrit une personne comme toi.',
+  youLinkDesc: 'L’Audio Twin du Spotify Wrapped de quelqu’un te ressemble. Ouvre le lien, lis les indices et dis si c’est toi. Rien n’est enregistré.',
   recYes: 'C’est moi',
   recNo: 'Ce n’est pas moi',
   recNote: 'Rien n’a été enregistré\u00a0: ces indices étaient dans le lien. Répondre oui remplit seulement ta propre carte, qui reste sur ton appareil jusqu’à ce que tu l’enregistres.',
@@ -348,6 +351,8 @@ export const fr: Messages = {
     age: 'Quel âge as-tu\u00a0?',
     twinAge: 'Quel âge a ton twin\u00a0?',
     twinSign: 'Quel est le signe de ton twin\u00a0?',
+    // Under the twin's age and star sign: why they come first.
+    recognise: 'Cela va dans le lien et sur l’affiche que tu partages, pour que ton twin se reconnaisse.',
     twinJoined: 'Quand ton twin a-t-il rejoint Spotify\u00a0?',
     twinJoinedHint: 'C’est sur la carte du twin. Tu ne le vois pas\u00a0? Laisse vide\u00a0: une mauvaise année compte contre un match, un champ vide non.',
     joined: 'Quand as-tu rejoint Spotify\u00a0?',
@@ -582,6 +587,16 @@ export const fr: Messages = {
     someSub: 'Elles décrivent quelqu’un comme toi. Si l’une d’elles est ton twin, tu le verras dès que ta carte sera ajoutée.',
     add: 'Ajouter ma carte',
     again: 'Modifier mes réponses',
+    // The crowd the number counts, as a line of facts: country, ages, star sign. The ages are a fixed band, and the line says which.
+    years: (from: number, to: number): string => `${from} à ${to} ans`,
+    wider: 'Trop peu de cartes correspondent à ton âge et à ton signe exacts\u00a0: le nombre compte donc un groupe plus large.',
+  },
+  // Prepared searches on other sites for a card whose twin has not been found: plain links, opened by a tap.
+  elsewhere: {
+    title: 'Où ton twin a pu publier ailleurs',
+    hint: 'De simples recherches sur d’autres sites, composées ici à partir de ta carte\u00a0: les deux artistes et «\u00a0audio twin\u00a0». Rien ne nous parvient, et un site n’entend parler de toi que lorsque tu en ouvres un.',
+    search: (n: string): string => `Chercher ton twin sur ${n}`,
+    communities: (c: string): string => `Communautés de ${c}`,
   },
   savedCount: 'cartes sont là. La tienne en fait partie.',
   // Se connecter avec le twin, et le chat.

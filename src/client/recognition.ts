@@ -11,6 +11,7 @@ import type { Messages } from '../i18n/index.ts';
 import { JOIN_YEARS } from './draft.ts';
 import type { Draft, SelfDraft } from './draft.ts';
 import { PUBLIC_HOST } from './invite.ts';
+import { youPath } from '../domain/locales.ts';
 import { COUNTRIES, cityName, placeText } from './places.ts';
 import type { PlaceIndex } from './places.ts';
 import type { PosterClaim } from './poster-text.ts';
@@ -41,8 +42,13 @@ export function cluesOfClaim(claim: PosterClaim): Clues | null {
   return Object.values(clues).some((value) => value !== null) ? clues : null;
 }
 
-/** The link to send. It always points at the public site, also when it is made on a preview or a local build, and names no language: it opens in the reader's. */
-export function recognitionLink(clues: Clues): string {
+/**
+ * The link to send. It always points at the public site, also when it is made on a preview or a local build. It names the
+ * language of the post that carries it (the twin's), and only that: the preview a chat builds from it is read from the path,
+ * because the clues after the "#" never reach a server, and a preview in the language of the post is the one the twin
+ * can read. The language is no clue the post does not already give: the text beside the link is written in it.
+ */
+export function recognitionLink(clues: Clues, locale: Locale): string {
   const query = new URLSearchParams();
   if (clues.place) query.set('p', clues.place);
   if (clues.country) query.set('c', clues.country);
@@ -51,7 +57,7 @@ export function recognitionLink(clues: Clues): string {
   if (clues.listen) query.set('l', clues.listen);
   if (clues.joined) query.set('j', clues.joined.m ? `${clues.joined.y}-${clues.joined.m}` : String(clues.joined.y));
   if (clues.artist) query.set('r', clues.artist);
-  return `https://${PUBLIC_HOST}/#/you?${query}`;
+  return `https://${PUBLIC_HOST}${youPath(locale)}#/you?${query}`;
 }
 
 /**

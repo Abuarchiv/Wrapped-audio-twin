@@ -27,10 +27,10 @@ async function emptyStore(): Promise<{ store: Store; dispose(): Promise<void> }>
   return { store, dispose: async () => { await store.close(); await own.drop(); } };
 }
 
-export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { send?: (mail: Mail) => Promise<void>; publicUrl?: string } = {}): Promise<TestServer> {
+export async function startApi({ send, publicUrl = 'http://localhost:4173', cardsPerHour }: { send?: (mail: Mail) => Promise<void>; publicUrl?: string; cardsPerHour?: number } = {}): Promise<TestServer> {
   const { store, dispose } = await emptyStore();
   const delivery: Mailer = send ? Object.assign(send, { ready: true }) : mailer();
-  const api = createApi({ store, send: delivery, publicUrl });
+  const api = createApi({ store, send: delivery, publicUrl, ...(cardsPerHour === undefined ? {} : { cardsPerHour }) });
   const server = http.createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);

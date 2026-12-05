@@ -258,6 +258,9 @@ export const nl: Messages = {
   shareCluesOff: 'De aanwijzingen staan uit: dit bericht noemt niets over je twin en de link opent de gewone vinder. Tik op de poster om ze aan te zetten.',
   recTitle: 'Ben jij dit?',
   recLede: 'Iemand zoekt de eigen Audio Twin. Dit liet Wrapped die persoon zien:',
+  // What a chat shows of a recognition link, which the server answers with the page of the twin's language: the title is `recTitle` and the line.
+  youLine: 'De Spotify Wrapped van iemand beschrijft een persoon zoals jij.',
+  youLinkDesc: 'De Audio Twin in iemands Spotify Wrapped lijkt op jou. Open de link, lees de aanwijzingen en zeg of jij het bent. Er wordt niets opgeslagen.',
   recYes: 'Dat ben ik',
   recNo: 'Dat ben ik niet',
   recNote: 'Er is niets opgeslagen: deze aanwijzingen zaten in de link. Ja zeggen vult alleen je eigen kaart in, die op je apparaat blijft tot je hem opslaat.',
@@ -348,6 +351,8 @@ export const nl: Messages = {
     age: 'Hoe oud ben je?',
     twinAge: 'Hoe oud is je twin?',
     twinSign: 'Welk sterrenbeeld heeft je twin?',
+    // Under the twin's age and star sign: why they come first.
+    recognise: 'Dit komt in de link en op de poster die je deelt, zodat je twin zichzelf herkent.',
     twinJoined: 'Wanneer kwam je twin bij Spotify?',
     twinJoinedHint: 'Het staat op de twinkaart. Zie je het niet? Laat het leeg: een verkeerd jaar telt tegen een match, een leeg veld niet.',
     joined: 'Wanneer kwam jij bij Spotify?',
@@ -582,6 +587,16 @@ export const nl: Messages = {
     someSub: 'Ze beschrijven iemand zoals jij. Of een ervan je twin is, zie je zodra jouw kaart erbij is.',
     add: 'Mijn kaart toevoegen',
     again: 'Mijn gegevens wijzigen',
+    // The crowd the number counts, as a line of facts: country, ages, star sign. The ages are a fixed band, and the line says which.
+    years: (from: number, to: number): string => `${from} tot ${to} jaar`,
+    wider: 'Te weinig kaarten passen bij je exacte leeftijd en sterrenbeeld, dus het getal telt een grotere groep.',
+  },
+  // Prepared searches on other sites for a card whose twin has not been found: plain links, opened by a tap.
+  elsewhere: {
+    title: 'Waar je twin nog meer kan hebben gepost',
+    hint: 'Gewone zoekopdrachten op andere sites, hier gemaakt van je kaart: de twee artiesten en “audio twin”. Er gaat niets naar ons, en een site hoort pas van je als je er een opent.',
+    search: (n: string): string => `Zoek je twin op ${n}`,
+    communities: (c: string): string => `Communities in ${c}`,
   },
   savedCount: 'kaarten staan er nu in. De jouwe is er een van.',
   // Contact maken met de twin, en de chat.

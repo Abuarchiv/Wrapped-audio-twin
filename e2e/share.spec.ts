@@ -83,7 +83,7 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   expect([whatsapp.host, telegram.host, reddit.host, x.host]).toEqual(['wa.me', 't.me', 'www.reddit.com', 'x.com']);
   const link = telegram.searchParams.get('url') ?? '';
   const text = telegram.searchParams.get('text') ?? '';
-  expect(link.startsWith(`${PUBLIC}/#/you?`), 'the recognition link, on the public address').toBe(true);
+  expect(link.startsWith(`${PUBLIC}/de/you/#/you?`), 'the recognition link, on the public address, in the twin\'s language: the path is all a chat\'s bot reads').toBe(true);
   expect(text, 'written in the language of the twin\'s country').toContain(MESSAGES.de.shareWanted);
   expect(text).toContain(MESSAGES.de.shareAsk);
   expect(text, 'the clues Wrapped gave').toContain('Berlin');
@@ -108,12 +108,12 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   expect(await sender.page.locator('script[src]').evaluateAll((s) => s.map((e) => (e as HTMLScriptElement).src).filter((src) => !src.startsWith(location.origin)))).toEqual([]);
   await sender.context.close();
 
-  // The twin opens the link on a German phone. The address names no language: the device decides, and the clues survive that.
+  // The twin opens the link on a German phone. The clues survive the page that carries the preview.
   const before = await pulse();
   const twin = await visit(browser, 'de-DE');
   problems.push(...watch(twin.page));
   await twin.page.goto(link.replace(PUBLIC, LOCAL));
-  await expect(twin.page).toHaveURL(/\/de\/#\/you\?/);
+  await expect(twin.page).toHaveURL(/\/de\/you\/#\/you\?/);
   await expect(twin.page.locator('[data-recognise="ask"] h1')).toHaveText(MESSAGES.de.recTitle);
   const facts = twin.page.locator('[data-recognise] .facts .v');
   await expect(facts).toHaveText(['Berlin, Deutschland', '28', MESSAGES.de.signs[4] ?? '', MESSAGES.de.listens[2] ?? '', 'Juni 2019']);
@@ -173,6 +173,92 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   expect((await search(key2 ?? '')).links.map((l) => l.kind)).toEqual(['mutual']);
   await twin.context.close();
   expect(problems).toEqual([]);
+});
+
+/** What the apps that build a link preview send: they fetch the address without running a script and never see the part after the "#". */
+const PREVIEW_BOTS = {
+  WhatsApp: 'WhatsApp/2.23.20.0 A',
+  Telegram: 'TelegramBot (like TwitterBot)',
+  X: 'Twitterbot/1.0',
+  Facebook: 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+  Slack: 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)',
+  Discord: 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
+  LinkedIn: 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)',
+  Apple: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1)',
+};
+
+test('the recognition link\'s preview invites in the twin\'s language, to every app that builds one, whatever language that app asks in', async ({ request }) => {
+  const meta = (html: string, key: string): string | null => new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`).exec(html)?.[1]?.replaceAll('&amp;', '&').replaceAll('&#x27;', '\'') ?? null;
+  for (const locale of Object.keys(MESSAGES) as (keyof typeof MESSAGES)[]) {
+    const t = MESSAGES[locale], path = locale === 'en' ? '/you/' : `/${locale}/you/`;
+    for (const [name, agent] of Object.entries(PREVIEW_BOTS)) {
+      // Whatever the bot asks in (its servers sit in other countries): the language is the path's.
+      const res = await request.get(path, { headers: { 'user-agent': agent, 'accept-language': locale === 'es' ? 'de' : 'es' }, maxRedirects: 0 });
+      expect(res.status(), `${name} ${path}: the page itself, no redirect to a language chosen by the bot's address`).toBe(200);
+      const html = await res.text();
+      const line = `${t.recTitle} ${t.youLine}`;
+      expect(meta(html, 'og:title'), `${name} ${locale}: title`).toBe(line.replace(/\.$/, ''));
+      expect(meta(html, 'og:description'), `${name} ${locale}: description`).toBe(t.youLinkDesc);
+      expect(meta(html, 'og:image'), `${name} ${locale}: its own picture`).toBe(`https://twin.example/og/you-${locale}.jpg`);
+      expect(meta(html, 'twitter:image'), `${name} ${locale}: X reads this one`).toBe(`https://twin.example/og/you-${locale}.jpg`);
+      expect(meta(html, 'og:image:alt'), `${name} ${locale}: alt text`).toBe(line);
+      expect(meta(html, 'og:locale')).toMatch(new RegExp(`^${locale}_`));
+      expect(meta(html, 'robots'), 'a page for previews is not for search').toBe('noindex,follow');
+      expect(html, 'the home page is the one that counts').toContain(`<link rel="canonical" href="https://twin.example${locale === 'en' ? '/' : `/${locale}/`}"`);
+      expect(html, 'no clue travels in the page: it is the same for every link').not.toMatch(/Berlin|Trueno|virgo/i);
+    }
+    // A person's browser is not sent elsewhere either: the address is the page, in the language it names.
+    const person = await request.get(path, { headers: { 'accept-language': 'es', 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1' }, maxRedirects: 0 });
+    expect(person.status(), `${path} for a person`).toBe(200);
+    const picture = await request.get(`/og/you-${locale}.jpg`);
+    expect(picture.status(), `the picture of ${locale}`).toBe(200);
+    expect(picture.headers()['content-type']).toBe('image/jpeg');
+    expect((await picture.body()).length, 'a real picture').toBeGreaterThan(20_000);
+  }
+  // The home page keeps its own preview, and nothing about the sender or the clues is asked of the server: the sitemap leaves the page out.
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  expect(sitemap).not.toContain('/you/');
+  const home = await (await request.get('/de/', { headers: { 'user-agent': PREVIEW_BOTS.WhatsApp } })).text();
+  expect(meta(home, 'og:title')).toBe(MESSAGES.de.metaTitle);
+  expect(meta(home, 'robots')).toBeNull();
+});
+
+test('"where else your twin may have posted" is on the saved screen and in "my search": plain searches on other sites, opened only by a tap and sent nowhere else', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  const tag = `W${Date.now().toString(36)}`;
+  const key = await senderCard(request, tag, berlinTwin(tag));
+  const query = `"${tag} First" "${tag} Secret" "audio twin"`;
+  for (const [path, locale] of [['/#/saved', 'en-US'], ['/#/me', 'en-US'], ['/de/#/saved', 'de-DE']] as const) {
+    const t = MESSAGES[locale === 'de-DE' ? 'de' : 'en'];
+    const person = await visit(browser, locale, key);
+    const problems = watch(person.page);
+    await person.page.goto(path);
+    const where = person.page.locator('[data-elsewhere]');
+    await expect(where.getByRole('heading', { name: t.elsewhere.title }), `${path}: the question`).toBeVisible();
+    await expect(where.locator('.hint'), 'it says plainly what these are').toHaveText(t.elsewhere.hint);
+    const links = where.locator('a[data-search]');
+    await expect(links).toHaveCount(5);
+    expect(await links.evaluateAll((all) => all.map((a) => a.getAttribute('data-search')))).toEqual(['reddit', 'x', 'bluesky', 'threads', 'communities']);
+    expect(await links.evaluateAll((all) => all.map((a) => [a.getAttribute('target'), a.getAttribute('rel')])), 'every link leaves in a new tab without the address or the page behind it').toEqual(Array(5).fill(['_blank', 'noreferrer noopener']));
+    const hrefs = await links.evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
+    expect(hrefs.map((h) => new URL(h).host)).toEqual(['www.reddit.com', 'x.com', 'bsky.app', 'www.threads.com', 'www.reddit.com']);
+    for (const href of hrefs.slice(0, 4)) expect(new URL(href).searchParams.get('q'), 'the two artists and "audio twin"').toBe(query);
+    expect(new URL(hrefs[4] ?? '').searchParams.get('q'), 'the twin\'s city').toBe('Berlin');
+    await expect(links.nth(1)).toHaveAccessibleName(t.elsewhere.search('X'));
+    await expect(links.nth(4)).toHaveText(t.elsewhere.communities('Berlin'));
+    // Nothing is requested from those sites until a tap, and the tap sends nothing to us.
+    await person.page.waitForTimeout(1500);
+    expect(person.elsewhere, `${path}: no request to any other site before a tap`).toEqual([]);
+    const before = person.toServer.length;
+    await person.context.route('https://www.reddit.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
+    const [popup] = await Promise.all([person.page.waitForEvent('popup'), links.first().click()]);
+    expect(popup.url()).toBe(hrefs[0]);
+    expect(await popup.evaluate(() => document.referrer), 'the other site is not told where the tap came from').toBe('');
+    expect(await popup.evaluate(() => window.opener), 'and cannot reach back').toBeNull();
+    expect(person.toServer.slice(before).filter((line) => line.includes(tag)), 'the tap sends nothing to our server').toEqual([]);
+    await person.context.close();
+    expect(problems).toEqual([]);
+  }
 });
 
 test('someone who says "That\'s me" without being the twin saves a card that finds nobody: the proof is on the connection card, not in the link', async ({ browser, request }) => {

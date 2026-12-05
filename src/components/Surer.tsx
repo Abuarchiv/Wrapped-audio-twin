@@ -112,6 +112,7 @@ export function Surer({ entry, onSaved }: { entry: Entry; onSaved(): void }) {
         {piece.id === 'sign' && <SelectField {...bind('self.sign')} label={question} options={signs} empty={t.sign} optional={false} hint={t.nextWhy.sign} />}
         {piece.id === 'listen' && <SelectField {...bind('self.listen')} label={question} options={listens} empty={t.listen} optional={false} hint={t.nextWhy.listen} />}
         {piece.id === 'artists' && <><AreaField {...bind('self.artists')} label={t.nextArtists} placeholder={'Trueno\nKacey Musgraves'} optional={false} /><p className="hint">{t.nextWhy.artists}</p></>}
+        {(piece.id === 'twinAge' || piece.id === 'twinSign') && <p className="hint" data-surer-why>{text.recognise}</p>}
         <p className="error" role="alert">{error}</p>
         <div className="row">
           <button className="btn" type="submit" disabled={busy || !filled}>{text.add}</button>

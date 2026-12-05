@@ -259,6 +259,9 @@ export const it: Messages = {
   shareCluesOff: 'Gli indizi sono disattivati: questo post non dice nulla del tuo twin e il suo link apre lo strumento normale. Tocca il poster per attivarli.',
   recTitle: 'Sei tu?',
   recLede: 'Qualcuno cerca il proprio Audio Twin. Questo è ciò che Wrapped ha mostrato a quella persona:',
+  // What a chat shows of a recognition link, which the server answers with the page of the twin's language: the title is `recTitle` and the line.
+  youLine: 'Lo Spotify Wrapped di qualcuno descrive una persona come te.',
+  youLinkDesc: 'L’Audio Twin dello Spotify Wrapped di qualcuno ti somiglia. Apri il link, leggi gli indizi e dì se sei tu. Non viene salvato nulla.',
   recYes: 'Sono io',
   recNo: 'Non sono io',
   recNote: 'Non è stato salvato nulla: questi indizi erano nel link. Dire di sì compila solo la tua scheda, che resta sul tuo dispositivo finché non la salvi.',
@@ -349,6 +352,8 @@ export const it: Messages = {
     age: 'Quanti anni hai?',
     twinAge: 'Quanti anni ha il tuo twin?',
     twinSign: 'Che segno ha il tuo twin?',
+    // Under the twin's age and star sign: why they come first.
+    recognise: 'Va nel link e sul poster che condividi, così il tuo twin può riconoscersi.',
     twinJoined: 'Da quando il tuo twin è su Spotify?',
     twinJoinedHint: 'È sulla scheda del twin. Non lo vedi? Lascia vuoto: un anno sbagliato conta contro una corrispondenza, un campo vuoto no.',
     joined: 'Da quando sei su Spotify?',
@@ -585,6 +590,16 @@ export const it: Messages = {
     someSub: 'Descrivono qualcuno come te. Se una di loro è il tuo twin, lo vedrai appena ci sarà anche la tua scheda.',
     add: 'Aggiungi la mia scheda',
     again: 'Cambia i miei dati',
+    // The crowd the number counts, as a line of facts: country, ages, star sign. The ages are a fixed band, and the line says which.
+    years: (from: number, to: number): string => `da ${from} a ${to} anni`,
+    wider: 'Poche schede corrispondono alla tua età e al tuo segno esatti, quindi il numero conta un gruppo più ampio.',
+  },
+  // Prepared searches on other sites for a card whose twin has not been found: plain links, opened by a tap.
+  elsewhere: {
+    title: 'Dove altro il tuo twin potrebbe aver scritto',
+    hint: 'Normali ricerche su altri siti, costruite qui dalla tua scheda: i due artisti e «audio twin». Niente arriva a noi, e un sito sente parlare di te solo quando ne apri uno.',
+    search: (n: string): string => `Cerca il tuo twin su ${n}`,
+    communities: (c: string): string => `Community di ${c}`,
   },
   savedCount: 'schede sono già dentro. La tua è una di queste.',
   // Connecting with the twin, and the chat.

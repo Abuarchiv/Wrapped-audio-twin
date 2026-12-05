@@ -2,9 +2,8 @@
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
-import type { AdvanceResponse, CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
+import type { AdvanceResponse, CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Sign, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
-import { MIN_CROWD } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, plain, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
@@ -15,7 +14,7 @@ import { answers, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible
 import { listed, MAX_OFFSET, MAX_QUERY, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
 import type { PeoplePool } from '../domain/people.ts';
 import type { Stats, Verdict, Verdicts } from '../domain/match.ts';
-import { artistNames, newsSince, standOf } from '../domain/stand.ts';
+import { artistNames, newsSince, peekAnswer, peekTable, standOf } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
 
 const RETENTION_DAYS = 180;
@@ -402,14 +401,11 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       }
       // Per network, not per address (see `network`). The limit slows one client down; it cannot stop a crowd of them, which is why the floor below exists.
       if (!(await store.allow(`peek:${hash(`${salt}|${network(req.ip)}`).slice(0, 24)}`, PEEK_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many questions from this connection. Try again in an hour.');
-      // Cards counted per country, sign and age once per generation of the snapshot; a question then adds three numbers.
-      const counts = (memo().peek ??= peekCounts(all()));
-      // A birthday moves the age by one, and so does the way Wrapped rounds it: a year either way counts.
-      const n = [age - 1, age, age + 1].reduce((sum, a) => sum + (counts.get(`${country}|${sign as string}|${a}`) ?? 0), 0);
-      // Below ten the answer is the same whether it is none or nine, as the public totals say an age or a star sign only for a crowd
-      // of ten (`MIN_CROWD`): a person who chooses the country, age and sign asks for a smaller crowd than any total names, and
-      // asking around a card (the ages 28 to 33) must not show that one exists.
-      return reply(200, { count: n < MIN_CROWD ? null : n } satisfies PeekResponse);
+      // The crowds that may be told, worked out once per generation of the snapshot; a question is then three lookups.
+      const told = (memo().peek ??= peekTable(all()));
+      // The floor is the one of the public totals (an age or a star sign is named only from ten cards). The answer widens to the next
+      // crowd of ten instead of giving up, and names it: see `peekTable` for why asking for several crowds cannot show a smaller one.
+      return reply(200, peekAnswer(told, country, age, sign as Sign) satisfies PeekResponse);
     }
     if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), stand: standOf(db.entries.values(), db.created, db.verdicts, now), mail: send.ready }, PULSE_CACHE);
     // The names the form suggests while someone types: the same for everyone, so the CDN may answer it. The page filters
@@ -685,17 +681,6 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return error(500, 'internal', 'Internal error');
     }
   };
-}
-
-/** What the cards say about their twin, counted per `country|sign|age`. A card that leaves one of the three out is not counted. */
-function peekCounts(entries: StoredEntry[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const { claim } of entries) {
-    if (!claim.country || !claim.sign || claim.age == null) continue;
-    const key = `${claim.country}|${claim.sign}|${claim.age}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return counts;
 }
 
 /**

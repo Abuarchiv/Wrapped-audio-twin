@@ -9,7 +9,7 @@ import { cluesWanted, subscribeClues, wantClues } from '../src/client/poster-pre
 import { carriedOf, cluesOfClaim, ownFacts, readRecognition, recognitionLink, verifyPlace, withClues } from '../src/client/recognition.ts';
 import type { Clues } from '../src/client/recognition.ts';
 import { clueRows } from '../src/client/poster-text.ts';
-import { NETWORKS, networkUrl, postFor, twinCountry } from '../src/client/share-kit.ts';
+import { NETWORKS, findersText, networkUrl, postFor, twinCountry } from '../src/client/share-kit.ts';
 import type { Network } from '../src/client/share-kit.ts';
 import { LEGAL, legalOperator } from '../src/content/legal.ts';
 import { LOCALES } from '../src/domain/locales.ts';
@@ -223,7 +223,7 @@ test('the page that opens: the rows of the clues in the reader\'s language, the 
 test('every text of the recognition link and the share kit exists in every language and is filled in', () => {
   for (const locale of LOCALES) {
     const t = MESSAGES[locale];
-    for (const key of ['shareWanted', 'shareAsk', 'copyPost', 'shareAdvice', 'shareCluesOff', 'recTitle', 'recLede', 'recYes', 'recNo', 'recNote', 'recThanks', 'recThanksText', 'recAdd', 'recBad', 'recBadText'] as const) {
+    for (const key of ['shareWanted', 'shareAsk', 'copyPost', 'shareAdvice', 'shareCluesOff', 'findersOpen', 'findersCopy', 'findersCopied', 'findersNote', 'recTitle', 'recLede', 'recYes', 'recNo', 'recNote', 'recThanks', 'recThanksText', 'recAdd', 'recBad', 'recBadText'] as const) {
       assert.ok(t[key].trim().length > 2, `${locale}.${key}`);
       assert.doesNotMatch(t[key], /undefined|\$\{|\{\}/, `${locale}.${key}`);
     }
@@ -233,7 +233,7 @@ test('every text of the recognition link and the share kit exists in every langu
     assert.match(t.shareLangFailed('Deutsch', 'English'), /Deutsch.*English|English.*Deutsch/, `${locale}: names both languages`);
     assert.match(t.recHaveCard(t.mine), new RegExp(t.mine), `${locale}: names where the first card is`);
     for (const text of [t.shareAdvice, t.shareLangFailed('A', 'B'), t.recHaveCard('M'), t.shareCluesOff]) assert.doesNotMatch(text, /undefined|\$\{|\{\}/, locale);
-    if (locale !== 'en') for (const key of ['shareWanted', 'shareAsk', 'shareAdvice', 'shareCluesOff', 'recTitle', 'recYes', 'recNo', 'recThanks'] as const) assert.notEqual(t[key], MESSAGES.en[key], `${locale}.${key} is not the English text`);
+    if (locale !== 'en') for (const key of ['shareWanted', 'shareAsk', 'shareAdvice', 'shareCluesOff', 'findersOpen', 'findersCopy', 'findersCopied', 'findersNote', 'recTitle', 'recYes', 'recNo', 'recThanks'] as const) assert.notEqual(t[key], MESSAGES.en[key], `${locale}.${key} is not the English text`);
   }
 });
 
@@ -379,4 +379,41 @@ test('the switch for the twin\'s clues is one choice for the picture, the text a
   wantClues(false);
   assert.deepEqual(heard, [false, true], 'and nobody hears it after they stopped listening');
   wantClues(true);
+});
+
+test('the copy for other finders carries the twin\'s clues and never the second artist or anything about the owner', () => {
+  const full = claim();
+  // What the person's own card says, slipped in beside the claim: the text is built from the twin's clues alone.
+  const owner = { alias: 'Owner Alias', email: 'owner@example.com', self: { place: { label: 'Porto' }, age: 61, artists: ['Owner Band'] } };
+  const minimum = claim({ country: null, place: null, age: null, sign: null, listen: null, joined: null, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: null, genre: null, song: null } });
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    const labels = [t.twinPlace, t.age, t.sign, t.listen, t.joined];
+    for (const [name, card, facts] of [['full', { ...full, ...owner } as ClaimCard, 5], ['minimum', minimum, 0]] as const) {
+      const text = findersText(t, locale, card);
+      assert.ok(text, `${locale} ${name}: a card with clues has a text`);
+      const lines = text.split('\n');
+      assert.equal(lines[0], t.findersOpen, `${locale} ${name}: it opens by saying what it is`);
+      assert.equal(lines.at(-1), `${t.shareAsk} ${recognitionLink(cluesOfClaim(card) as Clues)}`, `${locale} ${name}: it ends in the recognition link`);
+      const clues = lines.slice(1, -1);
+      assert.equal(clues.length, facts + 1, `${locale} ${name}: one line per fact and the hop`);
+      for (const line of clues.slice(0, facts)) {
+        const label = labels.find((l) => line.startsWith(l));
+        assert.ok(label, `${locale} ${name}: "${line}" starts with a label`);
+        assert.match(line.slice(label.length), /^\u00a0?: \S/, `${locale} ${name}: "${line}" has a value`);
+      }
+      assert.equal(clues.at(-1), `${t.storyHop('Trueno')} …`, `${locale} ${name}: the first artist, then the blank`);
+      for (const line of lines) assert.ok(line.trim().length > 0, `${locale} ${name}: no empty line`);
+      assert.doesNotMatch(text, /undefined|null|NaN|\$\{/, `${locale} ${name}`);
+      assert.doesNotMatch(text, /Kacey|Musgraves|Dry Spell|Bby Wow|Karol|Latin R&B|Owner|owner@|Porto|61/, `${locale} ${name}: nothing beyond the clues`);
+      assert.doesNotMatch(text, /[?&]k=|#\/me|wat\.key/, `${locale} ${name}: never the private link`);
+    }
+    assert.ok(findersText(t, locale, full)?.includes('33'), `${locale}: the age is there`);
+    assert.ok(findersText(t, locale, full)?.includes(t.signs[SIGNS_INDEX.virgo] ?? '?'), `${locale}: the sign in that language`);
+  }
+  const en = findersText(MESSAGES.en, 'en', full)?.split('\n');
+  assert.deepEqual(en?.slice(1, -1), ['Close to: Barcelona, Spain', 'Age: 33', 'Star sign: Virgo', 'Usually listens: Late night', 'Joined: June 2020', 'You two hop from Trueno to …']);
+  // A lone artist may be the second one (storage drops empty slots): it never goes in, and a card with nothing else has no text.
+  assert.equal(findersText(MESSAGES.en, 'en', claim({ ...minimum, link: { artists: ['Kacey Musgraves'], shared: null, genre: null, song: null } })), null);
+  assert.equal(findersText(MESSAGES.en, 'en', null), null);
 });

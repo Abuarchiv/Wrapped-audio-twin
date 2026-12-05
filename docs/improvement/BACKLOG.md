@@ -103,7 +103,7 @@ gewichtet.
 - Depends on: B-001 (sonst könnte eine aus einem Profil abgeschriebene Fälschung als „neueste Kopie“ den echten Twin verdrängen), B-003
 - Files: `src/domain/match.ts`, `test/match.test.ts`, `test/advance.test.ts`
 
-### B-005 Die tägliche Löschung läuft im Cron, nicht in einer Nutzeranfrage, und ihre 180 Tage sind getestet    [~] in Arbeit
+### B-005 Die tägliche Löschung läuft im Cron, nicht in einer Nutzeranfrage, und ihre 180 Tage sind getestet    [x] done
 - Sources: DB-02, QA-01
 - Problem: `src/server/api.ts:162-165` startet den Purge in irgendeiner Nutzeranfrage, jede kalte Instanz purgt bei ihrer ersten Anfrage, jeder Stapel ruft `bump()`, und bei 10.000 Karten wartet die Anfrage 17 bis 80 s; zugleich prüft kein Test, dass die API nach 180 Tagen ohne Änderung löscht (eine Mutation auf 18 Tage blieb grün).
 - Change: Eine neue Route `GET /api/purge/` ohne Schlüssel läuft über alle Instanzen höchstens einmal am Tag (eine Zeile in `meta`, gesetzt mit einem einzigen Upsert wie `allow()`), löscht bis `PURGE_SLICE` Karten und ruft `bump()` einmal pro Lauf. `vercel.json` ruft den Cron auf `/api/purge/` statt `/api/health/`; die Route liest die Datenbank und hält sie so wach wie #134. Der Purge im Anfragepfad entfällt. Annahmen: Ein `CRON_SECRET` ist nicht nötig, weil die Tagessperre die Route harmlos macht; `after()` scheidet aus, weil es laut `node_modules/next/dist/docs/app/api-reference/functions/after.md` nur im App Router gilt. Die Indizes aus DB-02 (Teil 2 des Fixes) stehen in B-036.
@@ -112,7 +112,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-002 (dieselbe `purge()` löscht dort die verwaisten Zeilen)
 - Files: `src/server/api.ts`, `src/server/store.ts`, `vercel.json`, `test/api.test.ts`, `docs/architecture.md`
-- Stand 2026-12-05: PR #147 (`improve/purge-cron`, gestapelt auf #135) ist offen und im Review. Gemessen vom Implementierer bei 10.000 Karten: SQLite 69,1 s vorher, 2,6 s nachher; Postgres 17 114,0 s vorher, 1,6 s nachher.
+- Erledigt 2026-12-05: PR #147 (`improve/purge-cron`, gestapelt auf #135). Die Löschung läuft nur noch über `GET /api/purge/`, das der tägliche Vercel-Cron aufruft, höchstens einmal je 20 Stunden über alle Instanzen; `/api/health` zeigt `purge: {at, due}`, `uptime.yml` schlägt an, wenn der letzte Lauf älter als zwei Tage ist. Gemessen vom Reviewer bei 10.000 Karten, 5.505 davon abgelaufen: SQLite 1,5 s, Postgres 17 lokal 0,3 s, je ein `bump()`; vorher laut Implementierer 69 s und 114 s für den ersten Lauf. Verifiziert: `npm run check` 384 von 386 grün (2 nur auf Postgres), Store-, Concurrency- und API-Tests auf Postgres 17 93 von 93, Grenzprobe (genau 180 Tage bleibt, eine Sekunde älter geht), 8 Mutationen, alle von Tests gefangen (eine davon nur auf Postgres, das die CI fährt), Review in zwei Runden freigegeben. Nicht geprüft: das Zeitlimit der Funktion auf Vercel und wie Vercel den Cron aufruft (steht nicht im Repo). Offener Hinweis des Reviewers, nicht umgesetzt: Wirft im Fehlerfall auch `bump()`, nennt das Log diesen statt des ersten Fehlers. Beim Mergen mit #138 und #144 siehe Abschnitt im PR. Wartet auf den Merge.
 
 ### B-006 Eine Änderung trägt die Zeit, zu der sie geschrieben wurde    [~] in Arbeit
 - Sources: DB-03

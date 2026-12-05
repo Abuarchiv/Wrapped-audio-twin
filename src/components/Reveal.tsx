@@ -28,6 +28,8 @@ export function Reveal({ clues, onDone, searching = false }: { clues: Clue[]; on
   const [at, setAt] = useState(0);
   const clue = clues[Math.min(at, clues.length - 1)];
   const nextButton = useRef<HTMLButtonElement>(null);
+  // WCAG 2.2.1 and 2.2.2: a clue that gives way to the next one by itself can be held.
+  const [paused, setPaused] = useState(false);
 
   // The last clue hands over at once: the card that follows is the summary, so no picture announces it.
   const step = (): void => { if (at + 1 >= clues.length) onDone(); else setAt(at + 1); };
@@ -40,9 +42,10 @@ export function Reveal({ clues, onDone, searching = false }: { clues: Clue[]; on
     stage.show(storyScene(stage.shots(), 'twin', clue?.cells ?? 'near'));
   }, [stage, layout, at, clue]);
   useEffect(() => {
+    if (paused) return;
     const timer = setTimeout(() => onStep(), clue?.count != null ? 3300 : 2300);
     return () => clearTimeout(timer);
-  }, [at, clue]);
+  }, [at, clue, paused]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onEnd();
@@ -56,8 +59,9 @@ export function Reveal({ clues, onDone, searching = false }: { clues: Clue[]; on
   return (
     <section className="story reveal" aria-roledescription={t.yRole} data-searching={searching || undefined} onClick={tap}>
       <div className="story-bars" aria-hidden="true">
-        {clues.map((c, k) => <span key={k} className={k < at ? 'done' : k === at ? (c.count != null ? 'run mid' : 'run short') : undefined} />)}
+        {clues.map((c, k) => <span key={k} className={k < at || (k === at && paused) ? 'done' : k === at ? (c.count != null ? 'run mid' : 'run short') : undefined} />)}
       </div>
+      <button type="button" className="textlink story-skip story-pause" data-reveal="pause" onClick={() => setPaused(!paused)}>{paused ? t.yPlay : t.yPause}</button>
       <button type="button" className="textlink story-skip" data-reveal="skip" onClick={onDone}>{t.ySkip}</button>
       <div className="story-text" aria-live="polite">
         {/* Keyed by picture, so the text arrives again on every one. */}

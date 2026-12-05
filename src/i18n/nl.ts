@@ -5,6 +5,7 @@ const num = new Intl.NumberFormat('nl').format;
 
 export const nl: Messages = {
   skip: 'Ga naar de inhoud',
+  sourceLabel: 'Open Source op GitHub',
   searchAmong: 'We zoeken je twin tussen',
   searchCards: 'kaarten',
   posterLook: 'Geef de kaart een andere look',
@@ -372,6 +373,8 @@ export const nl: Messages = {
   yRole: 'story',
   yOf: (i, n) => `Jouw match, dia ${i} van ${n}`,
   ySkip: 'Overslaan',
+  yPause: 'Pauze',
+  yPlay: 'Hervat',
   yReplay: 'Opnieuw bekijken',
   y1a: 'Wacht even.',
   y1b: 'Iemand past bij je kaart.',
@@ -530,6 +533,8 @@ export const nl: Messages = {
     refused: 'Alleen gewone tekst, zonder links, gebruikersnamen of nummers.',
     ended: 'Deze verbinding is beëindigd.',
     close: 'Sluiten',
+    wroteYou: 'Jij schreef:',
+    wroteThem: (name) => `${name} schreef:`,
     safety: 'Veiligheid',
     block: 'Blokkeren',
     report: 'Blokkeren en melden',

@@ -42,12 +42,12 @@ export const M = {
   sameCountry: 0.002,
 } as const;
 
-const PRIOR_U = { country: 1 / 40, place: [0.004, 0.015, 0.05], age: 1 / 45, sign: 1 / 12, listen: 1 / 4, joinedYM: 1 / 160, joinedY: 1 / 14, artist: 0.02, genre: 0.05, song: 0.005,
+export const PRIOR_U = { country: 1 / 40, place: [0.004, 0.015, 0.05], age: 1 / 45, sign: 1 / 12, listen: 1 / 4, joinedYM: 1 / 160, joinedY: 1 / 14, artist: 0.02, genre: 0.05, song: 0.005,
   // Connection cards: chance that a random card names a given artist, repeats a shared-artist count, a genre or a song.
   cardArtist: 0.01, cardShared: 0.1, cardGenre: 0.1, cardSong: 0.003 } as const;
 /** Floor for the chance that two random cards show the same artist pair, so one lucky coincidence never counts for more than ~16 bits. */
-const MIN_U_PAIR = 1e-5;
-const BANDS = [40, 120, 300] as const;
+export const MIN_U_PAIR = 1e-5;
+export const BANDS = [40, 120, 300] as const;
 const BAND_OUTCOME: readonly Outcome[] = ['agree', 'near', 'near', 'disagree'];
 const ALPHA = 50; // weight of the prior against the data until enough cards exist
 
@@ -59,9 +59,15 @@ export const threshold = (n: number): number => Math.max(20, Math.log2(Math.max(
 export const ONE_WAY_EXTRA = 10;
 /** A candidate (see `statusFor`) needs this many bits less than a shown connection, or the same artist pair. */
 export const CANDIDATE_SLACK = 8;
+/**
+ * The fewest bits with which a card that does not agree with the connection card can still be `plausible`. The index in
+ * `crowd.ts` skips cards that cannot reach it, so a rule that lets in cards with fewer bits has to lower this too: the
+ * test "the index finds what the full comparison finds" fails until it does.
+ */
+export const candidateBar = (n: number): number => Math.max(12, threshold(n) - CANDIDATE_SLACK);
 export const MAX_CANDIDATES = 5;
 
-const blend = (count: number, n: number, prior: number): number => (count + ALPHA * prior) / (n + ALPHA);
+export const blend = (count: number, n: number, prior: number): number => (count + ALPHA * prior) / (n + ALPHA);
 
 const normCache = new Map<string, string>();
 /** Folds case, accents, punctuation, "feat." and a leading "the", so names compare by what they say. */
@@ -100,14 +106,18 @@ function lev(a: string, b: string): number {
   return row[b.length] ?? 0;
 }
 
-/** Equal up to typos: one error from 7 characters, two from 12. Short names must match exactly. */
-export function same(a: string | null | undefined, b: string | null | undefined): boolean {
-  const x = norm(a), y = norm(b);
+/** `same` for names that went through `norm` already. */
+export function sameNorm(x: string, y: string): boolean {
   if (!x || !y) return false;
   if (x === y) return true;
   const len = Math.min(x.length, y.length);
   const tol = len >= 12 ? 2 : len >= 7 ? 1 : 0;
   return tol > 0 && Math.abs(x.length - y.length) <= tol && lev(x, y) <= tol;
+}
+
+/** Equal up to typos: one error from 7 characters, two from 12. Short names must match exactly. */
+export function same(a: string | null | undefined, b: string | null | undefined): boolean {
+  return sameNorm(norm(a), norm(b));
 }
 
 /**
@@ -116,7 +126,10 @@ export function same(a: string | null | undefined, b: string | null | undefined)
  * `same` withholds from short names: one error from 4 characters, two from 9. Not used for what a guesser may type.
  */
 export function sameOnCard(a: string | null | undefined, b: string | null | undefined): boolean {
-  const x = norm(a), y = norm(b);
+  return sameOnCardNorm(norm(a), norm(b));
+}
+/** `sameOnCard` for names that went through `norm` already. Never stricter than `sameNorm`, so one lookup serves both. */
+export function sameOnCardNorm(x: string, y: string): boolean {
   if (!x || !y) return false;
   if (x === y) return true;
   const len = Math.min(x.length, y.length);
@@ -132,10 +145,10 @@ export function km(a: GeoPoint, b: GeoPoint): number {
 }
 
 /** The artists of a card without repeats (the same artist twice is one clue). */
-const uniq = (names: readonly string[]): string[] => names.filter((a, i) => names.findIndex((b) => same(a, b)) === i);
+export const uniq = (names: readonly string[]): string[] => names.filter((a, i) => names.findIndex((b) => same(a, b)) === i);
 
 const geo = (p: { lat: number | null; lon: number | null } | null): GeoPoint | null => (p && p.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } : null);
-const bandOf = (d: number): number => { const i = BANDS.findIndex((b) => d <= b); return i < 0 ? 3 : i; };
+export const bandOf = (d: number): number => { const i = BANDS.findIndex((b) => d <= b); return i < 0 ? 3 : i; };
 const cellKey = (lat: number, lon: number): string => `${Math.floor(lat * 2)}:${Math.floor(lon * 2)}`; // 0.5° grid
 
 type Counts<K> = Map<K, number>;
@@ -174,9 +187,9 @@ export function buildStats(entries: readonly StoredEntry[]): Stats {
   return st;
 }
 
-type Bands = [number, number, number, number];
+export type Bands = [number, number, number, number];
 /** Share of cards per distance band around a point, estimated from the grid (O(cells), not O(N)). */
-function placeU(p: GeoPoint, st: Stats): Bands {
+export function placeU(p: GeoPoint, st: Stats): Bands {
   const counts: [number, number, number] = [0, 0, 0];
   const dLat = 3, dLon = Math.min(180, 3 / Math.max(0.1, Math.cos((p.lat * Math.PI) / 180)));
   for (let la = Math.floor((p.lat - dLat) * 2); la <= Math.floor((p.lat + dLat) * 2); la++) {
@@ -383,7 +396,7 @@ export const strong = (r: Score, n: number): boolean =>
 
 /** Does this score make `target` a plausible person behind the claim, even though it is not strong? */
 export const plausible = (r: Score, n: number): boolean =>
-  r.cardAgree ? r.contradictions === 0 || cardAgreesDespiteSlips(r, n) : r.contradictions <= 1 && r.bits >= Math.max(12, threshold(n) - CANDIDATE_SLACK);
+  r.cardAgree ? r.contradictions === 0 || cardAgreesDespiteSlips(r, n) : r.contradictions <= 1 && r.bits >= candidateBar(n);
 
 /** Does a card carry enough detail to be found unambiguously at all? */
 export const claimHasRareDetail = (c: ClaimCard): boolean =>
@@ -395,7 +408,7 @@ export interface Verdict { confirm: 0 | 1 | null; share: 0 | 1 }
 /** Verdicts keyed by `${pair}|${personId}`. */
 export type Verdicts = ReadonlyMap<string, Verdict>;
 
-interface Best { best: { x: StoredEntry; r: Score } | null; second: number; valid: boolean; /** The best is clearly ahead of the rest. */ clear: boolean }
+export interface Best { best: { x: StoredEntry; r: Score } | null; second: number; valid: boolean; /** The best is clearly ahead of the rest. */ clear: boolean }
 /** Who fits the claim of `c` best? Only valid when strong AND unambiguous. */
 export function bestFor(c: StoredEntry, entries: readonly StoredEntry[], st: Stats, isBlocked: (a: string, b: string) => boolean): Best {
   const q = prepare(c, st);
@@ -409,6 +422,27 @@ export function bestFor(c: StoredEntry, entries: readonly StoredEntry[], st: Sta
   const clear = best !== null && best.r.bits - second >= MARGIN;
   const valid = clear && best !== null && strong(best.r, st.n);
   return { best, second, valid, clear };
+}
+
+/**
+ * How `statusFor` looks at the other cards. The plain scan compares with every card. `Crowd` (crowd.ts) keeps an index and
+ * leaves out the cards that cannot change the answer: the answers are the same, only the time differs.
+ */
+export interface Scan {
+  get(id: string): StoredEntry | undefined;
+  /** Who fits the claim of `c` best (see `bestFor`)? Only `valid` and `clear` and, behind them, `best` are promised. */
+  best(c: StoredEntry, st: Stats, isBlocked: (a: string, b: string) => boolean): Best;
+  /** Every card whose claim could be strong or plausible for `u` (a few more are fine). */
+  describing(u: StoredEntry, st: Stats): Iterable<StoredEntry>;
+}
+
+export function plainScan(entries: readonly StoredEntry[]): Scan {
+  let byId: Map<string, StoredEntry> | undefined;
+  return {
+    get: (id) => (byId ??= new Map(entries.map((e) => [e.id, e]))).get(id),
+    best: (c, st, isBlocked) => bestFor(c, entries, st, isBlocked),
+    describing: () => entries,
+  };
 }
 
 interface Found { out: Score | null; in: Score | null }
@@ -432,19 +466,18 @@ export const strongPair = (out: Score, inn: Score, n: number): boolean =>
  * Everything person `u` may see. Never another person's data, except what that person's Wrapped says about `u`,
  * and the chat only once both confirmed and both agreed to share.
  */
-export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdicts: Verdicts, st: Stats = buildStats(entries)): Status {
+export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdicts: Verdicts, st: Stats = buildStats(entries), scan: Scan = plainScan(entries)): Status {
   const v = (pair: string, person: string): Verdict | null => verdicts.get(`${pair}|${person}`) ?? null;
   const isBlocked = (a: string, b: string): boolean => { const p = pairKey(a, b); return v(p, a)?.confirm === 0 || v(p, b)?.confirm === 0; };
-  const byId = new Map(entries.map((e) => [e.id, e]));
   const links = new Map<string, Found>(); // other id -> evidence in each direction
 
   const candidates: { x: StoredEntry; r: Score }[] = [];
-  const mine = bestFor(u, entries, st, isBlocked);
+  const mine = scan.best(u, st, isBlocked);
   let myTarget = mine.valid && mine.best ? mine.best.x.id : null;
   if (mine.best && myTarget) links.set(myTarget, { out: mine.best.r, in: null });
   else if (mine.best && mine.clear) {
     // Not strong one way, but perhaps both ways: the person u's card points at points back at u.
-    const x = mine.best.x, back = bestFor(x, entries, st, isBlocked);
+    const x = mine.best.x, back = scan.best(x, st, isBlocked);
     if (back.clear && back.best?.x.id === u.id && strongPair(mine.best.r, back.best.r, st.n)) {
       myTarget = x.id;
       links.set(x.id, { out: mine.best.r, in: back.best.r });
@@ -452,14 +485,14 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
   }
 
   // Whose claim points unambiguously at u?
-  for (const x of entries) {
+  for (const x of scan.describing(u, st)) {
     if (x.id === u.id || isBlocked(u.id, x.id)) continue;
     const r = score(prepare(x, st), u);
     if (hasPair(x.claim) && plausible(r, st.n)) candidates.push({ x, r });
     if (!strong(r, st.n)) continue;
     const mutual = x.id === myTarget;
     if (!mutual && r.bits < threshold(st.n) + ONE_WAY_EXTRA) continue;
-    const b = bestFor(x, entries, st, isBlocked);
+    const b = scan.best(x, st, isBlocked);
     if (b.valid && b.best?.x.id === u.id) links.set(x.id, { out: links.get(x.id)?.out ?? null, in: b.best.r });
   }
 
@@ -469,7 +502,7 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
     const ids = pair.split(':');
     if (val.confirm !== 1 || !ids.includes(u.id)) continue;
     const other = ids.find((id) => id !== u.id);
-    const x = other ? byId.get(other) : undefined;
+    const x = other ? scan.get(other) : undefined;
     if (!other || !x || isBlocked(u.id, other) || links.has(other)) continue;
     const out = score(prepare(u, st), x);
     const inn = score(prepare(x, st), u);
@@ -479,7 +512,7 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
 
   const result: Link[] = [];
   for (const [id, l] of links) {
-    const x = byId.get(id);
+    const x = scan.get(id);
     if (!x) continue;
     const pair = pairKey(u.id, id);
     const me = v(pair, u.id), them = v(pair, id);

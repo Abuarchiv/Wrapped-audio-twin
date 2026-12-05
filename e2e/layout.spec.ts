@@ -5,6 +5,9 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { LOCALES, homePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
+/** The page's look at its card, with or without the revision it names (`?rev=`): a glob would stop matching the polls. */
+const ME_LOOK = /\/api\/me\/(\?.*)?$/;
+
 /**
  * Words that do not fit the element they stand in, so that the browser has to cut them in the middle. `texts` replaces
  * the element's text one by one, to try what other languages or other cards would put there.
@@ -111,7 +114,7 @@ for (const locale of LOCALES) {
 test('while the search loads or cannot be loaded, the tabs stay and say which view this is; the button says "try again"', async ({ page }) => {
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => { release = resolve; });
-  await page.route('**/api/me/', async (route) => { await held; await route.abort(); });
+  await page.route(ME_LOOK, async (route) => { await held; await route.abort(); });
   await page.addInitScript(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
   await page.goto('/#/people');
   await expect(page.locator('main [role="status"]'), 'a line that moves while it waits').toBeVisible();

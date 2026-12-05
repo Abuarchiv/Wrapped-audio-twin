@@ -123,7 +123,10 @@ export interface PeekResponse { count: number | null }
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean; stand: Stand }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */
-export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
+/** `rev`: the revision of the cards and verdicts that `entry` and `status` are from (-1: unknown). */
+export interface MeResponse { rev: number; entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
+/** What GET /api/me answers when the page names the `rev` it already has: everything but `entry` and `status`, which are the same. */
+export type MeUnchanged = Omit<MeResponse, 'entry' | 'status'> & { unchanged: true };
 /** One open chat in the message list: with a connected twin or with someone who said hi back. Newest message first. */
 export interface ChatSummary {
   pair: string;

@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
+import type { CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MeUnchanged, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -31,7 +31,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   let res: Response;
   try {
     // The site's addresses end in a slash (next.config.ts); asking for that form directly saves a redirect.
-    res = await fetch(`${path}/`, {
+    const [bare, query] = path.split('?');
+    res = await fetch(`${bare}/${query ? `?${query}` : ''}`, {
       method,
       headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -47,10 +48,24 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 // The page and its header both look at the card when it opens, in the same moment: one request answers both. A look
 // asked for later starts a new one, so nothing stale is handed out after a change.
 let looking: { key: string | null; call: Promise<MeResponse> } | null = null;
+// The last full answer, for this key. A look names its revision; the server then leaves out `entry` and `status` (and
+// skips the twin search) when they cannot have changed, and the copy kept here stands in for them.
+let known: { key: string; answer: MeResponse } | null = null;
+async function look(key: string | null): Promise<MeResponse> {
+  if (known && known.key !== key) known = null; // private data does not outlive the key it was read with
+  const had = known && known.answer.rev >= 0 ? known.answer : null;
+  const got = await request<MeResponse | MeUnchanged>('GET', had ? `/api/me?rev=${had.rev}` : '/api/me');
+  if ('unchanged' in got && !had) throw new ApiError(500, 'internal', 'unexpected answer'); // only a look that named a revision can be told this
+  const answer: MeResponse = 'unchanged' in got && had ? { ...got, entry: had.entry, status: had.status } : (got as MeResponse);
+  // A key that was replaced while the look was under way owns neither answer. Looks overtake each other: one that asked
+  // about revision 3 may be told "unchanged" after a later look has stored revision 4, and must not put 3 back.
+  if (key !== null && session.key() === key && !(known?.key === key && known.answer.rev > answer.rev)) known = { key, answer };
+  return answer;
+}
 function me(): Promise<MeResponse> {
   const key = session.key();
   if (looking?.key === key) return looking.call;
-  const mine = { key, call: request<MeResponse>('GET', '/api/me') };
+  const mine = { key, call: look(key) };
   looking = mine;
   setTimeout(() => { if (looking === mine) looking = null; }, 0);
   return mine.call;

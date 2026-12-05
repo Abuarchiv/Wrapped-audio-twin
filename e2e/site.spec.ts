@@ -4,6 +4,8 @@ import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from
 import { MESSAGES } from '../src/i18n/index.ts';
 
 const ORIGIN = 'https://twin.example'; // PUBLIC_URL of the test build, see playwright.config.ts
+/** The page's look at its card, with or without the revision it names (`?rev=`): a glob would stop matching the polls. */
+const ME_LOOK = /\/api\/me\/(\?.*)?$/;
 
 /** Collects everything the browser complains about: script errors, console errors, Content Security Policy violations. */
 function watch(page: Page): string[] {
@@ -947,12 +949,12 @@ test('the country guessed from the connection gives way to the city one types, w
 test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {
   // A stored key takes the home page to "my search" by itself, so the key is there from the first moment and the
   // request is held back from the first moment too.
-  await page.route('**/api/me/', (route) => route.abort());
+  await page.route(ME_LOOK, (route) => route.abort());
   await page.addInitScript(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
   await page.goto('/#/me');
   await expect(page.locator('main [role="alert"]')).toBeVisible();
   await expect(page.locator('main h1')).toHaveText(MESSAGES.en.mine);
-  await page.unroute('**/api/me/');
+  await page.unroute(ME_LOOK);
   await page.click('[data-refresh]');
   await expect(page.locator('[data-keyform]')).toBeVisible();
   await expect(page.locator('main')).toContainText(MESSAGES.en.keyGone);
@@ -1610,7 +1612,7 @@ test('a late "gone" for the card that was signed out does not sign the card now 
   await page.addInitScript((key) => { if (!localStorage.getItem('wat.key')) localStorage.setItem('wat.key', key); }, first);
   let held: Route | null = null;
   let holding = false;
-  await page.route('**/api/me/', async (route) => {
+  await page.route(ME_LOOK, async (route) => {
     if (holding && !held && route.request().headers().authorization === `Bearer ${first}`) { held = route; return; }
     await route.continue();
   });

@@ -30,6 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ip: clientIp(req),
     country: typeof req.headers['x-vercel-ip-country'] === 'string' ? req.headers['x-vercel-ip-country'] : undefined,
     body: req.body === '' ? undefined : (req.body as unknown),
+    query: { rev: typeof req.query.rev === 'string' ? req.query.rev : undefined },
   });
   for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
   res.status(status).json(body);

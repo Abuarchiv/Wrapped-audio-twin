@@ -114,7 +114,12 @@ export interface MessageRow { id: string; pair: string; sender: string; body: st
 /** A notification subscription. `ok` is 1 once the address is confirmed; `told` lists the events already sent. */
 export interface MailRow { id: string; email: string; code: string; ok: number; asked: number; told: string }
 
-/** The in-memory view of all cards and verdicts. `gen` changes whenever the content may have changed. */
+/**
+ * The in-memory view of all cards and verdicts. `gen` changes whenever the content may have changed.
+ * `rev` is what GET /api/me tells the page, which then asks again with it: the same `rev` must mean the same cards and
+ * verdicts. So every change of `entries`, `created` or `verdicts` goes through `change` and is followed by `bump` (a test
+ * reads this file for it), and a new kind of data that the answers depend on has to move `rev` the same way.
+ */
 export interface Snapshot {
   rev: number;
   gen: number;

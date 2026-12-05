@@ -116,6 +116,21 @@ flowchart LR
   half-filled set. Rate limits are one counter row per key, updated by a single statement, which holds across instances
   and behind a transaction-mode pooler. Schema changes are additive (`CREATE ... IF NOT EXISTS`), because old and new
   instances run side by side during a deploy. CI runs the store and API tests on SQLite and on a real Postgres.
+- **Search at scale.** `statusFor` compares a card with every other card, in both directions: that plain version stays the
+  reference (`plainScan`). The server runs it through an index (`src/domain/crowd.ts`) that is kept up to date as the
+  cards change and skips a card only when the most its fields could add stays below the bars (shown, offered, mailed) and
+  it cannot agree with the whole connection card, so the answer is the same card for card. `test/crowd.test.ts` holds the
+  two to that on thousands of random populations and the scenarios of the stress test, using only the public functions
+  of the matcher, so a new rule that lets in cards with fewer bits (`candidateBar`) fails there until the index knows it.
+  What does not depend on who asks (the list of cards, the statistics, the index, the twin search of each person, the people
+  list's pool) is built once per change of the data, and a look at one's card runs the twin search once. The page names
+  the revision it has (`GET /api/me?rev=`); with the same revision the answer leaves out `entry` and `status`, and the
+  client keeps its last full answer per key and fills them in (never replacing a newer one with an older one). That
+  saves building and sending them, not every search: the counts and the chats of the answer need the person's twin
+  search, which is kept per generation of the data on one server instance, so the first look of a person at a generation
+  on an instance (a cold or another serverless instance, or the first look after any card was saved) runs it even when
+  the answer is "unchanged" (4 ms median, 13 ms at most at 10,000 cards, against 1 s before). `rev` is only as good as
+  the rule that every change of cards or verdicts goes through `bump()` in `store.ts`; a test reads the source for it.
 - **One matcher.** Server and browser import the same module, so the demo and the comparison cannot drift from
   what the search does.
 
@@ -146,7 +161,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | Route | Purpose |
 |---|---|
 | `POST /api/entries` | Save a card. Returns the key. |
-| `GET` / `PUT` / `DELETE /api/me` | Read, change or delete your card and see its matches |
+| `GET` / `PUT` / `DELETE /api/me` | Read, change or delete your card and see its matches. `GET` answers `rev` (the revision of the cards that `entry` and `status` are from); asked with `?rev=` of the current one it answers `unchanged: true` and leaves those two out. Mail, counts, unread and chats are always sent: they come from tables that do not move the revision |
 | `PUT /api/me/email` | Set or remove the address for notifications |
 | `POST /api/me/verdict` | Confirm or reject a match, and say whether you are open to be contacted |
 | `POST /api/me/chat` | Read the chat with a connected twin (marks it read), and send a message if `body` is given |

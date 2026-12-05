@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createApi } from '../src/server/api.ts';
 import { openStore, sqliteDriver } from '../src/server/store.ts';
 import { startApi } from './helpers/api-server.ts';
@@ -1475,6 +1475,174 @@ test('peek: 30 questions an hour per address, counted for the address alone and 
 
     // The limit is its own: saving a card is not slowed down by it.
     assert.equal((await api({ method: 'POST', path: '/api/entries', ip: '203.0.113.7', body: ANA })).status, 201);
+  } finally {
+    await store.close();
+  }
+});
+
+/** A request id as the browser makes one for a draft: 32 random bytes. */
+const requestId = (): string => randomBytes(32).toString('base64url');
+
+test('Saving: the same save sent again (retry after a lost answer, double tap) keeps one card, answers with the same key, and the twins still find each other', async () => {
+  const s = await startApi();
+  try {
+    const tb = (await s.call<CreateEntryResponse>('POST', '/api/entries', BEA)).json.token;
+    const request = requestId();
+    const first = await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, request });
+    const again = await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, request });
+    assert.deepEqual([first.code, again.code], [201, 201]);
+    assert.equal(again.json.token, first.json.token, 'the retry carries the key of the card the first save stored');
+    assert.match(again.headers.get('set-cookie') ?? '', new RegExp(`wat_key=${first.json.token}`), 'and brings it into the page like the first answer');
+    // A double tap: both requests arrive together.
+    const tap = requestId();
+    const both = await Promise.all([1, 2].map(() => s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, alias: 'Ana tapped', request: tap })));
+    assert.deepEqual(both.map((r) => r.code), [201, 201]);
+    assert.equal(both[0]?.json.token, both[1]?.json.token);
+    assert.equal((await s.store.sync()).entries.size, 3, 'Bea, Ana, and the tapped card once');
+    await s.call('DELETE', '/api/me', undefined, both[0]?.json.token);
+
+    const bea = (await s.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status;
+    assert.deepEqual(bea.links.map((l) => l.kind), ['mutual'], 'one link, both ways');
+    const ana = await s.call<MeResponse>('GET', '/api/me', undefined, again.json.token);
+    assert.equal(ana.code, 200, 'the key works');
+    assert.deepEqual(ana.json.status.links.map((l) => [l.kind, l.pair]), [['mutual', bea.links[0]?.pair]], 'and Ana sees her twin');
+  } finally {
+    await s.close();
+  }
+});
+
+test('Saving: a request id that comes with another card is refused, and an id that is no random 32 bytes is not taken', async () => {
+  const s = await startApi();
+  try {
+    const request = requestId();
+    const made = await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, request });
+    const other = await s.call<ErrorResponse>('POST', '/api/entries', { ...BEA, request });
+    assert.deepEqual([other.code, other.json.code], [409, 'conflict'], 'refused, not answered with the key of the card that id saved');
+    assert.equal(JSON.stringify(other.json).includes(made.json.token), false);
+    for (const bad of ['short', 'x'.repeat(44), 7, `${'a'.repeat(42)}=`]) assert.equal((await s.call('POST', '/api/entries', { ...ANA, request: bad })).code, 400, String(bad));
+    assert.equal((await s.store.sync()).entries.size, 1);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Saving: the database keeps neither the key nor the request id, only what cannot open the card', async () => {
+  const driver = await sqliteDriver(':memory:');
+  const store = await openStore(driver);
+  const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost' });
+  try {
+    const request = requestId();
+    const res = await api({ method: 'POST', path: '/api/entries', ip: '10.1.1.1', body: { ...ANA, request } });
+    const { token } = res.body as CreateEntryResponse;
+    assert.equal(Buffer.from(token, 'base64url').length, 32, 'still 32 random bytes from the server');
+    const everything = JSON.stringify([...await driver.all('SELECT * FROM entries'), ...await driver.all('SELECT * FROM saves')]);
+    for (const secret of [token, request, Buffer.from(token, 'base64url').toString('hex'), Buffer.from(request, 'base64url').toString('hex')]) assert.equal(everything.includes(secret), false);
+    assert.equal((await driver.all<{ token_hash: string }>('SELECT token_hash FROM entries'))[0]?.token_hash, createHash('sha256').update(token).digest('hex'));
+    // Deleting the card takes its request row along: nothing is left that a replay could bring back.
+    assert.equal((await api({ method: 'DELETE', path: '/api/me', ip: '10.1.1.1', body: undefined, authorization: `Bearer ${token}` })).status, 200);
+    assert.deepEqual(await driver.all('SELECT * FROM saves'), []);
+  } finally {
+    await store.close();
+  }
+});
+
+test('Saving: a repeated save counts once against the 30 new cards an hour', async () => {
+  const store = await openStore(await sqliteDriver(':memory:'));
+  const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost', cardsPerHour: 2 });
+  const post = (body: object) => api({ method: 'POST', path: '/api/entries', ip: '10.2.2.2', body });
+  try {
+    const request = requestId();
+    for (let i = 0; i < 5; i++) assert.equal((await post({ ...ANA, request })).status, 201, `the same save, try ${i + 1}`);
+    assert.equal((await post({ ...BEA, request: requestId() })).status, 201, 'a second card');
+    assert.equal((await post({ ...BEA, alias: 'Third', request: requestId() })).status, 429, 'the third is one too many');
+    assert.equal((await post({ ...ANA, request })).status, 201, 'the first card can still be fetched again');
+    assert.equal((await store.sync()).entries.size, 2);
+  } finally {
+    await store.close();
+  }
+});
+
+test('Saving: once the card is stored, nothing that fails afterwards takes the key away; the answer says whether the mail went out', async (t) => {
+  const inner = await sqliteDriver(':memory:');
+  // Fails the n-th read of a mail row after the card was written, as a dropped connection or a pool timeout would.
+  let stored = false, reads = 0, failAt = 0;
+  const store = await openStore({ all: async (sql, params) => {
+    if (sql.startsWith('INSERT INTO entries')) stored = true;
+    if (stored && sql.startsWith('SELECT * FROM mail') && ++reads === failAt) throw new Error('Connection terminated due to connection timeout');
+    return inner.all(sql, params);
+  }, close: () => inner.close() });
+  const sent: Mail[] = [];
+  const api = createApi({ store, send: Object.assign(async (m: Mail) => { sent.push(m); }, { ready: true }), publicUrl: 'http://localhost' });
+  const post = (body: object) => api({ method: 'POST', path: '/api/entries', ip: '10.3.3.3', body });
+  const me = (token: string) => api({ method: 'GET', path: '/api/me', ip: '10.3.3.3', body: undefined, authorization: `Bearer ${token}` });
+  t.mock.method(console, 'error', () => {});
+  try {
+    const tb = ((await post(BEA)).body as CreateEntryResponse).token;
+    // The confirmation mail cannot even be prepared: the card is there, the key comes back, and the mail is said not to have gone.
+    stored = false; reads = 0; failAt = 1;
+    const a = await post({ ...ANA, email: 'ana@example.org', request: requestId() });
+    assert.equal(a.status, 201);
+    assert.equal((a.body as CreateEntryResponse).mail, 'failed');
+    assert.equal(sent.length, 0);
+    assert.equal((await me((a.body as CreateEntryResponse).token)).status, 200);
+    await api({ method: 'DELETE', path: '/api/me', ip: '10.3.3.3', body: undefined, authorization: `Bearer ${(a.body as CreateEntryResponse).token}` });
+    // The confirmation went out, then telling the twin breaks: still the key, and the truth about the mail.
+    stored = false; reads = 0; failAt = 2;
+    const c = await post({ ...ANA, email: 'ana@example.org', request: requestId() });
+    assert.equal(c.status, 201);
+    assert.equal((c.body as CreateEntryResponse).mail, 'asked');
+    assert.equal(sent.length, 1);
+    const bea = ((await me(tb)).body as MeResponse).status;
+    assert.deepEqual(bea.links.map((l) => l.kind), ['mutual']);
+  } finally {
+    await store.close();
+  }
+});
+
+test('Saving: a save that broke before its answer is finished by the retry, with the same card and key', async (t) => {
+  const inner = await sqliteDriver(':memory:');
+  let breakNext = false, broken = false;
+  // The card is written, then moving the revision fails: the old code answered 500 and kept the card without a key.
+  const store = await openStore({ all: async (sql, params) => {
+    if (breakNext && sql.startsWith("INSERT INTO meta VALUES ('rev'")) { breakNext = false; broken = true; throw new Error('Connection terminated unexpectedly'); }
+    if (!broken && sql.startsWith('INSERT INTO entries')) breakNext = true;
+    return inner.all(sql, params);
+  }, close: () => inner.close() });
+  const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost' });
+  const post = (body: object) => api({ method: 'POST', path: '/api/entries', ip: '10.4.4.4', body });
+  t.mock.method(console, 'error', () => {});
+  try {
+    const request = requestId();
+    assert.equal((await post({ ...ANA, request })).status, 500);
+    const retry = await post({ ...ANA, request });
+    assert.equal(retry.status, 201);
+    assert.equal((await inner.all<{ n: number }>('SELECT COUNT(*) AS n FROM entries'))[0]?.n, 1, 'one card');
+    assert.equal((await api({ method: 'GET', path: '/api/me', ip: '10.4.4.4', body: undefined, authorization: `Bearer ${(retry.body as CreateEntryResponse).token}` })).status, 200);
+  } finally {
+    await store.close();
+  }
+});
+
+test('Saving: a request id is honoured for a day; after that it opens nothing, and the daily purge forgets it', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  const driver = await sqliteDriver(':memory:');
+  const store = await openStore(driver);
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost' });
+  const post = (body: object) => api({ method: 'POST', path: '/api/entries', ip: '10.5.5.5', body });
+  try {
+    const request = requestId();
+    const key = ((await post({ ...ANA, request })).body as CreateEntryResponse).token;
+    t.mock.timers.setTime(start + 23 * HOUR_MS);
+    assert.equal(((await post({ ...ANA, request })).body as CreateEntryResponse).token, key, 'within the day: the same key');
+    t.mock.timers.setTime(start + 25 * HOUR_MS);
+    const late = await post({ ...ANA, request });
+    assert.equal(late.status, 201);
+    assert.notEqual((late.body as CreateEntryResponse).token, key, 'a day later the id no longer opens the first card');
+    assert.equal((await driver.all('SELECT * FROM saves')).length, 1);
+    t.mock.timers.setTime(start + 50 * HOUR_MS);
+    await api({ method: 'GET', path: '/api/pulse', ip: '10.5.5.5', body: undefined }); // the first request of a new day purges
+    assert.deepEqual(await driver.all('SELECT * FROM saves'), [], 'nothing older than a day is kept');
   } finally {
     await store.close();
   }

@@ -15,6 +15,8 @@ export interface Site {
   pulse: PulseResponse | null;
   /** Cards added since the last visit on this device. */
   pulseNew: number;
+  /** The last look at the numbers failed and there is nothing to show yet. */
+  pulseFailed: boolean;
   refreshPulse(): void;
 }
 

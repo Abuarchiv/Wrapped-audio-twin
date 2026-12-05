@@ -1,0 +1,379 @@
+// What people see, measured: nothing is wider than the screen, no word is cut in the middle, every page speaks the
+// visitor's language. Each test makes its own cards, so the tests do not disturb each other or the other specs.
+import { expect, test } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { LOCALES, homePath } from '../src/domain/locales.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
+
+/**
+ * Words that do not fit the element they stand in, so that the browser has to cut them in the middle. `texts` replaces
+ * the element's text one by one, to try what other languages or other cards would put there.
+ */
+async function cutWords(page: Page, selector: string, texts: string[] = []): Promise<string[]> {
+  return page.evaluate(({ selector, texts }) => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+      const original = el.textContent ?? '', room = el.clientWidth; // the room as laid out: a probe must not stretch it
+      for (const text of texts.length ? texts : [original]) {
+        el.textContent = text;
+        for (const word of text.split(/[\s/-]+/).filter(Boolean)) {
+          el.textContent = '';
+          const probe = document.createElement('span');
+          probe.style.cssText = 'display:inline-block;white-space:nowrap;overflow-wrap:normal';
+          probe.textContent = word;
+          el.append(probe);
+          if (probe.getBoundingClientRect().width > room + 0.5) out.push(`${word} (${Math.round(probe.getBoundingClientRect().width)} > ${room})`);
+        }
+      }
+      el.textContent = original;
+    }
+    return out;
+  }, { selector, texts });
+}
+
+const ONE_AT_A_TIME = { adult: true, store: true };
+
+// Every card these tests save is deleted again: other specs count the people on the one server and must not meet them.
+const made: string[] = [];
+const keep = async (response: { json(): Promise<unknown> }): Promise<string> => { const key = ((await response.json()) as { token: string }).token; made.push(key); return key; };
+test.afterEach(async ({ request }) => {
+  for (const key of made.splice(0)) expect((await request.delete('/api/me/', { headers: { authorization: `Bearer ${key}` } })).status()).toBe(200);
+});
+
+/** Two cards that describe each other and that no other card of the run resembles (ages and join year differ per call). */
+let serial = 0;
+async function connectedPair(request: APIRequestContext, answered = true): Promise<{ keyA: string; keyB: string }> {
+  serial += 1;
+  const tag = `Lay${serial}x${Date.now() % 100_000}`;
+  const ageA = 18 + Math.floor(Math.random() * 40), ageB = 18 + Math.floor(Math.random() * 40), joined = { y: 2006 + Math.floor(Math.random() * 20), m: 1 + Math.floor(Math.random() * 12) };
+  const card = (alias: string, own: object, twin: object, artists: string[]) => ({
+    alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
+    self: { artists: artists.slice(0, 2), ...own }, claim: { ...twin, link: { artists, shared: 5, genre: 'latin r&b' } },
+  });
+  const a = await request.post('/api/entries/', { data: card('Ana', { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, [`${tag} One`, `${tag} Two`]) });
+  const b = await request.post('/api/entries/', { data: card('Bea', { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [`${tag} One`]) });
+  expect(a.status()).toBe(201);
+  expect(b.status()).toBe(201);
+  const keyA = await keep(a), keyB = await keep(b);
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${keyA}` } })).json()) as { status: { links: { pair: string }[] } };
+  const pair = me.status.links[0]?.pair;
+  expect(pair, 'the two cards found each other').toBeTruthy();
+  if (answered) for (const key of [keyA, keyB]) expect((await request.post('/api/me/verdict', { data: { pair, confirm: true, share: true }, headers: { authorization: `Bearer ${key}` } })).status()).toBe(200);
+  return { keyA, keyB };
+}
+
+/** The widest the page gets while `ms` pass, and the window's own width. */
+async function widest(page: Page, ms: number): Promise<{ page: number; window: number }> {
+  let max = 0, win = 0;
+  for (let waited = 0; waited < ms; waited += 200) {
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    max = Math.max(max, scroll ?? 0);
+    win = Math.max(win, inner ?? 0);
+    await page.waitForTimeout(200);
+  }
+  return { page: max, window: win };
+}
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`the connected story never makes the page wider than the phone (${motion} motion) @phone`, async ({ browser, request }) => {
+    const { keyA } = await connectedPair(request);
+    for (const [width, height] of [[320, 568], [390, 844], [1440, 900]] as const) {
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion });
+      const page = await context.newPage();
+      await page.goto(`/#/me?k=${keyA}`);
+      await expect(page.locator('.story.kind-mutual')).toBeVisible();
+      const size = await widest(page, 4000);
+      expect(size.page, `${width} px wide, ${motion} motion: the page`).toBeLessThanOrEqual(width);
+      expect(size.window, `${width} px wide: the window does not grow either`).toBe(width);
+      await context.close();
+    }
+  });
+}
+
+for (const locale of LOCALES) {
+  test(`a missing page under the ${locale} address speaks ${locale} and leads to that language's home page`, async ({ page }) => {
+    const path = locale === 'en' ? '/no-such-page/' : `/${locale}/no-such-page/`;
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    const t = MESSAGES[locale];
+    await expect(page.locator('h1')).toHaveText(t.notFound);
+    await expect(page.locator('html'), 'screen readers and translation tools read the language from here').toHaveAttribute('lang', locale);
+    await expect(page).toHaveTitle(`${t.notFound} · Wrapped Audio Twin`);
+    // The only button names where it goes: it is not "Back", which would be the browser's back button.
+    const button = page.locator('main .btn');
+    await expect(button).toHaveText(t.notFoundHome);
+    await expect(button).toHaveAttribute('href', homePath(locale));
+    await expect(page.locator('footer #lang'), 'the footer is in the same language').toHaveValue(locale);
+    await expect(page.locator('a.skip, a[href="#main"]').first()).toHaveText(t.skip);
+  });
+}
+
+test('while the search loads or cannot be loaded, the tabs stay and say which view this is; the button says "try again"', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/me/', async (route) => { await held; await route.abort(); });
+  await page.addInitScript(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
+  await page.goto('/#/people');
+  await expect(page.locator('main [role="status"]'), 'a line that moves while it waits').toBeVisible();
+  await expect(page.locator('.tabs a'), 'the way to the other views is there from the first moment').toHaveCount(3);
+  release();
+  await expect(page.locator('main [role="alert"]')).toBeVisible();
+  await expect(page.locator('main h1'), 'People, not "My search"').toHaveText(MESSAGES.en.tabPeople);
+  await expect(page.locator('[data-refresh]')).toHaveText(MESSAGES.en.tryAgain);
+  await page.locator('.tabs [data-tab="messages"]').click();
+  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.tabMessages);
+  await expect(page.locator('.tabs [data-tab="messages"]')).toHaveAttribute('aria-current', 'page');
+});
+
+test('the pulse view says when the numbers cannot be loaded, and loads them on "try again"', async ({ page }) => {
+  await page.route('**/api/pulse/', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' }));
+  await page.goto('/#/pulse');
+  await expect(page.locator('main [role="alert"]')).toHaveText(MESSAGES.en.errors.generic);
+  await expect(page.locator('main [aria-busy="true"]'), 'not an empty page that is "busy" for ever').toHaveCount(0);
+  await page.unroute('**/api/pulse/');
+  await page.locator('[data-refresh]').click();
+  await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.state.title);
+});
+
+for (const locale of LOCALES) {
+  test(`the typical card on the home page never cuts a star sign or a time of day in the middle (${locale})`, async ({ browser }) => {
+    const t = MESSAGES[locale];
+    // The two signs and the two times of day with the longest words in this language, as the typical sign and time.
+    const longest = (names: readonly string[]): number[] => names.map((name, i) => [Math.max(...name.split(' ').map((w) => w.length)), i] as const).sort((x, y) => y[0] - x[0]).slice(0, 2).map(([, i]) => i);
+    const [signs, listens] = [longest(t.signs), longest(t.listens)];
+    const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'], LISTENS = ['morning', 'afternoon', 'evening', 'latenight'];
+    for (const [width, height] of [[320, 568], [1440, 900]] as const) {
+      for (const turn of [0, 1]) {
+        const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+        const page = await context.newPage();
+        await page.route('**/api/pulse/', async (route) => {
+          const real = (await (await route.fetch()).json()) as { entries: number; stand: Record<string, unknown> };
+          await route.fulfill({ json: { ...real, entries: Math.max(real.entries, 5), stand: { ...real.stand, sign: SIGNS[signs[turn] ?? 0], listen: LISTENS[listens[turn] ?? 0], age: 27 } } });
+        });
+        await page.goto(locale === 'en' ? '/' : `/${locale}/`);
+        await expect(page.locator('.tcard dd').first()).toBeAttached();
+        expect(await cutWords(page, '.tcard dd'), `${locale} at ${width} px, sign ${t.signs[signs[turn] ?? 0]}`).toEqual([]);
+        await context.close();
+      }
+    }
+  });
+}
+
+for (const locale of LOCALES) {
+  test(`on a 320 px phone the facts of a twin's card keep their words whole (${locale})`, async ({ browser, request }) => {
+    const { keyA } = await connectedPair(request, false);
+    const context = await browser.newContext({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce', locale });
+    const page = await context.newPage();
+    await page.goto(`${locale === 'en' ? '' : `/${locale}`}/#/me?k=${keyA}`);
+    await expect(page.locator('.story')).toBeVisible(); // the story of a new match comes first
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.link-card .facts .v').first()).toBeVisible();
+    expect(await cutWords(page, '.link-card .facts .v'), `${locale}: values`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await context.close();
+  });
+}
+
+for (const [width, height] of [[320, 568], [1440, 900]] as const) {
+  test(`a long name stays in whole words on the profile at ${width} px`, async ({ browser, request }) => {
+    const tag = `Long${Date.now() % 100_000}`;
+    const card = (alias: string, artists: string[]) => ({
+      alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
+      self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 25 + Math.floor(Math.random() * 20), artists },
+      claim: { country: 'JP', age: 70, link: { artists: [`${tag} A`, `${tag} B`] } },
+    });
+    const viewer = await request.post('/api/entries/', { data: card('Viewer', [`${tag} Lantern`, `${tag} Harbour`]) });
+    const named = await request.post('/api/entries/', { data: card('Maximiliane-Wilhelmine von Hohenzollern', [`${tag} Lantern`, `${tag} Harbour`]) });
+    expect([viewer.status(), named.status()]).toEqual([201, 201]);
+    await keep(named);
+    const viewerKey = await keep(viewer);
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/#/me?k=${viewerKey}`);
+    await page.click('.tabs [data-tab="people"]');
+    await page.locator('a[href^="#/p/"]', { hasText: 'Maximiliane' }).first().click();
+    await expect(page.locator('.profile-name')).toHaveText('Maximiliane-Wilhelmine von Hohenzollern');
+    expect(await cutWords(page, '.profile-name'), 'words, split at spaces and hyphens').toEqual([]);
+    await context.close();
+  });
+}
+
+test('in the match story the facts sheet is a whole card, and the note under the buttons is a note, not a third button @phone', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request, false);
+  for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/#/me?k=${keyA}`);
+    await expect(page.locator('.story')).toBeVisible();
+    // Walk the slides: reduced motion does not advance them by itself.
+    let sheet: string[] | null = null;
+    for (let step = 0; step < 8 && !(await page.locator('.story-nav.connect').count()); step += 1) {
+      if (!sheet && (await page.locator('.story-facts').count())) {
+        sheet = await page.locator('.story-facts').evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius]; });
+      }
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(150);
+    }
+    expect(sheet, `${width} px: the sheet of facts was shown`).not.toBeNull();
+    expect(new Set(sheet).size, `${width} px: the same corner on all four`).toBe(1);
+    const hint = await page.locator('.story-nav.connect .hint').evaluate((el) => { const s = getComputedStyle(el); return { background: s.backgroundColor, radius: s.borderTopLeftRadius }; });
+    expect(hint, `${width} px: the note has no box`).toEqual({ background: 'rgba(0, 0, 0, 0)', radius: '0px' });
+    await context.close();
+  }
+});
+
+test('the pair of avatars keeps one colour per role: you are lavender, your twin is coral, as everywhere else on the site', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request, false);
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${keyA}`);
+  await expect(page.locator('.story')).toBeVisible();
+  for (let step = 0; step < 8 && !(await page.locator('.story .twin-pair').count()); step += 1) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150); }
+  const colours = await page.evaluate(() => {
+    const paint = (css: string): string => { const probe = document.createElement('i'); probe.style.background = css; document.body.append(probe); const value = getComputedStyle(probe).backgroundColor; probe.remove(); return value; };
+    const face = (selector: string): string => getComputedStyle(document.querySelector(selector) as Element).backgroundColor;
+    return { you: face('.twin-pair figure:first-child .face'), twin: face('.twin-pair figure:last-child .face'), lav: paint('var(--lav)'), coral: paint('var(--coral)') };
+  });
+  expect(colours.you, 'you').toBe(colours.lav);
+  expect(colours.twin, 'your twin').toBe(colours.coral);
+  await context.close();
+});
+
+test('the way back to a card in the phone header breaks into two balanced lines, not a long one and a stray word @phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  const link = page.locator('.bar-link').first();
+  await expect(link).toBeVisible();
+  const lines = await link.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rows = new Map<number, number>();
+    for (const rect of range.getClientRects()) rows.set(Math.round(rect.top), (rows.get(Math.round(rect.top)) ?? 0) + rect.width);
+    return [...rows.values()];
+  });
+  expect(lines.length, 'it wraps at this width').toBeGreaterThan(1);
+  expect(Math.min(...lines) / Math.max(...lines), `line widths ${lines.map(Math.round)}`).toBeGreaterThan(0.6);
+  await context.close();
+});
+
+for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]] as const) {
+  test(`Back and the main button of the add flow line up at ${width} px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.locator('.drop a[href="#/add?type"]').first().click();
+    await page.fill('#f-claim-age', '33');
+    await page.selectOption('#f-claim-sign', 'virgo');
+    await page.fill('#f-claim-country', 'ES').catch(() => undefined);
+    await page.click('#next');
+    await page.fill('#f-claim-a1', 'Sigur Rós');
+    await page.click('#next');
+    await expect(page.locator('#f-claim-giftT')).toBeVisible(); // after the twin's cards, saving is offered next to "skip"
+    await expect(page.locator('[data-save-now]')).toBeVisible();
+    const box = (selector: string) => page.locator(selector).evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width }; });
+    const [back, save] = [await box('[data-back]'), await box('[data-save-now]')];
+    // Side by side where there is room; on a narrow phone one under the other, as wide as each other.
+    if (width <= 416) expect([back.left, back.width], 'one column').toEqual([save.left, save.width]);
+    else expect(Math.abs(back.top - save.top), `Back at ${back.top}, save at ${save.top}`).toBeLessThan(1);
+    await context.close();
+  });
+}
+
+test('with no messages yet, the Messages tab is centred and leads to the people', async ({ browser, request }) => {
+  // A card whose twin nobody has typed in: nobody to talk to yet.
+  const lonely = await request.post('/api/entries/', { data: { alias: 'Lonely', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 63 }, claim: { country: 'NZ', age: 77, link: { artists: [`Lone${Date.now()} One`, `Lone${Date.now()} Two`] } } } });
+  expect(lonely.status()).toBe(201);
+  const keyA = await keep(lonely);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), keyA);
+  await page.goto('/#/messages');
+  const empty = page.locator('[data-msg-empty]');
+  await expect(empty).toHaveText(MESSAGES.en.msgEmpty);
+  const box = await empty.boundingBox();
+  expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - 195), 'centred on the screen').toBeLessThan(4);
+  expect(box?.y ?? 0, 'not stuck under the header').toBeGreaterThan(844 * 0.15);
+  const find = page.locator('[data-msg-find]');
+  await expect(find).toHaveText(MESSAGES.en.msgFindPeople);
+  await find.click();
+  await expect(page).toHaveURL(/#\/people$/);
+  await context.close();
+});
+
+test('the mark answers the pointer', async ({ page }) => {
+  await page.goto('/audio-twin/');
+  const mark = page.locator('.mark span');
+  const before = await mark.evaluate((el) => getComputedStyle(el).color);
+  await page.locator('.mark').hover();
+  await expect.poll(() => mark.evaluate((el) => getComputedStyle(el).color), 'the name takes the page colour').not.toBe(before);
+});
+
+/** A viewer and one person who listens to the same two artists, so that the person is in the viewer's People tab. */
+async function viewerAndPerson(request: APIRequestContext): Promise<{ key: string }> {
+  const tag = `Fold${Date.now() % 100_000}`;
+  const card = (alias: string) => ({
+    alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true, bio: 'I keep a record shop and I listen to fado on Sundays.',
+    self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 25 + Math.floor(Math.random() * 20), artists: [`${tag} Lantern`, `${tag} Harbour`] },
+    claim: { country: 'JP', age: 70, link: { artists: [`${tag} A`, `${tag} B`] } },
+  });
+  const viewer = await request.post('/api/entries/', { data: card('Viewer') });
+  const other = await request.post('/api/entries/', { data: card('Maximiliane-Wilhelmine von Hohenzollern') });
+  expect([viewer.status(), other.status()]).toEqual([201, 201]);
+  await keep(other);
+  return { key: await keep(viewer) };
+}
+
+test('on a phone the profile shows "Say hi" on its first screen, not below the twin\'s card @phone', async ({ browser, request }) => {
+  const { key } = await viewerAndPerson(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await page.click('.tabs [data-tab="people"]');
+  await page.locator('a[href^="#/p/"]', { hasText: 'Maximiliane' }).first().click();
+  const hi = page.locator('[data-profile] [data-hi]');
+  await expect(hi).toBeVisible();
+  const box = await hi.boundingBox();
+  expect(box && box.y + box.height, 'the button ends above the bottom edge of the phone').toBeLessThanOrEqual(844);
+  await context.close();
+});
+
+test('the end of the People feed has the legal notice and the privacy text, since the feed covers the footer', async ({ browser, request }) => {
+  const { key } = await viewerAndPerson(request);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await page.click('.tabs [data-tab="people"]');
+  const end = page.locator('[data-feed-end]');
+  await end.scrollIntoViewIfNeeded();
+  await expect(end.locator('a[href$="/imprint/"]')).toBeVisible();
+  await expect(end.locator('a[href$="/privacy/"]')).toBeVisible();
+  await context.close();
+});
+
+test('in the match story the place the twin card points to is set larger than the line around it', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request, false);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${keyA}`);
+  await expect(page.locator('.story')).toBeVisible();
+  for (let step = 0; step < 8 && !(await page.locator('.story.kind-place').count()); step += 1) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150); }
+  const size = (selector: string) => page.locator(selector).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  await expect(page.locator('.story-text .lede')).toHaveText('Barcelona, Spain');
+  expect(await size('.story-text .lede'), 'the place is no caption: at least as large as the sentence above it').toBeGreaterThanOrEqual(await size('.story-text h1'));
+  await context.close();
+});
+
+test('an error on a twin step is a note, not more coral text that looks like the step\'s headline', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await page.fill('#f-claim-age', '33');
+  await page.click('#next');
+  await page.click('[data-save-now]');
+  const error = page.locator('.error');
+  await expect(error).toHaveText(MESSAGES.en.errWhere);
+  const colours = await page.evaluate(() => ({ title: getComputedStyle(document.querySelector('h1') as Element).color, error: getComputedStyle(document.querySelector('.error') as Element).color, ground: getComputedStyle(document.querySelector('.error') as Element).backgroundColor }));
+  expect(colours.error, 'not the colour of the title').not.toBe(colours.title);
+  expect(colours.ground, 'it has a ground of its own').not.toBe('rgba(0, 0, 0, 0)');
+});

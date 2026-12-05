@@ -1,12 +1,14 @@
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { api } from '../client/api.ts';
+import { api, ApiError } from '../client/api.ts';
+import { calmStore } from '../client/calm.ts';
 import { attention } from '../client/cards.ts';
 import { hashStore, isHomeView } from '../client/hash-route.ts';
 import type { View } from '../client/hash-route.ts';
+import { viewTitle } from '../client/view-title.ts';
 import { keyFromHash, session } from '../client/session.ts';
 import { createStage } from '../client/stage.ts';
 import type { Stage } from '../client/stage.ts';
@@ -18,7 +20,7 @@ import type { Messages } from '../i18n/index.ts';
 import { AppContext, SiteContext } from './app-context.ts';
 import type { App, Site } from './app-context.ts';
 import { EditFlow, Flow } from './Flow.tsx';
-import { useHashRoute, useLayoutTick, useSessionKey } from './hooks.ts';
+import { useHashRoute, useLayoutTick, useOfferedKey, useSessionKey } from './hooks.ts';
 import { InstallButton } from './InstallButton.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { MailAction } from './MailAction.tsx';
@@ -57,9 +59,14 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   const wordRef = useRef<HTMLParagraphElement>(null);
   const [lastMail, setLastMail] = useState<MailState>(null);
   const [newCardStep, setNewCardStep] = useState(0);
+  const offered = useOfferedKey();
+  const keepRef = useRef<HTMLButtonElement>(null);
+  // The question is a dialog: focus goes to the safe answer, and the page under it waits (see `inert` on main).
+  useEffect(() => { if (offered) keepRef.current?.focus(); }, [offered]);
   const [stage, setStage] = useState<Stage | null>(null);
+  const calm = useSyncExternalStore(calmStore.subscribe, calmStore.get, () => false);
   const [storyOpen, setStoryOpen] = useState(false);
-  const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number }>({ data: null, fresh: 0 });
+  const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number; failed: boolean }>({ data: null, fresh: 0, failed: false });
   const layout = useLayoutTick();
   const sessionKey = useSessionKey();
   const route = useHashRoute();
@@ -74,12 +81,25 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     return () => { created.destroy(); setStage(null); };
   }, []);
 
+  // public/route.js held the page's own content back for a link into the app. Once the stage exists the views decide what shows,
+  // unless a card's home is still about to replace it: then the mark stays until it has. A layout effect on purpose: it runs before
+  // the views' own effects, which move focus to their heading, and a heading inside hidden content cannot take focus.
+  useLayoutEffect(() => {
+    if (stage && (view !== null || !sessionKey || !home)) document.documentElement.removeAttribute('data-app');
+  }, [stage, view, sessionKey, home]);
+
+  // The scene holds still on request, and so does the arrow that nudges (the stylesheet reads the attribute).
+  useEffect(() => {
+    stage?.field.hold(calm);
+    document.documentElement.toggleAttribute('data-calm', calm);
+  }, [stage, calm]);
+
   // A link that carries the key ("#/me?k=…") signs this device in. The key then leaves the address bar.
   useEffect(() => {
     const key = keyFromHash(hashStore.get());
     if (!key) return;
     // Next.js writes the address it was opened with back into the bar once the page is ready: the same dead key can come around again.
-    if (!session.refused(key)) session.set(key);
+    session.arrive(key);
     hashStore.replace('#/me');
   }, [route]);
 
@@ -98,7 +118,13 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     let live = true;
     const look = (): void => {
       if (document.visibilityState !== 'visible') return;
-      api.me().then((data) => { if (live) { setWaiting(attention(data)); setMarkText(initialsOf(data.entry.alias, data.entry.self.artists)); } }, () => { /* no dot is the quiet default */ });
+      api.me().then((data) => { if (live) { setWaiting(attention(data)); setMarkText(initialsOf(data.entry.alias, data.entry.self.artists)); } }, (err: unknown) => {
+        // Away from "my search" nothing else asks: a card that is gone must not stay signed in behind the open page. Any other problem: no dot is the quiet default.
+        if (!live || !away || !(err instanceof ApiError && err.status === 401)) return;
+        setWaiting(0);
+        setMarkText('');
+        session.refuse(sessionKey);
+      });
     };
     look();
     const timer = away ? setInterval(look, AWAY_MS) : undefined;
@@ -109,10 +135,11 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   const refreshPulse = useCallback(() => {
     api.pulse().then((data) => {
       // Counted honestly: how many cards were added since the last visit on this device.
-      const last = Number(localStorage.getItem(PULSE_SEEN)) || 0;
-      localStorage.setItem(PULSE_SEEN, String(data.entries));
-      setPulse((prev) => ({ data, fresh: last && data.entries > last ? data.entries - last : prev.fresh }));
-    }).catch(() => { /* the line stays at "nobody yet" */ });
+      let last = 0;
+      // Blocked storage only means "new since the last visit" cannot be told: the count itself still shows.
+      try { last = Number(localStorage.getItem(PULSE_SEEN)) || 0; localStorage.setItem(PULSE_SEEN, String(data.entries)); } catch { /* no memory of earlier visits */ }
+      setPulse((prev) => ({ data, fresh: last && data.entries > last ? data.entries - last : prev.fresh, failed: false }));
+    }).catch(() => { setPulse((prev) => (prev.failed ? prev : { ...prev, failed: true })); }); // the line stays at "nobody yet"; the view of the numbers says so
   }, []);
   useEffect(refreshPulse, [refreshPulse]);
 
@@ -127,7 +154,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     stage?.flood();
   }, [shown, stage]);
 
-  const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
+  const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, pulseFailed: pulse.failed, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
   const app = useMemo<App | null>(
     () => (stage ? { ...site, stage, layout, mainRef, setStoryOpen, lastMail, setLastMail, newCardStep, setNewCardStep } : null),
     [site, stage, layout, lastMail, newCardStep],
@@ -147,7 +174,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
         <Head>
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
           {/* Views behind the "#" replace the page and its <title>: they need one of their own. */}
-          {view !== null && <title>{isHomeView(view) || view === 'profile' ? `${t.mine} · Wrapped Audio Twin` : 'Wrapped Audio Twin'}</title>}
+          {view !== null && <title>{[viewTitle(view, t), 'Wrapped Audio Twin'].filter(Boolean).join(' · ')}</title>}
         </Head>
         <a className="skip" href="#main">{t.skip}</a>
         <p className="flood-word poster" aria-hidden="true" ref={wordRef} />
@@ -164,13 +191,25 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
             {!home
               ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
               : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
-            <a className="own-mark" href={away && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
+            <a className="own-mark" href={away && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={away && waiting > 0 ? `${t.manage}, ${t.chat.unread(waiting)}` : t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
               <span aria-hidden="true">{sessionKey && markText ? markText : '·'}</span>
-              {away && waiting > 0 && <span className="dot" data-waiting-count={waiting}><span className="sr">{t.chat.unread(waiting)}</span></span>}
+              {away && waiting > 0 && <span className="dot" data-waiting-count={waiting} />}
             </a>
+            {/* What waits is said when it changes, wherever the person is reading: a dot cannot be heard. */}
+            <span className="sr" role="status" data-waiting-live>{sessionKey && away && waiting > 0 ? t.chat.unread(waiting) : ''}</span>
           </div>
         </header>
-        <main id="main" tabIndex={-1} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
+        {offered && (
+          <section className="callout card-swap" role="alertdialog" aria-labelledby="switch-title" aria-describedby="switch-text" data-switch>
+            <h2 id="switch-title">{t.switchTitle}</h2>
+            <p id="switch-text">{t.switchText}</p>
+            <div className="row">
+              <button type="button" className="btn" data-switch-yes onClick={() => session.accept()}>{t.switchYes}</button>
+              <button type="button" className="btn-line" ref={keepRef} data-switch-no onClick={() => session.decline()}>{t.switchNo}</button>
+            </div>
+          </section>
+        )}
+        <main id="main" tabIndex={-1} inert={offered ? true : undefined} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
           {view === null ? children
             : view === 'add' ? <Flow key="new" mode="new" />
               : view === 'edit' ? <EditFlow />
@@ -192,11 +231,12 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
           {/* On the home page the texts open in place, so a card being filled in stays as it is; elsewhere they are pages. */}
           {home ? <a href="#/imprint">{t.imprint}</a> : <Link href="/imprint/" locale={locale}>{t.imprint}</Link>}
           {home ? <a href="#/privacy">{t.privacy}</a> : <Link href="/privacy/" locale={locale}>{t.privacy}</Link>}
-          <a href={REPO_URL} className="source" rel="noopener" aria-label="Open Source on GitHub">
+          <a href={REPO_URL} className="source" rel="noopener" aria-label={t.sourceLabel}>
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
             <span className="source-text">Open Source</span>
           </a>
           <InstallButton t={t} />
+          <button type="button" className="calm" aria-pressed={calm} onClick={() => calmStore.set(!calm)}>{t.calm}</button>
           <select id="lang" aria-label={t.language} value={locale} onChange={(e) => changeLanguage(e.target.value)}>
             {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
           </select>

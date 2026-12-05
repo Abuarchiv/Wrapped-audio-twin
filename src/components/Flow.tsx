@@ -219,19 +219,25 @@ export function Flow(props: FlowProps) {
   /** The typed way: the twin's place and artists. Whoever typed this was never shown the guess of their own country, so it is not stored. */
   const typedSave = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
+    if (busy) return;
     const problem = typedProblem(draft, t);
     if (problem) { setError(problem.text); setErrorPath(problem.path); document.getElementById(fieldId(problem.path))?.focus(); return; }
     // A city that is not placed is saved with its name and no spot on the map, so it is not compared: that is said before it
     // happens, once. Someone who never left the field (Enter in an artist field) has seen neither the hint nor the tap.
     const place = draft.claim.place;
+    // Busy from here on, not from the request: the check can wait for a city file, and a second tap or Enter in that time
+    // would start a second save, and so a second card.
+    setBusy(true);
     if (askedPlace !== place) {
-      await index.ensure(place);
+      // A file that did not come says nothing about the city: offline, a known place is not told it is unknown.
+      const loaded = await index.ensure(place);
       const mean = placeMeanFor(draft);
-      if (mean || !draftCity(index, draft, 'claim')) {
+      if (loaded && (mean || !draftCity(index, draft, 'claim'))) {
         setAskedPlace(place);
         setPlaceChecked(true);
         setErrorPath('claim.place');
-        setError(mean ? t.didMean(mean) : t.placeUnknownTyped);
+        setError(t.placeHeld);
+        setBusy(false);
         if (mean) setMeanFocus((n) => n + 1); else document.getElementById(fieldId('claim.place'))?.focus();
         return;
       }
@@ -241,9 +247,9 @@ export function Flow(props: FlowProps) {
   const store = async (card: Draft): Promise<void> => {
     // Whatever the server would refuse for its length or range is named here, with the field, in the reader's language.
     const long = limitProblem(card, t);
-    if (long) { setError(long.text); setErrorPath(long.path); return; }
+    if (long) { setError(long.text); setErrorPath(long.path); setBusy(false); return; }
     // The server refuses these too: the name and the profile text are read by strangers, so no link, handle or number goes in them.
-    if (pointsElsewhere(card.alias) || pointsElsewhere(card.bio)) { setError(t.chat.refused); return; }
+    if (pointsElsewhere(card.alias) || pointsElsewhere(card.bio)) { setError(t.chat.refused); setBusy(false); return; }
     setError('');
     setErrorPath(null);
     setBusy(true);

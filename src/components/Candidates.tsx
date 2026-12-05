@@ -80,19 +80,19 @@ function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit
     candidate.checks, t, locale,
   );
 
-  const run = (call: () => Promise<{ correct: boolean; status: Status }>, onDone: (correct: boolean) => void): void => {
+  const run = (call: () => Promise<{ correct: boolean; status: Status }>, onDone: (correct: boolean) => void, isTry = false): void => {
     setBusy(true);
     setStatus('');
     call().then((res) => { onDone(res.correct); onStatus(res.status); }, (err: unknown) => {
       if (err instanceof ApiError && (err.status === 404 || err.status === 401)) onGone();
-      else if (err instanceof ApiError && err.code === 'rate_limited') { setStatus(t.candLimit); setLimited(true); }
+      else if (err instanceof ApiError && err.code === 'rate_limited') { setStatus(t.candLimit); if (isTry) setLimited(true); }
       else setStatus(errorText(err, t));
     }).finally(() => setBusy(false));
   };
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     if (!answer.trim()) return;
-    run(() => api.answerCandidate(candidate.pair, answer.trim()), (correct) => { if (!correct) { setStatus(song ? t.candSongWrong : t.candWrong); setTyping(true); } });
+    run(() => api.answerCandidate(candidate.pair, answer.trim()), (correct) => { if (!correct) { setStatus(song ? t.candSongWrong : t.candWrong); setTyping(true); } }, true);
   };
   return (
     <article className="link-card" aria-label={song ? t.candOneTitle : t.candTitle}>

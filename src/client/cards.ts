@@ -56,9 +56,10 @@ export const titleOf = (link: Link, t: Messages): string => (link.connected ? t.
 export const introOf = (link: Link, t: Messages): string => (link.connected ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);
 /**
  * What a person who said yes but is not open to be contacted yet is told. "You have both confirmed" is only true when the
- * other side has: a possible twin who named the song is a yes from one side, and the card's owner has heard nothing.
+ * other side has: a possible twin who named the song is a yes from one side, and the card's owner has heard nothing. Nor does
+ * the chat open "as soon as the twin says yes" while this person is not open on their own side: both conditions are named.
  */
-export const yesWithoutChatText = (link: Link, t: Messages): string => (link.them.confirm === 1 ? t.waitShare : t.cn.sent);
+export const yesWithoutChatText = (link: Link, t: Messages): string => (link.them.confirm === 1 ? t.waitShare : t.waitYesFirst);
 
 /** The music two connected twins share: what their connection cards named, and what both put on their own card. */
 export interface Music { artists: string[]; song: Song | null; genre: string | null }

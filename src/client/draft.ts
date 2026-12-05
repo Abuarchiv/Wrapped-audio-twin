@@ -213,7 +213,7 @@ export function hasTwinClue(c: ClaimDraft): boolean {
  * (from the connection), and a draft that is only that guess says nothing about them: whatever reads the draft to find
  * "the card being typed" must not take it over a saved card.
  */
-export const hasOwnWords = (d: Draft): boolean => Boolean(d.self.age || (d.self.country && !d.guessed.self) || hasTwinClue(d.claim));
+export const hasOwnWords = (d: Draft): boolean => Boolean(d.self.age || d.self.place || (d.self.country && !d.guessed.self) || hasTwinClue(d.claim));
 
 /** Where the form ends: name and email, the one consent and the save button. The steps about the person can be skipped to reach it. */
 export const FINISH_STEP = STEP_COUNT - 1;

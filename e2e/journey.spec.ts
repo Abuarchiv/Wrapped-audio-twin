@@ -50,6 +50,8 @@ test('Back from the saved screen does not open the empty form of a card that exi
   await expect(page.locator('[data-twin-none], .story')).toBeVisible();
   await page.goBack();
   await expect(page, 'Back leaves the card behind').not.toHaveURL(/#\/add/);
+  // It lands on the home address, which sends someone who has a card to it.
+  await expect(page).toHaveURL(/#\/me/);
   await expect(page.locator('[data-typed]')).toHaveCount(0);
   // Someone who wants a second card still gets the form, by the way they got it the first time.
   await page.evaluate(() => { location.hash = '#/add?type'; });
@@ -88,8 +90,10 @@ test('"You have both confirmed" is said only when the twin has said yes; before 
   await page.keyboard.press('Escape'); // the story of the new match
   const card1 = page.locator('.link-card', { hasText: en.shareNow });
   await expect(card1).toBeVisible();
-  await expect(card1).toContainText(en.cn.sent);
+  // The chat needs Bea's yes and Ana's own opening: both are named, and neither "both confirmed" nor "as soon as your twin says yes".
+  await expect(card1).toContainText(en.waitYesFirst);
   await expect(card1).not.toContainText(en.waitShare);
+  await expect(card1).not.toContainText(en.cn.sent);
   // Once Bea has said yes too, it is true.
   expect((await request.post('/api/me/verdict/', { headers: { authorization: `Bearer ${bea}` }, data: { pair, confirm: true, share: false } })).status()).toBe(200);
   await page.reload();
@@ -121,6 +125,22 @@ test('a possible twin asks its question before the evidence, and once the tries 
   expect(en.candLimit, 'names a time').toMatch(/hour/);
   await expect(card.locator('[data-cand-yes]'), 'another tap would be refused too').toBeDisabled();
   await expect(card.locator('[data-cand-no]'), 'saying it is not me is no try').toBeEnabled();
+  await context.close();
+});
+
+test('a refused "That\'s not me" does not shut "That\'s me" for the rest of the visit', async ({ browser, request }) => {
+  const { una } = await offered(request, tagged());
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), page = await context.newPage();
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), una);
+  await page.goto('/#/saved');
+  const card = page.locator('[data-twin-none] .link-card').first();
+  await expect(card.locator('[data-cand-yes]')).toBeVisible();
+  await page.route('**/api/me/candidate/', (route) => route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'Too many requests.', code: 'rate_limited' }) }));
+  await card.locator('[data-cand-no]').click();
+  await expect(card.locator('[data-cand-no]')).toHaveText(en.noSure);
+  await card.locator('[data-cand-no]').click();
+  await expect(card.locator('.status-live')).toHaveText(en.candLimit);
+  await expect(card.locator('[data-cand-yes]'), 'the refusal was about another request').toBeEnabled();
   await context.close();
 });
 
@@ -210,7 +230,7 @@ test('the city of the typed screen is checked out loud, and a city that was not 
   await page.fill('#f-claim-place', 'Barcelona');
   await page.fill('#f-claim-a1', `${tag} Paper Orbit`);
   await page.click('[data-typed-save]');
-  await expect(page.locator('.typed [role="alert"]')).toHaveText(said ?? '');
+  await expect(page.locator('.typed [role="alert"]'), 'the hold says that it is one, and what the button does next').toHaveText(en.placeHeld);
   await expect(page.locator('[data-place-mean]')).toBeFocused();
   await expect(page).not.toHaveURL(/#\/saved/);
   await page.click('[data-place-mean]');
@@ -221,11 +241,58 @@ test('the city of the typed screen is checked out loud, and a city that was not 
   await typeCard(page, `${tag}x`, null, false);
   await page.fill('#f-claim-place', 'Zzzville');
   await page.click('[data-typed-save]');
-  await expect(page.locator('.typed [role="alert"]')).toHaveText(en.placeUnknownTyped);
+  await expect(page.locator('.typed [role="alert"]')).toHaveText(en.placeHeld);
+  await expect(page.locator('#f-claim-place-h'), 'the reason stays under the field').toHaveText(en.placeUnknownTyped);
   await expect(page.locator('#f-claim-place')).toBeFocused();
   await page.click('[data-typed-save]');
   await expect(page).toHaveURL(/#\/saved/);
   expect(problems).toEqual([]);
+});
+
+/** A draft that comes back with its city typed in full and the file of that city not yet loaded: the typed screen after a reload. */
+async function reloadedDraft(page: Page, tag: string, place: string): Promise<void> {
+  await page.goto('/#/add?type');
+  await page.fill('#f-claim-place', place);
+  await page.fill('#f-claim-a1', `${tag} Paper Orbit`);
+  await page.fill('#f-claim-a2', `${tag} Neon Heron`);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('wat.draft'))).toContain(tag);
+}
+
+test('the save is taken once while the city is still being checked: a second tap on a slow connection makes no second card', async ({ page }) => {
+  const problems = watch(page);
+  const tag = tagged();
+  await reloadedDraft(page, tag, 'Oslo, Norway');
+  // The file of the city is held back until the taps are done, so that the check is still waiting for it.
+  let release = (): void => undefined;
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route('**/cities/**', async (route) => { await held; await route.continue().catch(() => undefined); });
+  let posts = 0;
+  page.on('request', (request) => { if (request.method() === 'POST' && request.url().includes('/api/entries')) posts++; });
+  await page.reload();
+  const save = page.locator('[data-typed-save]');
+  await expect(page.locator('#f-claim-a2')).toHaveValue(`${tag} Neon Heron`);
+  await save.click();
+  await expect(save, 'busy from the first tap, not from the request').toBeDisabled();
+  await expect(save).toHaveText(en.saving);
+  await page.locator('#f-claim-a2').press('Enter'); // the other way to send the same form
+  await save.click({ force: true, timeout: 2000 }).catch(() => undefined);
+  release();
+  await expect(page).toHaveURL(/#\/saved/);
+  expect(posts, 'one card').toBe(1);
+  expect(problems).toEqual([]);
+});
+
+test('a city file that does not come is no proof that the place is unknown: the save goes through at the first tap', async ({ page }) => {
+  const problems = watch(page);
+  const tag = tagged();
+  // Lahr is not one of the cities the page ships: it is only known once its file is in.
+  await reloadedDraft(page, tag, 'Lahr, Germany');
+  await page.route('**/cities/**', (route) => route.abort());
+  await page.reload();
+  await expect(page.locator('#f-claim-a2')).toHaveValue(`${tag} Neon Heron`);
+  await page.click('[data-typed-save]');
+  await expect(page).toHaveURL(/#\/saved/);
+  expect(problems.filter((p) => !/cities|Failed to load resource|ERR_FAILED/.test(p))).toEqual([]);
 });
 
 test('what is new since the last visit is a change of a live region, so it is read out', async ({ page, request }) => {

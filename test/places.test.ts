@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { cityShards } from '../scripts/prebuild.ts';
 import { LOCALES } from '../src/domain/locales.ts';
-import { CITY_SHARDS, COUNTRIES, cityLineNames, cityName, cityShard, placeLabel, places } from '../src/client/places.ts';
+import { CITY_SHARDS, PlaceIndex, COUNTRIES, cityLineNames, cityName, cityShard, placeLabel, places } from '../src/client/places.ts';
 import { ALL_CITY_LINES, fileIndex } from './helpers/places.ts';
 
 test('built-in cities: valid countries and coordinates, no duplicates', () => {
@@ -58,6 +59,18 @@ test('typing a place loads only its first letter and still finds every city', as
   const seen = new Set<string>();
   for (const city of index.cities) { const key = `${city.names.join(';')}|${city.cc}`; assert.ok(!seen.has(key), `duplicate: ${key}`); seen.add(key); }
   assert.equal(index.resolve('Lahr, Deutschland')?.cc, 'DE', 'still unambiguous');
+});
+
+test('a city file that did not come is said so, and tried again: an unknown city is not told apart from a failed download', async () => {
+  let online = false;
+  const { index: loaded } = fileIndex();
+  const index = new PlaceIndex(async (path) => { if (!online) throw new Error('offline'); return (await readFile(new URL(`../public${path}`, import.meta.url), 'utf8')); });
+  assert.equal(await index.ensure('Lahr, Deutschland'), false);
+  assert.equal(index.resolve('Lahr, Deutschland'), null);
+  online = true;
+  assert.equal(await index.ensure('Lahr, Deutschland'), true, 'the failed file is asked for again');
+  assert.equal(index.resolve('Lahr, Deutschland')?.cc, 'DE');
+  assert.equal(await loaded.ensure(''), true, 'nothing to load is nothing that failed');
 });
 
 test('the whole list: small cities resolve, and a country in the text decides', async () => {

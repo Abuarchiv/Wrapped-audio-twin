@@ -17,15 +17,19 @@ test('a draft that is only the guess of the own country is no card in progress: 
   // The same country, once the person chose it, is theirs.
   assert.equal(hasOwnWords({ ...blank, self: { ...blank.self, country: 'GB' } }), true);
   assert.equal(hasOwnWords({ ...blank, self: { ...blank.self, age: '31' }, guessed: { claim: false, self: true } }), true);
+  // A city the person typed about themselves is theirs, whatever the country beside it is.
+  assert.equal(hasOwnWords({ ...blank, self: { ...blank.self, country: 'GB', place: 'Leeds' }, guessed: { claim: false, self: true } }), true);
   assert.equal(hasOwnWords({ ...blank, claim: { ...blank.claim, a1: 'Trueno', a2: 'Kacey Musgraves' } }), true);
 });
 
 test('a one-way yes says what is true: "both confirmed" only once the other side has said yes', () => {
   const t = MESSAGES.en;
   const link = (them: Link['them']): Link => ({ pair: 'a:b', kind: 'inbound', aboutMe: null, myCard: null, contradictions: 0, me: { confirm: 1, share: false }, them, connected: false, bits: 20, alias: null, together: [] });
-  assert.equal(yesWithoutChatText(link({ confirm: null, open: false }), t), t.cn.sent);
-  assert.equal(yesWithoutChatText(link({ confirm: 0, open: false }), t), t.cn.sent);
+  // The chat needs the twin's yes and this person's own opening: "as soon as your twin says yes" would promise it without the second.
+  assert.equal(yesWithoutChatText(link({ confirm: null, open: false }), t), t.waitYesFirst);
+  assert.equal(yesWithoutChatText(link({ confirm: 0, open: false }), t), t.waitYesFirst);
   assert.equal(yesWithoutChatText(link({ confirm: 1, open: false }), t), t.waitShare);
+  for (const locale of LOCALES) assert.notEqual(MESSAGES[locale].waitYesFirst, MESSAGES[locale].cn.sent, locale);
 });
 
 test('the second artist field has a name of its own in every language, and the answer limit names a time', () => {
@@ -35,6 +39,11 @@ test('the second artist field has a name of its own in every language, and the a
     assert.notEqual(name(t.linkFrom, t.linkFromWho), name(t.linkTo, t.linkToWho), locale);
     // A bare preposition ("to") names nothing: either the words say more, or the hidden words do.
     assert.ok(t.linkToWho !== '' || t.linkTo.split(/\s+/).length > 1, `${locale}: the field must be named`);
+    // Where the visible words already say "artist", the hidden ones would be heard as a stutter ("First link artist, first artist").
+    for (const [visible, hidden] of [[t.linkFrom, t.linkFromWho], [t.linkTo, t.linkToWho]] as const) {
+      const noun = hidden.toLowerCase().split(/\s+/).pop()?.slice(0, 5) ?? '';
+      assert.ok(!hidden || !visible.toLowerCase().includes(noun), `${locale}: "${visible}" already names the field, so "${hidden}" is said twice`);
+    }
     assert.ok(t.saving.length > 0 && t.loading.length > 0, locale);
   }
   assert.match(MESSAGES.en.candLimit, /hour/);

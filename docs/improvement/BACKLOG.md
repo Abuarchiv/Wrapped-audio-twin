@@ -71,7 +71,7 @@ gewichtet.
 - Branch: `improve/mail-race`. Files: `src/server/api.ts`, `src/server/store.ts`, `src/client/api.ts`, `test/api.test.ts`
 - Erledigt 2026-12-05: PR #135 (`improve/mail-race`). `setMail` ist ersetzt durch vier Einzelanweisungen (`askMail`, `markAsked`, `confirmMail`, `markTold`) und `stopMail`; die Marke wird vor dem Versand gesetzt, der Purge löscht verwaiste Zeilen. Verifiziert: `npm run check` 377 von 378 grün (1 übersprungen), Store- und API-Tests auf Postgres 17 85 von 85, unabhängiger Review in zwei Runden, 20 von 20 Mutationen von Tests gefangen. Wartet auf den Merge durch den Betreiber.
 
-### B-003 Eine Karte wird nur einmal gespeichert, und der Schlüssel kommt immer an    [~] in Arbeit
+### B-003 Eine Karte wird nur einmal gespeichert, und der Schlüssel kommt immer an    [x] done
 - Sources: BE-02, DB-04
 - Problem: `POST /api/entries` (`src/server/api.ts:305-308`) speichert die Karte, bevor `syncMail` und `tellLinks` laufen; scheitert danach etwas, gibt es 500 ohne Schlüssel, und der zweite Versuch legt eine zweite, gleiche Karte an, die den Twin für beide Seiten mehrdeutig macht.
 - Change: Der Browser schickt je Entwurf eine zufällige `requestId`; eine additive Tabelle `entry_requests` liefert bei bekannter `requestId` dieselbe Karte zurück; nach dem `INSERT` kann nichts mehr die Antwort 201 verhindern (`mail: 'failed'` statt 500).
@@ -82,6 +82,7 @@ gewichtet.
 - Branch: `improve/save-once`. Files: `src/client/api.ts`, `src/server/api.ts`, `src/server/store.ts`, `test/api.test.ts`
 
 ## Offen
+- Erledigt 2026-12-05: PR #138 (`improve/save-once`). Jeder Entwurf trägt eine zufällige Anfrage-Kennung (32 Bytes, nur im Browser); der Server legt dazu in der neuen Tabelle `saves` (nur additiv) den Hash der Kennung, den Hash der Karte und den mit der Kennung verschlüsselten Schlüssel für einen Tag ab. Ein wiederholtes Speichern liefert dieselbe Karte und denselben Schlüssel, schreibt nichts, sucht nicht neu und mailt nicht; Wiederholungen haben ein eigenes Limit von 120 pro Stunde je Verbindung; eine gelöschte Karte kommt durch eine Wiederholung nicht zurück (410). **Für den Betreiber sichtbar machen: Das ändert, was über den Schlüssel gespeichert wird (bisher nur der Hash, jetzt zusätzlich einen Tag lang der verschlüsselte Schlüssel); Datenschutzerklärung und Sicherheits-Ratgeber sagen das in neun Sprachen.** Verifiziert: `npm run check` 376 von 377 grün (1 übersprungen), API-, Store-, Concurrency- und Finders-Tests auf Postgres 17 94 von 94, CI grün, Review in zwei Runden freigegeben, 4 Mutationen je von genau einem Test gefangen, 12 gleichzeitige Versuche auf 3 Instanzen ergeben eine Karte. Bleibt offen: Wer nach einer verlorenen Antwort den Entwurf ändert und neu speichert, hat zwei Karten (deckt B-004 der Session team/* ab). Drei Textkonflikte mit #147, alle „beide behalten“ (stehen im Review). Wartet auf den Merge.
 
 ### B-042 Ein Angebot „möglicher Twin“ zeigt nur, was die Person selbst getippt hat    [~] in Arbeit
 - Sources: Review von PR #139 (Rest-Wege a und b), Folge von SEC-02

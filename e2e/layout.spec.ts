@@ -439,3 +439,71 @@ test('an error on a twin step is a note, not more coral text that looks like the
   expect(colours.error, 'not the colour of the title').not.toBe(colours.title);
   expect(colours.ground, 'it has a ground of its own').not.toBe('rgba(0, 0, 0, 0)');
 });
+
+/**
+ * The fields of the open view whose text is smaller than 16 px: iPhone Safari zooms into the page when such a field
+ * is tapped, and does not zoom back. Boxes to tick and file pickers show no text. `seen` collects every field met.
+ */
+async function smallFields(page: Page, seen: Set<string>): Promise<string[]> {
+  const fields = await page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('input, select, textarea')]
+    .filter((el) => !['checkbox', 'radio', 'file', 'hidden'].includes(el.type))
+    .map((el) => ({ name: el.id || ([...el.attributes].find((a) => a.name.startsWith('data-'))?.name ?? el.tagName.toLowerCase()), size: parseFloat(getComputedStyle(el).fontSize) })));
+  for (const field of fields) seen.add(field.name);
+  return fields.filter((field) => field.size < 16).map((field) => `${field.name} ${field.size}px`);
+}
+
+test('every field to type or pick in has text of at least 16 px, so an iPhone does not zoom into the page when it is tapped @phone', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const seen = new Set<string>(), small: string[] = [];
+  const check = async (where: string): Promise<void> => { for (const field of await smallFields(page, seen)) small.push(`${where}: ${field}`); };
+  const open = async (hash: string): Promise<void> => { await page.evaluate((h) => { location.hash = h; }, hash); };
+
+  // Home, with "Is a card already describing you?" and the language in the footer, and the same question on its own.
+  await page.goto('/');
+  await expect(page.locator('.drop')).toBeVisible();
+  await check('home');
+  await page.goto('/#/peek');
+  await expect(page.locator('.peek-form')).toBeVisible();
+  await check('peek');
+  // The card typed in, and the one screen after screenshots were read, where one's own country and age are asked.
+  await page.goto('/#/add?type');
+  await expect(page.locator('#flow-title')).toBeVisible();
+  await check('typed card');
+  await page.addInitScript(() => {
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async () => ({ data: { text: 'Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020\nHow you’re connected\nYou two hop from Zoom Free One to Zoom Free Two without missing a beat. 5 of your\ntop artists are the same.' } }) }) };
+  });
+  await page.goto('/');
+  await page.locator('.drop input[type="file"]').setInputFiles({ name: 'card.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
+  await expect(page.locator('[data-quick-you]')).toBeVisible({ timeout: 60_000 });
+  await check('one screen');
+  await page.goto('/#/key');
+  await expect(page.locator('#key-in')).toBeVisible();
+  await check('key');
+  await page.goto('/#/compare');
+  await expect(page.locator('#key-in, #cmp-in').first()).toBeAttached();
+  await check('compare');
+
+  // With a card: one's search, the card's own settings with its short text, the people and a chat.
+  const { keyA } = await connectedPair(request);
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${keyA}` } })).json()) as { status: { links: { pair: string }[] } };
+  await page.goto(`/#/me?k=${keyA}`);
+  // The two are connected: their story opens first, and Escape leaves it for the search behind it.
+  await expect(page.locator('.story')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tabs')).toBeVisible();
+  await check('my search');
+  await open('#/card');
+  await expect(page.locator('#card-bio')).toBeVisible();
+  await check('card');
+  await open('#/people');
+  await page.click('[data-search-toggle]');
+  await expect(page.locator('#ppl-q')).toBeVisible();
+  await check('people');
+  await open(`#/messages?c=${encodeURIComponent(me.status.links[0]?.pair ?? '')}`);
+  await expect(page.locator('[data-chat-input]')).toBeVisible();
+  await check('chat');
+
+  for (const name of ['lang', 'f-self-country', 'f-self-age', 'key-in', 'card-bio', 'ppl-q', 'data-chat-input']) expect([...seen], `the walk met ${name}`).toContain(name);
+  expect(small, 'fields with text under 16 px').toEqual([]);
+});

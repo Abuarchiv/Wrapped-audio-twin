@@ -163,7 +163,7 @@ test('safety guide: every place in the code it names exists, and the same places
   // The statements about this site that are numbers must match the constants that enforce them, not just any number in the file.
   const en = guidePage('en', 'is-audio-twin-finder-safe').html, api = source('src/server/api.ts'), stand = source('src/domain/stand.ts');
   assert.match(en, new RegExp(`${/const CHAT_PER_HOUR = (\d+);/.exec(api)![1]} messages an hour`));
-  assert.match(en, new RegExp(`at most ${/\.slice\(0, (\d+)\)\s*\.map\(\(\{ lon, lat, n \}\)/.exec(api)![1]} centres of a ${/Math\.floor\(p\.lon \/ (\d+)\)/.exec(api)![1]}° grid`));
+  assert.match(en, new RegExp(`at most ${/\.slice\(0, (\d+)\)\s*\.map\(\(\{ lon, lat \}\)/.exec(api)![1]} centres of a ${/Math\.floor\(p\.lon \/ (\d+)\)/.exec(api)![1]}° grid`));
   assert.match(en, new RegExp(`a country only from ${/MIN_PLACE = (\d+)/.exec(stand)![1]} cards, an artist or genre only from ${/MIN_NAME = (\d+)/.exec(stand)![1]}`));
   assert.match(en, /18 or older/);
   // The key: made on the server, stored there only as a hash, kept after the # of the link, but sent to the site to open the card, in a header and in a first-party cookie. The page may not say the server never gets it.

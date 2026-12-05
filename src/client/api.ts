@@ -57,8 +57,9 @@ async function look(key: string | null): Promise<MeResponse> {
   const got = await request<MeResponse | MeUnchanged>('GET', had ? `/api/me?rev=${had.rev}` : '/api/me');
   if ('unchanged' in got && !had) throw new ApiError(500, 'internal', 'unexpected answer'); // only a look that named a revision can be told this
   const answer: MeResponse = 'unchanged' in got && had ? { ...got, entry: had.entry, status: had.status } : (got as MeResponse);
-  // A key that was replaced while the look was under way owns neither answer.
-  if (key !== null && session.key() === key) known = { key, answer };
+  // A key that was replaced while the look was under way owns neither answer. Looks overtake each other: one that asked
+  // about revision 3 may be told "unchanged" after a later look has stored revision 4, and must not put 3 back.
+  if (key !== null && session.key() === key && !(known?.key === key && known.answer.rev > answer.rev)) known = { key, answer };
   return answer;
 }
 function me(): Promise<MeResponse> {

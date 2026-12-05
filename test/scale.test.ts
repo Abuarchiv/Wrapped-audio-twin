@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { CreateEntryResponse, MeResponse, MessagesResponse, StoredEntry } from '../src/domain/types.ts';
-import { pairKey, work } from '../src/domain/match.ts';
-import { Crowd } from '../src/domain/crowd.ts';
+import { pairKey } from '../src/domain/match.ts';
+import { Crowd, work } from '../src/domain/crowd.ts';
 import { peopleCounts, peopleFor, peoplePool } from '../src/domain/people.ts';
 import type { HelloState } from '../src/domain/people.ts';
 import { startApi } from './helpers/api-server.ts';
@@ -65,17 +65,17 @@ test('API: a look at the card runs the twin search once, and not again while the
   try {
     const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
     await s.call('POST', '/api/entries', BEA);
-    work.statuses = 0;
+    work.searches = 0;
     const first = await meOf(s, ta);
     assert.equal(first.status.links.length, 1);
-    assert.equal(work.statuses, 1, 'the list, the chats and the status share one search');
-    work.statuses = 0;
+    assert.equal(work.searches, 1, 'the list, the chats and the status share one search');
+    work.searches = 0;
     assert.deepEqual((await meOf(s, ta)).status, first.status);
-    assert.equal(work.statuses, 0, 'nothing changed: nothing to search again');
+    assert.equal(work.searches, 0, 'nothing changed: nothing to search again');
     await s.call('POST', '/api/entries', { ...BEA, contact: '@other' });
-    work.statuses = 0;
+    work.searches = 0;
     await meOf(s, ta);
-    assert.equal(work.statuses, 1, 'a new card is a change');
+    assert.equal(work.searches, 1, 'a new card is a change');
   } finally { await s.close(); }
 });
 
@@ -107,5 +107,27 @@ test('API: a look that names the revision it has is told "unchanged" with what a
     assert.equal(after.unchanged, true);
     assert.equal(after.unread[pair], 1);
     assert.equal(after.chats[0]?.last?.body, 'hello');
+  } finally { await s.close(); }
+});
+
+test('API: a card saved while a look waits for the database gives counts of one set of cards, the one the answer is worked out from', async () => {
+  const s = await startApi();
+  try {
+    const person = (alias: string): object => ({
+      alias, contact: `@${alias.toLowerCase()}`, lang: 'en', consent: { adult: true, store: true }, visible: true,
+      self: { country: 'DE', age: 30, artists: ['Shared Star', `${alias} Solo`], genres: [] },
+      claim: { country: 'NZ', place: { label: 'Auckland', lat: -36.85, lon: 174.76 }, age: 80, link: { artists: [`${alias} Twin One`, `${alias} Twin Two`] } },
+    });
+    const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', person('Alma'))).json.token;
+    await s.call('POST', '/api/entries', person('Bruno'));
+    assert.equal((await meOf(s, ta)).people.total, 1);
+    // Cleo saves her card in the moment this look waits for the hellos.
+    const real = s.store.hellos.bind(s.store);
+    let once = true;
+    s.store.hellos = async (id) => {
+      if (once) { once = false; await s.call('POST', '/api/entries', person('Cleo')); }
+      return real(id);
+    };
+    assert.equal((await meOf(s, ta)).people.total, 2, 'Bruno and Cleo, not Bruno alone with a count of the old cards');
   } finally { await s.close(); }
 });

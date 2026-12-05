@@ -263,9 +263,6 @@ function prepareUncached({ self, claim }: Party, st: Stats): Query {
   };
 }
 
-/** How much comparing was done. Tests read it; nothing else does. */
-export const work = { scored: 0, statuses: 0 };
-
 export interface FieldResult { f: string; o: Outcome; w: number }
 export interface Score {
   bits: number; fields: FieldResult[]; demoAgree: number; rareAgree: number; contradictions: number;
@@ -277,7 +274,6 @@ const DEMO = new Set(['country', 'place', 'age', 'sign', 'listen', 'joined']);
 
 /** Evidence that `target` is the person described by the claim in `q`. */
 export function score(q: Query, target: Party): Score {
-  work.scored++;
   const c = q.claim, s = target.self;
   const fields: FieldResult[] = [];
   const add = (f: string, o: Outcome, m: number, u: number): void => { fields.push({ f, o, w: Math.log2(m / Math.max(u, 1e-6)) }); };
@@ -471,7 +467,6 @@ export const strongPair = (out: Score, inn: Score, n: number): boolean =>
  * and the chat only once both confirmed and both agreed to share.
  */
 export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdicts: Verdicts, st: Stats = buildStats(entries), scan: Scan = plainScan(entries)): Status {
-  work.statuses++;
   const v = (pair: string, person: string): Verdict | null => verdicts.get(`${pair}|${person}`) ?? null;
   const isBlocked = (a: string, b: string): boolean => { const p = pairKey(a, b); return v(p, a)?.confirm === 0 || v(p, b)?.confirm === 0; };
   const links = new Map<string, Found>(); // other id -> evidence in each direction

@@ -29,6 +29,8 @@ const LOOKUP_LIMIT = 300;
 const POPULAR = 5;
 /** A bound is a sum of floating point numbers added in another order than `score` adds them. */
 const EPS = 1e-9;
+/** How many twin searches asked the index who describes a person (one per `statusFor`). Tests read it; nothing else does. */
+export const work = { searches: 0 };
 /** Beyond this latitude distance a pair is surely further than the last band (300 km): 1° is 111.19 km. */
 const FAR_LAT = 2.71;
 
@@ -41,7 +43,11 @@ interface Row {
   idx: number;
   sCountry: number; sLat: number; sLon: number; sAge: number; sSign: number; sListen: number; sJY: number; sJM: number;
   cCountry: number; cLat: number; cLon: number; cAge: number; cSign: number; cListen: number; cJY: number; cJM: number; cShared: number;
-  /** What `lowSum` needs: how many different artists the connection card names (0 to 2), and whether it names a genre and a song. */
+  /**
+   * What `lowSum` needs: how many different artists the connection card names (0 to 2), and whether it names a genre and a song.
+   * Whether it names one is what `score` asks (the text is there), not whether the name is left after `norm`: a genre that is only
+   * an emoji still disagrees with every other genre there, and where nearly every card shares one genre, that disagreement is worth bits.
+   */
   code: number;
   /** The claim's place as a map key ('' without coordinates). */
   spot: string;
@@ -68,7 +74,7 @@ function rowOf(e: StoredEntry, word: (s: string | null) => number): Row {
   keys[LIST_GENRE] = names(music.genres);
   const [sLat, sLon] = geo(s.place), [cLat, cLon] = geo(c.place);
   return {
-    e, idx: -1, keys, code: uniq(c.link.artists).length | (keys[CLAIM_GENRE].length ? 4 : 0) | (keys[CLAIM_SONG].length ? 8 : 0), spot: cLat === cLat ? `${cLat},${cLon}` : '',
+    e, idx: -1, keys, code: uniq(c.link.artists).length | (c.link.genre ? 4 : 0) | (c.link.song ? 8 : 0), spot: cLat === cLat ? `${cLat},${cLon}` : '',
     sCountry: word(s.country), sLat, sLon, sAge: s.age ?? -1, sSign: word(s.sign), sListen: word(s.listen), sJY: s.joined?.y ?? 0, sJM: s.joined?.m ?? 0,
     cCountry: word(c.country), cLat, cLon, cAge: c.age ?? -1, cSign: word(c.sign), cListen: word(c.listen), cJY: c.joined?.y ?? 0, cJM: c.joined?.m ?? 0, cShared: c.link.shared ?? -1,
   };
@@ -464,6 +470,7 @@ export class Crowd implements Scan {
   // ---- Whose claim could describe u -----------------------------------------------------------------------------------------
 
   describing(u: StoredEntry, st: Stats): StoredEntry[] {
+    work.searches++;
     const n = this.rows.length, s = u.self, k = u.claim.link, size = st.n, top = peaksOf(st);
     const fields: Field[] = [];
     const artists = names(s.artists), genres = names(s.genres), songs = names(s.songs.map((x) => x.title));

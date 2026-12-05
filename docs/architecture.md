@@ -124,7 +124,13 @@ flowchart LR
   of the matcher, so a new rule that lets in cards with fewer bits (`candidateBar`) fails there until the index knows it.
   What does not depend on who asks (the list of cards, the statistics, the index, the twin search of each person, the people
   list's pool) is built once per change of the data, and a look at one's card runs the twin search once. The page names
-  the revision it has (`GET /api/me?rev=`); with the same revision the answer leaves out `entry` and `status`.
+  the revision it has (`GET /api/me?rev=`); with the same revision the answer leaves out `entry` and `status`, and the
+  client keeps its last full answer per key and fills them in (never replacing a newer one with an older one). That
+  saves building and sending them, not every search: the counts and the chats of the answer need the person's twin
+  search, which is kept per generation of the data on one server instance, so the first look of a person at a generation
+  on an instance (a cold or another serverless instance, or the first look after any card was saved) runs it even when
+  the answer is "unchanged" (4 ms median, 13 ms at most at 10,000 cards, against 1 s before). `rev` is only as good as
+  the rule that every change of cards or verdicts goes through `bump()` in `store.ts`; a test reads the source for it.
 - **One matcher.** Server and browser import the same module, so the demo and the comparison cannot drift from
   what the search does.
 

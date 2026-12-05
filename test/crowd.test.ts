@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { StoredEntry } from '../src/domain/types.ts';
-import { buildStats, plainScan, plausible, prepare, score, statusFor, strong, work } from '../src/domain/match.ts';
+import { buildStats, plainScan, plausible, prepare, score, statusFor, strong } from '../src/domain/match.ts';
 import type { Stats, Verdict } from '../src/domain/match.ts';
 import { Crowd } from '../src/domain/crowd.ts';
 import { CROWDED, crowd, random, REALISTIC } from './helpers/crowd.ts';
@@ -108,12 +108,42 @@ test('index: with many cards, a search scores a small part of them and still fin
   const st = buildStats(list), index = new Crowd();
   index.update(list);
   const who = list.filter((_, i) => i % 100 === 0);
-  work.scored = 0;
-  const plain = who.map((u) => statusFor(u, list, verdicts, st, plainScan(list)));
-  const slow = work.scored;
-  work.scored = 0;
-  const fast = who.map((u) => statusFor(u, list, verdicts, st, index));
-  const quick = work.scored;
+  // Every card that is compared is first asked about in the verdicts (has one of the two ruled the other out?): counting
+  // those asks counts the comparisons, without a counter inside the matcher.
+  class Counting extends Map<string, Verdict> { asked = 0; override get(key: string): Verdict | undefined { this.asked++; return super.get(key); } }
+  const counted = new Counting(verdicts);
+  const plain = who.map((u) => statusFor(u, list, counted, st, plainScan(list)));
+  const slow = counted.asked;
+  counted.asked = 0;
+  const fast = who.map((u) => statusFor(u, list, counted, st, index));
+  const quick = counted.asked;
   assert.deepEqual(fast, plain);
   assert.ok(quick * 20 < slow, `scored ${quick} against ${slow}: the index prunes too little to be worth having`);
+});
+
+// A genre or a song that is only an emoji has no letters left after names are folded, but `score` still holds it against a
+// card that names another: and where nearly every card names the same genre (or song), that difference is worth bits. The
+// index first took such a card for one that names nothing and left it out of the cards a new card is mailed about.
+// Populations 9, 41 and 48 are where a search over 150 of them found it.
+test('index: a genre or song of nothing but an emoji, among cards that nearly all share one genre and song, is still offered', () => {
+  for (const seed of [9, 41, 48]) {
+    const rnd = random(seed);
+    const { list } = crowd({ ...CROWDED, seed, n: 260, cities: 3, artists: 10, bare: 0.2, slip: 0.2, twins: 0.5, verdicts: 0 });
+    const cards: StoredEntry[] = list.map((e) => ({
+      ...e,
+      claim: { ...e.claim, link: { ...e.claim.link, genre: rnd() < 0.08 ? '🎵' : 'Pop', song: rnd() < 0.5 ? { title: rnd() < 0.08 ? '🎵' : 'Hit', artist: 'X' } : e.claim.link.song } },
+    }));
+    const st = buildStats(cards), index = new Crowd();
+    index.update(cards);
+    let hits = 0;
+    for (const u of cards) {
+      const q = prepare(u, st), reaching = new Set(index.reaching(q, st)), describing = new Set(index.describing(u, st));
+      for (const x of cards) {
+        if (x.id === u.id) continue;
+        if (matters(score(q, x), st.n)) { hits++; assert.ok(reaching.has(x), `population ${seed}: ${u.id} reaches ${x.id} but the index does not offer it`); }
+        if (matters(score(prepare(x, st), u), st.n)) assert.ok(describing.has(x), `population ${seed}: ${x.id} describes ${u.id} but the index does not offer it`);
+      }
+    }
+    assert.ok(hits > 50, `population ${seed}: ${hits}`);
+  }
 });

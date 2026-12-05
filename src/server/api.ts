@@ -393,12 +393,17 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
 
     if (route === 'GET /api/me') {
       const { id, ...own } = u, row = await store.mail(id);
+      // Everything that waits for the database comes first, so that the counts and the twin search below are worked out in
+      // one go from one generation of the cards: a card saved while this waited would otherwise give counts from two.
+      const said = await store.hellos(id), unread = await store.unread(id), chatList = await chats(u);
       // The page's look at its card: only the counts of the people list, not the list (that has a route of its own).
-      const m = memo(), counts = peopleCounts(u, db.entries, (m.pool ??= peoplePool(all())), await store.hellos(id), twinPairs(u), () => index().sharing(u));
-      const rest = { mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, people: counts, unread: await store.unread(id), chats: await chats(u) } as const;
+      const m = memo(), counts = peopleCounts(u, db.entries, (m.pool ??= peoplePool(all())), said, twinPairs(u), () => index().sharing(u));
+      const rest = { mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, people: counts, unread, chats: chatList } as const;
       // The page says which revision of the cards its copy of `entry` and `status` is from. Both depend on the cards and the
       // verdicts alone, which every change of them moves to a new revision, so the same one means the same answer: the
-      // rest (mail, chats, counts) comes from tables that do not move it and is always sent. A revision of -1 is unknown.
+      // rest (mail, chats, counts) is always sent, as the hellos, mail and messages behind it do not move the revision. The
+      // counts and the chats still need the twin search of this person, which is kept per generation: the first look of a
+      // person at a generation on this instance runs it, even when the answer is "unchanged". A revision of -1 is unknown.
       const had = /^\d{1,15}$/.test(req.query?.rev ?? '') ? Number(req.query?.rev) : -1;
       if (rev >= 0 && had === rev) return reply(200, { unchanged: true, rev, ...rest });
       return reply(200, { rev, entry: own, status: status(u), ...rest });

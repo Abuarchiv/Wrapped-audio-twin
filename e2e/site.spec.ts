@@ -2198,13 +2198,14 @@ test('typing a card by hand loads no text recognition, in English and in German;
     await page.goto(locale === 'en' ? '/' : '/de/');
     await page.locator('.drop a[href="#/add?type"]').first().click();
     await expect(page.locator('#flow-title')).toHaveText(MESSAGES[locale].tTitle);
-    // Waiting for the place list gives the old warm-up, which started once the page was idle, time to show itself.
     await page.fill('#f-claim-place', 'Reykjav');
     const option = page.locator('#cities option[value^="Reykjav" i]').first();
     await option.waitFor({ state: 'attached' });
     await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
     await page.fill('#f-claim-a1', `${tag} ${locale} Glass Ferry`);
     await page.fill('#f-claim-a2', `${tag} ${locale} Moth Choir`);
+    // Idle callbacks run in the order they were asked for: once this one ran, a warm-up asked for on arrival has started.
+    await page.evaluate(() => new Promise<void>((resolve) => { requestIdleCallback(() => resolve()); }));
     await page.click('[data-typed-save]');
     await expect(page).toHaveURL(/#\/saved$/);
     expect(vendor, `${locale}: from the form to the saved card, nothing of the reading tool`).toEqual([]);

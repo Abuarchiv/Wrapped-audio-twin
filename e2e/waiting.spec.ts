@@ -36,7 +36,9 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
   await expect(page.locator('.me h1')).toHaveText(en.openTitle);
   // What is new, from totals only; the country is named because three cards name it.
   const news = page.locator('.me-head .lede');
-  await expect(news).toContainText(en.newSince(4));
+  // (Counted from the hour before the last visit, and other tests share the server: the number is at least the four cards made here.)
+  await expect(news).toContainText(/^\d+ new since your last visit\./);
+  expect(Number(/^(\d+) /.exec(await news.innerText())?.[1])).toBeGreaterThanOrEqual(4);
   await expect(news).toContainText(en.newSinceIn(3, 'Finland'));
 
   // The honest odds, and the way into the private comparison.
@@ -68,7 +70,7 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
 
   // The same page a minute later is the same visit: the news does not vanish with a reload.
   await page.reload();
-  await expect(news).toContainText(en.newSince(4));
+  await expect(news).toContainText(/new since your last visit\./);
   expect(problems).toEqual([]);
 });
 
@@ -97,8 +99,10 @@ test('what waits for an answer comes first: a hello before the card to post, and
 test.describe('a twin waits for the answer', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   test('the decision is on the first screen of a phone, the facts follow it, and nothing about posting the card is left', async ({ page, request }) => {
-    const ana = await create(request, { alias: 'Wait Ana', self: { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, artists: ['Waitrue Trueno', 'Waitrue Kacey'], genres: ['latin r&b'] }, claim: { country: 'ES', place: { label: 'Barcelona', lat: 41.39, lon: 2.17 }, age: 33, sign: 'virgo', listen: 'latenight', joined: { y: 2020, m: 6 }, link: { artists: ['Waitrue Trueno', 'Waitrue Kacey'], shared: 5, genre: 'Latin R&B' } } });
-    await create(request, { alias: 'Wait Bea', self: { country: 'ES', place: { label: 'Barcelona', lat: 41.39, lon: 2.17 }, age: 33, sign: 'virgo', listen: 'latenight', joined: { y: 2020, m: 6 }, artists: ['Waitrue Trueno', 'Waitrue Kacey'] }, claim: { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Waitrue Trueno', 'Waitrue Kacey'], shared: 5, genre: 'latin r&b' } } });
+    // Values no other test uses, so that no other card can be a possible twin here and push the answer down.
+    const place = (label: string, lat: number, lon: number) => ({ label, lat, lon });
+    const ana = await create(request, { alias: 'Wait Ana', self: { country: 'LU', place: place('Luxembourg', 49.61, 6.13), age: 52, sign: 'aries', listen: 'morning', joined: { y: 2011, m: 2 }, artists: ['Waitrue Trueno', 'Waitrue Kacey'], genres: ['waitrue folk'] }, claim: { country: 'MT', place: place('Valletta', 35.9, 14.51), age: 48, sign: 'libra', listen: 'afternoon', joined: { y: 2012, m: 3 }, link: { artists: ['Waitrue Trueno', 'Waitrue Kacey'], shared: 5, genre: 'Waitrue Folk' } } });
+    await create(request, { alias: 'Wait Bea', self: { country: 'MT', place: place('Valletta', 35.9, 14.51), age: 48, sign: 'libra', listen: 'afternoon', joined: { y: 2012, m: 3 }, artists: ['Waitrue Trueno', 'Waitrue Kacey'] }, claim: { country: 'LU', place: place('Luxembourg', 49.61, 6.13), age: 52, sign: 'aries', listen: 'morning', joined: { y: 2011, m: 2 }, link: { artists: ['Waitrue Trueno', 'Waitrue Kacey'], shared: 5, genre: 'waitrue folk' } } });
     await page.goto(`/#/me?k=${ana}`);
     await expect(page.locator('.story')).toBeVisible();
     await page.keyboard.press('Escape');

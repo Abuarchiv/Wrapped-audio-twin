@@ -11,7 +11,7 @@ import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
 import { answersCandidate, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
 import { listed, MAX_OFFSET, MAX_QUERY, peopleFor, profileFor } from '../domain/people.ts';
-import type { Stats } from '../domain/match.ts';
+import type { Stats, Verdict, Verdicts } from '../domain/match.ts';
 import { standOf } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
 
@@ -147,7 +147,7 @@ const CANDIDATE_MAILS = 5;
 
 export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR, mailsPerHour = 5 }: ApiOptions): Api {
   // Derived data, valid for one generation of the snapshot.
-  let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
+  let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] }; blocks?: Verdicts; sure?: Map<string, boolean> } = { gen: -1 };
   let lastPurge = 0;
 
   async function handle(req: ApiRequest): Promise<ApiResponse> {
@@ -162,14 +162,35 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     }
     const all = (): StoredEntry[] => [...db.entries.values()];
     const memo = (): typeof derived => (derived.gen === db.gen ? derived : (derived = { gen: db.gen }));
-    const status = (u: StoredEntry) => statusFor(u, all(), db.verdicts, (memo().stats ??= buildStats(all())));
+    // A yes given in advance was judged beyond doubt when it was given. It counts for as long as the pair still is: a card
+    // that was changed afterwards (to someone else, or to a bare mirror) must not keep a yes that was given to the old card,
+    // and nobody is asked about it, so the judgement is made again whenever a pair is read. `sureNow` looks at the pair
+    // with nothing but the blocks (an answer pins a link to the page, which is no evidence), for both people.
+    const blocksOnly = (): Verdicts => memo().blocks ??= new Map([...db.verdicts].filter(([, v]) => v.confirm === 0));
+    const sureNow = (pair: string): boolean => {
+      const known = memo().sure ??= new Map<string, boolean>();
+      let sure = known.get(pair);
+      if (sure === undefined) {
+        const st = memo().stats ??= buildStats(all());
+        sure = pair.split(':').every((id) => { const p = db.entries.get(id); return p !== undefined && statusFor(p, all(), blocksOnly(), st).links.some((l) => l.pair === pair && l.sure); });
+        known.set(pair, sure);
+      }
+      return sure;
+    };
+    const standing = (key: string, v: Verdict): boolean => !v.early || sureNow(key.split('|')[0] ?? '');
+    // The verdicts that count for `u`: all of them, less the yeses in advance that no longer stand.
+    const verdictsFor = (u: StoredEntry): Verdicts => {
+      const stale = [...db.verdicts].filter(([key, v]) => v.early && key.split('|')[0]?.split(':').includes(u.id) && !standing(key, v));
+      return stale.length === 0 ? db.verdicts : new Map([...db.verdicts].filter(([key]) => !stale.some(([k]) => k === key)));
+    };
+    const status = (u: StoredEntry) => statusFor(u, all(), verdictsFor(u), (memo().stats ??= buildStats(all())));
     // Connected = both cards exist and both said yes and are open to contact (twins), or both said hi (people). A pair
     // both confirmed always stays a connection (statusFor pins it), so this needs no matching: a lookup, cheap enough
     // for a chat that polls. Both kinds share one chat, keyed by the pair id.
     const connected = async (u: StoredEntry, pair: string): Promise<boolean> => {
       const x = other(pair, u.id);
       if (!x || !db.entries.has(x) || pairKey(u.id, x) !== pair) return false;
-      if ([u.id, x].every((id) => { const v = db.verdicts.get(`${pair}|${id}`); return v?.confirm === 1 && v.share === 1; })) return true;
+      if ([u.id, x].every((id) => { const v = db.verdicts.get(`${pair}|${id}`); return v?.confirm === 1 && v.share === 1 && standing(`${pair}|${id}`, v); })) return true;
       const said = await store.hellos(u.id);
       return said.get(`${pair}|${u.id}`) === 1 && said.get(`${pair}|${x}`) === 1;
     };
@@ -278,41 +299,48 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     }
     // After a card is saved: the people whose twin this card may be hear about it, once per pair. The links are those
     // of the new card; the possible twins take one pass over the cards, scoring the new card against each of them.
-    // A yes in advance: for each pair around `u` that leaves no doubt (`Link.sure`: both directions, both connection cards
-    // naming the same two artists, nothing contradicting), each of the two people who asked for it (`Entry.advance`) and has
-    // said nothing about the pair says yes now, open to be contacted, and the mark that it came from the choice is stored
-    // with it. That is all it does: the chat opens only when the other person has said yes too, in advance or by hand, and
-    // any answer already given (yes, no, a taken-back yes) stands. Returns who said yes to which pair.
+    // A yes in advance: for each pair around `u` that leaves no doubt (`Link.sure`, for both people: see `sureNow`), each of the
+    // two people who asked for it (`Entry.advance`) and has said nothing about the pair says yes now, open to be contacted,
+    // and the mark that it came from the choice is stored with it. That is all it does: the chat opens only when the other
+    // person has said yes too, in advance or by hand, and any answer already given (yes, no, a taken-back yes) stands.
+    // Returns who said yes to which pair.
     async function sayYesInAdvance(u: StoredEntry): Promise<{ pair: string; person: string }[]> {
       const said: { pair: string; person: string }[] = [];
-      for (const l of status(u).links) {
-        if (!l.sure) continue;
-        const x = db.entries.get(other(l.pair, u.id) ?? '');
-        if (!x) continue;
-        for (const id of [u.id, x.id]) {
+      for (const l of statusFor(u, all(), blocksOnly(), memo().stats ??= buildStats(all())).links) {
+        if (!l.sure || !sureNow(l.pair)) continue;
+        for (const id of [u.id, other(l.pair, u.id) ?? '']) {
           if (db.entries.get(id)?.advance !== true || db.verdicts.has(`${l.pair}|${id}`)) continue;
-          // The other person's own search has to see the pair as beyond doubt too: that is their yes, given on their account.
-          if (id !== u.id && !status(x).links.some((k) => k.pair === l.pair && k.sure)) continue;
-          await store.setVerdict(l.pair, id, 1, 1, now, true);
-          said.push({ pair: l.pair, person: id });
+          if (await store.setVerdict(l.pair, id, 1, 1, now, true)) said.push({ pair: l.pair, person: id });
         }
       }
       return said;
     }
+    // Whose yes in advance stands on this pair: the mail to that person must not ask them to decide what they already said.
+    const saidInAdvance = (person: string, pair: string): boolean => {
+      const v = db.verdicts.get(`${pair}|${person}`);
+      return v?.confirm === 1 && v.early === true && standing(`${pair}|${person}`, v);
+    };
     const tellLinks = async (u: StoredEntry): Promise<void> => {
       const early = new Set((await sayYesInAdvance(u)).map((s) => s.pair));
-      // A pair that opened with this card is "you found each other" for the person who was away, not "someone fits your card".
-      for (const l of status(u).links) await tell(other(l.pair, u.id), l.pair, early.has(l.pair) && l.connected ? 'open' : 'match');
+      // What the person who was away hears depends on what they said: a pair that opened with this card is "you found each
+      // other", a pair that waits for the other's yes after theirs was given in advance is "your yes is waiting", and only
+      // someone who has said nothing is told "someone fits your card".
+      const told = new Set<string>();
+      for (const l of status(u).links) {
+        const x = other(l.pair, u.id) ?? '', kind = early.has(l.pair) && l.connected ? 'open' : saidInAdvance(x, l.pair) ? 'early' : 'match';
+        if (kind !== 'match') told.add(l.pair);
+        await tell(x, l.pair, kind);
+      }
       const st = memo().stats ??= buildStats(all()), q = prepare(u, st);
       const fits: { x: StoredEntry; bits: number }[] = [];
       for (const x of all()) {
-        if (x.id === u.id || !x.email || early.has(pairKey(u.id, x.id))) continue; // told above, in the words that fit
+        if (x.id === u.id || !x.email || told.has(pairKey(u.id, x.id))) continue; // told above, in the words that fit
         const r = score(q, x);
         if (worthAMail(r, st.n)) fits.push({ x, bits: r.bits });
       }
       fits.sort((a, b) => b.bits - a.bits || (a.x.id < b.x.id ? -1 : 1));
-      let told = 0;
-      for (const { x } of fits) { if (told >= CANDIDATE_MAILS) break; if (await tell(x.id, pairKey(u.id, x.id), 'match')) told++; }
+      let sent = 0;
+      for (const { x } of fits) { if (sent >= CANDIDATE_MAILS) break; if (await tell(x.id, pairKey(u.id, x.id), 'match')) sent++; }
     };
 
     const route = `${req.method} ${req.path}`;
@@ -509,10 +537,12 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const { id, ...own } = u;
       await store.update(id, { ...own, advance: on }, now);
       if (on) {
-        for (const { pair, person } of await sayYesInAdvance({ ...own, advance: on, id })) {
-          if (person !== id) continue;
-          // As after a yes by hand: the other person hears it, once.
-          await tell(other(pair, id), pair, status(u).links.find((l) => l.pair === pair)?.connected ? 'open' : 'yes');
+        const said = await sayYesInAdvance({ ...own, advance: on, id });
+        for (const pair of new Set(said.map((s) => s.pair))) {
+          // As after a yes by hand: the other person hears it, once. If the other's yes was given by this switch too (a pair
+          // that became clear without a card being saved), they hear it in the words that fit their yes.
+          const x = other(pair, id) ?? '', open = status(u).links.find((l) => l.pair === pair)?.connected === true;
+          await tell(x, pair, open ? 'open' : said.some((s) => s.pair === pair && s.person === id) ? 'yes' : 'early');
         }
       }
       return reply(200, { advance: on } satisfies AdvanceResponse);

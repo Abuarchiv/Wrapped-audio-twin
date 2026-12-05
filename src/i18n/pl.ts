@@ -422,7 +422,7 @@ export const pl: Messages = {
   pplWhoSees: 'Kto co widzi?',
   pplSwitchHint: 'Widzą twój profil: imię, wiek, miasto, kraj, znak zodiaku, porę słuchania, datę dołączenia, bio, zdjęcie, topowych artystów, gatunki i utwory, to, co Wrapped pokazało o twoim twinie, oraz mniej więcej, jak daleko jesteś. Nigdy twojego e-maila. Osoba, której jeszcze nie ma na liście, widzi tylko twoje imię, zdjęcie i wspólnych artystów.',
   advanceSwitch: 'Jeśli jakaś karta bez cienia wątpliwości odzwierciedla moją, powiedz „tak” za mnie i otwórz czat.',
-  advanceHint: 'Tylko gdy twoja karta twina i jej karta podają tych samych dwóch artystów, każda opisuje drugą i nic sobie nie przeczy. Czat i tak otworzy się dopiero wtedy, gdy twój twin też powie „tak”, a ty się o tym dowiesz (e-mailem, jeśli zostawisz adres). Możesz w każdej chwili cofnąć swoje „tak” i wyłączyć tę opcję.',
+  advanceHint: 'Tylko gdy twoja karta twina i ta druga podają tych samych dwóch artystów, każda opisuje drugą i nic sobie nie przeczy. Dotyczy to także par, które już czekają, a twoje „tak” liczy się tylko dopóty, dopóki karty tak do siebie pasują. Czat i tak otworzy się dopiero wtedy, gdy druga osoba też powie „tak”, a ty się o tym dowiesz (e-mailem, jeśli potwierdzisz adres). Możesz w każdej chwili cofnąć swoje „tak” i wyłączyć tę opcję.',
   advanceEarly: 'Zgodnie z twoją prośbą „tak” dla tego połączenia padło z góry. Czat otworzy się, gdy twój twin też powie „tak”.',
   advanceBack: 'Cofnij moje „tak”',
   advanceFound: 'Zgodnie z twoją prośbą twoje „tak” padło z góry.',

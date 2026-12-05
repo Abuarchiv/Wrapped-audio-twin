@@ -419,7 +419,7 @@ export const de: Messages = {
   pplWhoSees: 'Wer sieht was?',
   pplSwitchHint: 'Sie sehen dein Profil: Name, Alter, Stadt, Land, Sternzeichen, Hörzeit, Spotify-Start, Kurzbeschreibung, Bild, Top-Artists, Genres und Songs, was Wrapped über deinen Twin gezeigt hat, und ungefähr, wie weit weg du bist. Nie deine E-Mail. Wer selbst noch nicht gelistet ist, sieht nur deinen Namen, dein Bild und die Artists, die ihr teilt.',
   advanceSwitch: 'Wenn eine Karte ohne jeden Zweifel zu meiner passt, sag für mich Ja und öffne den Chat.',
-  advanceHint: 'Nur wenn deine Twin-Karte und ihre dieselben zwei Künstler nennen, jede die andere beschreibt und nichts widerspricht. Der Chat öffnet sich trotzdem erst, wenn dein Twin auch Ja gesagt hat, und du erfährst es (per E-Mail, wenn du eine Adresse hinterlassen hast). Du kannst dein Ja jederzeit zurücknehmen und das hier jederzeit ausschalten.',
+  advanceHint: 'Nur wenn deine Twin-Karte und die andere dieselben zwei Künstler nennen, jede die andere beschreibt und nichts widerspricht. Das gilt auch für Paare, die schon auf dich warten, und dein Ja zählt nur, solange die Karten so zusammenpassen. Der Chat öffnet sich trotzdem erst, wenn auch die andere Person Ja gesagt hat, und du erfährst es (per E-Mail, wenn du eine Adresse bestätigt hast). Du kannst dein Ja jederzeit zurücknehmen und das hier jederzeit ausschalten.',
   advanceEarly: 'Du hast für diese Verbindung vorab Ja gesagt, wie du es wolltest. Der Chat öffnet sich, sobald dein Twin auch Ja sagt.',
   advanceBack: 'Mein Ja zurücknehmen',
   advanceFound: 'Dein Ja wurde vorab gegeben, wie du es wolltest.',

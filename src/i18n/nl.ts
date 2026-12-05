@@ -414,7 +414,7 @@ export const nl: Messages = {
   pplWhoSees: 'Wie ziet wat?',
   pplSwitchHint: 'Zij zien je profiel: naam, leeftijd, stad, land, sterrenbeeld, luistertijd, lid-sinds-datum, bio, foto, topartiesten, genres en nummers, wat Wrapped over je twin liet zien en ongeveer hoe ver je weg bent. Nooit je e-mailadres. Wie nog niet in de lijst staat, ziet alleen je naam, je foto en de artiesten die jullie delen.',
   advanceSwitch: 'Als een kaart zonder twijfel de mijne weerspiegelt, zeg dan ja voor mij en open de chat.',
-  advanceHint: 'Alleen als jouw twinkaart en de hunne dezelfde twee artiesten noemen, elke kaart de ander beschrijft en niets elkaar tegenspreekt. De chat gaat toch pas open als je twin ook ja heeft gezegd, en je hoort het (per e-mail, als je een adres hebt achtergelaten). Je kunt je ja altijd terugnemen en dit altijd uitzetten.',
+  advanceHint: 'Alleen als jouw twinkaart en de andere dezelfde twee artiesten noemen, elke kaart de ander beschrijft en niets elkaar tegenspreekt. Dat geldt ook voor paren die al wachten, en je ja telt alleen zolang de kaarten zo bij elkaar passen. De chat gaat toch pas open als de ander ook ja heeft gezegd, en je hoort het (per e-mail, als je een adres hebt bevestigd). Je kunt je ja altijd terugnemen en dit altijd uitzetten.',
   advanceEarly: 'Je zei vooraf ja tegen deze verbinding, zoals je had gevraagd. De chat gaat open zodra je twin ook ja zegt.',
   advanceBack: 'Mijn ja terugnemen',
   advanceFound: 'Je ja is vooraf gegeven, zoals je had gevraagd.',

@@ -414,7 +414,7 @@ export const pt: Messages = {
   pplWhoSees: 'Quem vê o quê?',
   pplSwitchHint: 'Elas veem seu perfil: nome, idade, cidade, país, signo, horário de ouvir, data de entrada, bio, foto, artistas, gêneros e músicas favoritos, o que o Wrapped mostrou sobre o seu twin e mais ou menos a que distância você está. Nunca seu e-mail. Quem ainda não está na lista vê só seu nome, sua foto e os artistas que vocês compartilham.',
   advanceSwitch: 'Se um cartão espelhar o meu sem nenhuma dúvida, diga sim por mim e abra o chat.',
-  advanceHint: 'Só quando o seu cartão de twin e o dele citam os mesmos dois artistas, cada um descreve o outro e nada se contradiz. O chat só abre quando o seu twin também tiver dito sim, e você é avisado (por e-mail, se deixou um endereço). Você pode retirar o seu sim a qualquer momento e desligar isto quando quiser.',
+  advanceHint: 'Só quando o seu cartão de twin e o outro citam os mesmos dois artistas, cada um descreve o outro e nada se contradiz. Vale também para pares que já esperam, e o seu sim só conta enquanto os cartões continuarem a combinar assim. O chat só abre quando a outra pessoa também tiver dito sim, e você é avisado (por e-mail, se confirmou um endereço). Você pode retirar o seu sim a qualquer momento e desligar isto quando quiser.',
   advanceEarly: 'Você disse sim a esta conexão antecipadamente, como pediu. O chat abre assim que o seu twin também disser sim.',
   advanceBack: 'Retirar meu sim',
   advanceFound: 'O seu sim foi dado antecipadamente, como você pediu.',

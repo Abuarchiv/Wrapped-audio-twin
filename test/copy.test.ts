@@ -34,7 +34,7 @@ test('the email promise names every kind of mail the server sends, in all nine l
     assert.match(t.mailOkText, six[locale], `${locale}: the consent text names the limit for messages`);
     assert.ok(t.emailHint.length > 90 && t.mailOkText.length > 120, `${locale}: says more than the fitting card`);
   }
-  for (const kind of ['match', 'yes', 'open', 'message', 'hello', 'mutual'] as MailKind[]) assert.ok(mailText('en', kind, 'https://x.example', 'c', 'a@b.example').subject, `the server really sends "${kind}"`);
+  for (const kind of ['match', 'early', 'yes', 'open', 'message', 'hello', 'mutual'] as MailKind[]) assert.ok(mailText('en', kind, 'https://x.example', 'c', 'a@b.example').subject, `the server really sends "${kind}"`);
 });
 
 test('"two yeses open the chat" is not said where two hellos open one as well', () => {
@@ -64,7 +64,7 @@ test('the first screen says which pictures to choose and that they stay on the d
 
 test('Spanish: one register for people who are two ("vosotros"), never "ustedes" next to it', () => {
   const es = strings(MESSAGES.es).join('\n');
-  const mails = (['confirm', 'match', 'yes', 'open', 'message', 'hello', 'mutual'] as MailKind[]).map((k) => mailText('es', k, 'u', 'c', 'a@b.c').text).join('\n');
+  const mails = (['confirm', 'match', 'early', 'yes', 'open', 'message', 'hello', 'mutual'] as MailKind[]).map((k) => mailText('es', k, 'u', 'c', 'a@b.c').text).join('\n');
   assert.doesNotMatch(`${es}\n${mails}`, /\b(Ustedes|ustedes|Están|Comparen|Añadan|Ya pueden|les espera|dijeron que sí|Se encontraron)\b/);
   assert.match(mails, /Os encontrasteis|dijisteis/, 'the mail for an open chat speaks like the screens');
   assert.doesNotMatch(MESSAGES.es.candTitle + MESSAGES.es.f.sameCountry, /gemelo/, 'a twin is "twin" on every screen');

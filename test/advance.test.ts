@@ -243,3 +243,119 @@ test('advance: the page can tell a yes given in advance from one given by hand',
     await s.close();
   }
 });
+
+// Bea's card after she changed it to someone else entirely: other name, country, age, sign and artists, and a Wrapped about another person.
+const BEA_OTHER = { ...BEA_SURE, alias: 'Mallory', self: { ...BEA_SURE.self, country: 'US', age: 61, sign: 'leo', artists: ['Zaz'] }, claim: { ...BEA_SURE.claim, country: 'US', age: 70 } };
+// Bea's card with the same two connection artists but nothing else a person could check: no more evidence than a guess would carry.
+const BEA_BARE = { ...BEA_SURE, self: { artists: ['Zaz'] }, claim: { link: { artists: ['Trueno', 'Kacey Musgraves'] } } };
+
+test('advance: a yes given in advance counts only while the pair is still beyond doubt: a card changed afterwards cannot keep it', async () => {
+  for (const changed of [BEA_OTHER, BEA_BARE]) {
+    const s = await startApi();
+    try {
+      const ta = await save(s, ANA, true), tb = await save(s, BEA_SURE);
+      const pair = (await link(s, tb))?.pair ?? '';
+      assert.equal((await link(s, tb))?.them.confirm, 1, 'Ana\'s yes stands while the cards mirror each other');
+      assert.equal((await s.call('PUT', '/api/me', changed, tb)).code, 200);
+      // Bea sees the pair, if at all, as one nobody has said yes to.
+      const b = (await me(s, tb)).status.links.find((l) => l.pair === pair);
+      assert.deepEqual([b?.them.confirm ?? null, b?.them.open ?? false], [null, false], 'Ana\'s yes is no longer shown to Bea');
+      const a = (await me(s, ta)).status.links.find((l) => l.pair === pair);
+      assert.deepEqual([a?.me.confirm ?? null, a?.me.early ?? false], [null, false], 'and Ana is asked again, as for any pair');
+      // Bea saying yes by hand now opens nothing, and the chat endpoint agrees.
+      const done = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tb);
+      assert.equal((done.json as Partial<VerdictResponse>).status?.links.find((l) => l.pair === pair)?.connected ?? false, false);
+      assert.equal((await me(s, ta)).status.links.find((l) => l.pair === pair)?.connected ?? false, false);
+      assert.equal((await chat(s, tb, pair, 'hello')).open, false);
+      assert.equal((await chat(s, ta, pair)).open, false);
+      assert.deepEqual(await s.store.messages(pair), []);
+      // Ana would have to say yes herself, with the facts of the card in front of her.
+      if (a) {
+        const yes = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, ta);
+        assert.equal(yes.json.status.links.find((l) => l.pair === pair)?.connected, true, 'a yes by hand is a yes');
+      }
+    } finally {
+      await s.close();
+    }
+  }
+});
+
+test('advance: a pair that is already open closes when the card that earned the yes in advance is changed, as far as that yes is concerned', async () => {
+  for (const changed of [BEA_OTHER, BEA_BARE]) {
+    const s = await startApi();
+    try {
+      const ta = await save(s, ANA, true), tb = await save(s, BEA_SURE);
+      const pair = (await link(s, tb))?.pair ?? '';
+      // Bea says yes by hand: the pair is open, Ana's yes having been given in advance.
+      await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tb);
+      assert.equal((await chat(s, ta, pair, 'hello')).open, true);
+      assert.equal((await s.call('PUT', '/api/me', changed, tb)).code, 200);
+      // Ana never looked at the new card: her yes was for the old one. Nothing is open until she says yes herself.
+      assert.equal((await chat(s, ta, pair)).open, false);
+      assert.equal((await chat(s, tb, pair, 'still there?')).open, false);
+      assert.equal((await me(s, ta)).status.links.find((l) => l.pair === pair)?.connected ?? false, false);
+      assert.equal((await me(s, tb)).status.links.find((l) => l.pair === pair)?.connected ?? false, false);
+      assert.equal((await me(s, ta)).chats.length, 0, 'not in the list of chats either');
+    } finally {
+      await s.close();
+    }
+  }
+});
+
+test('advance: the choice does not overwrite an answer that was already given, even one without the chat', async () => {
+  const s = await startApi();
+  try {
+    const ta = await save(s, ANA), tb = await save(s, BEA_SURE);
+    const pair = (await link(s, tb))?.pair ?? '';
+    // Bea said "that is me" by hand but did not want to be contacted yet.
+    await s.call('POST', '/api/me/verdict', { pair, confirm: true, share: false }, tb);
+    await s.call('PUT', '/api/me/advance', { on: true }, tb);
+    assert.deepEqual([(await link(s, tb))?.me.confirm, (await link(s, tb))?.me.share, (await link(s, tb))?.me.early], [1, false, false], 'her own answer stands');
+    await s.call('PUT', '/api/me/advance', { on: true }, ta);
+    assert.equal((await link(s, ta))?.connected, false, 'Bea is not open to contact: no chat');
+  } finally {
+    await s.close();
+  }
+});
+
+test('advance: the person who gave the yes in advance hears about the card that arrived in words that are true, and so does the one whose yes the switch gave', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ send: async (m) => { sent.push(m); } });
+  try {
+    const confirmed = async (card: object, advance: boolean): Promise<string> => {
+      const t = await save(s, card, advance);
+      await s.call('POST', '/api/mail', { code: /[?&]c=([A-Za-z0-9_-]+)/.exec(sent.at(-1)?.text ?? '')?.[1] ?? '', action: 'ok' });
+      return t;
+    };
+    await confirmed({ ...ANA, lang: 'en', email: 'ana@example.org' }, true);
+    sent.length = 0;
+    await save(s, BEA_SURE);
+    assert.deepEqual(sent.map((m) => [m.to, m.subject]), [['ana@example.org', 'Wrapped Audio Twin: Your yes is waiting']], 'not "Someone fits your card, decide": her yes is given');
+    assert.doesNotMatch(sent[0]?.text ?? '', /decide whether/);
+  } finally {
+    await s.close();
+  }
+  const more: Mail[] = [];
+  const t = await startApi({ send: async (m) => { more.push(m); } });
+  try {
+    const confirmed = async (card: object, advance: boolean): Promise<string> => {
+      const tok = await save(t, card, advance);
+      await t.call('POST', '/api/mail', { code: /[?&]c=([A-Za-z0-9_-]+)/.exec(more.findLast((m) => /confirm your email/.test(m.subject))?.text ?? '')?.[1] ?? '', action: 'ok' });
+      return tok;
+    };
+    // Two identical cards of Bea's make the pair ambiguous: nobody is said yes to. When one is deleted the pair is clear, and
+    // the next time Ana switches the choice on, it covers Bea's yes as well: Bea hears that, in the words that are true.
+    const ta = await confirmed({ ...ANA, email: 'ana@example.org', lang: 'en' }, false);
+    const te = await save(t, { ...BEA_SURE, alias: 'Eve' });
+    const tb = await confirmed({ ...BEA_SURE, email: 'bea@example.org', lang: 'en' }, true);
+    assert.ok((await me(t, ta)).status.links.length > 0 && (await me(t, ta)).status.links.every((l) => l.me.confirm === null), 'ambiguous: nothing was said');
+    assert.equal((await t.call('DELETE', '/api/me', undefined, te)).code, 200);
+    assert.deepEqual([(await link(t, tb))?.me.confirm, (await link(t, ta))?.me.confirm], [null, null], 'a deleted card does not trigger it: the choice is applied when a card is saved or the choice is switched on');
+    more.length = 0;
+    await t.call('PUT', '/api/me/advance', { on: true }, ta);
+    assert.deepEqual([(await link(t, ta))?.connected, (await link(t, tb))?.me.early], [true, true]);
+    assert.deepEqual(more.map((m) => [m.to, m.subject]), [['bea@example.org', 'Wrapped Audio Twin: You found each other']]);
+  } finally {
+    await t.close();
+  }
+});

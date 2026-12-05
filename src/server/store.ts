@@ -135,8 +135,12 @@ export interface Store {
   remove(id: string): Promise<void>;
   /** Removes every card not changed since `cutoff`. Returns how many. */
   purge(cutoff: number): Promise<number>;
-  /** `early`: the yes comes from the person's choice to say yes in advance. Any other verdict replaces that mark. */
-  setVerdict(pair: string, person: string, confirm: 0 | 1, share: 0 | 1, now: number, early?: boolean): Promise<void>;
+  /**
+   * `early`: the yes comes from the person's choice to say yes in advance. It is written only if the person has no answer
+   * yet (a no, or a yes with or without the chat, given meanwhile on another instance, stands); any other verdict
+   * replaces the mark. Returns whether the verdict was written.
+   */
+  setVerdict(pair: string, person: string, confirm: 0 | 1, share: 0 | 1, now: number, early?: boolean): Promise<boolean>;
   /** Every hello and hide that involves this person, keyed `${pair}|${personId}`. */
   hellos(person: string): Promise<Map<string, HelloState>>;
   setHello(pair: string, person: string, state: HelloState, now: number): Promise<void>;
@@ -302,11 +306,21 @@ export async function openStore(db: Driver): Promise<Store> {
       return old.length;
     },
     async setVerdict(pair, person, confirm, share, now, early = false) {
-      if (early) await db.all('INSERT INTO advances VALUES (?, ?) ON CONFLICT(pair, person) DO NOTHING', [pair, person]);
-      else await db.all('DELETE FROM advances WHERE pair = ? AND person = ?', [pair, person]);
+      if (early) {
+        // The mark goes first, and only while there is no answer, so that a verdict is never read without its mark (see the
+        // read above); then the verdict, which yields to an answer written in between.
+        await db.all('INSERT INTO advances SELECT CAST(? AS TEXT), CAST(? AS TEXT) WHERE NOT EXISTS (SELECT 1 FROM verdicts WHERE pair = ? AND person = ?) ON CONFLICT(pair, person) DO NOTHING', [pair, person, pair, person]);
+        const written = await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO NOTHING RETURNING pair', [pair, person, confirm, share, now]);
+        if (written.length === 0) return false;
+        change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share, early: true }); });
+        await bump();
+        return true;
+      }
+      await db.all('DELETE FROM advances WHERE pair = ? AND person = ?', [pair, person]);
       await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at', [pair, person, confirm, share, now]);
-      change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share, ...(early ? { early: true } : {}) }); });
+      change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share }); });
       await bump();
+      return true;
     },
     async hellos(person) {
       const rows = await db.all<{ pair: string; person: string; state: HelloState }>('SELECT pair, person, state FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]);

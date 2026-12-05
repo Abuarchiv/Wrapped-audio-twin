@@ -1804,6 +1804,20 @@ test('a yes given in advance: a card that mirrors mine without doubt connects at
   await expect(d.locator('.me h1'), 'D is searching again').toHaveText(MESSAGES.en.openTitle);
   await expect(d.locator('[data-yes]')).toHaveCount(0);
 
+  // The yes was for the card as it was: if the other person changes the card into one that no longer mirrors, it does not stand.
+  const [eve, fay] = mirrored('E2E Swap', { cc: ['FI', 'PT'], ages: [36, 31], signs: ['gemini', 'cancer'] });
+  const keyE = await save({ ...eve, advance: true }), keyF = await save(fay);
+  const contextE = await browser.newContext({ locale: 'en-US', ...calm });
+  const e = await contextE.newPage();
+  problems.push(...watch(e));
+  await e.goto(`/#/me?k=${keyE}`);
+  await expect(e.locator('[data-waiting]'), 'her yes is in while the card mirrors hers').toHaveText(MESSAGES.en.advanceEarly);
+  const swapped = await request.put('/api/me/', { headers: { authorization: `Bearer ${keyF}` }, data: { ...fay, alias: 'E2E Swap Other', self: { country: 'US', age: 63, sign: 'leo', artists: ['E2E Elsewhere'] }, claim: { country: 'JP', age: 70 } } });
+  expect(swapped.status()).toBe(200);
+  await e.reload();
+  await expect(e.locator('[data-waiting]'), 'nobody speaks for her about a card she has not seen').toHaveCount(0);
+  await expect(e.locator('[data-chat]')).toHaveCount(0);
+
   // Switching it off in the card's settings is remembered.
   await a.click('#mine');
   await a.uncheck('[data-advance]');
@@ -1812,5 +1826,5 @@ test('a yes given in advance: a card that mirrors mine without doubt connects at
   await a.click('#mine');
   await expect(a.locator('[data-advance]')).not.toBeChecked();
   expect(problems).toEqual([]);
-  await Promise.all([contextA, contextC, contextD, form.context()].map((context) => context.close()));
+  await Promise.all([contextA, contextC, contextD, contextE, form.context()].map((context) => context.close()));
 });

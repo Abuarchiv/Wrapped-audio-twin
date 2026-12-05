@@ -238,15 +238,39 @@ test(`Store (${backend}): a yes in advance carries its mark to other instances, 
     await two.setVerdict(pair, a, 1, 1, now + 1);
     assert.deepEqual((await one.sync()).verdicts.get(`${pair}|${a}`), { confirm: 1, share: 1 }, 'a later yes by hand is not an advance yes');
     // Another instance that starts later reads the mark with the verdict, from the database.
-    await two.setVerdict(pair, a, 1, 1, now + 2, true);
+    const c = `${a}-c`, other = `${a}:${c}`;
+    await one.insert(c, `h-${c}`, card('C'), now);
+    await two.setVerdict(other, a, 1, 1, now + 2, true);
     const fresh = await openStore(await driver());
     try {
-      assert.deepEqual((await fresh.sync()).verdicts.get(`${pair}|${a}`), { confirm: 1, share: 1, early: true });
+      assert.deepEqual((await fresh.sync()).verdicts.get(`${other}|${a}`), { confirm: 1, share: 1, early: true });
     } finally {
       await fresh.close();
     }
     await one.remove(a);
     assert.equal([...(await two.sync()).verdicts.keys()].some((k) => k.includes(a)), false, 'the verdicts go with the card');
+  } finally {
+    await one.close(); await two.close();
+  }
+});
+
+test(`Store (${backend}): a yes in advance never replaces an answer that is already there`, async () => {
+  const one = await openStore(await driver()), two = await openStore(await driver());
+  try {
+    const a = `adn-${Date.now()}`, b = `${a}-b`, pair = `${a}:${b}`, now = Date.now();
+    await one.sync(); await two.sync();
+    await one.insert(a, `h-${a}`, card('A'), now);
+    await one.insert(b, `h-${b}`, card('B'), now);
+    // Two instances: the second has not read the no yet when it decides to say yes in advance.
+    assert.equal(await one.setVerdict(pair, a, 0, 0, now), true);
+    assert.equal(await two.setVerdict(pair, a, 1, 1, now + 1, true), false, 'the answer that was there stays');
+    const seen = (await one.sync()).verdicts.get(`${pair}|${a}`);
+    assert.deepEqual(seen, { confirm: 0, share: 0 });
+    assert.deepEqual((await two.sync()).verdicts.get(`${pair}|${a}`), { confirm: 0, share: 0 }, 'and no mark was kept for a yes that was not given');
+    // Without an answer it is written, and a yes by hand still replaces it.
+    assert.equal(await two.setVerdict(pair, b, 1, 1, now + 2, true), true);
+    assert.equal(await two.setVerdict(pair, b, 1, 0, now + 3), true);
+    assert.deepEqual((await one.sync()).verdicts.get(`${pair}|${b}`), { confirm: 1, share: 0 });
   } finally {
     await one.close(); await two.close();
   }

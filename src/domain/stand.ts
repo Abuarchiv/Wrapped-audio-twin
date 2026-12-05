@@ -9,7 +9,12 @@ import type { NewsResponse, Stand, StoredEntry } from './types.ts';
 
 /** The least number of cards any public total may rest on: below it a total could be one card. */
 export const MIN_PLACE = 3;
-const DAY = 86_400_000, MIN_NAME = 5, MIN_CROWD = 10, TOP = 5, NAME_MAX = 40;
+/**
+ * The crowd a total about a person's own kind (age, star sign, listening time) rests on. Three would be enough for a country; a
+ * crowd that is told by age and sign is a few dozen people at best, so one card in ten is no longer a number to guess.
+ */
+export const MIN_CROWD = 10;
+const DAY = 86_400_000, MIN_NAME = 5, TOP = 5, NAME_MAX = 40;
 // The form's suggestions. A list this short says little about the cards: it answers "does another card name X" for the
 // popular artists only, not for a name somebody typed five times to look whether a stranger has typed it too.
 const SUGGEST_MAX = 100;

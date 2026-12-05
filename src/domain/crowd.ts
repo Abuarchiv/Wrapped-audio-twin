@@ -217,6 +217,8 @@ export class Crowd implements Scan {
   // Scratch space for one bound at a time. A bound is used before the next one is made.
   private ub = new Float64Array(0);
   private bonus = new Float64Array(0);
+  /** What `bonus` holds for the fields that are not about the connection cards (see `describing`). */
+  private plain = new Float64Array(0);
   private full = new Uint8Array(0);
   private seen = new Int32Array(0);
   private stamp = 0;
@@ -239,7 +241,7 @@ export class Crowd implements Scan {
     this.byId = new Map(rows.map((r) => [r.e.id, r.e]));
     if (this.ub.length < rows.length) {
       const room = Math.ceil(rows.length * 1.25) + 64;
-      this.ub = new Float64Array(room); this.bonus = new Float64Array(room); this.full = new Uint8Array(room); this.seen = new Int32Array(room);
+      this.ub = new Float64Array(room); this.bonus = new Float64Array(room); this.plain = new Float64Array(room); this.full = new Uint8Array(room); this.seen = new Int32Array(room);
       const make = <T extends { constructor: new (n: number) => T }>(a: T): T => new a.constructor(room);
       for (const key of Object.keys(this.c) as (keyof typeof this.c)[]) (this.c as Record<string, unknown>)[key] = make(this.c[key] as never);
     }
@@ -503,6 +505,12 @@ export class Crowd implements Scan {
       const song = norm(k.song.title);
       if (song) fields.push({ kind: CLAIM_SONG, needles: [song], gain: (key) => lg(M.cardSong.agree, ofCardSong(key)), lo: 'song' });
     }
+    // A card that describes `u` although its connection card is another one is offered behind the gifted song (`oneWayFits`),
+    // and that is judged without the comparison of the two connection cards, which can cost it up to a dozen bits. Its
+    // bits can then lie far under both bars while its evidence without the cards is over `threshold`: so the cards that can
+    // reach `threshold` on the other fields alone are offered too. Those fields are bounded here on their own.
+    const blind = this.apply(fields.filter((f) => !f.lo), { artist: [0, 0, 0], genre: 0, song: 0 }).constant;
+    this.plain.set(this.bonus.subarray(0, n));
     const { constant, always } = this.apply(fields, lows);
     const tab = tableOf(lows, always);
     const full = cardArtists.length === 2 ? this.bothArtists(cardArtists, false) : (this.full.fill(0, 0, n), this.full);
@@ -514,10 +522,11 @@ export class Crowd implements Scan {
     const pa = { lat: 0, lon: 0 }, pb = { lat: s.place?.lat ?? 0, lon: s.place?.lon ?? 0 };
     const country = this.known(s.country), sign = this.known(s.sign), listen = this.known(s.listen), age = s.age ?? -1, shared = k.shared ?? -1, joined = s.joined;
     const { cCountry, cLat, cLon, cAge, cSign, cListen, cJY, cJM, cShared, code } = this.c;
-    const { bonus } = this;
+    const { bonus, plain } = this;
     const out: StoredEntry[] = [];
+    const offer = threshold(size);
     for (let i = 0; i < n; i++) {
-      let d = constant + (bonus[i] as number) + (tab[code[i] as number] as number);
+      let d = 0;
       const cc = cCountry[i] as number;
       if (country !== 0 && cc !== 0) d += cc === country ? demo.country[0] : demo.country[1];
       if (there) {
@@ -542,9 +551,10 @@ export class Crowd implements Scan {
       if (listen !== 0 && cl !== 0) d += cl === listen ? demo.listen[0] : demo.listen[1];
       const jy = cJY[i] as number;
       if (joined && jy) d += demo.joined(jy, cJM[i] as number);
+      // `d` is now the plain facts: with the other fields it is a bound of the bits, with the plain fields alone of `blindBits`.
       const sh = cShared[i] as number;
-      if (shared >= 0 && sh >= 0) d += sh === shared ? demo.shared : 0;
-      if (d + EPS >= bar || full[i] === 1) { const row = this.rows[i] as Row; if (row.e.id !== u.id) out.push(row.e); }
+      const total = d + constant + (bonus[i] as number) + (tab[code[i] as number] as number) + (shared >= 0 && sh >= 0 && sh === shared ? demo.shared : 0);
+      if (total + EPS >= bar || d + blind + (plain[i] as number) + EPS >= offer || full[i] === 1) { const row = this.rows[i] as Row; if (row.e.id !== u.id) out.push(row.e); }
     }
     return out;
   }

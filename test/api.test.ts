@@ -1604,12 +1604,16 @@ test('Email: another event marked between reading the row and marking this one i
     const code = t.codeOf(t.sent.at(-1));
     await t.call('POST', '/api/mail', { code, action: 'ok' });
     const id = (await t.store.mailByCode(code))?.id ?? '';
-    // Another request marks its own event (and sends its own mail) just after this one read the row.
-    other = async () => { assert.equal(await t.store.markTold(id, 'bea@example.org', '', 'other:yes'), true); };
-    const before = t.toBea().length;
-    await t.call('POST', '/api/entries', ANA);
+    const ta = (await t.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
     const pair = (await t.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.pair;
-    assert.deepEqual((await t.store.mail(id))?.told.split(' ').sort(), ['other:yes', `${pair}:match`].sort(), 'both marks');
+    const told = (await t.store.mail(id))?.told ?? '';
+    assert.equal(told, `${pair}:match`);
+    // Another request marks its own event (and sends its own mail) just after this one read the row.
+    other = async () => { assert.equal(await t.store.markTold(id, 'bea@example.org', told, `${told} other:yes`), true); };
+    const before = t.toBea().length;
+    await t.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, ta); // tells Bea once: "the other half said yes"
+    assert.equal(other, null, 'the other mark came in between');
+    assert.deepEqual((await t.store.mail(id))?.told.split(' ').sort(), [`${pair}:match`, 'other:yes', `${pair}:yes`].sort(), 'all marks');
     assert.equal(t.toBea().length - before, 1, 'this event is mailed, once');
   } finally {
     await t.store.close();
@@ -1620,6 +1624,8 @@ test('Email: a mark that keeps losing to other events gives up after five tries,
   let id = '', tries = 0;
   const t = await wrappedApi((inner) => ({
     markTold: async (...a) => {
+      // A real database round trip yields; this one must too, or a loop without end would never let the timeout fire.
+      await new Promise((r) => setImmediate(r));
       if (id) { tries++; const told = (await inner.mail(id))?.told ?? ''; await inner.markTold(id, 'bea@example.org', told, `${told} other${tries}:yes`.trim()); }
       return inner.markTold(...a);
     },
@@ -1643,16 +1649,18 @@ test('Email: a mail that fails to send keeps its mark, so the same event is not 
   let failing = false;
   const t = await wrappedApi(() => ({}), async (m) => { if (failing && m.to === 'bea@example.org') { failing = false; throw new Error('down'); } });
   try {
-    await t.call('POST', '/api/entries', { ...BEA, email: 'bea@example.org' });
+    const tb = (await t.call<CreateEntryResponse>('POST', '/api/entries', { ...BEA, email: 'bea@example.org' })).json.token;
     const code = t.codeOf(t.sent.at(-1));
     await t.call('POST', '/api/mail', { code, action: 'ok' });
     const id = (await t.store.mailByCode(code))?.id ?? '';
-    failing = true;
     const ta = (await t.call<CreateEntryResponse>('POST', '/api/entries', ANA)).json.token;
+    const pair = (await t.call<MeResponse>('GET', '/api/me', undefined, tb)).json.status.links[0]?.pair;
+    failing = true;
+    await t.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, ta); // "the other half said yes", once
     assert.equal(failing, false, 'the mail was tried and failed');
-    assert.match((await t.store.mail(id))?.told ?? '', /:match$/, 'the event is marked');
+    assert.ok((await t.store.mail(id))?.told.split(' ').includes(`${pair}:yes`), 'the event is marked');
     const before = t.toBea().length;
-    await t.call('PUT', '/api/me', ANA, ta); // tells Bea about the same pair again
+    await t.call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, ta); // the same event again
     assert.equal(t.toBea().length, before, 'and not mailed again');
   } finally {
     await t.store.close();

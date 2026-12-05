@@ -505,8 +505,9 @@ test('the check question of a possible twin cannot be answered with anything a s
 // in brackets) or inside an artist entry that credits two artists, and once spelled one letter off.
 const CREDITS = {
   ...OPEN_BOOK,
-  self: { ...OPEN_BOOK.self, artists: ['Trueno', 'Rosalía', 'Feid', 'Quevedo', 'Mora feat. Kacey Musgraves', 'Karol G & Kacey Musgravs'],
-    songs: ['Hielo (feat. Kacey Musgraves)', 'Duet ft. Kacey Musgraves - Trueno', 'Night Drive (with Kacey Musgravs) - Feid', 'Tusa [Kacey Musgraves Remix] - Karol G', 'Despechá - Rosalía'] },
+  self: { ...OPEN_BOOK.self, artists: ['Trueno', 'Rosalía', 'Feid', 'Quevedo', 'Mora feat. Kacey Musgraves', 'Karol G & Kacey Musgravs', 'KaceyMusgraves', 'Kacey Mus\u200bgraves', 'Musgraves, Kacey'],
+    songs: ['Hielo (feat. Kacey Musgraves)', 'Duet ft. Kacey Musgraves - Trueno', 'Night Drive (with Kacey Musgravs) - Feid', 'Tusa [Kacey Musgraves Remix] - Karol G', 'Despechá - Rosalía',
+      'BbyWow - Karol G', 'Mamich ula - Trueno', 'Golden Hour - Kacey Mus\u00adgraves', 'Rain - Musgraves Kacey'] },
 };
 
 test('a name in a credit, a remix or a shared artist entry gives the hidden artist away as well, and is left out wherever a stranger reads the person', async () => {
@@ -538,6 +539,8 @@ test('a name in a credit, a remix or a shared artist entry gives the hidden arti
         assert.equal(pairs.some((p) => sameOnCard(p, secret)), false, `${where}: "${text}" gives away "${secret}"`);
       }
     }
+    // A space too many or too few, a letter that prints nothing, the words in another order: none of it is a way round.
+    assert.deepEqual(replies.profile.artists, ['Trueno', 'Rosalía', 'Feid', 'Quevedo'], 'only the artists that name no secret');
     assert.deepEqual(replies.profile.songs.map((x) => x.title), ['Despechá'], 'the song with no credit stays');
   } finally {
     await s.close();
@@ -548,4 +551,21 @@ test('a short hidden artist hides any longer name that holds it as a word: more 
   const card = stored('air', { ...OPEN_BOOK, self: { ...OPEN_BOOK.self, artists: ['Trueno', 'Air Supply', 'Fairground'] }, claim: { ...OPEN_BOOK.claim, link: { ...OPEN_BOOK.claim.link, artists: ['Trueno', 'Air'] } } });
   // "Air Supply" could just as well be a credit of Air; a name that only holds the letters ("Fairground") stays.
   assert.deepEqual(profileFor(stored('v', person('Viewer')), { ...card, visible: true }, new Map(), new Set())?.artists, ['Trueno', 'Fairground']);
+});
+
+test('a changed card is filtered anew: what its lists hide follows the connection card it has now', async () => {
+  const s = await startApi();
+  try {
+    const owner = (await s.call<CreateEntryResponse>('POST', '/api/entries', OPEN_BOOK)).json.token;
+    const scout = (await s.call<CreateEntryResponse>('POST', '/api/entries', person('Scout', { self: { country: 'FR', age: 40, artists: ['Trueno'] } }))).json.token;
+    const artists = async (): Promise<string[]> => (await s.call<PeopleResponse>('POST', '/api/me/people', {}, scout)).json.people.find((p) => p.alias === 'Ana')?.artists ?? [];
+    assert.equal((await artists()).includes('Feid'), true);
+    // Her connection card now names Feid second: the list hides Feid, and shows again what was hidden for the old card.
+    await s.call('PUT', '/api/me', { ...OPEN_BOOK, claim: { ...OPEN_BOOK.claim, link: { ...OPEN_BOOK.claim.link, artists: ['Trueno', 'Feid'] } } }, owner);
+    const now = await artists();
+    assert.equal(now.includes('Feid'), false, now.join(', '));
+    assert.equal(now.includes('Kacey Musgravs'), true, now.join(', '));
+  } finally {
+    await s.close();
+  }
 });

@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
 import type { AdvanceResponse, CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
-import { MIN_CROWD } from '../domain/stand.ts';
+import { MIN_CROWD, MIN_PLACE } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, plain, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
@@ -700,7 +700,9 @@ function peekCounts(entries: StoredEntry[]): Map<string, number> {
 
 /**
  * Public and anonymous: how many cards are waiting, and roughly where. Places fall into 5° cells (several hundred
- * kilometres); only the cell centre is shown, at most 40 cells. Individual cards cannot be read from this.
+ * kilometres); only the cell centre is shown, at most 40 cells, and only for a cell of at least `MIN_PLACE` cards, the
+ * floor a country has: a dot from one card would say more about a small country than the list of countries does.
+ * Every dot has the same strength, because a strength that grows with the cards would tell how many make it.
  */
 function pulseOf(db: Snapshot): { entries: number; cells: PulseCell[] } {
   const cells = new Map<string, { lon: number; lat: number; n: number }>();
@@ -712,7 +714,7 @@ function pulseOf(db: Snapshot): { entries: number; cells: PulseCell[] } {
     cell.n++;
     cells.set(key, cell);
   }
-  const top = [...cells.values()].sort((a, b) => b.n - a.n).slice(0, 40)
-    .map(({ lon, lat, n }): PulseCell => [lon, lat, Math.min(1, Math.round((0.55 + n * 0.15) * 100) / 100)]);
+  const top = [...cells.values()].filter((cell) => cell.n >= MIN_PLACE).sort((a, b) => b.n - a.n).slice(0, 40)
+    .map(({ lon, lat }): PulseCell => [lon, lat, 1]);
   return { entries: db.entries.size, cells: top };
 }

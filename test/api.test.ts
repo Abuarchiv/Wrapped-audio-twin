@@ -4,6 +4,7 @@ import type { ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResp
 import type { Mail } from '../src/server/mail.ts';
 import { createHash } from 'node:crypto';
 import { createApi } from '../src/server/api.ts';
+import { MIN_PLACE } from '../src/domain/stand.ts';
 import { openStore, sqliteDriver } from '../src/server/store.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
@@ -144,6 +145,28 @@ test('Artists: the spellings that at least five cards name, for everybody alike,
   }
 });
 
+test('Pulse: a map dot rests on as many cards as a country, and its strength does not count them', async () => {
+  const s = await startApi();
+  const cells = async (): Promise<PulseResponse['cells']> => (await s.call<PulseResponse>('GET', '/api/pulse')).json.cells;
+  const fjord = { ...ANA, self: { ...ANA.self, country: 'IS', place: { label: 'Ísafjörður', lat: 66.07, lon: -23.13 } } };
+  try {
+    for (let i = 0; i < MIN_PLACE - 1; i++) await s.call('POST', '/api/entries', ANA);
+    assert.deepEqual(await cells(), [], `${MIN_PLACE - 1} cards near Berlin make no dot`);
+    await s.call('POST', '/api/entries', ANA);
+    assert.deepEqual(await cells(), [[12.5, 52.5, 1]], 'Berlin (13.4, 52.52) becomes the cell centre');
+    for (let i = 0; i < 4; i++) await s.call('POST', '/api/entries', ANA);
+    assert.deepEqual(await cells(), [[12.5, 52.5, 1]], 'more cards, the same dot');
+    for (let i = 1; i < MIN_PLACE; i++) {
+      await s.call('POST', '/api/entries', fjord);
+      assert.deepEqual(await cells(), [[12.5, 52.5, 1]], `${i} card(s) in a quiet cell show nowhere`);
+    }
+    await s.call('POST', '/api/entries', fjord);
+    assert.deepEqual(await cells(), [[12.5, 52.5, 1], [-22.5, 67.5, 1]]);
+  } finally {
+    await s.close();
+  }
+});
+
 test('Pulse: public data is only a count and coarse 5° cells, never an entered place', async () => {
   const s = await startApi();
   try {
@@ -152,7 +175,7 @@ test('Pulse: public data is only a count and coarse 5° cells, never an entered 
     assert.match(pulse.headers.get('vercel-cdn-cache-control') ?? '', /s-maxage=300/, 'the counter may be served by the CDN');
     assert.equal((await s.call('GET', '/api/me')).headers.get('cache-control'), 'no-store', 'nothing personal ever is');
     assert.equal(pulse.json.entries, 1);
-    assert.deepEqual(pulse.json.cells, [[12.5, 52.5, 0.7]]); // Berlin (13.4, 52.52) becomes the cell centre
+    assert.deepEqual(pulse.json.cells, [], 'one card makes no dot: a cell shows from as many cards as a country does');
     assert.equal(pulse.json.mail, false, 'no delivery route configured: the site offers no email field');
     assert.doesNotMatch(JSON.stringify(pulse.json), /Berlin|ana@|13\.4/);
     assert.deepEqual([pulse.json.stand.day, pulse.json.stand.countries, pulse.json.stand.places, pulse.json.stand.artists, pulse.json.stand.sign], [1, 1, [], [], null], 'one card is counted, never described');

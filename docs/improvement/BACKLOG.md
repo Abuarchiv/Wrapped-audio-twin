@@ -329,6 +329,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/components/Me.tsx`, `src/client/share-kit.ts`, `src/i18n/*.ts`, `test/share-kit.test.ts`, `e2e/share.spec.ts`
+- Gebaut 2026-12-05: PR #155 (`improve/copy-clues`). Ein Knopf „Copy for other finders“ in der Teilen-Leiste von „Meine Suche“ (nur solange kein Twin verbunden ist) kopiert Ort, Alter, Sternzeichen, Hörzeit, Beitritt und den ersten Artist als Klartext in der Sprache der Person, dazu den Wiedererkennungs-Link; die Felder kommen aus derselben Funktion wie dieser Link, nie der zweite Artist, nichts über die Person. Nichts geht an den Server (E2E prüft ein leeres Netzwerk-Log). Laut Implementierer: `npm run check` 365 von 366 grün, `e2e/share.spec.ts` und die Tests zu „Meine Suche“ 18 von 18. Bilder in `screenshots/B-025/`. Beim Mergen mit #140 braucht `findersText` das neue Argument `locale` (Typecheck meldet es). **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
 
 ### B-026 Ein Reiterwechsel holt `/api/me` nicht doppelt, und eine neue Nachricht wird angesagt    [ ] open
 - Sources: FE-03, A11Y-02

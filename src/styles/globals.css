@@ -423,8 +423,8 @@ main:not([data-view='home'], [data-view='guide']) ~ .legal .legal-guides { displ
 .flow.solo > .row { margin-top: 1.5rem; }
 .legal a { display: inline-flex; align-items: center; padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; }
 /* Every footer link is a 44 px target. On the home page the pill stays as low as before: the targets reach out of it. */
-.legal a, .legal select { min-height: 2.75rem; }
-.legal a:hover, .legal select:hover, .legal button:hover { color: var(--story); }
+.legal a, .legal .lang { min-height: 2.75rem; }
+.legal a:hover, .legal .lang:hover, .legal button:hover { color: var(--story); }
 .legal .source { display: inline-flex; align-items: center; gap: 0.35em; }
 .legal .source svg { flex: none; }
 @media (max-width: 30rem) { .legal .source-text { display: none; } } /* on phones the mark alone keeps the footer on one line */
@@ -442,8 +442,15 @@ main:not([data-view='home'], [data-view='guide']) ~ .legal .legal-guides { displ
 .legal button.calm[aria-pressed='true']::before { content: '✓'; margin-right: 0.4em; text-decoration: none; }
 /* On the home page the guides open above the footer too: with an install pill there, they open above that. */
 main[data-view='home'] ~ .legal:has(#install, #install-hint) .legal-guides { bottom: calc(100% + 3.8rem); }
-/* The language select looks like the links next to it; the list itself is drawn by the device. */
-.legal select { appearance: none; padding: 0.6rem 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+/* The language select looks like the links next to it: the name is shown in their small type, and the select lies
+   invisibly over it. Its own text is 16 px, because iPhone Safari zooms into the page when a field with smaller text is
+   tapped. The list itself is drawn by the device. */
+.legal .lang { position: relative; display: inline-flex; align-items: center; padding: 0.6rem 0; color: var(--dim); cursor: pointer; }
+.legal .lang > span { display: grid; }
+.legal .lang > span > span { grid-area: 1 / 1; visibility: hidden; }
+.legal .lang > span > [data-on] { visibility: visible; }
+.legal .lang select { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; border: 0; opacity: 0; appearance: none; font-size: 16px; cursor: pointer; }
+.legal .lang:has(:focus-visible) { outline: 2px solid var(--story); outline-offset: 3px; border-radius: 6px; box-shadow: var(--focus-halo); }
 .legal select option { background: var(--raise); color: var(--ink); }
 main[data-view='story'] ~ .legal, main:has(> .story) ~ .legal { display: none; } /* also the reveal after a scan: "Install app" sat under its Next button */
 .legal-page { max-width: 40rem; margin: 0 auto; padding: clamp(6.5rem, 16svh, 9rem) 1.25rem 12rem; }
@@ -586,7 +593,7 @@ main > :not(.static) { animation: scene-in 0.9s var(--ease) 0.28s both; }
 
 /* The footer on the home page: one stage pill at the bottom of the frame. */
 main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1rem); height: 2.3rem; margin: -2.9rem auto 0.6rem; padding: 0 1.1rem; border-radius: 999px; background: rgb(31 31 31 / 0.86); align-items: center; }
-.legal a, .legal select, .legal button { font: 500 0.75rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+.legal a, .legal .lang, .legal button { font: 500 0.75rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
 .legal { align-items: center; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -600,7 +607,7 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
   .bar-link { min-height: 2rem; padding: 0 0.7rem; font-size: 0.75rem; }
   .nowp { padding: 0.4rem 0.7rem 0.4rem 0.6rem; }
   main[data-view='home'] ~ .legal { gap: 0.6rem; padding: 0 0.7rem; }
-  .legal a, .legal select { letter-spacing: 0; }
+  .legal a, .legal .lang { letter-spacing: 0; }
   .frame-foot { bottom: 3.6rem; }
 }
 /* Small phones: on one line, the way back and a long live fact ("1.020 neu in 24 Std.") pushed the mark off a 320 px
@@ -609,7 +616,7 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
   .bar-link { max-width: 7.4rem; padding-block: 0.3rem; line-height: 1.15; white-space: normal; text-wrap: balance; }
   .nowp { max-width: 7.6rem; line-height: 1.15; white-space: normal; text-wrap: balance; }
   main[data-view='home'] ~ .legal { gap: 0.5rem; padding-inline: 0.75rem; }
-  .legal a, .legal select { letter-spacing: 0; }
+  .legal a, .legal .lang { letter-spacing: 0; }
 }
 
 /* ---------- Things to do inside the story, as Wrapped has them ---------- */
@@ -1119,7 +1126,7 @@ main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-c
 .quick-you legend { float: left; grid-column: 1 / -1; width: 100%; padding: 0; margin-bottom: 0.15rem; text-align: center; }
 .quick-you .field, .peek-form .field { gap: 0; }
 .quick-you .field > label, .peek-form .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.quick-you .input, .peek-form .input { min-height: 2.5rem; padding: 0.35rem 0.8rem; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 999px; background: rgb(31 31 31 / 0.55); font-family: var(--text); font-size: 0.95rem; font-weight: 600; font-stretch: 100%; letter-spacing: 0; text-transform: none; }
+.quick-you .input, .peek-form .input { min-height: 2.5rem; padding: 0.35rem 0.8rem; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 999px; background: rgb(31 31 31 / 0.55); font-family: var(--text); font-size: 1rem; font-weight: 600; font-stretch: 100%; letter-spacing: 0; text-transform: none; }
 .quick-you .input::placeholder, .peek-form .input::placeholder { color: var(--dim); font-weight: 400; }
 .quick-you .warn { grid-column: 1 / -1; margin: 0; }
 /* Short phones: a smaller card and no line above the two fields keep "Find my twin" in view. */

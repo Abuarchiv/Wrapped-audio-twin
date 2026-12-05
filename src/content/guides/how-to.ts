@@ -28,7 +28,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
       </ul>
       <p>Not every card shows every detail, and the wording depends on the language of your app.</p>`],
       ['Can you contact your Audio Twin on Spotify?', `<p>No. Spotify shows no name and no profile, and you cannot connect inside the app. Spotify told ${press} that the feature is built this way to protect user privacy.</p>`],
-      ['How do you find your Audio Twin anyway?', `<p>Your twin got a Wrapped too. If you both put in your twin cards, the two can be compared.</p>
+      ['How do I find my Spotify twin anyway?', `<p>Your twin got a Wrapped too. If you both put in your twin cards, the two can be compared.</p>
       <ol>
         <li>Open your Wrapped and take screenshots of the twin cards.</li>
         <li>Choose the screenshots: the card with the place and the connection card with the two artists. Your browser reads them itself, and the images never leave your device.</li>
@@ -78,7 +78,7 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
     ],
   },
   es: {
-    title: 'Cómo encontrar a tu Audio Twin de Spotify Wrapped (2026)',
+    title: 'Cómo encontrar a tu gemelo musical de Spotify Wrapped 2026',
     desc: 'Cómo encontrar a tu Audio Twin (gemelo musical) de Spotify Wrapped 2026: sin nombre y sin forma de saludar. Qué dicen las tarjetas y cómo pueden encontrarse.',
     h1: 'Cómo encontrar a tu Audio Twin de Spotify Wrapped',
     lede: 'Wrapped 2026 te presenta a tu Audio Twin, un gemelo musical: una persona que escucha como tú en otro lugar del mundo. Te cuenta algunas cosas sobre ella. No te dice quién es, y no hay ningún botón para saludar. Esto es lo que puedes hacer con tus tarjetas.',

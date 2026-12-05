@@ -94,20 +94,14 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onCha
       <div className="profile-head">
         <Avatar seed={p.pair || name} alias={p.alias} artists={p.artists} photo={p.photo} large />
         <div className="profile-who">
-          <p className="profile-name">{name}</p>
+          <p className="profile-name" style={{ '--chars': Math.max(...name.split(/[\s-]+/).map((word) => word.length)) } as CSSProperties}>{name}</p>
           {where && <p className="quiet" data-line>{where}</p>}
         </div>
       </div>
       {p.bio && <p className="lede" data-bio>{p.bio}</p>}
       {!own && <p className="say big match-line" data-match>{matchSentence(p, t, locale)}</p>}
       {rest && <p className="hint profile-rest" data-stats>{rest}</p>}
-      {p.twin && (
-        <section className="twin-card" aria-labelledby="prof-twin" data-twin data-story="twin">
-          {p.twinFits && <p className="fits" data-fits>{t.profCouldBeYou}</p>}
-          <h2 id="prof-twin">{t.profLooking}</h2>
-          <ul className="facts">{twinRows(p.twin, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
-        </section>
-      )}
+      {/* Straight after what makes you fit: the one thing this page is for must not wait below the twin's card. */}
       {!own && onHi && onChat && (
         <div className="profile-act">
           {mutual ? <button type="button" className="btn" data-chat onClick={onChat}>{t.chat.open}</button>
@@ -115,6 +109,13 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onCha
               : <button type="button" className="btn" data-hi disabled={busy} onClick={onHi}>{p.hi.them ? t.pplHiBack : t.pplHi}</button>}
           {!p.hi.me && <p className="hint">{t.pplHiHint}</p>}
         </div>
+      )}
+      {p.twin && (
+        <section className="twin-card" aria-labelledby="prof-twin" data-twin data-story="twin">
+          {p.twinFits && <p className="fits" data-fits>{t.profCouldBeYou}</p>}
+          <h2 id="prof-twin">{t.profLooking}</h2>
+          <ul className="facts">{twinRows(p.twin, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
+        </section>
       )}
       {p.artists.length > 0 && (
         <section aria-labelledby="prof-artists">

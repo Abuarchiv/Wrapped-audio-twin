@@ -11,9 +11,14 @@ export function Messages({ chats, onOpen }: { chats: ChatSummary[]; onOpen(pair:
   usePlainScene();
   const sorted = [...chats].sort((a, b) => b.unread - a.unread || (b.last?.at ?? 0) - (a.last?.at ?? 0));
   return (
-    <section className="home-tab" aria-labelledby="msg-title">
+    <section className={sorted.length === 0 ? 'home-tab empty' : 'home-tab'} aria-labelledby="msg-title">
       <h1 className="title" id="msg-title" tabIndex={-1} ref={titleRef}>{t.tabMessages}</h1>
-      {sorted.length === 0 && <p className="quiet" data-msg-empty>{t.msgEmpty}</p>}
+      {sorted.length === 0 && (
+        <>
+          <p className="quiet" data-msg-empty>{t.msgEmpty}</p>
+          <a className="btn-line" href="#/people" data-msg-find>{t.msgFindPeople}</a>
+        </>
+      )}
       <ul className="msg-list">
         {sorted.map((c) => {
           const name = c.alias || (c.kind === 'twin' ? t.msgTwinName : t.pplSomeone);

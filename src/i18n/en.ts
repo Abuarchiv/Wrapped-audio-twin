@@ -2,6 +2,8 @@
 // so a missing or misspelled key in a translation fails the type check.
 /** Thousands grouped the way this language writes them: 1.020, not 1020. */
 const num = new Intl.NumberFormat('en').format;
+/** The word beside a count is a function of the count, because some languages inflect it (Polish has three forms). */
+const sameWord = (word: string): ((n: number) => string) => () => word;
 
 export const en = {
   skip: 'Skip to content',
@@ -126,6 +128,7 @@ export const en = {
   tabPeople: 'People',
   tabMessages: 'Messages',
   msgEmpty: 'No messages yet. They start when you and someone else both say hi, or when you connect with your twin.',
+  msgFindPeople: 'See people like you',
   msgYou: 'You: ',
   msgTwinName: 'Your twin',
   pplRowArtist: (artist: string): string => `Listens to ${artist} like you`,
@@ -330,7 +333,7 @@ export const en = {
   cmpBoth: 'Both cards point at each other. By the same standard we use to find matches, we would connect you.',
   cmpOne: 'One card clearly fits the other person; the other direction stays open. Twins don’t have to be mutual.',
   cmpThin: 'Not enough to say yet. Add music clues such as the connection artists or the gifted song.',
-  cmpRare: (n: number): string => n ? `${n} rare clues match (music or the month you joined).` : `No rare clue matches yet (music or the month you joined).`,
+  cmpRare: (n: number): string => n === 1 ? `1 rare clue matches (music or the month you joined).` : n ? `${n} rare clues match (music or the month you joined).` : `No rare clue matches yet (music or the month you joined).`,
   cmpOut: 'Your twin card, compared with the other person',
   cmpIn: 'Their twin card, compared with you',
   cmpEmpty: 'Nothing on this card can be checked.',
@@ -351,6 +354,7 @@ export const en = {
   mailOn: (a: string): string => `We will write to ${a} as soon as something happens.`,
   mailWait: (a: string): string => `Click the link in the email to ${a} first. Only then will we write to you.`,
   refreshSearch: 'Check for matches',
+  tryAgain: 'Try again',
   checkingSearch: 'Checking your search…',
   mailUnavailable: 'Email notifications are currently off. Keep your private link and return here to check for a match.',
   mailOff: 'You get no email when there is a match. You can add an address under “Edit card”.',
@@ -398,6 +402,7 @@ export const en = {
   signs: ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'],
   listens: ['Morning', 'Afternoon', 'Early evening', 'Late night'],
   notFound: 'This page does not exist.',
+  notFoundHome: 'Go to the home page',
   // People like you: shown on "my search", most of all while there is no twin.
   pplTitle: (n: number): string => n === 1 ? 'No twin yet. But 1 person is like you.' : `No twin yet. But ${n} people are like you.`,
   pplTitleTwin: 'People like you',
@@ -499,7 +504,7 @@ export const en = {
     rowNew: 'New in 24 hours',
     rowPairs: 'Pairs found',
     rowTop: 'Most cards from',
-    pill: { day: 'new in 24 h', twins: 'pairs found', countries: 'countries' },
+    pill: { day: sameWord('new in 24 h'), twins: (n: number): string => n === 1 ? 'pair found' : 'pairs found', countries: sameWord('countries') },
   },
   savedCount: 'cards are in now. Yours is one of them.',
   // Connecting with the twin, and the chat.

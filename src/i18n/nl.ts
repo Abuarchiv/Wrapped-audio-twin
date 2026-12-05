@@ -14,7 +14,7 @@ export const nl: Messages = {
   guide: 'Hoe het werkt',
   guidesLabel: 'Handleidingen',
   guideNav: { 'what-is-audio-twin': 'Wat is Audio Twin?', 'audio-twin-match': 'Audio Twin-match', 'audio-twin-card-checklist': 'Checklist voor kaarten', 'audio-twin-not-showing': 'Twin niet zichtbaar?', 'contact-audio-twin': 'Contact met je twin', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Veelgestelde vragen', 'is-audio-twin-finder-safe': 'Is het veilig?', 'audio-twin-finders-compared': 'Sites vergeleken' },
-  metaTitle: 'Je Spotify Audio Twin vinden (Wrapped 2026)',
+  metaTitle: 'Vind je Spotify-muziektweeling (Audio Twin 2026)',
   metaDesc: 'Vind je muzikale tweeling: de persoon achter je Audio Twin in Spotify Wrapped 2026. Voeg je kaart toe. Een chat gaat alleen open als jullie het allebei willen.',
   noscript: 'Wrapped Audio Twin heeft JavaScript nodig om je kaart op te slaan en je twin te vinden.',
   mine: 'Mijn zoektocht',
@@ -22,7 +22,7 @@ export const nl: Messages = {
   /** Describes the link preview picture, public/og/nl.jpg: keep the two in step. */
   ogAlt: 'Wie is jouw Audio Twin? Voeg je Wrapped-kaart toe. Voegt je twin de zijne toe, dan vragen we het jullie allebei.',
   r1: 'Vind je Spotify Audio Twin.',
-  r1s: 'Gebruik je screenshots van Spotify Wrapped 2026 of typ de aanwijzingen van je kaarten over. Inloggen bij Spotify is niet nodig.',
+  r1s: 'Zoek je muziektweeling met je screenshots van Spotify Wrapped 2026 of typ de aanwijzingen van je kaarten over. Inloggen bij Spotify is niet nodig.',
   r2: 'Ergens luistert iemand net als jij.',
   r2s: 'Wrapped weet waar. De naam houdt het voor zich.',
   r3s: 'Meer stond er niet op je kaart.',

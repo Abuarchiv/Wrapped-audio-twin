@@ -155,6 +155,8 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     previous.current = shown;
     scrollTo(0, 0);
     stage?.flood();
+    // Every view puts focus on its heading when it opens. Coming back home does the same, or focus would be left on the body.
+    if (shown === 'home') mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, [shown, stage]);
 
   const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, pulseFailed: pulse.failed, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);

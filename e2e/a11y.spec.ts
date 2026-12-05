@@ -270,3 +270,19 @@ test('every navigation landmark in #/me holds a link', async ({ browser, request
   for (const nav of navs) expect(await nav.getByRole('link', { includeHidden: true }).count(), `${await nav.getAttribute('aria-label')} is no empty landmark`).toBeGreaterThan(0);
   await context.close();
 });
+
+test('going back home puts focus on the heading', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('main h1')).toBeAttached();
+  await expect(page.locator('main h1'), 'opening the home page leaves focus where the browser puts it').not.toBeFocused();
+  await page.evaluate(() => { location.hash = '#/key'; });
+  await expect(page.locator('main h1')).toHaveText(en.keyTitle);
+  await page.locator('main').getByRole('link', { name: en.back, exact: true }).click();
+  await expect(page.locator('main h1'), 'Back says where it led').toBeFocused();
+  // The browser's own back button does the same.
+  await page.evaluate(() => { location.hash = '#/key'; });
+  await expect(page.locator('main h1')).toHaveText(en.keyTitle);
+  await page.goBack();
+  await expect(page.locator('main h1')).toBeFocused();
+  expect(await page.evaluate(() => scrollY), 'the heading takes focus without a jump').toBe(0);
+});

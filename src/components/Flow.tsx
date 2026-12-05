@@ -229,6 +229,8 @@ export function Flow(props: FlowProps) {
         // A draft that changed since a try the server stored is another card: it is named anew and saved as such.
         const { token, mail } = await api.createEntry(payload, draftRequest()).catch((err: unknown) => {
           if (err instanceof ApiError && err.code === 'conflict') return api.createEntry(payload, draftRequest(true));
+          // The card the first try stored was deleted meanwhile: the person is told so, and saving again makes a new card.
+          if (err instanceof ApiError && err.status === 410) draftRequest(true);
           throw err;
         });
         setLastMail(mail);

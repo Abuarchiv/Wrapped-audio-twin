@@ -114,7 +114,7 @@ gewichtet.
 - Files: `src/server/api.ts`, `src/server/store.ts`, `vercel.json`, `test/api.test.ts`, `docs/architecture.md`
 - Stand 2026-12-05: PR #147 (`improve/purge-cron`, gestapelt auf #135) ist offen und im Review. Gemessen vom Implementierer bei 10.000 Karten: SQLite 69,1 s vorher, 2,6 s nachher; Postgres 17 114,0 s vorher, 1,6 s nachher.
 
-### B-006 Eine Änderung trägt die Zeit, zu der sie geschrieben wurde    [ ] open
+### B-006 Eine Änderung trägt die Zeit, zu der sie geschrieben wurde    [~] in Arbeit
 - Sources: DB-03
 - Problem: `store.update`, `insert` und `setVerdict` bekommen `now` vom Beginn der Anfrage (`src/server/api.ts:157`); liegen zwischen Beginn und Schreiben mehr als `OVERLAP_MS` (120 s), lesen andere Instanzen die Änderung nie, etwa „Zeig mich“ aus oder einen Block.
 - Change: `src/server/store.ts` nimmt für `entries.updated` und `verdicts.at` die Zeit beim Schreiben.
@@ -124,7 +124,7 @@ gewichtet.
 - Depends on: –
 - Files: `src/server/store.ts`, `test/store-concurrency.test.ts`
 
-### B-007 Eine Nachricht an eine gerade gelöschte Karte bleibt nicht liegen    [ ] open
+### B-007 Eine Nachricht an eine gerade gelöschte Karte bleibt nicht liegen    [~] in Arbeit
 - Sources: BE-06
 - Problem: Zwischen der Prüfung „verbunden“ (`src/server/api.ts:413`) und `store.addMessage` kann der Twin seine Karte löschen; die Nachricht bleibt dann bis zu 180 Tage gespeichert, ebenso `setVerdict` und `setHello` des Gegenübers.
 - Change: `addMessage`, `setHello` und `setVerdict` in `src/server/store.ts` schreiben als `INSERT … SELECT … WHERE EXISTS` für beide Karten des Paars.
@@ -135,7 +135,7 @@ gewichtet.
 - Files: `src/server/store.ts`, `test/api.test.ts`
 - Hinweis 2026-12-05: `addMessage` schreibt seit PR #135 (B-002) nur noch, solange beide Karten existieren. Für B-007 bleiben `setVerdict`, `setHello` und die Meldungen in `flags`.
 
-### B-008 Der Betreiber sieht, wenn Mails nicht mehr ankommen    [ ] open
+### B-008 Der Betreiber sieht, wenn Mails nicht mehr ankommen    [~] in Arbeit
 - Sources: BE-09
 - Problem: Ein Fehler beim Versand (`src/server/api.ts:181`, `src/server/mail.ts`) erzeugt nur eine Logzeile; `/api/health` und `uptime.yml` merken nichts, und die Mail ist der Weg, auf dem ein Twin zurückkommt.
 - Change: `trySend` zählt Erfolge und Fehler (`mail_ok`, `mail_fail` in `events`) und führt eine Zahl „Fehler seit dem letzten Erfolg“, die ein Erfolg auf 0 setzt; `/api/health` zeigt beides; `.github/workflows/uptime.yml` schlägt an, wenn diese Zahl 3 oder mehr ist (Annahme: drei Fehlschläge hintereinander sind kein Zufall).
@@ -165,7 +165,7 @@ gewichtet.
 - Depends on: Betreiber (siehe „Braucht den Betreiber“)
 - Files: `src/content/legal.ts`, `test/content.test.ts`
 
-### B-011 Zwei gleichzeitige Ja führen zur Mail „Ihr habt euch gefunden“    [ ] open
+### B-011 Zwei gleichzeitige Ja führen zur Mail „Ihr habt euch gefunden“    [~] in Arbeit
 - Sources: BE-07
 - Problem: `decide()` (`src/server/api.ts:238-242`) wählt die Mail aus dem Snapshot der eigenen Instanz; sagen beide gleichzeitig auf zwei Instanzen Ja, hören beide „die andere Hälfte hat Ja gesagt“, und die Mail „open“ kommt nie.
 - Change: Nach `setVerdict` liest `decide()` die Zeile des Gegenübers direkt aus der Datenbank und wählt danach „open“ oder „yes“.
@@ -216,7 +216,7 @@ gewichtet.
 - Depends on: –
 - Files: `src/server/api.ts`, `test/api.test.ts`, `docs/architecture.md`
 
-### B-016 Kartenschalter haben ein Limit    [ ] open
+### B-016 Kartenschalter haben ein Limit    [>] übernimmt Session team/* (PR #144)
 - Sources: BE-08
 - Problem: `PUT /api/me/visible`, `/bio`, `/email`, `/advance` und `POST /api/me/verdict` (`src/server/api.ts:392`, `:399`, `:494-508`) haben kein Limit; jeder Aufruf schreibt die ganze Karte neu und lässt alle Instanzen nachladen.
 - Change: Ein gemeinsames Limit `set:${u.id}` von 60 Aufrufen pro Stunde vor dem Schreiben; `docs/architecture.md` nennt es in der Tabelle der Limits.

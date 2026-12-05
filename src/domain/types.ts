@@ -138,6 +138,8 @@ export interface Stand {
   /** The median age. */
   age: number | null;
 }
+/** What is new for one person since a time: cards added, and whether several recent ones come from the country their twin lives in (a yes or no, never a number). */
+export interface NewsResponse { added: number; inCountry: boolean; country: string | null }
 /**
  * How many stored cards describe a twin with the asked country, age (a year either way) and star sign. Nothing else.
  * `null`: fewer than three. One card or two are never told, so that no single card can be read from the answers.

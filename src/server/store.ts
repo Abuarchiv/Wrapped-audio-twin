@@ -138,8 +138,10 @@ export interface Store {
   insert(id: string, tokenHash: string, entry: Entry, now: number): Promise<void>;
   update(id: string, entry: Entry, now: number): Promise<void>;
   remove(id: string): Promise<void>;
-  /** Removes every card not changed since `cutoff`. Returns how many. */
+  /** Removes every card that was neither changed nor visited since `cutoff`. Returns how many. */
   purge(cutoff: number): Promise<number>;
+  /** Notes a visit: the card then counts as changed for the purge, at most once a day. Nothing else about it changes. */
+  touch(id: string, now: number): Promise<void>;
   /**
    * `early`: the yes comes from the person's choice to say yes in advance. It is written only if the person has no answer
    * yet (a no, or a yes with or without the chat, given meanwhile on another instance, stands); any other verdict
@@ -301,6 +303,10 @@ export async function openStore(db: Driver): Promise<Store> {
       await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ?', [JSON.stringify(entry), now, id]);
       change((into) => { into.entries.set(id, { ...entry, id }); });
       await bump();
+    },
+    async touch(id, now) {
+      // Not a change of the card: the snapshot and its revision stay as they are, and a card visited today is not written again.
+      await db.all('UPDATE entries SET updated = ? WHERE id = ? AND updated < ?', [now, id, now - DAY_MS]);
     },
     async purge(cutoff) {
       // A backlog is worked off in slices, so that no single run takes long; the next run takes the next slice.

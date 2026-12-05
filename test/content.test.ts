@@ -297,3 +297,13 @@ test('cache headers: the logo, the guide pictures and the icons are kept for a w
   for (const path of ['/brand/:path*', '/guide-art/:path*', '/og/:path*', '/og.jpg', '/icon-:size.png', '/apple-touch-icon.png', '/favicon.png']) assert.equal(cacheOf(path), ONE_WEEK.value, path);
   assert.equal(cacheOf('/sw.js'), 'no-cache');
 });
+
+test('retention is told as "without a visit" in every language: the privacy text, the expired-link text and the guide', () => {
+  const visit: Record<string, RegExp> = { en: /without a visit/, de: /ohne Besuch/, es: /sin una visita/, pt: /sem uma visita/, fr: /sans visite/, it: /senza una visita/, nl: /zonder bezoek/, pl: /bez wizyty/, tr: /ziyaret olmadan/ };
+  for (const locale of LOCALES) {
+    const privacy = LEGAL[locale].privacy[1](legalOperator(locale));
+    assert.match(privacy, visit[locale] ?? /^$/, `${locale}: privacy`);
+    assert.doesNotMatch(privacy, /without a change|ohne Änderung|sin cambios|sem alteração|sans modification|senza modifiche|zonder wijziging|bez zmian|değişiklik olmadan/, `${locale}: privacy still says "without a change"`);
+    assert.doesNotMatch(MESSAGES[locale].keyGone, /without a change|ohne Änderung|sin cambios|sem alterações|sans modification|senza modifiche|zonder wijziging|bez zmian|değişiklik olmadığı/, `${locale}: keyGone`);
+  }
+});

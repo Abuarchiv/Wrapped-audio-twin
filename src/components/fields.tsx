@@ -72,11 +72,11 @@ export function SelectField({ path, value, onChange, mark, label, options, optio
   );
 }
 
-export function AreaField({ path, value, onChange, mark, label, placeholder }: FieldBinding & { label: string; placeholder: string }) {
+export function AreaField({ path, value, onChange, mark, label, placeholder, optional = true }: FieldBinding & { label: string; placeholder: string; optional?: boolean }) {
   const id = fieldId(path);
   return (
     <div className="field wide">
-      <label htmlFor={id}><FieldLabel text={label} optional /></label>
+      <label htmlFor={id}><FieldLabel text={label} optional={optional} /></label>
       <textarea className={inputClass(mark)} id={id} data-k={path} rows={4} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={mark === 'check' || undefined} />
       <ScanNote mark={mark} />
     </div>

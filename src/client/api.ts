@@ -1,6 +1,6 @@
 // The browser's typed client for /api/*. Errors carry the server's stable code, so the UI can show them in the
 // reader's language instead of the server's English message.
-import type { AdvanceResponse, CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MeUnchanged, MessagesResponse, NewsResponse, PeekResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
+import type { AdvanceResponse, ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, EntryInput, ErrorCode, MailActionResponse, MeResponse, MeUnchanged, MessagesResponse, NewsResponse, PeekResponse, PeopleQuery, PeopleResponse, PersonProfile, PulseResponse, UpdateEntryResponse, VerdictResponse, VisibleResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { session } from './session.ts';
 
@@ -75,6 +75,8 @@ export const api = {
   pulse: () => request<PulseResponse>('GET', '/api/pulse'),
   /** What is new since a time this device remembers: totals only. */
   news: (since: number) => request<NewsResponse>('POST', '/api/me/news', { since }),
+  /** The artists the cards name often enough to suggest. */
+  artists: () => request<ArtistsResponse>('GET', '/api/artists'),
   /** How many cards describe someone with this country, age and star sign. Stores nothing. */
   peek: (country: string, age: number, sign: string) => request<PeekResponse>('POST', '/api/peek', { country, age, sign }),
   where: () => request<{ country: string | null }>('GET', '/api/where'),

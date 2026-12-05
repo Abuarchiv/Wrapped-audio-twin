@@ -15,7 +15,7 @@ import { answers, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible
 import { listed, MAX_OFFSET, MAX_QUERY, peopleCounts, peopleFor, peoplePool, profileFor } from '../domain/people.ts';
 import type { PeoplePool } from '../domain/people.ts';
 import type { Stats, Verdict, Verdicts } from '../domain/match.ts';
-import { newsSince, standOf } from '../domain/stand.ts';
+import { artistNames, newsSince, standOf } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
 
 const RETENTION_DAYS = 180;
@@ -47,6 +47,8 @@ const ANSWER_TRIES_PER_CARD_DAY = 10;
 const SAVES_PER_HOUR = 10;
 /** Looks at "what is new" per card and hour: the page asks once when it opens. */
 const NEWS_PER_HOUR = 60;
+/** The artist list is fetched once per visit to the form and cached by the CDN; this only stops a script that asks over and over. */
+const ARTISTS_PER_HOUR = 120;
 /** Reports per person and day. */
 const REPORTS_PER_DAY = 10;
 
@@ -162,7 +164,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
   // `blocks` and `sure` serve the yeses given in advance (see `standing`), `early` is the list of those yeses.
   interface Derived {
     gen: number; list?: StoredEntry[]; stats?: Stats; indexed?: boolean; pool?: PeoplePool; statuses: Map<string, { u: StoredEntry; status: Status }>;
-    pulse?: { entries: number; cells: PulseCell[] }; peek?: Map<string, number>; blocks?: Verdicts; sure?: Map<string, boolean>; early?: [string, Verdict][];
+    pulse?: { entries: number; cells: PulseCell[] }; peek?: Map<string, number>; artists?: string[]; blocks?: Verdicts; sure?: Map<string, boolean>; early?: [string, Verdict][];
   }
   let derived: Derived = { gen: -1, statuses: new Map() };
   // The index of cards behind the twin search. It lives on from one generation to the next: only the cards that changed cost work.
@@ -408,6 +410,12 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return reply(200, { count: n < MIN_PLACE ? null : n } satisfies PeekResponse);
     }
     if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), stand: standOf(db.entries.values(), db.created, db.verdicts, now), mail: send.ready }, PULSE_CACHE);
+    // The names the form suggests while someone types: the same for everyone, so the CDN may answer it. The page filters
+    // it itself, which also means that what a person types never reaches the server.
+    if (route === 'GET /api/artists') {
+      if (!(await store.allow(`ar:${ip}`, ARTISTS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests. Try again in an hour.');
+      return reply(200, { artists: memo().artists ??= artistNames(db.entries.values()) }, PULSE_CACHE);
+    }
     // Cookieless funnel: the page names a step, the server adds one to a public counter. Nothing about the caller is kept.
     if (route === 'POST /api/count') {
       const event = isRecord(req.body) ? req.body.event : undefined;

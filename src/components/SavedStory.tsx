@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { api, errorText } from '../client/api.ts';
 import { candidatesTitle } from '../client/cards.ts';
 import { go } from '../client/hash-route.ts';
@@ -15,6 +16,7 @@ import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
 import { Reveal } from './Reveal.tsx';
 import { auraStyle, PeopleFeed } from './PeopleFeed.tsx';
 import { Story } from './Story.tsx';
+import { Surer } from './Surer.tsx';
 
 /**
  * Right after saving a card: the reward before the housekeeping. First the twin (the match as a story, or "not here
@@ -68,6 +70,7 @@ export function SavedStory() {
       <NoTwinYet
         claim={data.entry.claim} people={data.people.total} mailStored={mailGoing} mailPending={data.mail === 'asked' ? data.entry.email : null} onPeople={() => { scrollTo(0, 0); setPhase('feed'); }}
         candidates={data.status.candidates} onStatus={(status) => setData({ ...data, status })}
+        extra={<Surer entry={data.entry} onSaved={() => { api.me().then(setData, () => { /* the next visit looks again */ }); }} />}
       />
     );
   }
@@ -103,6 +106,8 @@ interface NoTwinYetProps {
   /** Cards that might be the twin's: right after saving, they come before anything else. */
   candidates: MeResponse['status']['candidates'];
   onStatus(status: Status): void;
+  /** Above the card to post: the rest of the card, asked a piece at a time. */
+  extra?: ReactNode;
 }
 
 /**
@@ -110,7 +115,7 @@ interface NoTwinYetProps {
  * question follows: saying yes lists the person for them too, which is what the feed after it needs. When nobody is,
  * the page offers to write once the twin shows up.
  */
-function NoTwinYet({ claim, people, mailStored, mailPending, onPeople, candidates, onStatus }: NoTwinYetProps) {
+function NoTwinYet({ claim, people, mailStored, mailPending, onPeople, candidates, onStatus, extra }: NoTwinYetProps) {
   const { t } = useApp();
   const offer = usePosterOffer(claim);
   const [busy, setBusy] = useState(false);
@@ -125,6 +130,9 @@ function NoTwinYet({ claim, people, mailStored, mailPending, onPeople, candidate
       {/* "Not here yet" would be wrong while a card here might be the twin's: claiming it is the one thing to do. */}
       <Candidates candidates={candidates} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={() => go('#/me')} own={claim.link.artists} titled={false} />
       {!candidates.length && <p className="quiet need-both" data-need-both>{t.revTwinNoneText}</p>}
+      {/* Before the card to post: a card that was typed names nothing about the person, and for popular artists the twin's card can
+          only find it with their country and age. A question that takes one tap comes first. */}
+      {!candidates.length && extra}
       <PosterCard offer={offer} bare />
       <Invitation poster={offer.poster} bare claim={claim} />
       {/* The only way back from another browser: shown now, not after a screen of people. */}

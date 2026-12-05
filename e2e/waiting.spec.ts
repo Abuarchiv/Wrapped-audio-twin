@@ -57,20 +57,22 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
   await expect(page.locator('main')).toHaveAttribute('data-view', 'compare');
   await page.goBack();
 
-  // The card says nothing about the person: it asks for one detail, right here, in the order matching needs them.
-  const ask = page.locator('[data-next-detail]');
-  await expect(ask).toHaveAttribute('data-next-detail', 'country');
-  await expect(ask).toContainText(en.nextWhy.country);
-  expect(await top(page, '[data-next-detail]'), 'the ask comes before the card to post').toBeLessThan(await top(page, '.panel.share'));
+  // The card says nothing about the person: it asks for one detail, right here, in the order that adds the most certainty. The same
+  // component asks after saving (`Surer`), so nobody is asked twice or in two wordings.
+  const ask = page.locator('[data-surer]');
+  await expect(ask).toHaveCount(1);
+  await expect(ask).toHaveAttribute('data-surer', 'country');
+  await expect(ask).toContainText(en.sr.country);
+  expect(await top(page, '[data-surer]'), 'the ask comes before the card to post').toBeLessThan(await top(page, '.panel.share'));
   await ask.locator('select').selectOption('FI');
-  await ask.locator('[data-next-save]').click();
-  await expect(ask).toHaveAttribute('data-next-detail', 'age');
+  await ask.locator('button[type=submit]').click();
+  await expect(ask).toHaveAttribute('data-surer', 'age');
   await ask.locator('input').fill('17');
-  await ask.locator('[data-next-save]').click();
-  await expect(ask.locator('.error')).toHaveText(en.errAge);
+  await ask.locator('button[type=submit]').click();
+  await expect(ask.locator('.error')).toHaveText(en.errRange(en.myAge, 18, 110));
   await ask.locator('input').fill('34');
-  await ask.locator('[data-next-save]').click();
-  await expect(ask).toHaveAttribute('data-next-detail', 'sign');
+  await ask.locator('button[type=submit]').click();
+  await expect(ask).toHaveAttribute('data-surer', 'twinJoined');
   // What was saved is on the card, the rest of it untouched.
   const saved = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { country: string; link: { artists: string[] } } } };
   expect([saved.entry.self.country, saved.entry.self.age, saved.entry.claim.country, saved.entry.claim.link.artists]).toEqual(['FI', 34, 'FI', ['Waiting One', 'Waiting Two']]);
@@ -130,7 +132,7 @@ test.describe('a twin waits for the answer', () => {
     expect(await top(page, '[data-yes]'), 'before the evidence').toBeLessThan(await top(page, '.link-card .facts'));
     // What the search offers is still there, below the decision and not before it.
     expect(await top(page, '.panel.share'), 'the card to post after the decision').toBeGreaterThan(await top(page, '[data-yes]'));
-    await expect(page.locator('[data-next-detail]'), 'this card is complete: nothing to ask').toHaveCount(0);
+    await expect(page.locator('[data-surer]'), 'a twin waits for the answer: nothing else is asked').toHaveCount(0);
   });
 
   test('a possible twin comes first on a phone, also for somebody who comes back and has news: the answer sits where it sat on the first visit', async ({ page, browser, baseURL, request }) => {

@@ -2,7 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enterVisit, forgetVisit } from '../src/client/visit.ts';
-import { detailInput, nextDetail, parseArtists } from '../src/client/next-detail.ts';
+import { nextPiece } from '../src/client/pieces.ts';
+import { fromEntry, toPayload } from '../src/client/draft.ts';
+import { setText } from '../src/client/draft-fields.ts';
+import { fileIndex } from './helpers/places.ts';
 import type { Entry } from '../src/domain/types.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 
@@ -29,22 +32,25 @@ test('the visit survives storage that refuses to answer', () => {
   assert.equal(enterVisit(A, 1_800_000_000_000), null);
 });
 
-const BLANK = { country: null, place: null, age: null, sign: null, listen: null, joined: null, artists: [], genres: [], songs: [] } as Entry['self'];
-
-test('the next detail is asked for in the order the matching needs it: country and age, sign, listening time, join date, then music', () => {
-  const order: [Partial<Entry['self']>, string | null][] = [
-    [{}, 'country'], [{ country: 'DE' }, 'age'], [{ country: 'DE', age: 30 }, 'sign'], [{ country: 'DE', age: 30, sign: 'leo' }, 'listen'],
-    [{ country: 'DE', age: 30, sign: 'leo', listen: 'morning' }, 'joined'], [{ country: 'DE', age: 30, sign: 'leo', listen: 'morning', joined: { y: 2019, m: null } }, 'artists'],
-    [{ country: 'DE', age: 30, sign: 'leo', listen: 'morning', joined: { y: 2019, m: 3 }, artists: ['Radiohead'] }, null],
-  ];
-  for (const [self, want] of order) assert.equal(nextDetail({ ...BLANK, ...self }), want, JSON.stringify(self));
-});
-
-test('artists are typed one per line: commas belong to a name, repeats are tidied, at most ten', () => {
-  assert.deepEqual(parseArtists(' Radiohead\nBjörk ;\nradiohead\n\n Fishmans '), ['Radiohead', 'Björk', 'Fishmans']);
-  assert.deepEqual(parseArtists('Tyler, The Creator\nEarth, Wind & Fire'), ['Tyler, The Creator', 'Earth, Wind & Fire']);
-  assert.equal(parseArtists(Array.from({ length: 14 }, (_, i) => `Artist ${i}`).join('\n')).length, 10);
-  assert.deepEqual(parseArtists('  '), []);
+test('a missing detail is asked for once, one piece at a time, in the order that adds the most certainty (the one component, Surer, for the saved screen and for "my search")', () => {
+  const card = (self: object, claim: object): Entry => normalizeEntry({ consent: { adult: true, store: true }, self, claim: { link: { artists: ['Radiohead', 'Björk'] }, ...claim } }) as Entry;
+  const full = { country: 'DE', age: 30, sign: 'leo', listen: 'morning', joined: { y: 2019, m: 3 }, artists: ['Radiohead'] };
+  const twin = { age: 31, joined: { y: 2020, m: 5 }, sign: 'virgo' };
+  const asked: (string | undefined)[] = [];
+  asked.push(nextPiece(card({}, {}))?.id);
+  asked.push(nextPiece(card({ country: 'DE' }, {}))?.id);
+  asked.push(nextPiece(card({ country: 'DE', age: 30 }, {}))?.id);
+  asked.push(nextPiece(card({ country: 'DE', age: 30 }, { age: 31 }))?.id);
+  asked.push(nextPiece(card({ country: 'DE', age: 30 }, { age: 31, joined: { y: 2020, m: 5 } }))?.id);
+  asked.push(nextPiece(card({ country: 'DE', age: 30 }, twin))?.id);
+  asked.push(nextPiece(card({ country: 'DE', age: 30, joined: { y: 2019, m: 3 } }, twin))?.id);
+  asked.push(nextPiece(card({ country: 'DE', age: 30, joined: { y: 2019, m: 3 }, sign: 'leo' }, twin))?.id);
+  asked.push(nextPiece(card({ country: 'DE', age: 30, joined: { y: 2019, m: 3 }, sign: 'leo', listen: 'morning' }, twin))?.id);
+  asked.push(nextPiece(card(full, twin))?.id);
+  assert.deepEqual(asked, ['country', 'age', 'twinAge', 'twinJoined', 'twinSign', 'joined', 'sign', 'listen', 'artists', undefined]);
+  // What was answered in this visit is not asked again, whatever the card says.
+  assert.equal(nextPiece(card({}, {}), ['country'])?.id, 'age');
+  assert.equal(nextPiece(card(full, twin), []), undefined);
 });
 
 test('the visit memory survives what other scripts or old versions may have stored, and goes when the card goes', () => {
@@ -62,7 +68,7 @@ test('the visit memory survives what other scripts or old versions may have stor
   assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem('wat.visit') ?? '{}')), ['bbbbbbbb'], 'nothing of the key stays behind');
 });
 
-test('saving one detail sends the whole card as the server expects it, and changes nothing else', () => {
+test('saving one piece sends the whole card as the server expects it, music lines included, and changes nothing else', async () => {
   const entry: Entry = {
     ...normalizeEntry({
       alias: 'Ana', consent: { adult: true, store: true },
@@ -71,12 +77,14 @@ test('saving one detail sends the whole card as the server expects it, and chang
     }),
     email: 'ana@example.org', visible: true, bio: 'Hello',
   };
-  const input = detailInput(entry, { age: 31 });
-  assert.equal(input.self?.age, 31);
-  assert.deepEqual(input.self?.songs, ['Nude – Radiohead', 'Untitled']);
-  assert.deepEqual(input.consent, { adult: true, store: true });
-  // What the server stores afterwards is the same card, with the one detail added.
-  const stored = normalizeEntry(input);
-  assert.deepEqual({ ...stored, self: { ...stored.self, age: null } }, { ...entry, contact: '', self: { ...entry.self, age: null } });
-  assert.equal(stored.self.age, 31);
+  const { index } = fileIndex();
+  await index.loadAll();
+  const sent = (draft: ReturnType<typeof fromEntry>) => normalizeEntry(JSON.parse(JSON.stringify(toPayload(draft, 'en', index))));
+  const withAge = sent(setText(fromEntry(entry), 'self.age', '31'));
+  assert.equal(withAge.self.age, 31);
+  assert.deepEqual(withAge.self.songs, entry.self.songs);
+  assert.deepEqual({ ...withAge, self: { ...withAge.self, age: null } }, { ...entry, contact: '', self: { ...entry.self, age: null } });
+  // Music is typed one artist per line: a comma belongs to a name.
+  const music = sent(setText(fromEntry(entry), 'self.artists', 'Tyler, The Creator\nEarth, Wind & Fire'));
+  assert.deepEqual(music.self.artists, ['Tyler, The Creator', 'Earth, Wind & Fire']);
 });

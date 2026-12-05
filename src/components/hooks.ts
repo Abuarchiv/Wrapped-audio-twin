@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
+import { api } from '../client/api.ts';
 import { hashStore, parseHash } from '../client/hash-route.ts';
 import type { HashRoute } from '../client/hash-route.ts';
 import { places } from '../client/places.ts';
@@ -30,6 +31,22 @@ export function usePlaces(): PlaceIndex {
   const index = places();
   useSyncExternalStore(index.subscribe, () => index.version, () => 0);
   return index;
+}
+
+let artistList: Promise<string[]> | null = null;
+/**
+ * The artists the site's cards name often enough to suggest, fetched once per visit. Without them (offline, or a server
+ * that is busy) the field is a plain field: suggestions only ever help.
+ */
+export function useArtists(): readonly string[] {
+  const [known, setKnown] = useState<readonly string[]>([]);
+  useEffect(() => {
+    let live = true;
+    artistList ??= api.artists().then((res) => res.artists, () => { artistList = null; return []; });
+    void artistList.then((list) => { if (live) setKnown(list); });
+    return () => { live = false; };
+  }, []);
+  return known;
 }
 
 /** A counter that goes up shortly after the window has been resized. */

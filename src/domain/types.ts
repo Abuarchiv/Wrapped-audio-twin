@@ -146,6 +146,8 @@ export interface NewsResponse { added: number; inCountry: boolean; country: stri
  */
 export interface PeekResponse { count: number | null }
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean; stand: Stand }
+/** Artists that at least five cards name, in one spelling, the most named first: what the form suggests while someone types. */
+export interface ArtistsResponse { artists: string[] }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */
 /** `rev`: the revision of the cards and verdicts that `entry` and `status` are from (-1: unknown). */

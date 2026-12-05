@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
+import type { ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { createHash } from 'node:crypto';
 import { createApi } from '../src/server/api.ts';
@@ -119,6 +119,26 @@ test('API: a request body beyond the limit is refused without touching the datab
     assert.equal(res.code, 400);
     assert.equal(res.json.code, 'too_large');
     assert.equal((await s.call<PulseResponse>('GET', '/api/pulse')).json.entries, 0);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Artists: the spellings that at least five cards name, for everybody alike, cacheable and limited', async () => {
+  const s = await startApi();
+  try {
+    const card = (artists: string[]): object => ({ ...ANA, self: { ...ANA.self, artists }, claim: { ...ANA.claim, link: { artists: [] } } });
+    for (let i = 0; i < 5; i++) await s.call('POST', '/api/entries', card([i % 2 ? 'beach house' : 'Beach House', `Solo ${i}`]));
+    for (let i = 0; i < 4; i++) await s.call('POST', '/api/entries', card(['Four Cards']));
+    const res = await s.call<ArtistsResponse>('GET', '/api/artists');
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.json.artists, ['Beach House'], 'an artist from five cards; nothing the cards name fewer times');
+    assert.match(res.headers.get('vercel-cdn-cache-control') ?? '', /s-maxage=300/, 'the list is the same for everyone: the CDN may answer it');
+    assert.equal(res.headers.get('set-cookie'), null);
+    // The page asks once; a script that asks over and over is stopped.
+    let refused = 0;
+    for (let i = 0; i < 130; i++) if ((await s.call('GET', '/api/artists')).code === 429) refused++;
+    assert.ok(refused > 0, 'rate limited');
   } finally {
     await s.close();
   }

@@ -40,7 +40,7 @@ export const HOME_FAQ: Record<Locale, HomeFaq> = {
     ],
     faqTitle: 'Questions people ask',
     faq: [
-      { q: 'Can I find the real person behind my Audio Twin?', a: 'Spotify never shows a name. If your twin saves their card here too, we compare both cards. We only show a match when it is unambiguous; otherwise we show nobody.', more: ['audio-twin-match', 'How the match works'] },
+      { q: 'Can you find out who your Spotify twin is?', a: 'Spotify never shows a name. If your twin saves their card here too, we compare both cards. We only show a match when it is unambiguous; otherwise we show nobody.', more: ['audio-twin-match', 'How the match works'] },
       { q: 'Are my screenshots uploaded?', a: 'No. Your browser reads the screenshots on your device, and they never leave it. We only save the card clues you checked.' },
       { q: 'What if my twin isn’t here yet?', a: 'Your card waits. Leave an email address and we write when a card fits. You can delete your card any time, and it ends after 180 days without a change.', more: ['audio-twin-card-checklist', 'Which screenshots you need'] },
       { q: 'Is it free, and is it from Spotify?', a: 'It is free, with no advertising cookies or visitor tracking, and the code is open source. It is an independent site, not affiliated with Spotify.', more: ['what-is-audio-twin', 'What is Audio Twin?'] },
@@ -56,7 +56,7 @@ export const HOME_FAQ: Record<Locale, HomeFaq> = {
     ],
     faqTitle: 'Häufige Fragen',
     faq: [
-      { q: 'Kann ich den echten Menschen hinter meinem Audio Twin finden?', a: 'Spotify zeigt nie einen Namen. Trägt dein Twin seine Karte auch hier ein, vergleichen wir beide Karten. Einen Treffer zeigen wir nur, wenn er eindeutig ist, sonst niemanden.', more: ['audio-twin-match', 'So funktioniert der Abgleich'] },
+      { q: 'Wie finde ich meinen Spotify Twin?', a: 'Spotify zeigt nie einen Namen. Trägt dein Twin seine Karte auch hier ein, vergleichen wir beide Karten. Einen Treffer zeigen wir nur, wenn er eindeutig ist, sonst niemanden.', more: ['audio-twin-match', 'So funktioniert der Abgleich'] },
       { q: 'Werden meine Screenshots hochgeladen?', a: 'Nein. Dein Browser liest die Screenshots auf deinem Gerät, sie verlassen es nie. Gespeichert werden nur die Kartenhinweise, die du geprüft hast.' },
       { q: 'Was, wenn mein Twin noch nicht da ist?', a: 'Deine Karte wartet. Mit einer E-Mail-Adresse schreiben wir dir, sobald eine Karte passt. Du kannst deine Karte jederzeit löschen, und nach 180 Tagen ohne Änderung läuft sie ab.', more: ['audio-twin-card-checklist', 'Welche Screenshots du brauchst'] },
       { q: 'Ist das kostenlos, und kommt es von Spotify?', a: 'Es ist kostenlos, ohne Werbe-Cookies und ohne Besuchertracking, und der Code ist Open Source. Es ist eine unabhängige Seite ohne Verbindung zu Spotify.', more: ['what-is-audio-twin', 'Was ist Audio Twin?'] },
@@ -72,7 +72,7 @@ export const HOME_FAQ: Record<Locale, HomeFaq> = {
     ],
     faqTitle: 'Preguntas frecuentes',
     faq: [
-      { q: '¿Puedo encontrar a la persona real detrás de mi Audio Twin?', a: 'Spotify nunca muestra un nombre. Si tu twin guarda también su tarjeta aquí, comparamos las dos tarjetas. Solo mostramos una coincidencia si es inequívoca; si no, no mostramos a nadie.', more: ['audio-twin-match', 'Cómo funciona la coincidencia'] },
+      { q: '¿Cómo puedo encontrar a mi gemelo de Spotify?', a: 'Spotify nunca muestra un nombre. Si tu twin guarda también su tarjeta aquí, comparamos las dos tarjetas. Solo mostramos una coincidencia si es inequívoca; si no, no mostramos a nadie.', more: ['audio-twin-match', 'Cómo funciona la coincidencia'] },
       { q: '¿Se suben mis capturas?', a: 'No. Tu navegador lee las capturas en tu dispositivo y nunca salen de él. Solo guardamos las pistas de la tarjeta que has revisado.' },
       { q: '¿Y si mi twin todavía no está?', a: 'Tu tarjeta espera. Si dejas un correo, te escribimos cuando una tarjeta encaje. Puedes borrar tu tarjeta cuando quieras, y caduca tras 180 días sin cambios.', more: ['audio-twin-card-checklist', 'Qué capturas necesitas'] },
       { q: '¿Es gratis y es de Spotify?', a: 'Es gratis, sin cookies publicitarias ni seguimiento de visitantes, y el código es abierto. Es un sitio independiente, sin relación con Spotify.', more: ['what-is-audio-twin', '¿Qué es Audio Twin?'] },
@@ -88,7 +88,7 @@ export const HOME_FAQ: Record<Locale, HomeFaq> = {
     ],
     faqTitle: 'Perguntas frequentes',
     faq: [
-      { q: 'Posso encontrar a pessoa real por trás do meu Audio Twin?', a: 'O Spotify nunca mostra um nome. Se seu twin também salvar o cartão aqui, comparamos os dois cartões. Só mostramos um match quando ele é inequívoco; senão, não mostramos ninguém.', more: ['audio-twin-match', 'Como o match funciona'] },
+      { q: 'Como encontrar meu gêmeo musical do Spotify?', a: 'O Spotify nunca mostra um nome. Se seu twin também salvar o cartão aqui, comparamos os dois cartões. Só mostramos um match quando ele é inequívoco; senão, não mostramos ninguém.', more: ['audio-twin-match', 'Como o match funciona'] },
       { q: 'Minhas capturas são enviadas?', a: 'Não. Seu navegador lê as capturas no seu aparelho, e elas nunca saem dele. Só salvamos as pistas do cartão que você conferiu.' },
       { q: 'E se meu twin ainda não estiver aqui?', a: 'Seu cartão espera. Se você deixar um e-mail, escrevemos quando um cartão bater. Você pode apagar seu cartão quando quiser, e ele expira depois de 180 dias sem mudança.', more: ['audio-twin-card-checklist', 'Quais capturas você precisa'] },
       { q: 'É grátis, e é do Spotify?', a: 'É grátis, sem cookies de publicidade nem rastreamento de visitantes, e o código é aberto. É um site independente, sem ligação com o Spotify.', more: ['what-is-audio-twin', 'O que é Audio Twin?'] },

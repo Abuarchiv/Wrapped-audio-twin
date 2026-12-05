@@ -438,6 +438,9 @@ export const de: Messages = {
   mailStopText: 'Mit einem Klick löschen wir deine Adresse. Deine Karte bleibt, wie sie ist.',
   mailStopBtn: 'Mails abbestellen',
   mailStopped: 'Erledigt. Deine Adresse ist gelöscht.',
+  mailGoneTitle: 'Dieser Link gilt nicht mehr',
+  mailGoneOk: 'Vielleicht hat eine neuere Mail ihn ersetzt. Öffne deine Suche und tippe dort auf „Mail noch einmal senden“.',
+  mailGoneStop: 'Deine Adresse ist vielleicht schon gelöscht, oder eine neuere Mail hat diesen Link ersetzt. Kommt weiter Post, nimm den Link aus der neuesten.',
   // Treffer-Geschichte
   yRole: 'Geschichte',
   yOf: (i, n) => `Dein Treffer, Bild ${i} von ${n}`,

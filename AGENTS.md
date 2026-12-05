@@ -18,4 +18,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Branches
 
-`main` is the only lasting branch. GitHub deletes a pull request's branch when it is merged or closed. After that, remove your own worktree and local branch: `git worktree remove <dir> && git branch -D <branch>`. Never remove a worktree that holds another session's uncommitted changes. Keep abandoned work as a tag `archive/<name>`, not as a branch.
+Only `main` lasts. When your pull request is merged or closed, delete its branch (`git push origin --delete <branch>`), your worktree and your local branch.

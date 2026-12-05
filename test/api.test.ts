@@ -179,7 +179,8 @@ test('Pulse: a map dot rests on as many cards as a country, and its strength doe
       assert.deepEqual(await cells(), [[12.5, 52.5, 1]], `${i} card(s) in a quiet cell show nowhere`);
     }
     await s.call('POST', '/api/entries', fjord);
-    assert.deepEqual(await cells(), [[12.5, 52.5, 1], [-22.5, 67.5, 1]]);
+    // Seven cards near Berlin, three near Ísafjörður: the dots come west to east, not fullest first.
+    assert.deepEqual(await cells(), [[-22.5, 67.5, 1], [12.5, 52.5, 1]]);
   } finally {
     await s.close();
   }

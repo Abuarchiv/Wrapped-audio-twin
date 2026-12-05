@@ -249,7 +249,7 @@ gewichtet.
 - Files: `src/server/api.ts`, `src/client/api.ts`, `src/i18n/*.ts`, `test/api.test.ts`, `test/client.test.ts`, `docs/architecture.md`
 - Erledigt 2026-12-05: PR #146. Das Tageslimit für Meldungen antwortet mit dem neuen Code `rate_limited_day`, die Seite sagt „morgen“ statt „in einer Stunde“ in neun Sprachen. Kein Limit, das eine Person in der Oberfläche erreichen kann, nennt mehr die falsche Wartezeit. Verifiziert: `npm run check` 366 von 367 grün (1 übersprungen), CI des PR grün (e2e, postgres, test), unabhängiger Review freigegeben, jede Rücknahme des Fixes lässt den genannten Test rot werden. Wartet auf den Merge.
 
-### B-019 Die Infopille hält mit „Ruhiger Hintergrund“ an, und Zahlen gehören zu ihren Überschriften    [ ] open
+### B-019 Die Infopille hält mit „Ruhiger Hintergrund“ an, und Zahlen gehören zu ihren Überschriften    [~] in Arbeit
 - Sources: A11Y-03, A11Y-09
 - Problem: `NowPill` (`src/components/Pulse.tsx:30-34`) und das Equalizer-Symbol (`globals.css:123`) laufen trotz „Calm background“ weiter (WCAG 2.2.2), und die Regionen auf Startseite und `#/pulse` heißen „countries are in.“ ohne Zahl (`Pulse.tsx:110-114`).
 - Change: A11Y-03: `NowPill` liest `calmStore` und startet keinen Timer; eine Klasse auf `<html>` hält `.eq i` an. A11Y-09: die Zahl bekommt eine `id`, `aria-labelledby` nennt Zahl und Überschrift, die sichtbare `CountUp` bleibt `aria-hidden`.
@@ -259,7 +259,7 @@ gewichtet.
 - Depends on: B-013 (gleiche CSS-Datei)
 - Files: `src/components/Pulse.tsx`, `src/styles/globals.css`, `e2e/a11y.spec.ts`
 
-### B-020 Drei CSS-Korrekturen für Lesbarkeit: Guide-Menü, Kontrast im Vergleich, Linie leerer Felder    [ ] open
+### B-020 Drei CSS-Korrekturen für Lesbarkeit: Guide-Menü, Kontrast im Vergleich, Linie leerer Felder    [~] in Arbeit (Linie leerer Felder); Guide-Menü und Kontrast übernimmt Session team/* (Paket layout)
 - Sources: A11Y-04, A11Y-06, A11Y-11
 - Problem: Das Guide-Menü im Fuß verdeckt die letzte FAQ-Antwort und schließt nicht mit Escape (`globals.css:414-417`); grauer Text in der eigenen Zeile des Finder-Vergleichs hat 4,16:1 (`globals.css:517`, `:525`); die Linie leerer Felder hat 1,45:1 (`globals.css:211`).
 - Change: A11Y-04: `main[data-view='home']` bekommt unten so viel Platz wie das Menü hoch ist. A11Y-06: `var(--dim)` statt `var(--mute)` in beiden Regeln. A11Y-11: die ruhende Linie von `.input` wird mindestens `#6e6e6e` (3,23:1); im Fokus bleibt die 2-px-Linie.
@@ -310,7 +310,7 @@ gewichtet.
 - Depends on: B-020 (gleiche CSS-Datei)
 - Files: `src/styles/globals.css`, `src/components/PeopleFeed.tsx`, `e2e/layout.spec.ts`, `e2e/a11y.spec.ts`
 
-### B-025 Die eigene Twin-Karte lässt sich für andere Finder kopieren    [ ] open
+### B-025 Die eigene Twin-Karte lässt sich für andere Finder kopieren    [~] in Arbeit
 - Sources: competitors.md Z. 196–200 und 209–210 (niemand findet seinen Twin), Z. 282–284 (Rat „trag dich überall ein“)
 - Problem: Bei 1.535 Karten ist der Twin selten bei uns; der Vergleich der Finder (`src/content/guides/finders.ts`) rät ehrlich, sich auch anderswo einzutragen, aber jede Person muss ihre Karte dafür auf jeder Seite neu abschreiben.
 - Change: Auf „Meine Suche“ ohne Twin kopiert ein Knopf die Hinweise der Twin-Karte als Klartext in der Sprache der Person (dieselben Felder wie der Wiedererkennungs-Link: Ort, Alter, Sternzeichen, Hörzeit, Beitritt, erster Verbindungs-Artist; nie der zweite, nie etwas über die Person selbst) und verlinkt den Vergleich der Finder. Nichts geht an den Server. Annahme: Ein Twin, der woanders gefunden wird, ist für die Person besser als keiner, und genau das verspricht der Ratgeber schon.
@@ -330,7 +330,7 @@ gewichtet.
 - Depends on: –
 - Files: `src/components/Shell.tsx`, `src/components/HomeTabs.tsx`, `src/components/Me.tsx`, `e2e/site.spec.ts`, `e2e/a11y.spec.ts`
 
-### B-027 Ratgeber und Startseite laden nur, was ihre erste Ansicht braucht    [ ] open
+### B-027 Ratgeber und Startseite laden nur, was ihre erste Ansicht braucht    [ ] open (nur Ratgeber; die Startseite übernimmt Session team/*, Paket home3)
 - Sources: FE-02
 - Problem: `src/components/Shell.tsx:22-33` importiert Formular, Suche, Chat, Profil und gespeicherte Geschichte statisch, und `HomeDrop.tsx:5` zieht die ganze OCR-Auswertung nach; jede Seite lädt so rund 80 KB gzip JavaScript, das Lighthouse zu 84 bis 90 KiB als ungenutzt zählt, und das ist der Hauptgrund für das simulierte LCP von 3 s.
 - Change: Flow, EditFlow, Me, ProfilePage, SavedStory, KeyForm, MailAction, Pulse und Peek kommen per `dynamic(…, { ssr: false })` wie `LegalPage`; `warmScan` zieht in ein kleines Modul, das `scan.ts` erst per `import()` holt.
@@ -371,7 +371,7 @@ gewichtet.
 - Depends on: B-002, B-003, B-023 (gleiche Datei)
 - Files: `src/server/store.ts`, `test/store.test.ts`, `docs/architecture.md`
 
-### B-031 Keine leere Navigation, und nach „Zurück“ liegt der Fokus auf der Überschrift    [ ] open
+### B-031 Keine leere Navigation, und nach „Zurück“ liegt der Fokus auf der Überschrift    [~] in Arbeit
 - Sources: A11Y-07, A11Y-10
 - Problem: `<nav aria-label="Wrapped Audio Twin">` in `src/components/Shell.tsx:187-189` ist in fast jeder Ansicht leer und heißt wie der Marken-Link; wer zur Startseite zurückkehrt, hat den Fokus auf `body` (`Shell.tsx:153-158`).
 - Change: A11Y-07: das `<nav>` erscheint nur mit Link, sonst ein `<div>` ohne Rolle. A11Y-10: beim Wechsel zu `home` nach einer offenen Ansicht bekommt die h1 der Startseite den Fokus (`tabIndex={-1}`, `preventScroll`).
@@ -462,7 +462,7 @@ gewichtet.
 - Depends on: B-001 (dieselbe Frage, welche Kartenhälfte Fremde sehen dürfen)
 - Files: `src/server/api.ts`, `src/domain/people.ts`, neue Ansicht `src/components/Wall.tsx`, `src/i18n/*.ts`, `test/api.test.ts`, `e2e/site.spec.ts`, `docs/architecture.md`
 
-### B-040 Ein Abschnitt „Selbst prüfen“ im Sicherheits-Ratgeber    [ ] open
+### B-040 Ein Abschnitt „Selbst prüfen“ im Sicherheits-Ratgeber    [~] in Arbeit
 - Sources: competitors.md Z. 202–205 (t3n, „is this legit“, „scam“), Z. 180 (keine Betreiber genannt), Z. 294–296 (unsere prüfbaren Versprechen sind die Geschichte)
 - Problem: Die Kritik an allen Findern betrifft Vertrauen; unsere Versprechen sind prüfbar, aber nirgends steht, wie ein Laie das in zwei Minuten selbst nachsieht.
 - Change: `src/content/guides/safe.ts` bekommt in allen neun Sprachen einen Abschnitt: Netzwerk-Tab öffnen und sehen, dass beim Einlesen kein Bild hinausgeht; die CSP-Zeile im Header; die Zeilen im Quellcode, die Schlüssel-Hash und 180 Tage halten; wer die Seite betreibt (Verweis auf das Impressum).

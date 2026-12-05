@@ -32,6 +32,17 @@ Unsere Position aus der Search Console (Durchschnitt, Google, alle Länder). Kon
 
 Seiten mit Impressionen: `/` 690 (Ø 5,2), `/de/` 159 (Ø 9,7), alle Ratgeberseiten zusammen unter 30. Länder vorne: Deutschland (184), USA (133), UK (49), Mexiko (38), Kanada (31).
 
+### Inhalt der Startseite, wie Google sie rendert
+
+Google führt JavaScript aus und wertet die gerenderte Seite. Bis 05.12. ersetzte die Startseite nach dem Laden ihren erklärenden Text durch die Live-Zahlen; übrig blieben fast nur Zahlen.
+
+| Messtag | Seite | Wörter gerendert | Davon erklärend | Fragen beantwortet |
+|---|---|---|---|---|
+| 2026-12-05 (vorher, live) | `/` | 232 | ca. 25 | 0 |
+| 2026-12-05 (nachher, lokal, leere Datenbank) | `/` | 384 | 270 (neuer Block) | 5 |
+
+Messen: Headless Chromium ohne GPU mit Googlebot-User-Agent, `document.body.innerText` nach `networkidle`.
+
 ### Lighthouse und Core Web Vitals (Mobil, Lighthouse 12, live)
 
 | Messtag | Seite | SEO | Performance | Barrierefreiheit | LCP | CLS | TBT |

@@ -485,6 +485,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-005 (die 180 Tage sind dann durch Verhalten getestet)
 - Files: `src/content/guides/safe.ts`, `test/finders.test.ts`, `test/content.test.ts`
+- Gebaut 2026-12-05: PR #157 (`improve/self-check`). Der Sicherheits-Ratgeber endet in neun Sprachen mit „How can you check all this yourself?“: Netzwerk-Tab beim Einlesen (gemessen: 0 POST, kein fremder Host), Flugmodus am Handy, CSP-Header, die Quelldateien für Schlüssel-Hash, 180 Tage und Chat-Filter, Verweis aufs Impressum. `test/finders.test.ts` bindet jede Zahl und jede Datei an den Code (Mutation 180 auf 18 und zwei Umbenennungen werden rot). Abweichung vom Auftrag, weil gemessen: Flugmodus direkt nach dem Laden liest keinen Screenshot (das Lesewerkzeug lädt erst beim ersten Gebrauch, der Service Worker hält es nicht); der Text sagt deshalb „erst einen online einlesen, dann Flugmodus“. Laut Implementierer: `npm run check` 366 von 367 grün, `e2e/guides.spec.ts` 11 von 11. Bilder in `screenshots/B-040/`. Beim Mergen mit #138 eine doppelte Import-Zeile in `test/finders.test.ts` zusammenführen; nach #143 braucht der Ratgeber ein neues Datum in `updated.ts`. Vom Implementierer gesehen, nicht angefasst: Abschnitt 5 des Ratgebers rät, auf „a legal notice with a real address“ zu achten, das eigene Impressum nennt aber nur Name und E-Mail. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
 
 ### B-041 Die Wege, auf denen Leute nein sagen oder sich korrigieren, bekommen E2E-Tests    [ ] open
 - Sources: QA-06

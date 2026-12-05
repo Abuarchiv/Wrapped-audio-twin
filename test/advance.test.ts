@@ -359,3 +359,30 @@ test('advance: the person who gave the yes in advance hears about the card that 
     await t.close();
   }
 });
+
+test('advance: a card that is or was listed for people like its owner never says yes in advance, however well another card mirrors it', async () => {
+  // Listed while saved; listed later; and listed once, then taken out of the list again: a card copied in the meantime stays.
+  const ways: [string, (s: Server) => Promise<string>][] = [
+    ['listed', (s) => save(s, { ...ANA, visible: true }, true)],
+    ['listed later', async (s) => { const t = await save(s, ANA, true); await s.call('PUT', '/api/me/visible', { on: true }, t); return t; }],
+    ['listed once', async (s) => { const t = await save(s, ANA, true); await s.call('PUT', '/api/me/visible', { on: true }, t); await s.call('PUT', '/api/me/visible', { on: false }, t); return t; }],
+  ];
+  for (const [name, make] of ways) {
+    const s = await startApi();
+    try {
+      const ana = await make(s);
+      // A card that mirrors hers without doubt, as one written with her card in hand would.
+      const mirror = await save(s, BEA_SURE);
+      const seen = await link(s, mirror);
+      assert.deepEqual([seen?.kind, seen?.sure, seen?.them.confirm], ['mutual', true, null], `${name}: beyond doubt, and no yes from her`);
+      await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair: seen?.pair, confirm: true, share: true }, mirror);
+      assert.equal((await chat(s, mirror, seen?.pair ?? '', 'hi')).open, false, `${name}: the chat stays shut until she says yes herself`);
+      // Switching the choice on again, which covers the pairs that wait, says yes to nothing either.
+      await s.call('PUT', '/api/me/advance', { on: true }, ana);
+      assert.equal((await link(s, mirror))?.them.confirm, null, `${name}: switched on again`);
+      assert.equal((await link(s, ana))?.me.confirm, null, `${name}: her page asks her`);
+    } finally {
+      await s.close();
+    }
+  }
+});

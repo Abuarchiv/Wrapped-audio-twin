@@ -43,6 +43,12 @@ export interface Entry {
   visible?: boolean;
   /** A few words for the profile. Only people who see the profile see it. */
   bio?: string | null;
+  /**
+   * "If a card mirrors mine without doubt, say yes for me and open the chat." Off unless the person turned it on. It gives
+   * this person's yes to a pair at the moment the pair appears (see `Link.sure`); the chat still needs the other person's
+   * yes too.
+   */
+  advance?: boolean;
 }
 export interface StoredEntry extends Entry { id: string }
 
@@ -63,11 +69,21 @@ export interface Link {
   /** How well the viewer's own card fits: an outcome per field, never the other person's raw data. */
   myCard: Checks | null;
   contradictions: number;
-  me: { confirm: 0 | 1 | null; share: boolean };
+  me: {
+    confirm: 0 | 1 | null;
+    share: boolean;
+    /** The yes was given by the choice made in advance, not by a tap on this pair. Always set by the server; absent counts as false. */
+    early?: boolean;
+  };
   /** `open`: the other person said yes and is open to be contacted. */
   them: { confirm: 0 | 1 | null; open: boolean };
   /** Both said yes and both are open to be contacted: the chat is open. */
   connected: boolean;
+  /**
+   * The strongest class of pair: found in both directions, the two connection cards name the same two artists and
+   * nothing contradicts. Only such a pair is said yes to in advance. Never a possible twin, never a one-way pair.
+   */
+  sure?: boolean;
   /** The evidence for this pair in bits (the stronger direction), rounded to 0.1. */
   bits: number;
   /** Once connected: the other person's name, if they gave one. */
@@ -158,6 +174,7 @@ export interface EntryInput {
   consent?: { adult?: boolean; store?: boolean };
   visible?: boolean;
   bio?: string | null;
+  advance?: boolean;
   self?: Partial<Omit<SelfCard, 'place' | 'songs'>> & { place?: Partial<Place> | null; songs?: string[] };
   claim?: Partial<Omit<ClaimCard, 'place' | 'link' | 'gift'>> & {
     place?: Partial<Place> | null;
@@ -245,3 +262,4 @@ export interface PeopleResponse {
   teaser?: Person[];
 }
 export interface VisibleResponse { visible: boolean }
+export interface AdvanceResponse { advance: boolean }

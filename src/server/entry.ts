@@ -151,6 +151,8 @@ export function normalizeEntry(input: unknown): Entry {
     claim,
     // Only an explicit yes lists the card for people like this person.
     visible: input.visible === true,
+    // Likewise only an explicit yes: the person who says yes for me has to have asked for it.
+    advance: input.advance === true,
     bio: plain(input.bio, 160, 'Bio'),
   };
 

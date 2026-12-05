@@ -223,3 +223,31 @@ test(`Store (${backend}): a photo reported by three different people is hidden u
     await store.close();
   }
 });
+
+test(`Store (${backend}): a yes in advance carries its mark to other instances, a yes by hand replaces it`, async () => {
+  const one = await openStore(await driver()), two = await openStore(await driver());
+  try {
+    const a = `adv-${Date.now()}`, b = `${a}-b`, pair = `${a}:${b}`, now = Date.now();
+    await one.sync(); await two.sync();
+    await one.insert(a, `h-${a}`, card('A'), now);
+    await one.insert(b, `h-${b}`, card('B'), now);
+    await one.setVerdict(pair, a, 1, 1, now, true);
+    await one.setVerdict(pair, b, 1, 1, now);
+    const seen = (await two.sync()).verdicts;
+    assert.deepEqual([seen.get(`${pair}|${a}`), seen.get(`${pair}|${b}`)], [{ confirm: 1, share: 1, early: true }, { confirm: 1, share: 1 }]);
+    await two.setVerdict(pair, a, 1, 1, now + 1);
+    assert.deepEqual((await one.sync()).verdicts.get(`${pair}|${a}`), { confirm: 1, share: 1 }, 'a later yes by hand is not an advance yes');
+    // Another instance that starts later reads the mark with the verdict, from the database.
+    await two.setVerdict(pair, a, 1, 1, now + 2, true);
+    const fresh = await openStore(await driver());
+    try {
+      assert.deepEqual((await fresh.sync()).verdicts.get(`${pair}|${a}`), { confirm: 1, share: 1, early: true });
+    } finally {
+      await fresh.close();
+    }
+    await one.remove(a);
+    assert.equal([...(await two.sync()).verdicts.keys()].some((k) => k.includes(a)), false, 'the verdicts go with the card');
+  } finally {
+    await one.close(); await two.close();
+  }
+});

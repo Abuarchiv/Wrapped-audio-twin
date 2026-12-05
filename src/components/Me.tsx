@@ -334,6 +334,7 @@ function Connected({ link, entry, showTitle, unread, total, onChat, onReplay }: 
       {showTitle && <h2>{t.cn.connected}</h2>}
       <TwinPair t={t} me={entry.alias} twin={link.alias} meOpen twinOpen small />
       <p className="odds">{t.cn.odds(oddsText(coincidence(link.bits, total), locale))}</p>
+      {link.me.early && <p className="quiet" data-advance-found>{t.advanceFound}</p>}
       <div className="row">
         <button type="button" className="btn" data-chat onClick={onChat}>{t.chat.open}{unread > 0 && <span className="badge">{t.chat.unread(unread)}</span>}</button>
       </div>
@@ -404,7 +405,13 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
       ) : link.me.share ? (
         <>
           <TwinPair t={t} me={alias} twin={null} meOpen twinOpen={false} small />
-          <p className="quiet" data-waiting>{t.cn.sent}</p>
+          <p className="quiet" data-waiting>{link.me.early ? t.advanceEarly : t.cn.sent}</p>
+          {/* A yes the person did not tap themselves can be taken back here, as a no always could: it ends the connection for good. */}
+          {link.me.early && (
+            <div className="row">
+              <button type="button" className="btn-line btn-danger" data-take-back disabled={busy} onClick={() => (noArmed ? decide(false, false) : setNoArmed(true))}>{noArmed ? t.noSure : t.advanceBack}</button>
+            </div>
+          )}
         </>
       ) : (
         <>

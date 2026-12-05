@@ -25,6 +25,8 @@ const REPORTS = `(SELECT COUNT(DISTINCT f.reporter) FROM flags f JOIN entries r 
 const DDL = [
   'CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, data TEXT NOT NULL, created BIGINT NOT NULL, updated BIGINT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS verdicts (pair TEXT NOT NULL, person TEXT NOT NULL, confirm INTEGER, share INTEGER NOT NULL DEFAULT 0, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
+  // Which yeses were given by the choice to say yes in advance (a pair, and the person who said it). Joined to the verdict when it is read.
+  'CREATE TABLE IF NOT EXISTS advances (pair TEXT NOT NULL, person TEXT NOT NULL, PRIMARY KEY (pair, person))',
   // Notifications: address, code for confirming and unsubscribing, ok = confirmed, told = events already reported.
   "CREATE TABLE IF NOT EXISTS mail (id TEXT PRIMARY KEY, email TEXT NOT NULL, code TEXT UNIQUE NOT NULL, ok INTEGER NOT NULL DEFAULT 0, asked BIGINT NOT NULL, told TEXT NOT NULL DEFAULT '')",
   // Rate limits before `limits`. Nothing writes here any more; rows are still deleted after a day, as promised.
@@ -133,7 +135,8 @@ export interface Store {
   remove(id: string): Promise<void>;
   /** Removes every card not changed since `cutoff`. Returns how many. */
   purge(cutoff: number): Promise<number>;
-  setVerdict(pair: string, person: string, confirm: 0 | 1, share: 0 | 1, now: number): Promise<void>;
+  /** `early`: the yes comes from the person's choice to say yes in advance. Any other verdict replaces that mark. */
+  setVerdict(pair: string, person: string, confirm: 0 | 1, share: 0 | 1, now: number, early?: boolean): Promise<void>;
   /** Every hello and hide that involves this person, keyed `${pair}|${personId}`. */
   hellos(person: string): Promise<Map<string, HelloState>>;
   setHello(pair: string, person: string, state: HelloState, now: number): Promise<void>;
@@ -200,6 +203,11 @@ export async function openStore(db: Driver): Promise<Store> {
       into.verdicts.set(`${r.pair}|${r.person}`, { confirm: r.confirm, share: r.share });
       top.verdicts = Math.max(top.verdicts, r.at);
     }
+    // The marks of the yeses just read. A yes is written after its mark, so a verdict is read with the mark it was given with.
+    for (const r of await db.all<{ pair: string; person: string }>('SELECT a.pair, a.person FROM advances a JOIN verdicts v ON v.pair = a.pair AND v.person = a.person WHERE v.at >= ?', [vsince])) {
+      const key = `${r.pair}|${r.person}`, v = into.verdicts.get(key);
+      if (v) into.verdicts.set(key, { ...v, early: true });
+    }
   }
   const count = async (): Promise<number> => Number((await db.all<{ n: number }>('SELECT COUNT(*) AS n FROM entries'))[0]?.n ?? 0);
   const revision = async (): Promise<number> => (await db.all<{ v: number }>("SELECT v FROM meta WHERE k = 'rev'"))[0]?.v ?? 0;
@@ -261,7 +269,7 @@ export async function openStore(db: Driver): Promise<Store> {
       const pairs = batch.map(() => 'pair LIKE ? OR pair LIKE ?').join(' OR '), like = batch.flatMap((id) => [`${id}:%`, `%:${id}`]);
       await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
-      for (const table of ['messages', 'flags', 'hellos', 'verdicts']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
+      for (const table of ['messages', 'flags', 'hellos', 'verdicts', 'advances']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
       await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
       change((into) => forget(into, new Set(batch)));
       await bump();
@@ -293,9 +301,11 @@ export async function openStore(db: Driver): Promise<Store> {
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
       return old.length;
     },
-    async setVerdict(pair, person, confirm, share, now) {
+    async setVerdict(pair, person, confirm, share, now, early = false) {
+      if (early) await db.all('INSERT INTO advances VALUES (?, ?) ON CONFLICT(pair, person) DO NOTHING', [pair, person]);
+      else await db.all('DELETE FROM advances WHERE pair = ? AND person = ?', [pair, person]);
       await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at', [pair, person, confirm, share, now]);
-      change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share }); });
+      change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share, ...(early ? { early: true } : {}) }); });
       await bump();
     },
     async hellos(person) {

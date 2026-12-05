@@ -53,8 +53,10 @@ function callable(run: string): boolean {
   if ((run.match(/\p{Nd}+/gu) ?? []).every((group) => YEAR.test(group))) return false;
   return digitsIn(run) >= 9 || run.split(/[,/*_:]/).some((part) => digitsIn(part) >= 7);
 }
+// Runs of whitespace count as one space first, so the three spaces SCORE looks across are all there ever are: without
+// that, four spaces or a line break between two groups hid the group next to a score-shaped pair.
 const phoneLike = (text: string): boolean =>
-  (text.replace(BREAK, '|').replace(SCORE, '|').replace(THOUSANDS, (n) => n.replaceAll(',', '|')).match(NUMBER_RUN) ?? []).some(callable);
+  (text.replace(/\s+/g, ' ').replace(BREAK, '|').replace(SCORE, '|').replace(THOUSANDS, (n) => n.replaceAll(',', '|')).match(NUMBER_RUN) ?? []).some(callable);
 
 /** Whether text points somewhere else: a link, a handle, a mail address or a phone number. Looks at what a reader would read, not at the raw characters. */
 export function pointsElsewhere(text: string): boolean {

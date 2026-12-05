@@ -249,6 +249,8 @@ test('a twin in a country with none of our languages gets English, whatever the 
   const sender = await visit(browser, 'de-DE', key);
   await sender.page.goto('/de/#/me');
   await expect(sender.page.locator('[data-nets]')).toBeVisible();
+  // The links have no address until the twin's language has arrived (slow where there is no graphics card).
+  await expect(sender.page.locator('[data-net="telegram"]')).toHaveAttribute('href', /^https:\/\/t\.me\//);
   const text = new URL(await sender.page.locator('[data-net="telegram"]').getAttribute('href') ?? '').searchParams.get('text') ?? '';
   expect(text).toContain(MESSAGES.en.shareWanted);
   expect(text).toContain('Tokyo');

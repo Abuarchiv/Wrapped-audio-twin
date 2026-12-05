@@ -13,6 +13,20 @@ function watch(page: Page): string[] {
   return problems;
 }
 
+/**
+ * The six steps of a new card, reached from the draft that "That's me" started (it holds the reader's own details): typing
+ * a card is one screen now, so the long form opens the way anybody gets it, from a card that is already started. The
+ * started card adds only a guessed country, which a city typed afterwards replaces.
+ */
+async function sixSteps(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const draft = JSON.parse(sessionStorage.getItem('wat.draft') ?? '{}') as { claim?: object };
+    sessionStorage.setItem('wat.draft', JSON.stringify({ ...draft, claim: { ...draft.claim, country: 'ES' }, guessed: { claim: true, self: false } }));
+  });
+  await page.reload();
+  await page.click('[data-full]');
+}
+
 /** A card whose twin is where `claim` says, made through the API: `tag` keeps its artists apart from every other test's. */
 async function senderCard(request: APIRequestContext, tag: string, claim: Record<string, unknown>): Promise<string> {
   const res = await request.post('/api/entries/', {
@@ -115,7 +129,7 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   await expect(twin.page.locator('[data-carried]')).toContainText('Berlin');
   await expect(twin.page.locator('[data-carried]')).toContainText('28');
   await expect(twin.page.locator('[data-carried]'), 'the join month is not carried: it is the reader\'s to type').not.toContainText('Juni');
-  await twin.page.click('[data-full]');
+  await sixSteps(twin.page);
   // The twin's own Wrapped cards: the card about the sender (who lives in Porto), as a real twin would have it.
   const place = async (id: string, typed: string): Promise<void> => {
     await twin.page.fill(id, typed);
@@ -169,7 +183,7 @@ test('someone who says "That\'s me" without being the twin saves a card that fin
   const problems = watch(stranger.page);
   await stranger.page.goto('/#/you?p=Berlin&c=DE&a=28&s=leo&l=evening&j=2019-6');
   await stranger.page.click('[data-rec-yes]');
-  await stranger.page.click('[data-full]');
+  await sixSteps(stranger.page);
   // Their own twin card is somebody else entirely, and they have never seen the sender's connection card.
   await stranger.page.fill('#f-claim-place', 'Tokyo');
   await stranger.page.fill('#f-claim-age', '40');

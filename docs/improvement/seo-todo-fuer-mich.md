@@ -29,6 +29,10 @@ Stand 2026-12-05. Der Code ist technisch in Ordnung (siehe `scorecard.md`). Ab j
 8. [ ] **Verzeichnisse** (kostenlos, nur passende): AlternativeTo (als Alternative zu findmyaudiotwin.com), Product Hunt (Punkt 4), There's An AI For That nur wenn KI-Funktion (nein, also weglassen), Indie Hackers „Products“.
 9. [ ] **Social**: Ein TikTok/Instagram-Reel, das zeigt, wie man die Audio-Twin-Karte findet und einträgt. Wrapped-Inhalte gehen in diesen Tagen viral; das bringt Besucher und Erwähnungen.
 
+## Namensvetter
+
+- [ ] Wenn du die Seite irgendwo nennst (Posts, Profile, Antworten), immer die volle Adresse **wrappedaudiotwin.com** schreiben, nie nur „Wrapped Audio Twin“: Die fremde Seite **wrappedaudiotwin.app** hat fast denselben Namen und stand am 03.12. bei der Suche nach unserem Namen vor uns (Details: `seo-competitors.md`, Nachtrag 05.12.).
+
 ## Nicht machen
 
 - Keine Links kaufen, keine Linktausch-Netzwerke, keine Massen-Kommentare. Google wertet das als Spam und kann die ganze Domain abwerten.

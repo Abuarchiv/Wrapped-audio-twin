@@ -478,6 +478,7 @@ export const es: Messages = {
   pplSwitchHint: 'Ven tu perfil: nombre, edad, ciudad, país, signo, hora de escucha, fecha de alta, descripción, foto, artistas, géneros y canciones favoritos, lo que Wrapped mostró sobre tu twin y más o menos a qué distancia estás. Nunca tu correo. Quien aún no figura en la lista solo ve tu nombre, tu foto y los artistas que compartís.',
   advanceSwitch: 'Si una tarjeta refleja la mía sin ninguna duda, di que sí por mí y abre el chat.',
   advanceHint: 'Solo si tu tarjeta de twin y la otra nombran los mismos dos artistas, cada una describe a la otra y nada se contradice. Vale también para los pares que ya esperan, y tu sí cuenta solo mientras las tarjetas sigan encajando así. El chat se abre únicamente cuando la otra persona también haya dicho que sí, y te avisamos (por correo, si confirmaste una dirección). Puedes retirar tu sí cuando quieras y desactivar esto cuando quieras.',
+  advanceMore: 'Qué significa esto',
   advanceEarly: 'Dijiste que sí a esta conexión por adelantado, como pediste. El chat se abre en cuanto tu twin también diga que sí.',
   advanceBack: 'Retirar mi sí',
   advanceFound: 'Tu sí se dio por adelantado, como pediste.',

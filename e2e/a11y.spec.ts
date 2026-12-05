@@ -217,3 +217,63 @@ test('the link to the source has a name in the language of the page', async ({ p
     expect(label, `${locale}: still names what the link shows`).toContain('Open Source');
   }
 });
+
+test('a key press never takes the focus under the tab bar of a phone: the end of "My search" is reached with every control in view', async ({ browser, request }) => {
+  test.slow();
+  const tag = `Fo${Date.now() % 1e6}`;
+  const key = await post(request, { alias: 'Lonely', lang: 'en', consent: { adult: true, store: true }, self: { country: 'IS', age: 63 + (pairs++ % 9) }, claim: { country: 'NZ', age: 77, link: { artists: [`${tag} One`, `${tag} Two`] } } });
+  for (const [width, height] of [[390, 800], [360, 640]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/#/me?k=${key}`);
+    await expect(page.locator('.tabs')).toBeVisible();
+    await page.waitForTimeout(800);
+    const covered: string[] = [];
+    // From the top to the last control of the footer. A control that is scrolled to still has to show above the bar.
+    for (let press = 0; press < 90; press += 1) {
+      await page.keyboard.press('Tab');
+      const hidden = await page.evaluate(() => {
+        const el = document.activeElement, bar = document.querySelector('.tabs')?.getBoundingClientRect();
+        if (!el || el === document.body || !bar || el.closest('.tabs')) return null;
+        const box = el.getBoundingClientRect();
+        return box.height > 0 && box.bottom > bar.top + 1 && box.top < bar.bottom ? `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 24)}" at ${Math.round(box.top)}-${Math.round(box.bottom)}, the bar from ${Math.round(bar.top)}` : null;
+      });
+      if (hidden) covered.push(hidden);
+    }
+    expect(covered, `${width}x${height}`).toEqual([]);
+    await context.close();
+  }
+});
+
+test('the date of our own row in the comparison of finders is readable: 4.5 to 1 at least', async ({ page }) => {
+  for (const path of ['/audio-twin-finders-compared/', '/de/audio-twin-finders-compared/']) {
+    await page.goto(path);
+    const ratio = await page.locator('.finders-table tr.us .seen').first().evaluate((el) => {
+      const channels = (css: string): number[] => (css.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+      const light = (css: string): number => { const [r = 0, g = 0, b = 0] = channels(css).map((c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      let ground: Element | null = el, back = 'rgba(0, 0, 0, 0)';
+      while (ground && /rgba\(.*, 0\)$/.test(back)) { back = getComputedStyle(ground).backgroundColor; ground = ground.parentElement; }
+      const [a, b] = [light(getComputedStyle(el).color), light(back)].sort((x, y) => y - x);
+      return ((a ?? 0) + 0.05) / ((b ?? 0) + 0.05);
+    });
+    expect(ratio, path).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('the language list changes the page when a language is chosen, not at every arrow key on the way to it', async ({ page }) => {
+  await page.goto('/');
+  const list = page.locator('footer #lang');
+  await list.focus();
+  // A browser that changes a closed list at every arrow key: the change arrives while the key is down.
+  await page.keyboard.down('ArrowDown');
+  await list.evaluate((select: HTMLSelectElement) => { select.value = 'it'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.keyboard.up('ArrowDown');
+  await page.waitForTimeout(800);
+  await expect(page, 'still the same page').toHaveURL(/localhost:\d+\/$/);
+  await expect(list, 'the list shows the language that was picked').toHaveValue('it');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/it\/$/);
+  // A pick with the pointer (or a touch) has no key to wait for.
+  await page.locator('footer #lang').selectOption('nl');
+  await expect(page).toHaveURL(/\/nl\/$/);
+});

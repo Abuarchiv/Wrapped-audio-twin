@@ -82,7 +82,7 @@ gewichtet.
 
 ## Offen
 
-### B-004 Eine Person, die ihre Karte zweimal getippt hat, zählt als eine    [ ] open
+### B-004 Eine Person, die ihre Karte zweimal getippt hat, zählt als eine    [>] übernimmt Session team/* (Paket match3, Zug-PR)
 - Sources: UX-01
 - Problem: Wer seinen Link verliert und dieselbe Karte neu tippt, erscheint seinem Twin doppelt, und die neue Karte bekommt keinen Treffer mehr, weil `src/domain/match.ts:409` die alte Kopie als gleich guten Zweitbesten zählt.
 - Change: Karten mit gleichem `self` und gleichem `claim` (normalisiert) zählen in `bestFor` und beim Sammeln der Links in `statusFor` als eine Person. Angeboten wird die neueste; hat der Twin zu einer älteren Kopie schon Ja gesagt, bleibt diese verbunden (Annahme: ein gegebenes Ja wiegt mehr als das Alter der Karte). Das heilt auch Doppelkarten, die vor B-003 entstanden sind.
@@ -283,7 +283,7 @@ gewichtet.
 - Depends on: B-016 (gleiche Routen)
 - Files: `src/server/store.ts`, `src/server/api.ts`, `test/api.test.ts`
 
-### B-024 Die Personenliste funktioniert bei 400 % Zoom und für Screenreader    [ ] open
+### B-024 Die Personenliste funktioniert bei 400 % Zoom und für Screenreader    [>] übernimmt Session team/* (Paket layout, Zug-PR)
 - Sources: A11Y-01, A11Y-05, A11Y-08
 - Problem: Jede Person in `#/people` ist genau eine Fensterhöhe hoch und schneidet Name, Grund und gemeinsame Artists ab (`globals.css:845`, `:865`); die versteckte Rückseite wird bei niedrigen Fenstern fokussierbar (`PeopleFeed.tsx:364`); der Rang „#1“ wird als „Nummernzeichen 1“ gelesen (`PeopleFeed.tsx:332`).
 - Change: A11Y-01: `@media (max-height: 34rem)` hebt Einrasten und feste Höhe auf, wie `.screen.tall`. A11Y-05: `inert={!flipped}` auf `div.flipcard`. A11Y-08: sichtbares `#1` `aria-hidden`, daneben `t.topPlace(rank)` als `sr`-Text.
@@ -383,7 +383,7 @@ gewichtet.
 - Depends on: B-021 (danach stimmen die Zeiten)
 - Files: `docs/architecture.md`, `scripts/prebuild.ts`, `test/content.test.ts`
 
-### B-034 Speichern, Ja und Nachrichten warten nicht mehr auf Mails    [ ] open
+### B-034 Speichern, Ja und Nachrichten warten nicht mehr auf Mails    [>] übernimmt Session team/* (Paket server3, Zug-PR)
 - Sources: BE-03
 - Problem: `src/server/api.ts:285` und `:295` senden Mails nacheinander vor der Antwort, je bis zu 8 s (`src/server/mail.ts`); eine neue Karte mit vier Mails antwortete nach 8.036 ms.
 - Change: Mails werden als Zeilen in einer additiven Tabelle `outbox` abgelegt und sofort parallel mit einem Gesamtbudget von 1 s versucht; was danach noch offen ist, schickt die nächste Anfrage einer beliebigen Instanz (höchstens 5 pro Anfrage) und der tägliche Lauf aus B-005. Annahme: `after()` gibt es im Pages Router nicht (siehe B-005), und `@vercel/functions` wäre eine neue Abhängigkeit für etwas, das eine Tabelle löst.

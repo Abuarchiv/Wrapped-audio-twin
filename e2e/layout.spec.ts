@@ -258,12 +258,20 @@ test('the way back to a card in the phone header breaks into two balanced lines,
   await context.close();
 });
 
+
+/** The six steps of a new card are reached from a card that is already started (typing is one screen now); see site.spec.ts. */
+async function sixSteps(page: Page): Promise<void> {
+  await page.evaluate(() => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: { country: 'ES' }, guessed: { claim: true, self: false } })));
+  await page.evaluate(() => { location.hash = '#/add'; });
+  await page.click('[data-full]');
+}
+
 for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]] as const) {
   test(`Back and the main button of the add flow line up at ${width} px`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
     const page = await context.newPage();
     await page.goto('/');
-    await page.locator('.drop a[href="#/add?type"]').first().click();
+    await sixSteps(page);
     await page.fill('#f-claim-age', '33');
     await page.selectOption('#f-claim-sign', 'virgo');
     await page.fill('#f-claim-country', 'ES').catch(() => undefined);
@@ -277,6 +285,24 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]]
     // Side by side where there is room; on a narrow phone one under the other, as wide as each other.
     if (width <= 416) expect([back.left, back.width], 'one column').toEqual([save.left, save.width]);
     else expect(Math.abs(back.top - save.top), `Back at ${back.top}, save at ${save.top}`).toBeLessThan(1);
+    await context.close();
+  });
+}
+
+for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]] as const) {
+  test(`the typed card fits one screen: three fields, Back and the main button line up, nothing is wider than the screen at ${width} px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.locator('.drop a[href="#/add?type"]').first().click();
+    await expect(page.locator('[data-typed-save]')).toBeVisible();
+    await expect(page.locator('[data-typed] input:not([type="hidden"])'), 'a place and two artists, nothing else').toHaveCount(3);
+    await page.mouse.move(0, 0); // a button under the pointer grows by 4 %
+    const box = (selector: string) => page.locator(selector).evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width }; });
+    const [back, save] = [await box('[data-back]'), await box('[data-typed-save]')];
+    if (width <= 416) expect([back.left, back.width], 'one column').toEqual([save.left, save.width]);
+    else expect(Math.abs(back.top - save.top), `Back at ${back.top}, save at ${save.top}`).toBeLessThan(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing sticks out').toBeLessThanOrEqual(width);
     await context.close();
   });
 }
@@ -367,7 +393,8 @@ test('in the match story the place the twin card points to is set larger than th
 
 test('an error on a twin step is a note, not more coral text that looks like the step\'s headline', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await sixSteps(page);
+  await page.selectOption('#f-claim-country', ''); // the started card held a guessed country: none, and no clue
   await page.fill('#f-claim-age', '33');
   await page.click('#next');
   await page.click('[data-save-now]');

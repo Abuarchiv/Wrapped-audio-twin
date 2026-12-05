@@ -12,8 +12,8 @@ type Tally = Map<string, { n: number; spellings: Map<string, number> }>;
 const small = (s: string): number => Number(s === s.toLowerCase());
 /** A spelling with capitals before one typed all small ("Bad Bunny" before "bad bunny"), then the one most cards use. */
 const spelling = (spellings: Map<string, number>): string => [...spellings].sort((a, b) => small(a[0]) - small(b[0]) || b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? '';
-const top = (tally: Tally, min: number): [string, number][] => [...tally.values()].filter((x) => x.n >= min)
-  .map((x): [string, number] => [spelling(x.spellings), x.n]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, TOP);
+const top = (tally: Tally, min: number, limit = TOP): [string, number][] => [...tally.values()].filter((x) => x.n >= min)
+  .map((x): [string, number] => [spelling(x.spellings), x.n]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit);
 /** One vote per card and name, whatever the spelling. */
 function vote(tally: Tally, names: readonly (string | null)[]): void {
   const seen = new Set<string>();
@@ -34,6 +34,17 @@ function favourite<T extends string>(tally: Map<T, number>): T | null {
   return total >= MIN_CROWD && most >= MIN_PLACE ? best : null;
 }
 const count = <T>(tally: Map<T, number>, value: T | null): void => { if (value != null) tally.set(value, (tally.get(value) ?? 0) + 1); };
+
+/**
+ * The artists that at least five cards name, spelled the way the public totals spell them, the most named first. The form
+ * suggests these while someone types, so everybody writes a name one way and the two cards of a pair agree. Names only,
+ * from the same floor as `standOf`: nothing here says more about a card than the totals already do.
+ */
+export function artistNames(entries: Iterable<StoredEntry>, limit = 500): string[] {
+  const artists: Tally = new Map();
+  for (const e of entries) vote(artists, [...e.self.artists, ...e.claim.link.artists]);
+  return top(artists, MIN_NAME, limit).map(([name]) => name);
+}
 
 export function standOf(entries: Iterable<StoredEntry>, created: ReadonlyMap<string, number>, verdicts: Verdicts, now: number): Stand {
   const places: Tally = new Map(), artists: Tally = new Map(), genres: Tally = new Map();

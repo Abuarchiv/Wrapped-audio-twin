@@ -1,0 +1,121 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { api, errorText } from '../client/api.ts';
+import { monthName } from '../client/cards.ts';
+import { getText, setText } from '../client/draft-fields.ts';
+import type { TextPath } from '../client/draft-fields.ts';
+import { fromEntry, toPayload } from '../client/draft.ts';
+import type { Draft } from '../client/draft.ts';
+import { limitProblem } from '../client/limits.ts';
+import { COUNTRIES, regionName } from '../client/places.ts';
+import { SIGNS } from '../domain/types.ts';
+import type { Entry } from '../domain/types.ts';
+import { useApp } from './app-context.ts';
+import { SelectField, TextField } from './fields.tsx';
+import { usePlaces } from './hooks.ts';
+
+/** What a card can still be told, in the order that adds the most certainty, and who each piece is about. */
+const PIECES = [
+  { id: 'country', who: 'you', missing: (e: Entry) => !e.self.country },
+  { id: 'age', who: 'you', missing: (e: Entry) => e.self.age == null },
+  { id: 'twinAge', who: 'twin', missing: (e: Entry) => e.claim.age == null },
+  { id: 'twinJoined', who: 'twin', missing: (e: Entry) => !e.claim.joined },
+  { id: 'twinSign', who: 'twin', missing: (e: Entry) => !e.claim.sign },
+  { id: 'joined', who: 'you', missing: (e: Entry) => !e.self.joined },
+] as const;
+type PieceId = (typeof PIECES)[number]['id'];
+
+// "Not now" puts the whole block away for this visit: nothing about it is stored, and the next visit asks again.
+const AWAY_KEY = 'wat.surer';
+const readAway = (): boolean => { try { return sessionStorage.getItem(AWAY_KEY) === '1'; } catch { return false; } };
+const writeAway = (): void => { try { sessionStorage.setItem(AWAY_KEY, '1'); } catch { /* private mode: it asks again, which is all */ } };
+
+/**
+ * After saving, the rest of a card is asked one piece at a time ("make the match surer"): a question, a field that says
+ * what it wants, "Add it" or "Not now". A card that was typed needs only the twin's place and two artists; every piece
+ * answered adds evidence, and a piece left out adds none and counts against nothing. Nothing shows once all are answered.
+ */
+export function Surer({ entry, onSaved }: { entry: Entry; onSaved(): void }) {
+  const { t, locale } = useApp();
+  const index = usePlaces();
+  const [draft, setDraft] = useState<Draft>(() => fromEntry(entry));
+  const [done, setDone] = useState<PieceId[]>([]);
+  const [away, setAway] = useState(readAway);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const piece = away ? undefined : PIECES.find((p) => p.missing(entry) && !done.includes(p.id));
+
+  // One's own country is suggested from where the connection comes from: a tap confirms it, nothing is stored before.
+  useEffect(() => {
+    if (piece?.id !== 'country') return;
+    let live = true;
+    api.where().then(({ country }) => {
+      if (live && country && (COUNTRIES as readonly string[]).includes(country)) setDraft((d) => (d.self.country ? d : setText(d, 'self.country', country)));
+    }, () => { /* no suggestion is the quiet default */ });
+    return () => { live = false; };
+  }, [piece?.id]);
+
+  const countries = useMemo(() => COUNTRIES.map((cc) => [cc, regionName(cc, locale)] as const).sort((a, b) => a[1].localeCompare(b[1], locale)), [locale]);
+  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => [String(i + 1), monthName(i + 1, locale)] as const), [locale]);
+  const years = useMemo(() => Array.from({ length: 2026 - 2008 + 1 }, (_, i) => { const y = String(2026 - i); return [y, y] as const; }), []);
+  // The last piece was just added: say so once, then the page goes on without this block.
+  if (!piece) return done.length && !away ? <p className="hint surer-done" role="status">{t.sr.done}</p> : null;
+
+  const bind = (path: TextPath) => ({ path, value: getText(draft, path), onChange: (value: string) => { setError(''); setDraft((d) => setText(d, path, value)); } });
+  const signs = SIGNS.map((sign, i) => [sign, t.signs[i] ?? sign] as const);
+  const text = t.sr;
+  const year = piece.id === 'joined' ? draft.self.jy : draft.claim.jy;
+  const question = { country: text.country, age: text.age, twinAge: text.twinAge, twinJoined: text.twinJoined, twinSign: text.twinSign, joined: text.joined }[piece.id];
+  const path = ({ country: 'self.country', age: 'self.age', twinAge: 'claim.age', twinSign: 'claim.sign' } as const)[piece.id as 'country' | 'age' | 'twinAge' | 'twinSign'];
+  // The answer is what the button needs: an empty field adds nothing to save.
+  const filled = path ? getText(draft, path).trim() !== '' : year !== '';
+
+  const skip = (): void => { writeAway(); setAway(true); };
+  const save = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    const problem = limitProblem(draft, t, path ? [path] : []);
+    if (problem) { setError(problem.text); return; }
+    setBusy(true);
+    try {
+      await index.ensure(draft.claim.place, draft.self.place); // otherwise a smaller city would be sent without coordinates
+      await api.updateEntry(toPayload(draft, locale, index));
+      setDone([...done, piece.id]);
+      onSaved();
+    } catch (err) {
+      setError(errorText(err, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const joined = (who: 'claim' | 'self', hint: string) => (
+    <fieldset className="field wide fieldset">
+      <legend>{question}</legend>
+      <div className="pair">
+        <SelectField {...bind(`${who}.jm`)} label={t.month} options={months} optional={false} empty={t.month} />
+        <SelectField {...bind(`${who}.jy`)} label={t.year} options={years} optional={false} empty={t.year} />
+      </div>
+      <p className="hint">{hint}</p>
+    </fieldset>
+  );
+  return (
+    <section className="surer" aria-labelledby="surer-q" data-surer={piece.id} data-who={piece.who}>
+      <p className="surer-kicker">{text.head}</p>
+      {done.length > 0 && <p className="hint surer-done" role="status">{text.done}</p>}
+      <h2 className="say" id="surer-q">{question}</h2>
+      <form className="surer-form" noValidate onSubmit={(e) => void save(e)}>
+        {piece.id === 'country' && <SelectField {...bind('self.country')} label={question} options={countries} empty={t.chooseCountry} optional={false} hint={t.myCountryHint} />}
+        {piece.id === 'age' && <TextField {...bind('self.age')} label={question} numeric optional={false} hint={t.myAgeHint} />}
+        {piece.id === 'twinAge' && <TextField {...bind('claim.age')} label={question} numeric optional={false} hint={t.claimAgeHint} />}
+        {piece.id === 'twinSign' && <SelectField {...bind('claim.sign')} label={question} options={signs} empty={t.unknown} optional={false} />}
+        {piece.id === 'twinJoined' && joined('claim', text.twinJoinedHint)}
+        {piece.id === 'joined' && joined('self', t.joinedHelpText)}
+        <p className="error" role="alert">{error}</p>
+        <div className="row">
+          <button className="btn" type="submit" disabled={busy || !filled}>{text.add}</button>
+          <button className="btn-line" type="button" data-surer-skip disabled={busy} onClick={skip}>{text.skip}</button>
+        </div>
+      </form>
+    </section>
+  );
+}

@@ -359,7 +359,8 @@ test('the bare address follows the visitor (country, then device); a prefix or a
 test('a story poster can be downloaded before sending a search @phone', async ({ page }) => {
   const submitted: string[] = [];
   page.on('request', (request) => { if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/')) submitted.push(request.url()); });
-  await page.goto('/de/#/add?type');
+  await page.goto('/de/');
+  await sixSteps(page);
   await page.locator('#next').click();
   await page.fill('#f-claim-a1', 'Neon Heron');
   await page.fill('#f-claim-a2', 'Paper Orbit');
@@ -392,6 +393,19 @@ test('without JavaScript the page stays readable', async ({ browser }) => {
   await context.close();
 });
 
+
+/**
+ * The six steps of a new card. Typing a card is one screen now (place and two artists), so the long form is reached the way
+ * anybody reaches it: from a card that is already started, through "Edit the card". The started card holds only a country
+ * that is a guess, so a city typed afterwards brings its own, as it always did.
+ */
+async function sixSteps(page: Page, claim: object = { country: 'ES' }): Promise<void> {
+  await page.evaluate((started) => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: started, guessed: { claim: true, self: false } })), claim);
+  if (page.url().includes('#/add')) await page.reload();
+  else await page.evaluate(() => { location.hash = '#/add'; });
+  await page.click('[data-full]');
+}
+
 interface Person { city: string; cc: string; age: number; sign: string }
 
 async function skipStory(page: Page): Promise<void> {
@@ -402,7 +416,7 @@ async function skipStory(page: Page): Promise<void> {
 
 /** Types in a card the way a person would, through all six steps. Returns the key the browser keeps. */
 async function addCard(page: Page, me: Person, twin: Person): Promise<string> {
-  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await sixSteps(page);
   const place = async (id: string, typed: string): Promise<void> => {
     await page.fill(id, typed);
     const option = page.locator(`#cities option[value^="${typed}" i]`).first();
@@ -880,7 +894,7 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
   const sent: string[] = [];
   page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.postData() ?? ''); });
   await page.goto('/');
-  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await sixSteps(page);
   await page.fill('#f-claim-place', 'Reykjav');
   const option = page.locator('#cities option[value^="Reykjav" i]').first();
   await option.waitFor({ state: 'attached' });
@@ -923,7 +937,7 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
 test('the country guessed from the connection gives way to the city one types, while a chosen country holds', async ({ page }) => {
   await page.route(/\/api\/where\/?$/, (route) => route.fulfill({ json: { country: 'DE' } }));
   await page.goto('/');
-  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await sixSteps(page);
   await page.fill('#f-claim-place', 'Reykjavik');
   await page.click('#next');
   await page.fill('#f-claim-a1', 'Sigur Rós');
@@ -1022,9 +1036,9 @@ test('guides open from the home page and lead back into the app', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page.locator('[data-quick-save]'), 'nothing to send before a card was read').toHaveCount(0);
   await expect(page.locator('[data-open-wrapped]'), 'without screenshots: the way to Wrapped').toHaveAttribute('href', 'https://www.spotify.com/wrapped/');
-  // Typing stays one link away. A card without a place may go on: the first step can be skipped while it is empty.
+  // Typing stays one link away, on one screen of its own; Back leads to the screenshots again.
   await page.click('[data-full]');
-  await expect(page.locator('#next')).toHaveText(MESSAGES.fr.skipStep);
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.fr.tTitle);
   await page.click('[data-back]');
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.fr.qPick);
 
@@ -1373,7 +1387,7 @@ test('the full form marks a field that two pictures fill differently, and cannot
     globalThis.Tesseract = { createWorker: async () => ({ recognize: async (image: Blob) => ({ data: { text: shots[(image as File).name] ?? '' } }) }) };
   }, SHOTS);
   await page.goto('/#/add');
-  await page.click('[data-full]');
+  await sixSteps(page, { songT: 'Seed', songA: 'Seed' });
   await page.setInputFiles('[data-scan=claim]', [{ name: 'one.png', ...PICTURE }, { name: 'two.png', ...PICTURE }]);
   await expect(page.locator('#scan-status')).toContainText(MESSAGES.en.scanUnclear('Age, Star sign, Listening time, Joined'));
   // Same city on both cards: sure. What the two cards say differently: not.
@@ -1392,7 +1406,7 @@ test('Cancel stops the reading in both forms: no further picture is read', async
   const readCalls = (): Promise<number> => page.evaluate(() => (globalThis as unknown as { calls: string[] }).calls.length);
   await page.goto('/#/add');
   for (const full of [false, true]) {
-    if (full) await page.click('[data-full]');
+    if (full) await sixSteps(page, { songT: 'Seed', songA: 'Seed' });
     const before = await readCalls();
     await page.setInputFiles('[data-scan=claim]', eight);
     await page.locator('[data-scan-cancel]').click(); // the full form has the button too
@@ -1551,7 +1565,8 @@ test('storage that refuses a write does not turn a saved card into an error, and
   });
   await page.goto('/');
   await expect(page.locator('.nowp'), 'the live counter does not depend on storage').toBeVisible();
-  await page.goto('/#/add?type');
+  await page.goto('/');
+  await sixSteps(page);
   await page.locator('#f-claim-place').waitFor();
   const tag = `S${Date.now().toString(36)}x`;
   await page.fill('#f-claim-place', 'Reykjav');
@@ -1718,4 +1733,113 @@ test('Polish and Turkish letters in a heading are drawn in the headline font, no
   const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
   expect(fonts.length).toBeGreaterThan(0);
   expect(fonts.filter((font) => !font.familyName.startsWith('Anybody')), 'every glyph comes from Anybody, none from a fallback').toEqual([]);
+});
+
+test('typing a card takes one screen: the place and two artists, spelled as other cards spell them; a refusal names its field; the rest is asked after saving, one piece at a time', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const problems = watch(page);
+  // Artists that at least five cards name are suggested to everybody in one spelling.
+  const tag = `T${Date.now().toString(36)}`, one = `${tag} Paper Orbit`, two = `${tag} Neon Heron`;
+  for (let i = 0; i < 5; i++) {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, self: { country: 'FR', age: 30 + i, artists: [one, two] }, claim: { country: 'FR', age: 40 + i } } });
+    expect(res.status()).toBe(201);
+  }
+  const hosts = new Set<string>(), gets: string[] = [], posted: string[] = [];
+  page.on('request', (r) => { if (/^https?:/.test(r.url())) hosts.add(new URL(r.url()).host); if (r.method() === 'GET') gets.push(r.url()); if (r.method() === 'POST' && new URL(r.url()).pathname.startsWith('/api/entries')) posted.push(r.postData() ?? ''); });
+  await page.goto('/');
+  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.tTitle);
+  await expect(page.locator('[data-typed] input'), 'a place and two artists, nothing else').toHaveCount(3);
+
+  // Nothing typed: the message names the field, and the cursor is there.
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errTypePlace);
+  await expect(page.locator('#f-claim-place')).toBeFocused();
+  await expect(page.locator('#f-claim-place')).toHaveAttribute('aria-invalid', 'true');
+  await page.fill('#f-claim-place', 'Reykjav');
+  const option = page.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await page.locator('#f-claim-place').blur();
+  await expect(page.locator('#f-claim-place-h'), 'the country is where the twin lives, and almost never one\'s own').toHaveText(MESSAGES.en.claimCountryHint);
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errTypeArtists);
+  await expect(page.locator('#f-claim-a1')).toBeFocused();
+
+  // The artist is suggested from the cards, and takes the spelling they use when the field is left.
+  await page.fill('#f-claim-a1', tag.toLowerCase());
+  await expect(page.locator('#f-claim-a1-l option')).toHaveCount(2);
+  await page.fill('#f-claim-a1', one.toLowerCase());
+  await page.locator('#f-claim-a1').blur();
+  await expect(page.locator('#f-claim-a1')).toHaveValue(one);
+  // The same artist twice is one: named at the second field.
+  await page.fill('#f-claim-a2', `the ${one}`);
+  await page.locator('#f-claim-a2').blur();
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errTypeSame);
+  await expect(page.locator('#f-claim-a2')).toBeFocused();
+  // A slip of a letter is noticed, and a tap takes the listed name.
+  await page.fill('#f-claim-a2', `${tag} Neon Heorn`);
+  await page.locator('[data-mean]').click();
+  await expect(page.locator('#f-claim-a2')).toHaveValue(two);
+  await expect(page.locator('[data-mean]')).toHaveCount(0);
+  await page.click('[data-typed-save]');
+  await expect(page).toHaveURL(/#\/saved$/);
+  // Only what was typed is sent: the guess of one's own country that nobody was shown is not stored.
+  const card = JSON.parse(posted[0] ?? '{}') as { claim: { link: { artists: string[] }; place: { lat: number | null } }; self: { country: string | null; age: number | null } };
+  expect(card.claim.link.artists).toEqual([one, two]);
+  expect(card.claim.place.lat, 'the city brought its coordinates').not.toBeNull();
+  expect([card.self.country, card.self.age]).toEqual([null, null]);
+
+  // After saving: the rest of the card, one piece at a time, the most useful first. "Add it" saves that piece.
+  const surer = page.locator('[data-surer]');
+  await expect(surer).toHaveAttribute('data-surer', 'country', { timeout: 60_000 });
+  await page.selectOption('#f-self-country', 'DE');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(surer).toHaveAttribute('data-surer', 'age');
+  await page.fill('#f-self-age', '17');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(surer.locator('.error'), 'the age is named, with its limits').toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
+  await page.fill('#f-self-age', '33');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(surer).toHaveAttribute('data-surer', 'twinAge');
+  await expect(page.locator('#f-claim-age-h'), 'the age on the twin card, not the listening age').toHaveText(MESSAGES.en.claimAgeHint);
+  // "Not now" puts the block away for this visit.
+  await page.click('[data-surer-skip]');
+  await expect(surer).toHaveCount(0);
+  const key = await page.evaluate(() => localStorage.getItem('wat.key'));
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { link: { artists: string[] }; place: { label: string; lat: number | null } } } };
+  expect([me.entry.self.country, me.entry.self.age]).toEqual(['DE', 33]);
+  expect(me.entry.claim.link.artists, 'adding a piece leaves the card as it was').toEqual([one, two]);
+  expect(me.entry.claim.place.lat, 'and its city keeps its coordinates').not.toBeNull();
+
+  // The list came once, from this site; what was typed never travelled in an address.
+  expect([...hosts]).toEqual([new URL(page.url()).host]);
+  expect(gets.filter((url) => url.includes('/api/artists'))).toHaveLength(1);
+  expect(gets.filter((url) => /reykjav|orbit|heron/i.test(decodeURIComponent(url)))).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('the first screen shows which screenshots are meant, and the fields people get wrong say what they want', async ({ page }) => {
+  await page.goto('/#/add');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
+  const example = page.locator('[data-cards-example]');
+  await expect(example.locator('figcaption')).toHaveText([MESSAGES.en.exTwinCard, MESSAGES.en.exLinkCard]);
+  for (const label of [MESSAGES.en.twinPlace, MESSAGES.en.age, MESSAGES.en.sign, MESSAGES.en.joined, MESSAGES.en.linkFrom, MESSAGES.en.linkTo]) await expect(example.getByText(label, { exact: true })).toBeVisible();
+  // The age, the country and the join date: one line each at the field, not folded away.
+  await page.evaluate(() => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: { country: 'ES' }, guessed: { claim: true, self: false } })));
+  await page.reload();
+  await expect(page.locator('.quick-you p.hint').nth(0)).toHaveText(MESSAGES.en.myCountryHint);
+  await expect(page.locator('.quick-you p.hint').nth(1)).toHaveText(MESSAGES.en.myAgeHint);
+  await page.click('[data-full]');
+  await expect(page.locator('#f-claim-country-h')).toHaveText(MESSAGES.en.claimCountryHint);
+  await expect(page.locator('#f-claim-age-h')).toHaveText(MESSAGES.en.claimAgeHint);
+  for (let i = 0; i < 3; i++) await page.click('#next');
+  await expect(page.locator('#f-self-country-h')).toHaveText(MESSAGES.en.myCountryHint);
+  await expect(page.locator('#f-self-age-h')).toHaveText(MESSAGES.en.myAgeHint);
+  await expect(page.getByText(MESSAGES.en.joinedHelpText), 'where to find the join date, and that a wrong year counts against a match').toBeVisible();
+  // A field that is too long or out of range is named before the card is sent, not by "Please check your details".
+  await page.fill('#f-self-age', '17');
+  await page.click('#next');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
 });

@@ -25,6 +25,7 @@ import { ChatHost } from './ChatHost.tsx';
 import { MutualMoment } from './MutualMoment.tsx';
 import { PulseGlance } from './Pulse.tsx';
 import { Story } from './Story.tsx';
+import { Surer } from './Surer.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
@@ -309,6 +310,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       {/* While nobody is found, the card to post is the one thing to do here. */}
       {!first && share}
       {needsLink && <div className="callout" data-need-link><p>{t.qNeedLink}</p><a className="textlink" href="#/edit">{t.qAddLink}</a></div>}
+      {/* Nobody found yet: the rest of the card, one piece at a time, makes the search surer. */}
+      {!first && !asking && <Surer entry={entry} onSaved={onRefresh} />}
       {links.map((l, i) => l.connected
         ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}

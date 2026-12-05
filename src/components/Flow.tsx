@@ -4,10 +4,11 @@ import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
-import { COUNTRIES, placeLabel, regionName } from '../client/places.ts';
+import { limitProblem } from '../client/limits.ts';
+import { COUNTRIES, fold, placeLabel, regionName } from '../client/places.ts';
 import { takeScreenshots } from '../client/pending-scan.ts';
 import { MAX_SCAN_IMAGES, loadProgress, parseSummary, parseWrapped, scanImages, scanMegabytes, slowConnection, stopLoading, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
@@ -20,9 +21,11 @@ import type { FieldBinding } from './fields.tsx';
 import { prefersReducedMotion, usePlaces, useTitleFocus } from './hooks.ts';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
+import { CardsExample } from './CardsExample.tsx';
 import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
 import { Reveal } from './Reveal.tsx';
 import type { Clue } from './Reveal.tsx';
+import { Typed } from './Typed.tsx';
 
 const YEARS: [string, string][] = Array.from({ length: 2026 - 2008 + 1 }, (_, i) => { const y = String(2026 - i); return [y, y]; });
 
@@ -43,10 +46,14 @@ export function Flow(props: FlowProps) {
   /** A new card starts as one screen: the screenshots read, the card shown, one button. The full form is one link away. */
   /** "#/add?type": someone chose to type. They get the form at once, and Back leads to where they came from. */
   const [typing] = useState(() => parseHash(hashStore.get()).params.has('type'));
+  /** Typing a new card is one screen of its own: the twin's place and the two artists. The six steps stay for changing a card. */
+  const [oneScreen, setOneScreen] = useState(mode === 'new' && typing && newCardStep === 0);
   // Changing a card starts the same way: more screenshots are the usual reason to come back.
-  const [full, setFull] = useState(mode === 'compare' || (mode === 'new' && (newCardStep > 0 || typing)));
+  const [full, setFull] = useState(mode === 'compare' || (mode === 'new' && newCardStep > 0));
   const stepCount = mode === 'compare' ? COMPARE_STEP_COUNT : STEP_COUNT;
   const [error, setError] = useState('');
+  /** The field a refused save names: the screen of typing marks it and moves the cursor there. */
+  const [errorPath, setErrorPath] = useState<TextPath | null>(null);
   const [busy, setBusy] = useState(false);
   /** The place text suggestions are shown for. */
   const [typed, setTyped] = useState('');
@@ -67,7 +74,7 @@ export function Flow(props: FlowProps) {
   const [marks, setMarks] = useState<Partial<Record<TextPath, ScanMark>>>({});
   /** What the screenshots said, while it is told back as a story; 'reading' while text recognition is at work. */
   const [telling, setTelling] = useState<Clue[] | 'reading' | null>(null);
-  const titleRef = useTitleFocus(`${step}-${telling === null}`);
+  const titleRef = useTitleFocus(`${step}-${telling === null}-${oneScreen}`);
   const object = useRef<HTMLDivElement>(null);
   /** The short way before any card is read: an object stands above its title. */
   const picking = !full && !hasTwinClue(draft.claim);
@@ -92,7 +99,7 @@ export function Flow(props: FlowProps) {
     for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
     stage.story(who);
     stage.show(flowScene(s, step, top + height / 2), { tied: true });
-  }, [stage, layout, who, step, telling, full, picking]);
+  }, [stage, layout, who, step, telling, full, picking, oneScreen]);
   // Moving on to another part of the card (the twin, you, both of you) is a scene change: the aura floods the picture
   // and the name of the part crosses it. Within a part, the rings only swell.
   const seen = useRef({ step, who });
@@ -111,6 +118,7 @@ export function Flow(props: FlowProps) {
     onChange(value) {
       setDraft((d) => setText(d, path, value));
       if (marks[path]) setMarks((m) => { const rest = { ...m }; delete rest[path]; return rest; });
+      if (errorPath === path) { setErrorPath(null); setError(''); }
       if (path === 'claim.place' || path === 'self.place') {
         setTyped(value);
         void index.ensure(value); // suggestions then include the cities filed under this letter
@@ -154,9 +162,10 @@ export function Flow(props: FlowProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- index.version stands for "more cities have loaded"
   const suggestions = useMemo(() => index.suggest(typed, locale), [index, index.version, typed, locale]);
 
-  const goTo = (next: number): void => { setError(''); setScanStatus(''); setStep(next); scrollTo(0, 0); };
+  const goTo = (next: number): void => { setError(''); setErrorPath(null); setScanStatus(''); setStep(next); scrollTo(0, 0); };
   const back = (): void => {
-    if (step === 0 && mode !== 'compare' && !(mode === 'new' && typing)) { setError(''); setFull(false); scrollTo(0, 0); }
+    if (oneScreen) { setError(''); setErrorPath(null); if (typing) go('#/'); else { setOneScreen(false); scrollTo(0, 0); } }
+    else if (step === 0 && mode !== 'compare' && !(mode === 'new' && typing)) { setError(''); setFull(false); scrollTo(0, 0); }
     else if (step === 0) go(mode === 'edit' ? '#/me' : mode === 'compare' ? '#/compare' : '#/');
     else if (step === FINISH_STEP && quickFrom !== null) { const from = quickFrom; setQuickFrom(null); goTo(from); }
     else goTo(step - 1);
@@ -190,10 +199,21 @@ export function Flow(props: FlowProps) {
     if (problem) { setError(problem); return; }
     await store(mode === 'edit' ? draft : { ...draft, adult: true, store: true });
   };
+  /** The typed way: the twin's place and artists. Whoever typed this was never shown the guess of their own country, so it is not stored. */
+  const typedSave = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    const problem = typedProblem(draft, t);
+    if (problem) { setError(problem.text); setErrorPath(problem.path); document.getElementById(fieldId(problem.path))?.focus(); return; }
+    await store({ ...draft, adult: true, store: true, self: { ...draft.self, country: draft.guessed.self ? '' : draft.self.country } });
+  };
   const store = async (card: Draft): Promise<void> => {
+    // Whatever the server would refuse for its length or range is named here, with the field, in the reader's language.
+    const long = limitProblem(card, t);
+    if (long) { setError(long.text); setErrorPath(long.path); return; }
     // The server refuses these too: the name and the profile text are read by strangers, so no link, handle or number goes in them.
     if (pointsElsewhere(card.alias) || pointsElsewhere(card.bio)) { setError(t.chat.refused); return; }
     setError('');
+    setErrorPath(null);
     setBusy(true);
     try {
       await index.ensure(card.claim.place, card.self.place); // otherwise a smaller city would be sent without coordinates
@@ -334,7 +354,7 @@ export function Flow(props: FlowProps) {
   // On the one screen a screenshot from the clipboard is read like a picked one.
   const pasted = useEffectEvent((e: ClipboardEvent): void => {
     const files = [...(e.clipboardData?.files ?? [])];
-    if (full || !files.length) return;
+    if (full || oneScreen || !files.length) return;
     e.preventDefault();
     void scan('claim', files);
   });
@@ -386,7 +406,8 @@ export function Flow(props: FlowProps) {
         <SelectField {...bind(`${who}.jm`)} label={t.month} options={months} optional={false} empty={t.month} />
         <SelectField {...bind(`${who}.jy`)} label={t.year} options={YEARS} optional={false} empty={t.year} />
       </div>
-      {who === 'self' && <details className="help"><summary>{t.joinedHelp}</summary><p className="hint">{t.joinedHelpText}</p></details>}
+      {/* The oldest mail from Spotify has the date; a wrong year counts against a match, an empty field does not. Said at the field, not behind a fold. */}
+      {who === 'self' && <p className="hint">{t.joinedHelpText}</p>}
     </fieldset>
   );
   const clash = sameCountry(draft) && <p className="warn wide" role="status">{t.sameCountry}</p>;
@@ -409,6 +430,21 @@ export function Flow(props: FlowProps) {
   if (telling === 'reading') return <section className="story reading"><div className="story-text"><p className="say" role="status">{scanStatus}</p><button type="button" className="textlink" data-scan-cancel onClick={cancelScan}>{t.scanCancel}</button></div></section>;
   if (telling) return <Reveal clues={telling} onDone={() => setTelling(null)} />;
 
+  if (oneScreen) {
+    // "Barcelona" alone is Barcelona in Spain and in Venezuela: with no country field on this screen the city has to come with
+    // its country, and the biggest city of that name is offered as a tap, never taken silently.
+    const typedName = fold(draft.claim.place.split(',')[0] ?? '');
+    const placeMean = placeChecked && typedName && !draftCity(index, draft, 'claim') ? suggestions.find((label) => fold(label.split(',')[0] ?? '') === typedName) ?? null : null;
+    return (
+      <Typed
+        bind={bind} cities={suggestions} onPlaceBlur={() => void settlePlace('claim', draft, 'place')}
+        placeHint={t.claimCountryHint} placeMean={placeMean}
+        onPlaceMean={(label) => { bind('claim.place').onChange(label); void settlePlace('claim', setText(draft, 'claim.place', label), 'place'); }}
+        error={error} errorPath={errorPath} busy={busy} onSave={(e) => void typedSave(e)} onBack={back} object={object} titleRef={titleRef}
+      />
+    );
+  }
+
   if (!full) {
     const ready = !picking;
     // The connection card is the one both twins see alike: the surest clue, and what finds people who listen alike.
@@ -420,6 +456,7 @@ export function Flow(props: FlowProps) {
           <h1 className="title" id="flow-title" tabIndex={-1} ref={titleRef}>{ready ? t.qTitle : t.qPick}</h1>
           {!ready && <p className="quiet">{t.qPickText}</p>}
         </div>
+        {!ready && <CardsExample />}
         {scanProblem && <p className="error wide" role="alert" data-scan-problem>{scanProblem}</p>}
         {scanNote && <p className="warn wide" role="status" data-scan-note>{scanNote}</p>}
         {/* What the reading was not sure of is said right where the card is: a wrong city or song looks as certain as a right one. */}
@@ -438,6 +475,9 @@ export function Flow(props: FlowProps) {
               <SelectField {...countryBinding('self')} label={t.country} options={countries} empty={t.chooseCountry} optional={false} />
               <TextField {...bind('self.age')} label={t.myAge} numeric optional={false} input={{ placeholder: t.age }} />
               {clash}
+              {/* The two fields people mix up: the country is where the person lives, the age a real one. Said where they are typed. */}
+              <p className="hint">{t.myCountryHint}</p>
+              <p className="hint">{t.myAgeHint}</p>
             </fieldset>
           )}
           {ready && mode === 'new' && <p className="hint wide">{t.qConsent} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>}
@@ -451,7 +491,7 @@ export function Flow(props: FlowProps) {
           {scanning && <button type="button" className="textlink" data-scan-cancel onClick={cancelScan}>{t.scanCancel}</button>}
           {!ready && !scanStatus && slowConnection() && <p className="hint wide" data-scan-size>{t.scanSize(String(Math.round(scanMegabytes(locale))))}</p>}
           <p className="error" role="alert">{error}</p>
-          <button type="button" className="textlink" data-full onClick={() => { setError(''); setFull(true); scrollTo(0, 0); }}>{ready ? t.qEdit : t.qType}</button>
+          <button type="button" className="textlink" data-full onClick={() => { setError(''); if (ready) setFull(true); else setOneScreen(true); scrollTo(0, 0); }}>{ready ? t.qEdit : t.qType}</button>
           {!ready && <a className="textlink" href="https://www.spotify.com/wrapped/" target="_blank" rel="noopener noreferrer" data-open-wrapped>{t.qOpenWrapped}</a>}
         </form>
       </section>
@@ -469,7 +509,7 @@ export function Flow(props: FlowProps) {
             hint={placeChecked && draft.claim.place && !draftCity(index, draft, 'claim') ? t.placeUnknown : t.placeHint}
             input={{ list: 'cities', onBlur: () => void settlePlace('claim', draft, 'place') }}
           />
-          <SelectField {...countryBinding('claim')} label={t.country} options={countries} empty={t.unknown} />
+          <SelectField {...countryBinding('claim')} label={t.country} options={countries} empty={t.unknown} hint={t.claimCountryHint} />
           {clash}
           <TextField {...bind('claim.age')} label={t.age} numeric hint={t.claimAgeHint} />
           {profile('claim')}
@@ -503,7 +543,7 @@ export function Flow(props: FlowProps) {
       title: t.s4t, intro: t.s4b,
       body: (
         <>
-          <SelectField {...countryBinding('self')} label={t.country} options={countries} empty={t.chooseCountry} />
+          <SelectField {...countryBinding('self')} label={t.country} options={countries} empty={t.chooseCountry} hint={t.myCountryHint} />
           {clash}
           <div className="field">
             <label htmlFor={fieldId('self.place')}><FieldLabel text={t.myPlace} optional /></label>
@@ -571,7 +611,7 @@ export function Flow(props: FlowProps) {
       <form className="form" noValidate data-flow key={`form-${step}`} onSubmit={(e) => void submit(e)}>
         {current.body}
         <p className="error" role="alert">{error}</p>
-        {blocked && !error && <p className="hint wide" data-need-clue>{t.errWhere}</p>}
+        {blocked && !error && <p className="hint wide" data-need-clue>{stepError(step, draft, t)}</p>}
         <div className="flow-nav">
           <button type="button" className="btn-line" data-back onClick={back}>{t.back}</button>
           <div className="go">

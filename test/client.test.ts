@@ -5,7 +5,10 @@ import { notePeople, SEEN_MAX } from '../src/client/people-seen.ts';
 import { attention, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
 import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload } from '../src/client/draft.ts';
+import { canonicalArtist, didYouMean, suggestArtists } from '../src/client/artists.ts';
+import { limitProblem } from '../src/client/limits.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, typedProblem } from '../src/client/draft.ts';
+import { hasTwinClue } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
 import { PUBLIC_INVITE_URL, shareInvitation, xIntent } from '../src/client/invite.ts';
@@ -106,7 +109,7 @@ test('each step of the form names what is missing before it lets you on', () => 
     assert.equal(clue({ country: 'PT' }), null);
     assert.equal(stepError(3, blank, t), null, `${locale}: nothing about yourself is required`);
     assert.equal(stepIsEmpty(3, blank), true, `${locale}: so the step can be skipped`);
-    assert.equal(stepError(3, { ...blank, self: { ...blank.self, age: '17' } }, t), t.errAge, `${locale}: but an age that is given must be valid`);
+    assert.equal(stepError(3, { ...blank, self: { ...blank.self, age: '17' } }, t), t.errRange(t.myAge, 18, 110), `${locale}: but an age that is given must be valid`);
     assert.equal(stepError(5, blank, t), t.errConsentOne, `${locale}: only the one consent is required at the end`);
     assert.equal(stepError(5, { ...blank, adult: true, store: true }, t), null, `${locale}: no contact needed to save`);
     for (let step = 0; step < STEP_COUNT; step++) assert.equal(stepError(step, full, t), null, `${locale}: step ${step + 1} of a complete draft`);
@@ -125,7 +128,7 @@ test('"Save and start searching": the twin\'s cards are enough, nothing about th
   const twin = (claim: Partial<typeof draft.claim>) => ({ ...draft, claim: { ...draft.claim, ...claim } });
   assert.equal(quickSaveError(twin({ a1: 'Neon Heron', a2: 'Paper Orbit' }), t), null, 'two connection artists');
   assert.equal(quickSaveError(twin({ place: 'Lisbon' }), t), null, 'a place');
-  assert.equal(quickSaveError(twin({ place: 'Lisbon', age: '12' }), t), t.errAge, 'a given age must still be valid');
+  assert.equal(quickSaveError(twin({ place: 'Lisbon', age: '12' }), t), t.errRange(t.age, 18, 110), 'a given age must still be valid');
   const payload = toPayload({ ...twin({ country: 'PT' }), adult: true, store: true }, 'en', fileIndex().index);
   assert.equal('contact' in payload, false, 'no contact is asked for');
   assert.equal(payload.self?.country, null);
@@ -361,4 +364,75 @@ test('invite: the post on X carries the text, the public link and the tag, and n
   assert.deepEqual([...u.searchParams.keys()], ['text', 'url', 'hashtags']);
   assert.match(u.searchParams.get('text') ?? '', /Lima, Peru/);
   assert.equal(u.searchParams.get('url'), 'https://wrappedaudiotwin.com/#/add');
+});
+
+const withClaim = (claim: Partial<Draft['claim']>, self: Partial<Draft['self']> = {}): Draft => { const d = blankDraft(); return { ...d, claim: { ...d.claim, ...claim }, self: { ...d.self, ...self }, adult: true, store: true }; };
+
+test('typing a card on one screen: the place and the two artists, and a refusal names the field in every language', () => {
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    assert.deepEqual(typedProblem(withClaim({ place: 'Lisbon', a1: 'Neon Heron', a2: 'Paper Orbit' }), t), null, `${locale}: three fields are enough`);
+    assert.deepEqual(typedProblem(withClaim({ a1: 'Neon Heron', a2: 'Paper Orbit' }), t), { path: 'claim.place', text: t.errTypePlace }, `${locale}: no place`);
+    assert.deepEqual(typedProblem(withClaim({ place: ' , ', a1: 'Neon Heron', a2: 'Paper Orbit' }), t)?.path, 'claim.place', `${locale}: a place of commas is none`);
+    assert.deepEqual(typedProblem(withClaim({ place: 'Lisbon', a2: 'Paper Orbit' }), t), { path: 'claim.a1', text: t.errTypeArtists }, `${locale}: the first artist is missing`);
+    assert.deepEqual(typedProblem(withClaim({ place: 'Lisbon', a1: 'Neon Heron' }), t), { path: 'claim.a2', text: t.errTypeArtists }, `${locale}: the second artist is missing`);
+    assert.deepEqual(typedProblem(withClaim({ place: 'Lisbon', a1: 'The Neon Heron', a2: 'neon  heron' }), t), { path: 'claim.a2', text: t.errTypeSame }, `${locale}: one artist in two spellings is one`);
+    assert.deepEqual(typedProblem(withClaim({ place: 'x'.repeat(81), a1: 'A1', a2: 'A2' }), t), { path: 'claim.place', text: t.errLong(t.twinPlace, 80) }, `${locale}: too long, with its limit`);
+  }
+});
+
+test('a field the server would refuse is named by what the form calls it, so the person is not told only "check your details"', () => {
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    const problem = (claim: Partial<Draft['claim']>, self: Partial<Draft['self']> = {}, paths?: Parameters<typeof limitProblem>[2]) => limitProblem(withClaim(claim, self), t, paths);
+    assert.deepEqual(problem({ shared: '99' }), { path: 'claim.shared', text: t.errRange(t.linkShared, 0, 50) }, `${locale}: shared artists above 50`);
+    assert.deepEqual(problem({ plays: '100001' }), { path: 'claim.plays', text: t.errRange(t.plays, 0, 100_000) }, `${locale}: plays`);
+    assert.deepEqual(problem({ age: '17' }), { path: 'claim.age', text: t.errRange(t.age, 18, 110) }, `${locale}: the twin's age`);
+    assert.deepEqual(problem({}, { age: '120' }), { path: 'self.age', text: t.errRange(t.myAge, 18, 110) }, `${locale}: one's own age is another field`);
+    assert.equal(problem({ shared: 'abc' })?.path, 'claim.shared', `${locale}: letters in a number would leave as nothing and the field would silently stay empty`);
+    assert.equal(problem({ genre: 'g'.repeat(81) })?.text, t.errLong(t.linkGenre, 80), `${locale}: a genre`);
+    assert.equal(problem({}, { songs: `Fine – Song\n${'s'.repeat(241)}` })?.path, 'self.songs', `${locale}: one long line in a list`);
+    assert.equal(limitProblem({ ...withClaim({}), alias: 'a'.repeat(41) }, t)?.path, 'alias', `${locale}: the name`);
+    assert.equal(problem({ shared: '99', age: '17' }, {}, ['claim.age'])?.path, 'claim.age', `${locale}: only the asked fields count`);
+    assert.equal(limitProblem(withClaim({ place: 'Lisbon', age: '33', shared: '50', plays: '100000', a1: 'Neon Heron', a2: 'Paper Orbit' }, { age: '110' }), t), null, `${locale}: the limits themselves are fine`);
+    // Each step names its own fields before it lets the person on.
+    assert.equal(stepError(1, withClaim({ shared: '99' }), t), t.errRange(t.linkShared, 0, 50), `${locale}: step two`);
+    assert.equal(stepError(2, withClaim({ place: 'Lisbon', plays: '100001' }), t), t.errRange(t.plays, 0, 100_000), `${locale}: step three`);
+    assert.equal(quickSaveError(withClaim({ place: 'Lisbon', shared: '99' }), t), t.errRange(t.linkShared, 0, 50), `${locale}: saving from step one passes the step it skipped`);
+    assert.equal(quickSaveError(withClaim({ place: 'Lisbon' }, { age: '17' }), t), t.errRange(t.myAge, 18, 110), `${locale}: the one-screen way asks for one's own age`);
+  }
+});
+
+test('the form lets through exactly the cards the server takes: a clue the server would not count is no clue here either', () => {
+  const t = MESSAGES.en;
+  const cases: Partial<Draft['claim']>[] = [
+    {}, { place: 'Lisbon' }, { place: ' ,, ' }, { place: '\u0007' }, { country: 'PT' },
+    { a1: 'Neon Heron', a2: 'Paper Orbit' }, { a1: 'Neon Heron', a2: 'neon heron' }, { a1: 'Neon  Heron', a2: 'Neon Heron' }, { a1: 'Neon\u0007Heron', a2: 'neon heron' }, { a1: 'Neon Heron' },
+    { songT: 'Afterlight', songA: 'Neon Heron' }, { songT: 'Afterlight' }, { giftT: 'Afterlight', giftA: ' ' }, { giftT: 'Afterlight', giftA: 'Neon Heron' },
+  ];
+  for (const claim of cases) {
+    const draft = withClaim(claim);
+    const server = ((): boolean => { try { normalizeEntry(toPayload(draft, 'en', fileIndex().index)); return true; } catch { return false; } })();
+    assert.equal(hasTwinClue(draft.claim), server, `${JSON.stringify(claim)}: form and server agree`);
+    assert.equal(quickSaveError(draft, t) === null, server, `${JSON.stringify(claim)}: and so does the button`);
+  }
+});
+
+test('artists are suggested from the cards\' own spellings, taken over when typed otherwise, and a slip of a letter is noticed', () => {
+  const known = ['Bring Me The Horizon', 'Beach House', 'Beyoncé', 'Bad Bunny', 'The Weeknd', 'Karol G'];
+  assert.deepEqual(suggestArtists(known, 'be'), ['Beach House', 'Beyoncé'], 'what starts like the text');
+  assert.deepEqual(suggestArtists(known, 'bu'), ['Bad Bunny'], 'or a word that does');
+  assert.deepEqual(suggestArtists(known, 'b'), [], 'one letter suggests nothing');
+  assert.deepEqual(suggestArtists(known, 'beach house'), [], 'an exact spelling needs no suggestion');
+  assert.deepEqual(suggestArtists(known, 'be', 1), ['Beach House'], 'at most as many as asked');
+  assert.equal(canonicalArtist(known, 'bring me the horizon'), 'Bring Me The Horizon', 'the spelling the other cards use');
+  assert.equal(canonicalArtist(known, 'beyonce'), 'Beyoncé');
+  assert.equal(canonicalArtist(known, 'Weeknd'), 'The Weeknd', 'also without the leading "the", as matching reads it');
+  assert.equal(canonicalArtist(known, '  Unlisted Band '), 'Unlisted Band', 'an artist nobody listed stays as typed');
+  assert.equal(canonicalArtist([], 'Neon Heron'), 'Neon Heron', 'with no list at all the field is a plain field');
+  assert.equal(didYouMean(known, 'Beach Hous'), 'Beach House', 'a dropped letter');
+  assert.equal(didYouMean(known, 'Bad Bunyn'), 'Bad Bunny', 'a swapped one');
+  assert.equal(didYouMean(known, 'Beach House'), null, 'a listed name is right');
+  assert.equal(didYouMean(known, 'Unlisted Band'), null, 'nothing is near');
+  assert.equal(didYouMean(known, 'Bad'), null, 'too short to guess');
 });

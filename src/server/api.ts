@@ -12,7 +12,7 @@ import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
 import { answersCandidate, buildStats, CANDIDATE_SLACK, couldDescribe, pairKey, plausible, prepare, same, score, statusFor, strong, threshold } from '../domain/match.ts';
 import { listed, MAX_OFFSET, MAX_QUERY, peopleFor, profileFor } from '../domain/people.ts';
 import type { Stats } from '../domain/match.ts';
-import { standOf } from '../domain/stand.ts';
+import { artistNames, standOf } from '../domain/stand.ts';
 import type { Snapshot, Store } from './store.ts';
 
 const RETENTION_DAYS = 180;
@@ -40,6 +40,8 @@ const CONFIRM_MAILS_PER_ADDRESS_DAY = 3, HELLO_MAILS_PER_ADDRESS_DAY = 3, MAILS_
 const ANSWER_TRIES_PER_CARD_DAY = 10;
 /** Saves of the whole card per card and hour. Anyone who changes their own facts and reads back what that shows is probing other people's cards. */
 const SAVES_PER_HOUR = 10;
+/** The artist list is fetched once per visit to the form and cached by the CDN; this only stops a script that asks over and over. */
+const ARTISTS_PER_HOUR = 120;
 /** Reports per person and day. */
 const REPORTS_PER_DAY = 10;
 
@@ -147,7 +149,7 @@ const CANDIDATE_MAILS = 5;
 
 export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CARDS_PER_HOUR, mailsPerHour = 5 }: ApiOptions): Api {
   // Derived data, valid for one generation of the snapshot.
-  let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] } } = { gen: -1 };
+  let derived: { gen: number; stats?: Stats; pulse?: { entries: number; cells: PulseCell[] }; artists?: string[] } = { gen: -1 };
   let lastPurge = 0;
 
   async function handle(req: ApiRequest): Promise<ApiResponse> {
@@ -305,6 +307,12 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return reply(201, { token, mail });
     }
     if (route === 'GET /api/pulse') return reply(200, { ...(memo().pulse ??= pulseOf(db)), stand: standOf(db.entries.values(), db.created, db.verdicts, now), mail: send.ready }, PULSE_CACHE);
+    // The names the form suggests while someone types: the same for everyone, so the CDN may answer it. The page filters
+    // it itself, which also means that what a person types never reaches the server.
+    if (route === 'GET /api/artists') {
+      if (!(await store.allow(`ar:${ip}`, ARTISTS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests. Try again in an hour.');
+      return reply(200, { artists: memo().artists ??= artistNames(db.entries.values()) }, PULSE_CACHE);
+    }
     // Cookieless funnel: the page names a step, the server adds one to a public counter. Nothing about the caller is kept.
     if (route === 'POST /api/count') {
       const event = isRecord(req.body) ? req.body.event : undefined;

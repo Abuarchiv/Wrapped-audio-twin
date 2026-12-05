@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { standOf } from '../src/domain/stand.ts';
+import { artistNames, standOf } from '../src/domain/stand.ts';
 import type { Verdict } from '../src/domain/match.ts';
 import type { Sign, StoredEntry } from '../src/domain/types.ts';
 
@@ -58,3 +58,14 @@ test('Stand: star sign, listening time and age only speak for a crowd', () => {
   assert.deepEqual([crowd.sign, crowd.age, crowd.listen], ['leo', 25, null]);
 });
 const SIGN_REST: Sign[] = ['aries', 'taurus', 'gemini', 'cancer', 'libra', 'scorpio'];
+
+test('Artist names for suggestions: the floor of the public totals, one spelling, the most named first', () => {
+  const cards = [
+    ...many(5, (i) => card(`a${i}`, { artists: [i < 2 ? 'rosalía' : 'Rosalía'], link: ['Trueno'] })),
+    ...many(4, (i) => card(`b${i}`, { artists: ['Only Four'] })),
+    ...many(6, (i) => card(`c${i}`, { link: ['Trueno', 'x'.repeat(41)] })),
+  ];
+  assert.deepEqual(artistNames(cards), ['Trueno', 'Rosalía'], 'four cards are too few to name, a name too long for an artist never shows, and the spelling is the one the totals use');
+  assert.deepEqual(artistNames(cards, 1), ['Trueno'], 'the list is cut at its limit');
+  assert.deepEqual(artistNames(many(4, (i) => card(`d${i}`, { artists: ['Trueno'] }))), [], 'nothing below the floor, whatever the limit');
+});

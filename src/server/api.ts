@@ -281,6 +281,9 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       // would silence the mails that complete a twin ("yes", "mutual", "message").
       if (kind === 'hello' && !(await store.allow(`mh:${receiver(row.email)}`, HELLO_MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return false;
       if (!(await store.allow(`mt:${receiver(row.email)}`, MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return false;
+      // The slots are spent before the mark below, so a request that then loses the mark to another one has used a slot
+      // without a mail. That only happens when two requests tell the same person at once, and it errs towards fewer mails:
+      // taking the slot after the mark would leave a marked event unmailed whenever the cap refused it.
       // The mark goes first, and the mail only if this request set it: of two requests telling the same event at once only
       // one sends. The mark is written only onto the row as it was read (see markTold), so an address that was unsubscribed,
       // deleted or changed while this ran stays so. Another event marked meanwhile: read again and add to that.

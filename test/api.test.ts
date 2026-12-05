@@ -81,6 +81,24 @@ test('API: a valid key whose card this instance has not loaded is told to try ag
   }
 });
 
+test('API: a bio stored before the filter grew stricter does not block saving the card, which does not edit it', async () => {
+  const s = await startApi();
+  try {
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, bio: 'night owl' })).json;
+    const { id, ...entry } = [...(await s.store.sync()).entries.values()][0]!;
+    await s.store.update(id, { ...entry, bio: 'call 0151/2345/67/89' }, Date.now()); // as an older filter let it in
+    // The edit form sends back the bio it loaded; the server keeps the stored one and judges only what the form edits.
+    assert.equal((await s.call('PUT', '/api/me', { ...ANA, alias: 'Ana B', bio: 'call 0151/2345/67/89' }, token)).code, 200);
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.deepEqual([me.entry.alias, me.entry.bio], ['Ana B', 'call 0151/2345/67/89']);
+    const refused = await s.call<ErrorResponse>('PUT', '/api/me', { ...ANA, alias: '0151/2345/67/89' }, token);
+    assert.equal(refused.code, 400);
+    assert.match(refused.json.error, /Name/, 'a number in the name is refused and named');
+  } finally {
+    await s.close();
+  }
+});
+
 test('API: saving the card from an edit form that was opened earlier does not list the card again or bring back an old bio', async () => {
   const s = await startApi();
   try {

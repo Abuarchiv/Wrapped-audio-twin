@@ -499,7 +499,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (route === 'PUT /api/me') {
       // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it
       // loaded earlier, so an edit tab that stayed open would list again someone who switched it off in the meantime.
-      const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio, advance: u.advance };
+      // The bio it sends back is not judged either: one stored before a stricter filter would otherwise block every edit.
+      const entry = { ...normalizeEntry(isRecord(req.body) ? { ...req.body, bio: null } : req.body), visible: u.visible, bio: u.bio, advance: u.advance };
       if (!(await store.allow(`put:${u.id}`, SAVES_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
       await store.update(u.id, entry, now);

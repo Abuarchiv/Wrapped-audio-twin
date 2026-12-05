@@ -2103,7 +2103,7 @@ test('a yes given in advance: a card that mirrors mine without doubt connects at
   const sent: string[] = [];
   form.on('request', (r) => { if (r.method() === 'POST' && /\/api\/entries\/$/.test(r.url())) sent.push(r.postData() ?? ''); });
   await form.goto('/');
-  await form.locator('.drop a[href="#/add?type"]').first().click();
+  await sixSteps(form); // the choice sits on the last step of the long form, which the typed screen of a new card leaves to "Edit the card"
   await form.fill('#f-claim-place', 'Reykjav');
   const option = form.locator('#cities option[value^="Reykjav" i]').first();
   await option.waitFor({ state: 'attached' });

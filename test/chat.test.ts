@@ -87,3 +87,17 @@ test('chat messages: phone numbers split by slashes, commas, colons, stars or un
   for (const refused of ['128/140/170 bpm', 'Rang 1.000/10.000']) assert.equal(checkMessage(refused), null, `${refused}: nine digits, as a number`);
   for (const open of ['612,345,678', '0151, 2345, 6789', '0151;2345;6789']) assert.equal(checkMessage(open), open, `${open}: written like a count, a list or with a mark not counted`);
 });
+
+test('the filter takes time in step with the text: long whitespace beside a letter beyond Latin-1 does not make it slow', () => {
+  const fill = (unit: string, n: number): string => unit.repeat(Math.ceil(n / unit.length)).slice(0, n);
+  const hostile = [MAX_MESSAGE, 2000].flatMap((n) => [
+    `ł${fill(' ', n - 2)}x`, `ş${fill('\t', n - 2)}x`, `ł${fill('\n', n - 2)}x`, fill('　', n), `😏${fill(' ', n - 3)}x`, fill(`1${' '.repeat(60)}`, n), fill(`ł1/1${' '.repeat(40)}`, n),
+  ]);
+  const median = (text: string): number => {
+    pointsElsewhere(text);
+    const runs = Array.from({ length: 50 }, () => { const start = performance.now(); pointsElsewhere(text); return performance.now() - start; }).sort((a, b) => a - b);
+    return runs[25]!;
+  };
+  // Measured: medians of 0.06 ms or less, against 14 to 350 ms before the look-arounds were bounded.
+  for (const text of hostile) assert.ok(median(text) < 2, `${JSON.stringify(text.slice(0, 12))}… (${text.length} characters)`);
+});

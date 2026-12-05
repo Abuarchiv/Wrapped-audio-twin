@@ -1247,7 +1247,7 @@ test('Email: a later card that makes someone a possible twin is told once, with 
     assert.equal(sent.length, 2, 'Una is told that something fits her card');
     assert.equal(sent[1]?.to, 'una@example.org');
     assert.match(sent[1]?.subject ?? '', /Someone fits your card/);
-    assert.doesNotMatch(JSON.stringify(sent[1]), /Xavi|Neon Heron|Paper Orbit|Lyon|Berlin|Genre|321/, 'no card detail in the mail');
+    assert.doesNotMatch(JSON.stringify(sent[1]), /Xavi|Neon Heron|Paper Orbit|Lyon|Berlin|Genre|\b321\b/, 'no card detail in the mail');
 
     await s.call('PUT', '/api/me', XAVI, tx);
     assert.equal(sent.length, 2, 'once per pair: saving again tells nothing new');

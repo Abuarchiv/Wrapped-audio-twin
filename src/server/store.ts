@@ -64,6 +64,8 @@ const CHAT_KEEP = 200;
 // Timestamps come from the instances' clocks. This is how far they may drift apart without a reload missing a change.
 const OVERLAP_MS = 120_000;
 const DAY_MS = 86_400_000;
+/** How long a request id of a new card brings back the card it saved: long enough for any retry, short because until then it is as good as the key. */
+export const SAVE_RETRY_MS = DAY_MS;
 /** How often an instance deletes expired rate-limit rows. */
 const PRUNE_MS = 60_000;
 /** Cards deleted per statement, and the most cards one purge run takes on. */
@@ -143,17 +145,19 @@ export interface Store {
   /** Brings the in-memory view up to date and returns it. */
   sync(): Promise<Snapshot>;
   idByToken(tokenHash: string): Promise<string | null>;
-  /** Returns whether the card was written: false when a card with this id (a save sent again) is already stored. */
-  insert(id: string, tokenHash: string, entry: Entry, now: number): Promise<boolean>;
   /**
-   * Takes the request id `rid` (a hash) for this save. A save that holds it since `since` keeps it: then that save is
-   * returned, and null when it was taken now. Two saves that arrive together get one answer between them.
+   * Returns whether the card was written: false when a card with this id (a save sent again) is already stored, or, with
+   * `rid`, when that request id no longer holds the card (it was deleted meanwhile, see `removeMany`).
    */
-  claimSave(rid: string, row: SaveRow, now: number, since: number): Promise<SaveRow | null>;
+  insert(id: string, tokenHash: string, entry: Entry, now: number, rid?: string): Promise<boolean>;
+  /**
+   * Takes the request id `rid` (a hash) for this save. A save that holds it from the last `SAVE_RETRY_MS` keeps it: then
+   * that save is returned (with `sealed` empty when its card was deleted), and null when it was taken now. Two saves that
+   * arrive together get one answer between them.
+   */
+  claimSave(rid: string, row: SaveRow, now: number): Promise<SaveRow | null>;
   /** Gives back a request id this save took and then did not use (the limit refused the card). */
   releaseSave(rid: string, id: string): Promise<void>;
-  /** Forgets the request ids of saves made before `before`. */
-  dropSaves(before: number): Promise<void>;
   update(id: string, entry: Entry, now: number): Promise<void>;
   remove(id: string): Promise<void>;
   /** Removes every card that was neither changed nor visited since `cutoff`. Returns how many. */
@@ -298,7 +302,9 @@ export async function openStore(db: Driver): Promise<Store> {
       const pairs = batch.map(() => 'pair LIKE ? OR pair LIKE ?').join(' OR '), like = batch.flatMap((id) => [`${id}:%`, `%:${id}`]);
       await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
-      await db.all(`DELETE FROM saves WHERE id IN (${marks})`, batch);
+      // The request ids of these cards stay until their day is over, emptied: the key and the hash of the card go now, and a
+      // save sent again is told the card was deleted instead of bringing it back (`insert` checks this mark).
+      await db.all(`UPDATE saves SET sealed = '', digest = '' WHERE id IN (${marks})`, batch);
       for (const table of ['messages', 'flags', 'hellos', 'verdicts', 'advances']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
       await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
       change((into) => forget(into, new Set(batch)));
@@ -313,8 +319,12 @@ export async function openStore(db: Driver): Promise<Store> {
     sync,
     remove,
     idByToken: async (tokenHash) => (await db.all<{ id: string }>('SELECT id FROM entries WHERE token_hash = ?', [tokenHash]))[0]?.id ?? null,
-    async insert(id, tokenHash, entry, now) {
-      const written = await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', [id, tokenHash, JSON.stringify(entry), now, now]);
+    async insert(id, tokenHash, entry, now, rid) {
+      const values = [id, tokenHash, JSON.stringify(entry), now, now];
+      const written = rid === undefined
+        ? await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', values)
+        // Only while the request id still holds the card: a retry that runs into a deletion must not bring the card back.
+        : await db.all("INSERT INTO entries SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE EXISTS (SELECT 1 FROM saves WHERE rid = ? AND id = ? AND sealed <> '') ON CONFLICT DO NOTHING RETURNING id", [...values, rid, id]);
       if (written.length === 0) {
         // A save sent again. The one it repeats may have broken right after its INSERT, before the revision moved: move it
         // now, and read anew, so that this instance and every other one load the card that is there.
@@ -326,7 +336,10 @@ export async function openStore(db: Driver): Promise<Store> {
       await bump();
       return true;
     },
-    async claimSave(rid, row, now, since) {
+    async claimSave(rid, row, now) {
+      const since = now - SAVE_RETRY_MS;
+      // Every save clears the ids whose day is over, so a sealed key never outlives its day by more than the next save.
+      await db.all('DELETE FROM saves WHERE at < ?', [since]);
       for (let attempt = 0; attempt < 3; attempt++) {
         // One statement takes the id, or leaves it to the save that holds it: requests that arrive together cannot both win.
         // A hold older than `since` is over and is taken like a free id.
@@ -342,7 +355,6 @@ export async function openStore(db: Driver): Promise<Store> {
       throw new Error('A request id could not be taken');
     },
     async releaseSave(rid, id) { await db.all('DELETE FROM saves WHERE rid = ? AND id = ?', [rid, id]); },
-    async dropSaves(before) { await db.all('DELETE FROM saves WHERE at < ?', [before]); },
     async update(id, entry, now) {
       await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ?', [JSON.stringify(entry), now, id]);
       change((into) => { into.entries.set(id, { ...entry, id }); });
@@ -358,6 +370,7 @@ export async function openStore(db: Driver): Promise<Store> {
       await removeMany(old.map((r) => r.id));
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
+      await db.all('DELETE FROM saves WHERE at < ?', [Date.now() - SAVE_RETRY_MS]); // a request id is kept for its day only
       return old.length;
     },
     async setVerdict(pair, person, confirm, share, now, early = false) {

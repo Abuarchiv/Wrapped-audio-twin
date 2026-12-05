@@ -1538,9 +1538,13 @@ test('Saving: the database keeps neither the key nor the request id, only what c
     const everything = JSON.stringify([...await driver.all('SELECT * FROM entries'), ...await driver.all('SELECT * FROM saves')]);
     for (const secret of [token, request, Buffer.from(token, 'base64url').toString('hex'), Buffer.from(request, 'base64url').toString('hex')]) assert.equal(everything.includes(secret), false);
     assert.equal((await driver.all<{ token_hash: string }>('SELECT token_hash FROM entries'))[0]?.token_hash, createHash('sha256').update(token).digest('hex'));
-    // Deleting the card takes its request row along: nothing is left that a replay could bring back.
+    // Deleting the card empties its request row at once: no key and no hash of the card are left, only the mark that a
+    // save sent again must not bring the card back.
     assert.equal((await api({ method: 'DELETE', path: '/api/me', ip: '10.1.1.1', body: undefined, authorization: `Bearer ${token}` })).status, 200);
-    assert.deepEqual(await driver.all('SELECT * FROM saves'), []);
+    assert.deepEqual((await driver.all<{ sealed: string; digest: string }>('SELECT sealed, digest FROM saves')).map((r) => [r.sealed, r.digest]), [['', '']]);
+    const replay = await api({ method: 'POST', path: '/api/entries', ip: '10.1.1.1', body: { ...ANA, request } });
+    assert.deepEqual([replay.status, (replay.body as ErrorResponse).code], [410, 'unauthorized'], 'told that the card is gone, without a key that opens nothing');
+    assert.deepEqual(await driver.all('SELECT id FROM entries'), [], 'the deleted card does not come back');
   } finally {
     await store.close();
   }
@@ -1649,5 +1653,62 @@ test('Saving: a request id is honoured for a day; after that it opens nothing, a
     assert.deepEqual(await driver.all('SELECT * FROM saves'), [], 'nothing older than a day is kept');
   } finally {
     await store.close();
+  }
+});
+
+test('Saving: a save sent again writes nothing and works nothing out again, and has a cap of its own', async () => {
+  const s = await startApi();
+  try {
+    const request = requestId();
+    assert.equal((await s.call('POST', '/api/entries', { ...ANA, request })).code, 201);
+    const rev = async (): Promise<number> => (await s.call<{ rev: number }>('GET', '/api/health')).json.rev;
+    const before = await rev(), codes: number[] = [];
+    for (let i = 0; i < 300; i++) codes.push((await s.call('POST', '/api/entries', { ...ANA, request })).code);
+    assert.ok(await rev() - before <= 1, `the revision moved by ${await rev() - before}`);
+    assert.deepEqual([codes.filter((c) => c === 201).length, codes.filter((c) => c === 429).length], [120, 180], '120 repeats an hour per connection, then 429');
+    assert.equal((await s.store.sync()).entries.size, 1);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Saving: a retry that runs into the deletion of its card does not bring the card back', async (t) => {
+  const inner = await sqliteDriver(':memory:');
+  let deleteNow: (() => Promise<void>) | null = null;
+  // The retry has found the card and is about to make sure it is stored, when its owner deletes it.
+  const store = await openStore({ all: async (sql, params) => {
+    if (deleteNow && sql.startsWith('INSERT INTO entries SELECT')) { const go = deleteNow; deleteNow = null; await go(); }
+    return inner.all(sql, params);
+  }, close: () => inner.close() });
+  const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost' });
+  t.mock.method(console, 'error', () => {});
+  try {
+    const request = requestId();
+    const { token } = (await api({ method: 'POST', path: '/api/entries', ip: '10.6.6.6', body: { ...ANA, request } })).body as CreateEntryResponse;
+    const [id] = (await store.sync()).entries.keys();
+    // As on an instance that has not loaded the card yet: the retry takes the way that stores it.
+    (await store.sync()).entries.delete(id ?? '');
+    deleteNow = () => store.remove(id ?? '');
+    const retry = await api({ method: 'POST', path: '/api/entries', ip: '10.6.6.6', body: { ...ANA, request } });
+    assert.deepEqual([retry.status, (retry.body as ErrorResponse).code], [410, 'unauthorized']);
+    assert.equal(JSON.stringify(retry.body).includes(token), false);
+    assert.deepEqual(await inner.all('SELECT id FROM entries'), [], 'no card came back');
+  } finally {
+    await store.close();
+  }
+});
+
+test('Saving: a double tap with an address sends one confirmation mail', async () => {
+  const sent: Mail[] = [];
+  const s = await startApi({ send: async (m) => { await new Promise((r) => setTimeout(r, 20)); sent.push(m); } });
+  try {
+    const request = requestId();
+    const both = await Promise.all([1, 2].map(() => s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, email: 'tap@example.org', request })));
+    assert.deepEqual(both.map((r) => r.code), [201, 201]);
+    assert.equal(both[0]?.json.token, both[1]?.json.token);
+    assert.equal(sent.length, 1, 'one confirmation');
+    assert.ok(both.some((r) => r.json.mail === 'asked'));
+  } finally {
+    await s.close();
   }
 });

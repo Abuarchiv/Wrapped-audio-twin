@@ -233,6 +233,7 @@ export const it: Messages = {
   candText: 'Queste schede descrivono qualcuno che potresti essere tu. Se sei tu, la tua scheda di collegamento nomina due artisti. Scrivi il secondo per rivendicarla.',
   candAsk: (artist: string): string => `La sua scheda di collegamento inizia con ${artist}. Quale artista viene dopo?`,
   candOwnText: 'Questa scheda potrebbe descrivere te. Se sei tu, basta un tocco: la risposta è sulla tua scheda di collegamento.',
+  candEcho: 'Su questi punti la scheda dice lo stesso che hai detto tu di te:',
   candOwnAsk: (a: string, b: string): string => `La sua scheda di collegamento inizia con ${a}. Sulla tua, dopo viene ${b}.`,
   candLabel: 'Secondo artista',
   candYes: 'Sono io',

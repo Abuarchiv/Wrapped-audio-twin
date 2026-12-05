@@ -614,15 +614,33 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
     const song = hasGift(x.claim) && (extra || (!r.cardAgree && compared));
     return {
       pair: pairKey(u.id, x.id),
-      // Only what x's Wrapped says about u (data about u) and, for the artist question, the first connection artist. Never
-      // the second artist, the shared-artist count, genre, songs, the gift, never anything x says about themselves.
-      card: { country: x.claim.country, place: x.claim.place?.label ?? null, age: x.claim.age, sign: x.claim.sign, listen: x.claim.listen, joined: x.claim.joined },
+      card: echo(u.self, x.claim, r),
       ask: song ? 'song' : 'artist',
       artist: song ? '' : x.claim.link.artists[0] ?? '',
-      checks: Object.fromEntries(r.fields.filter((f) => DEMO.has(f.f)).map((f) => [f.f, f.o])),
+      checks: Object.fromEntries(r.fields.filter((f) => DEMO.has(f.f) && f.o === 'agree').map((f) => [f.f, f.o])),
     };
   });
   return { links: result, candidates: offered, search: { hasRareDetail: claimHasRareDetail(u.claim), entries: st.n } };
+}
+
+/**
+ * What an offer shows of the card that might describe `u`: `u`'s own basics, each only where the card says the same about
+ * its twin (by the matcher's own "agree"), and nothing where it says something else or nothing. A real twin sees their own
+ * facts confirmed; anyone else learns nothing they did not type. Showing the card's own values handed a stranger whose card
+ * merely shared the person's music the twin's facts, and with them a card that mirrors the person's. Never the second
+ * artist, the shared-artist count, genre, songs, the gift, never anything the card's owner says about themselves.
+ */
+function echo(own: SelfCard, claim: ClaimCard, r: Score): Candidate['card'] {
+  const agrees = (f: string): boolean => r.fields.some((x) => x.f === f && x.o === 'agree');
+  const joined = own.joined && agrees('joined') ? { y: own.joined.y, m: claim.joined?.m ? own.joined.m : null } : null;
+  return {
+    country: agrees('country') ? own.country : null,
+    place: agrees('place') ? own.place?.label ?? null : null,
+    age: agrees('age') ? own.age : null,
+    sign: agrees('sign') ? own.sign : null,
+    listen: agrees('listen') ? own.listen : null,
+    joined,
+  };
 }
 
 /** Does the card name two different connection artists? Only then can it be offered with a check question. */

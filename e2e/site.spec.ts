@@ -1224,6 +1224,10 @@ test('right after saving, a card that might be the twin comes first, and claimin
   await expect(page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.candTitle);
   const card = page.locator('[data-twin-none] .link-card', { hasText: one });
   await expect(card, 'the other artist of her own connection card is the answer').toContainText(MESSAGES.en.candOwnAsk(one, two));
+  // Of what his card says about her, only what she typed herself: her country, age and sign, not the Berlin she left out.
+  await expect(card).toContainText(MESSAGES.en.candEcho);
+  await expect(card.locator('.facts li')).toHaveCount(3);
+  await expect(card, 'a place she did not type').not.toContainText('Berlin');
   await expect(card.locator('input'), 'nothing to type').toHaveCount(0);
   await card.locator('[data-cand-yes]').click();
   await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();

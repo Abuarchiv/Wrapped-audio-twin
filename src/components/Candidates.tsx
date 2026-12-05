@@ -32,8 +32,9 @@ export function ownAnswer(shown: string, own: readonly string[] | undefined): st
 }
 
 /**
- * Cards that might describe this person but fit too loosely to be shown as a match. Each shows what that card says
- * about its twin and, for the artist question, the first connection artist. Only someone who has the real connection
+ * Cards that might describe this person but fit too loosely to be shown as a match. Each shows which of this person's own
+ * facts the card says the same about (never what it says otherwise) and, for the artist question, the first connection
+ * artist. Only someone who has the real connection
  * card can name the second. A card that only describes this person asks for the gifted song and has a panel of its own,
  * so that nothing on the page says "your twin" about it.
  */
@@ -93,7 +94,9 @@ function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit
   };
   return (
     <article className="link-card" aria-label={song ? t.candOneTitle : t.candTitle}>
-      <FactList rows={rows} />
+      {/* Only the viewer's own facts the card agrees with: with none, there is nothing to show, and the question carries it. */}
+      {rows.length > 0 && <p className="quiet">{t.candEcho}</p>}
+      {rows.length > 0 && <FactList rows={rows} />}
       <form className="notify" noValidate onSubmit={submit}>
         <p className="quiet">{song ? t.candSongAsk : typing ? t.candAsk(candidate.artist) : t.candOwnAsk(candidate.artist, known)}</p>
         <div className="row">

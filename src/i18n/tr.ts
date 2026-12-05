@@ -232,6 +232,7 @@ export const tr: Messages = {
   candText: 'Bu kartlar sen olabilecek birini anlatıyor. Sensen, kendi bağlantı kartında iki sanatçı yazıyor. Sahiplenmek için ikincisini yaz.',
   candAsk: (artist: string): string => `Onların bağlantı kartı ${artist} ile başlıyor. Sıradaki sanatçı kim?`,
   candOwnText: 'Bu kart seni anlatıyor olabilir. Sensen tek dokunuş yeter: cevap kendi bağlantı kartında.',
+  candEcho: 'Kart şu konularda kendin hakkında söylediklerinle aynı şeyi söylüyor:',
   candOwnAsk: (a: string, b: string): string => `Onların bağlantı kartı ${a} ile başlıyor. Seninkinde sıradaki ${b}.`,
   candLabel: 'İkinci sanatçı',
   candYes: 'Bu benim',

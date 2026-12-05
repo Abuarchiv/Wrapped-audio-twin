@@ -395,11 +395,11 @@ test('candidates: Una is offered Xavi\'s card with the first artist only, never 
     assert.equal(me.status.candidates.length, 1);
     const [c] = me.status.candidates;
     assert.equal(c?.artist, 'Paper Orbit');
-    assert.equal(c?.card.age, 29);
-    assert.equal(c?.card.place, 'Berlin');
+    // Xavi's card names Berlin too; Una typed no place, so only what she typed and his card says the same about shows.
+    assert.deepEqual(c?.card, { country: 'DE', place: null, age: 29, sign: 'pisces', listen: null, joined: null });
     // Without the pair id: it is random hex, and now and then contains "321" by chance.
     const shown = JSON.stringify(me.status.candidates, (key, value: unknown) => (key === 'pair' ? undefined : value));
-    for (const secret of ['Neon Heron', 'Xavi', 'xavi', 'Lyon', 'Genre', '321', '"shared"', 'example.org']) assert.ok(!shown.includes(secret), `no ${secret} in the candidate`);
+    for (const secret of ['Neon Heron', 'Xavi', 'xavi', 'Lyon', 'Berlin', 'Genre', '321', '"shared"', 'example.org']) assert.ok(!shown.includes(secret), `no ${secret} in the candidate`);
     // The rest of the response has nothing of Xavi either (Una's own card naturally names her own artists).
     assert.equal(JSON.stringify({ ...me.status, candidates: [] }).includes('Xavi'), false);
     // Xavi sees nothing of Una before she answers.

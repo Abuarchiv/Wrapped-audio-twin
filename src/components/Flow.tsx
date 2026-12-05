@@ -364,14 +364,14 @@ export function Flow(props: FlowProps) {
   });
   useEffect(() => { addEventListener('paste', pasted); return () => removeEventListener('paste', pasted); }, []);
   // Someone who opens the page to pick screenshots will pick them: load the reading tool while they look for the pictures,
-  // unless the connection is one where 6 MB should wait for a tap.
+  // unless the connection is one where 6 MB should wait for a tap. Someone who chose to type picks none.
   useEffect(() => {
-    if (mode !== 'new' || slowConnection()) return;
+    if (mode !== 'new' || typing || slowConnection()) return;
     const idle = (globalThis as { requestIdleCallback?: (run: () => void) => number }).requestIdleCallback;
     const timer = idle ? undefined : setTimeout(() => warmScan(locale), 1500);
     const handle = idle?.(() => warmScan(locale));
     return () => { if (timer) clearTimeout(timer); if (handle !== undefined) (globalThis as { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback?.(handle); };
-  }, [mode, locale]);
+  }, [mode, typing, locale]);
   // Screenshots dropped on the home page: read them as soon as the form is open.
   useEffect(() => {
     const files = mode === 'new' ? takeScreenshots() : null;

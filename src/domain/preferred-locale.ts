@@ -25,6 +25,13 @@ export const COUNTRY_LOCALE: ReadonlyMap<string, Locale> = new Map(
   (Object.entries(COUNTRIES) as [Locale, string][]).flatMap(([locale, codes]) => codes.split(' ').map((code) => [code, locale] as const)),
 );
 
+/**
+ * The language a post for a twin in `country` is written in: that country's everyday language where it is one of ours,
+ * otherwise English. Unlike the visitor's language this never falls back to the device: the writer's device says
+ * nothing about what the twin reads.
+ */
+export const twinLocale = (country: string | null | undefined): Locale => COUNTRY_LOCALE.get((country ?? '').toUpperCase()) ?? DEFAULT_LOCALE;
+
 /** The first of our languages in an Accept-Language header, in the order of preference the browser states. */
 export function acceptedLocale(header: string | null | undefined): Locale | null {
   const ranked = (header ?? '').split(',').map((part, position) => {

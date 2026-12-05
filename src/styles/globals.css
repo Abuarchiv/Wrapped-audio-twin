@@ -328,6 +328,21 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .invite { display: grid; gap: 1rem; }
 /* What posting or saving the card did, readable at a glance. */
 .invite .status-live { font-size: 1rem; font-weight: 600; text-align: center; }
+/* The networks are quiet ghosts under the one main button: a row that wraps, never a row of chips. */
+.invite .nets { gap: 0.5rem; justify-content: center; }
+.invite .nets .btn-line { min-height: 2.5rem; padding: 0 1rem; font-size: 0.86rem; }
+/* A network link has no address until the words are final; it looks as a disabled button does. */
+.invite .nets .btn-line[aria-disabled="true"] { opacity: 0.35; cursor: not-allowed; transform: none; pointer-events: none; }
+.invite > .hint { display: grid; gap: 0.4rem; max-width: 26rem; margin: 0 auto; text-align: center; }
+.share .invite > .hint { order: 3; }
+/* "Is this you?": one question on a sheet, the clues as its rows, the hop with its blank, two answers. */
+.recognise { gap: 1rem; }
+.recognise .link-card { width: 100%; margin-bottom: 0.4rem; text-align: left; }
+.recognise .link-card > .quiet:first-of-type { max-width: 20rem; }
+.recognise .row { justify-content: center; }
+.rec-hop { margin: 0; padding-top: 0.7rem; border-top: 1px solid #2c2c2c; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 118%; overflow-wrap: anywhere; }
+.rec-hop span { color: var(--story); }
+.recognise > .hint { max-width: 24rem; margin: 0.4rem auto 0; }
 .draft-poster { margin-top: 1.4rem; }
 .draft-poster .pcard-wrap { margin: 1.6rem 0; }
 .pcard-wrap { display: grid; justify-items: center; gap: 1.5rem; }

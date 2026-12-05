@@ -299,6 +299,28 @@ test('Health: answers only while the database answers, with public totals only',
   }
 });
 
+test('Health: mails that fail in a row show in /api/health, one that goes out sets it back to 0, and the log names no address', async (t) => {
+  let failing = true;
+  const s = await startApi({ send: async () => { if (failing) throw new Error('Sending mail failed: 403'); } });
+  const logged = t.mock.method(console, 'error', () => {});
+  const failed = async (): Promise<number | undefined> => (await s.call<{ mail?: { failedInARow: number } }>('GET', '/api/health')).json.mail?.failedInARow;
+  try {
+    assert.equal(await failed(), 0);
+    const tokens: string[] = [];
+    for (const who of ['ana', 'bea', 'cleo']) tokens.push((await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, alias: who, email: `${who}@example.org` })).json.token);
+    assert.equal(await failed(), 3, 'three confirmation mails failed one after the other');
+    failing = false;
+    await s.call('POST', '/api/entries', { ...ANA, alias: 'Dana', email: 'dana@example.org' });
+    assert.equal(await failed(), 0);
+    const ids = await Promise.all(tokens.map(async (token) => (await s.store.idByToken(hashOf(token))) ?? ''));
+    const lines = logged.mock.calls.map((c) => c.arguments.map(String).join(' '));
+    assert.equal(lines.length, 3);
+    for (const line of lines) assert.doesNotMatch(line, new RegExp(['@example.org', ...ids].join('|')), line);
+  } finally {
+    await s.close();
+  }
+});
+
 test('Counters: only the three funnel steps, added up anonymously', async () => {
   const s = await startApi();
   try {

@@ -6,7 +6,9 @@ const PORT = Number(process.env.E2E_PORT) || 4391;
 // End-to-end tests run against a production build with an in-memory database, so they never touch real cards.
 export default defineConfig({
   testDir: 'e2e',
-  fullyParallel: false, // the tests share one server and its rate limits
+  // The tests share one server and its rate limits, so one worker runs them one after the other. Each test still counts
+  // as a unit of its own, so that --shard (CI) splits by test and not by file: site.spec.ts alone is over half the time.
+  fullyParallel: true,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

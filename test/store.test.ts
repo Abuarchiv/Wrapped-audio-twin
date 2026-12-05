@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Entry } from '../src/domain/types.ts';
@@ -221,5 +222,107 @@ test(`Store (${backend}): a photo reported by three different people is hidden u
     await store.remove(o);
   } finally {
     await store.close();
+  }
+});
+
+test(`Store (${backend}): every change of the cards or the verdicts moves the revision that the page's "unchanged" answers rest on`, async () => {
+  const store = await openStore(await driver());
+  try {
+    const id = `r-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`;
+    let rev = (await store.sync()).rev;
+    const moved = async (what: string, write: () => Promise<unknown>): Promise<void> => {
+      await write();
+      const now = (await store.sync()).rev;
+      assert.notEqual(now, rev, `${what} did not move the revision`);
+      rev = now;
+    };
+    await moved('a new card', () => store.insert(id, `h-${id}`, card('R'), Date.now()));
+    await moved('a changed card', () => store.update(id, card('R2'), Date.now()));
+    await moved('a verdict', () => store.setVerdict(pair, id, 1, 1, Date.now()));
+    await moved('a yes in advance', () => store.setVerdict(pair, other, 1, 1, Date.now(), true));
+    await moved('a deleted card', () => store.remove(id));
+  } finally { await store.close(); }
+});
+
+test('Store: a change of the in-memory cards is always followed by moving the revision', async () => {
+  // Reading the source is blunt, but a later write path that forgets `bump` would make a page keep a stale answer for good.
+  const source = await readFile(new URL('../src/server/store.ts', import.meta.url), 'utf8');
+  const lines = source.split('\n');
+  const writes = lines.map((text, i) => ({ text, i })).filter(({ text }) => /^\s+change\(/.test(text));
+  assert.ok(writes.length >= 4, 'the writes were found');
+  for (const { text, i } of writes) assert.match(lines[i + 1] ?? '', /await bump\(\)/, `after "${text.trim()}" (line ${i + 1}) comes bump()`);
+});
+
+test(`Store (${backend}): a yes in advance carries its mark to other instances, a yes by hand replaces it`, async () => {
+  const one = await openStore(await driver()), two = await openStore(await driver());
+  try {
+    const a = `adv-${Date.now()}`, b = `${a}-b`, pair = `${a}:${b}`, now = Date.now();
+    await one.sync(); await two.sync();
+    await one.insert(a, `h-${a}`, card('A'), now);
+    await one.insert(b, `h-${b}`, card('B'), now);
+    await one.setVerdict(pair, a, 1, 1, now, true);
+    await one.setVerdict(pair, b, 1, 1, now);
+    const seen = (await two.sync()).verdicts;
+    assert.deepEqual([seen.get(`${pair}|${a}`), seen.get(`${pair}|${b}`)], [{ confirm: 1, share: 1, early: true }, { confirm: 1, share: 1 }]);
+    await two.setVerdict(pair, a, 1, 1, now + 1);
+    assert.deepEqual((await one.sync()).verdicts.get(`${pair}|${a}`), { confirm: 1, share: 1 }, 'a later yes by hand is not an advance yes');
+    // Another instance that starts later reads the mark with the verdict, from the database.
+    const c = `${a}-c`, other = `${a}:${c}`;
+    await one.insert(c, `h-${c}`, card('C'), now);
+    await two.setVerdict(other, a, 1, 1, now + 2, true);
+    const fresh = await openStore(await driver());
+    try {
+      assert.deepEqual((await fresh.sync()).verdicts.get(`${other}|${a}`), { confirm: 1, share: 1, early: true });
+    } finally {
+      await fresh.close();
+    }
+    await one.remove(a);
+    assert.equal([...(await two.sync()).verdicts.keys()].some((k) => k.includes(a)), false, 'the verdicts go with the card');
+  } finally {
+    await one.close(); await two.close();
+  }
+});
+
+test(`Store (${backend}): a yes in advance never replaces an answer that is already there`, async () => {
+  const one = await openStore(await driver()), two = await openStore(await driver());
+  try {
+    const a = `adn-${Date.now()}`, b = `${a}-b`, pair = `${a}:${b}`, now = Date.now();
+    await one.sync(); await two.sync();
+    await one.insert(a, `h-${a}`, card('A'), now);
+    await one.insert(b, `h-${b}`, card('B'), now);
+    // Two instances: the second has not read the no yet when it decides to say yes in advance.
+    assert.equal(await one.setVerdict(pair, a, 0, 0, now), true);
+    assert.equal(await two.setVerdict(pair, a, 1, 1, now + 1, true), false, 'the answer that was there stays');
+    const seen = (await one.sync()).verdicts.get(`${pair}|${a}`);
+    assert.deepEqual(seen, { confirm: 0, share: 0 });
+    assert.deepEqual((await two.sync()).verdicts.get(`${pair}|${a}`), { confirm: 0, share: 0 }, 'and no mark was kept for a yes that was not given');
+    // Without an answer it is written, and a yes by hand still replaces it.
+    assert.equal(await two.setVerdict(pair, b, 1, 1, now + 2, true), true);
+    assert.equal(await two.setVerdict(pair, b, 1, 0, now + 3), true);
+    assert.deepEqual((await one.sync()).verdicts.get(`${pair}|${b}`), { confirm: 1, share: 0 });
+  } finally {
+    await one.close(); await two.close();
+  }
+});
+
+test(`Store (${backend}): a visit keeps a card out of the purge, once a day, without changing what other instances see`, async () => {
+  const one = await openStore(await driver()), two = await openStore(await driver());
+  const day = 86_400_000, id = `visit-${Date.now()}`, then = Date.now() - 170 * day, now = Date.now();
+  try {
+    await one.sync(); await two.sync();
+    await one.insert(id, `h-${id}`, card('Visit'), then);
+    await two.sync();
+    const rev = (await two.sync()).rev;
+    await one.touch(id, now - 3_600_000);
+    await one.touch(id, now); // within a day of the first: nothing is written
+    assert.equal((await two.sync()).rev, rev, 'a visit is no change: no other instance has to read anything again');
+    await two.purge(now - 100 * day);
+    assert.equal((await two.sync()).entries.has(id), true, 'a card visited an hour ago is not 100 days old, whatever its last change');
+    await one.purge(now - 7_200_000);
+    assert.equal((await one.sync()).entries.has(id), true, 'visited an hour ago: kept by a cutoff of two hours ago');
+    await one.purge(now + 1_000);
+    assert.equal((await one.sync()).entries.has(id), false, 'and expires, like any card, once the visit is old enough');
+  } finally {
+    await one.close(); await two.close();
   }
 });

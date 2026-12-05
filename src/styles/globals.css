@@ -324,6 +324,10 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
   .rows :is(a, button):hover::after { color: var(--story); transform: translateX(0.3rem); }
 }
 .sheet .hint:empty { display: none; }
+/* "My search": what waits for an answer is a short block of its own, a sentence and one button. */
+.callout[data-hello-waits] { justify-items: center; margin: 0 0 1.5rem; text-align: center; font-weight: 600; }
+.callout[data-hello-waits] .row { justify-content: center; }
+.me .way { margin: 0 auto 1.5rem; text-align: center; font-size: 0.95rem; }
 .rows :is(a, button):active { opacity: 0.7; }
 .rows .danger, .rows .danger:hover { color: var(--coral); }
 /* Inviting the twin: the search poster as a card in the hand, the one action below it. */
@@ -641,8 +645,9 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 /* One colour per role on every screen: you are lavender, your twin is coral (as the twin's name in Messages and the twin story are). */
 .twin-pair .b .face { background: var(--coral); color: #120806; }
 .twin-pair .tick { position: absolute; right: 0.1rem; bottom: 0.1rem; width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 0.22rem solid var(--bg); background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 5.2l3 3 6-6.4'/%3E%3C/svg%3E") center / 0.9rem no-repeat; animation: tick-pop 0.55s var(--ease) 0.6s both; }
-.twin-pair figcaption { display: grid; gap: 0.1rem; text-align: center; }
-.twin-pair figcaption b { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 1.05rem; }
+.twin-pair figcaption { display: grid; gap: 0.1rem; min-width: 0; text-align: center; }
+/* A name has no space to break at: it breaks where it must, instead of running under the other twin or out of the card. */
+.twin-pair figcaption b { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 1.05rem; overflow-wrap: anywhere; }
 .twin-pair figcaption span { color: var(--dim); font-size: 0.82rem; }
 .twin-pair .on figcaption span { color: var(--story); }
 .twin-pair.small { justify-content: flex-start; gap: 1.4rem; }
@@ -699,7 +704,8 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 @media (min-width: 700px) { .chat { margin: auto; border-radius: 1.8rem; } }
 .chat-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--rule); }
 .av-mini { display: grid; place-items: center; width: 2.6rem; aspect-ratio: 1; border-radius: 50%; background: var(--lav); color: #0b0a1d; font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: 1.2rem; box-shadow: 0 0 0 2px #181818, 0 0 0 4px var(--story); }
-.chat-who h2 { display: flex; align-items: center; gap: 0.5rem; color: var(--ink); font-size: 1.05rem; font-weight: 800; }
+.chat-who { min-width: 0; }
+.chat-who h2 { display: flex; align-items: center; gap: 0.5rem; min-width: 0; color: var(--ink); font-size: 1.05rem; font-weight: 800; overflow-wrap: anywhere; }
 .chat-who p { color: var(--dim); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pill { color: var(--story); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
 .chat-x { width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.08); color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer; }
@@ -1229,3 +1235,35 @@ main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-c
 html[data-app] main, html[data-app] .legal, html[data-app] .bar-nav, html[data-app] .nowp { visibility: hidden; animation: app-late 0s 6s forwards; }
 html[data-app] main { max-height: 100svh; overflow: clip; }
 @keyframes app-late { to { visibility: visible; } }
+
+/* ---------- Typing a card: one screen, and the pieces that make the match surer after saving ---------- */
+/* Which screenshots are meant: the two cards as cells with labelled lines. Coral is the twin, lavender the proof both see. */
+.cells-ex { display: flex; align-items: flex-start; justify-content: center; gap: 1rem; width: min(100%, 22rem); margin: 0.3rem auto 0; }
+.cell-ex { --c: var(--coral); display: grid; flex: 1 1 0; justify-items: center; gap: 0.6rem; min-width: 0; margin: 0; }
+.cell-ex[data-role='proof'] { --c: var(--lav); }
+.cell-draw { box-sizing: border-box; display: grid; align-content: center; gap: 0.55rem; width: 100%; min-height: 7.6rem; padding: 1rem 0.95rem; border: 1.5px solid var(--c); border-radius: 1.5rem 2.4rem 1.7rem 2.6rem / 2.2rem 1.5rem 2.4rem 1.6rem; background: color-mix(in srgb, var(--c) 9%, transparent); text-align: left; }
+.cell-ex[data-role='proof'] .cell-draw { border-radius: 2.4rem 1.5rem 2.6rem 1.7rem / 1.5rem 2.2rem 1.6rem 2.4rem; }
+.cell-draw p { display: grid; gap: 0.25rem; margin: 0; }
+.cell-draw span { color: var(--c); font: 600 0.6rem/1.15 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; overflow-wrap: anywhere; }
+.cell-draw i { display: block; width: 72%; height: 0.3rem; border-radius: 9px; background: color-mix(in srgb, var(--c) 40%, transparent); }
+.cell-draw p:nth-child(2n) i { width: 50%; }
+.cell-draw p:nth-child(3n) i { width: 84%; }
+.cell-ex figcaption { color: var(--ink); font: 800 0.72rem/1.2 var(--display); font-stretch: 130%; text-align: center; text-wrap: balance; }
+/* The typed card: a form like the steps of the full one, narrow, with its only button beside Back. */
+.flow.typed { padding-top: clamp(4.6rem, 10svh, 6.2rem); }
+.flow.typed .form { margin-top: 1rem; gap: 1.1rem; }
+.flow.typed .form > .hint { margin: 0; font-size: 0.8rem; }
+.flow.typed .flow-nav { margin-top: 0.2rem; }
+.flow.typed .error:empty { display: none; }
+.did-mean { justify-self: start; padding: 0.3rem 0; font-size: 0.9rem; }
+/* After saving: one question at a time. Coral when it is about the twin, as everywhere on the site. */
+.surer { display: grid; justify-items: center; gap: 0.8rem; width: min(100%, 22rem); margin: 1.4rem auto 0; padding-top: 1.3rem; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); text-align: center; }
+.surer[data-who='twin'] { --story: var(--coral); --who: var(--coral); }
+.surer-kicker { margin: 0; color: var(--dim); font: 500 0.72rem/1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.surer .say { margin: 0; font-size: clamp(1.15rem, 0.9rem + 1.4vw, 1.6rem); }
+.surer-form { display: grid; gap: 0.8rem; width: 100%; text-align: left; }
+.surer-form .field > label, .surer-form legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.surer-form .row { justify-content: center; }
+.surer-form .error:empty { display: none; }
+.surer .hint { margin: 0; }
+.surer-done { color: var(--story); font-weight: 600; }

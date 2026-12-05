@@ -38,6 +38,7 @@ export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { 
     const { status, body, headers } = await api({
       method: req.method ?? 'GET',
       path: new URL(req.url ?? '/', 'http://localhost').pathname,
+      query: { rev: new URL(req.url ?? '/', 'http://localhost').searchParams.get('rev') ?? undefined },
       authorization: req.headers.authorization,
       ip: req.socket.remoteAddress ?? '',
       // As on Vercel: the host names the connection's country in a header.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { regionName } from '../client/places.ts';
+import { isGuideSlug, isSearchGuideSlug, pagePath } from '../domain/locales.ts';
 import { momentScene, storyScene } from '../client/scenes.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { PulseResponse } from '../domain/types.ts';
@@ -49,22 +50,34 @@ export function NowPill({ pulse, t, locale }: { pulse: PulseResponse; t: Message
   );
 }
 
-/** In "My search": the state of the whole search as a receipt, for the wait until someone fits. */
+/** The guide that compares the finders. It is linked as soon as the site has it. */
+const FINDERS_GUIDE = 'audio-twin-finders-compared';
+
+/**
+ * In "My search", while the search is open: how the search stands as a receipt, and what that means. A pair needs both
+ * people on the same site, so the honest advice is to be on other finders too. The numbers wait for the first answer;
+ * the sentences do not.
+ */
 export function PulseGlance() {
   const { t, locale, pulse } = useApp();
   const stand = pulse?.stand as PulseResponse['stand'] | undefined;
-  if (!pulse || !stand || pulse.entries < 2) return null;
   const number = new Intl.NumberFormat(locale);
-  const top = stand.places[0];
-  const rows: [string, string][] = [[t.state.rowCards, number.format(pulse.entries)]];
-  if (stand.day > 0) rows.push([t.state.rowNew, number.format(stand.day)]);
-  if (stand.twins > 0) rows.push([t.state.rowPairs, number.format(stand.twins)]);
-  if (top) rows.push([t.state.rowTop, regionName(top[0], locale)]);
+  const top = stand?.places[0];
+  const rows: [string, string][] = [];
+  if (pulse && stand && pulse.entries >= 2) {
+    rows.push([t.state.rowCards, number.format(pulse.entries)]);
+    if (stand.day > 0) rows.push([t.state.rowNew, number.format(stand.day)]);
+    // Also at nought: "no pair yet" is the honest answer, and a number that hides until it is good news looks like a broken counter.
+    rows.push([t.state.rowPairs, number.format(stand.twins)]);
+    if (top) rows.push([t.state.rowTop, regionName(top[0], locale)]);
+  }
+  const guide = isGuideSlug(FINDERS_GUIDE) || isSearchGuideSlug(FINDERS_GUIDE) ? pagePath(locale, FINDERS_GUIDE) : null;
   return (
     <section className="panel sheet" aria-labelledby="pulse-glance" data-pulse-glance>
       <h2 id="pulse-glance">{t.state.title}</h2>
-      <ul className="facts">{rows.map(([label, value]) => <li key={label}><span className="k">{label}</span><span className="v">{value}</span></li>)}</ul>
-      <div className="row"><a className="btn-line" href="#/pulse">{t.state.all}</a></div>
+      {rows.length > 0 && <ul className="facts">{rows.map(([label, value]) => <li key={label}><span className="k">{label}</span><span className="v">{value}</span></li>)}</ul>}
+      <p className="quiet" data-odds>{t.standOdds}{guide && <> <a className="textlink" href={guide}>{t.standGuide}</a></>}</p>
+      {rows.length > 0 && <div className="row"><a className="btn-line" href="#/pulse">{t.state.all}</a></div>}
     </section>
   );
 }

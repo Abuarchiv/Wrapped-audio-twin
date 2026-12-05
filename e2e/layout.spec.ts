@@ -5,6 +5,9 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { LOCALES, homePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
+/** The page's look at its card, with or without the revision it names (`?rev=`): a glob would stop matching the polls. */
+const ME_LOOK = /\/api\/me\/(\?.*)?$/;
+
 /**
  * Words that do not fit the element they stand in, so that the browser has to cut them in the middle. `texts` replaces
  * the element's text one by one, to try what other languages or other cards would put there.
@@ -42,7 +45,7 @@ test.afterEach(async ({ request }) => {
 
 /** Two cards that describe each other and that no other card of the run resembles (ages and join year differ per call). */
 let serial = 0;
-async function connectedPair(request: APIRequestContext, answered = true): Promise<{ keyA: string; keyB: string }> {
+async function connectedPair(request: APIRequestContext, answered = true, names: [string, string] = ['Ana', 'Bea']): Promise<{ keyA: string; keyB: string }> {
   serial += 1;
   const tag = `Lay${serial}x${Date.now() % 100_000}`;
   const ageA = 18 + Math.floor(Math.random() * 40), ageB = 18 + Math.floor(Math.random() * 40), joined = { y: 2006 + Math.floor(Math.random() * 20), m: 1 + Math.floor(Math.random() * 12) };
@@ -50,8 +53,8 @@ async function connectedPair(request: APIRequestContext, answered = true): Promi
     alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
     self: { artists: artists.slice(0, 2), ...own }, claim: { ...twin, link: { artists, shared: 5, genre: 'latin r&b' } },
   });
-  const a = await request.post('/api/entries/', { data: card('Ana', { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, [`${tag} One`, `${tag} Two`]) });
-  const b = await request.post('/api/entries/', { data: card('Bea', { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [`${tag} One`]) });
+  const a = await request.post('/api/entries/', { data: card(names[0], { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, [`${tag} One`, `${tag} Two`]) });
+  const b = await request.post('/api/entries/', { data: card(names[1], { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [`${tag} One`]) });
   expect(a.status()).toBe(201);
   expect(b.status()).toBe(201);
   const keyA = await keep(a), keyB = await keep(b);
@@ -111,7 +114,7 @@ for (const locale of LOCALES) {
 test('while the search loads or cannot be loaded, the tabs stay and say which view this is; the button says "try again"', async ({ page }) => {
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => { release = resolve; });
-  await page.route('**/api/me/', async (route) => { await held; await route.abort(); });
+  await page.route(ME_LOOK, async (route) => { await held; await route.abort(); });
   await page.addInitScript(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
   await page.goto('/#/people');
   await expect(page.locator('main [role="status"]'), 'a line that moves while it waits').toBeVisible();
@@ -240,6 +243,38 @@ test('the pair of avatars keeps one colour per role: you are lavender, your twin
   await context.close();
 });
 
+test('a name of about twenty letters without a space stays inside the connected twin\'s card and ends before the close button in the chat header at 390 px @phone', async ({ browser, request }) => {
+  const long = 'Wolfeschlegelsteinhausen';
+  const { keyA } = await connectedPair(request, true, ['Ana', long]);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${keyA}`);
+  await expect(page.locator('.story')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.story')).toHaveCount(0);
+  const name = page.locator('.link-card.connected .twin-pair figcaption b', { hasText: long });
+  await expect(name).toBeVisible();
+  // The name is whole (it may break to a second line, never run out of its figure or the card, or under the other twin's name).
+  const box = async (selector: string) => page.evaluate((sel) => { const r = (document.querySelector(sel) as HTMLElement).getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width, scroll: (document.querySelector(sel) as HTMLElement).scrollWidth, client: (document.querySelector(sel) as HTMLElement).clientWidth }; }, selector);
+  const caption = await box('.link-card.connected .twin-pair figure:last-child figcaption'), card = await box('.link-card.connected'), shown = await box('.link-card.connected .twin-pair figure:last-child figcaption b');
+  expect(shown.scroll, 'the name does not run over its own box').toBeLessThanOrEqual(shown.client + 1);
+  expect(shown.right, 'inside the caption').toBeLessThanOrEqual(caption.right + 1);
+  expect(shown.right, 'inside the card').toBeLessThanOrEqual(card.right + 1);
+  expect(shown.left, 'inside the card on the left').toBeGreaterThanOrEqual(card.left - 1);
+  const mine = await box('.link-card.connected .twin-pair figure:first-child figcaption');
+  expect(mine.right, 'the two names do not run into each other').toBeLessThanOrEqual((await box('.link-card.connected .twin-pair figure:last-child figcaption')).left + 1);
+  expect((await widest(page, 600)).page, 'the page is not wider than the phone').toBeLessThanOrEqual(390);
+  // The chat header: the name wraps inside its column and ends before the close button.
+  await page.locator('[data-chat]').click();
+  const head = page.locator('.chat-head');
+  await expect(head.locator('#chat-name')).toContainText(long);
+  const title = await box('.chat-head #chat-name'), close = await box('.chat-head .chat-x');
+  expect(title.scroll, 'the name does not run over its own box').toBeLessThanOrEqual(title.client + 1);
+  expect(title.right, 'the name ends before the close button').toBeLessThanOrEqual(close.left);
+  expect(close.right, 'and the close button is on the screen').toBeLessThanOrEqual(390);
+  await context.close();
+});
+
 test('the way back to a card in the phone header breaks into two balanced lines, not a long one and a stray word @phone', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
@@ -258,12 +293,20 @@ test('the way back to a card in the phone header breaks into two balanced lines,
   await context.close();
 });
 
+
+/** The six steps of a new card are reached from a card that is already started (typing is one screen now); see site.spec.ts. */
+async function sixSteps(page: Page): Promise<void> {
+  await page.evaluate(() => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: { country: 'ES' }, guessed: { claim: true, self: false } })));
+  await page.evaluate(() => { location.hash = '#/add'; });
+  await page.click('[data-full]');
+}
+
 for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]] as const) {
   test(`Back and the main button of the add flow line up at ${width} px`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
     const page = await context.newPage();
     await page.goto('/');
-    await page.locator('.drop a[href="#/add?type"]').first().click();
+    await sixSteps(page);
     await page.fill('#f-claim-age', '33');
     await page.selectOption('#f-claim-sign', 'virgo');
     await page.fill('#f-claim-country', 'ES').catch(() => undefined);
@@ -277,6 +320,24 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]]
     // Side by side where there is room; on a narrow phone one under the other, as wide as each other.
     if (width <= 416) expect([back.left, back.width], 'one column').toEqual([save.left, save.width]);
     else expect(Math.abs(back.top - save.top), `Back at ${back.top}, save at ${save.top}`).toBeLessThan(1);
+    await context.close();
+  });
+}
+
+for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]] as const) {
+  test(`the typed card fits one screen: three fields, Back and the main button line up, nothing is wider than the screen at ${width} px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.locator('.drop a[href="#/add?type"]').first().click();
+    await expect(page.locator('[data-typed-save]')).toBeVisible();
+    await expect(page.locator('[data-typed] input:not([type="hidden"])'), 'a place and two artists, nothing else').toHaveCount(3);
+    await page.mouse.move(0, 0); // a button under the pointer grows by 4 %
+    const box = (selector: string) => page.locator(selector).evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width }; });
+    const [back, save] = [await box('[data-back]'), await box('[data-typed-save]')];
+    if (width <= 416) expect([back.left, back.width], 'one column').toEqual([save.left, save.width]);
+    else expect(Math.abs(back.top - save.top), `Back at ${back.top}, save at ${save.top}`).toBeLessThan(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing sticks out').toBeLessThanOrEqual(width);
     await context.close();
   });
 }
@@ -367,7 +428,8 @@ test('in the match story the place the twin card points to is set larger than th
 
 test('an error on a twin step is a note, not more coral text that looks like the step\'s headline', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await sixSteps(page);
+  await page.selectOption('#f-claim-country', ''); // the started card held a guessed country: none, and no clue
   await page.fill('#f-claim-age', '33');
   await page.click('#next');
   await page.click('[data-save-now]');

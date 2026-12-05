@@ -43,6 +43,12 @@ export interface Entry {
   visible?: boolean;
   /** A few words for the profile. Only people who see the profile see it. */
   bio?: string | null;
+  /**
+   * "If a card mirrors mine without doubt, say yes for me and open the chat." Off unless the person turned it on. It gives
+   * this person's yes to a pair at the moment the pair appears (see `Link.sure`); the chat still needs the other person's
+   * yes too.
+   */
+  advance?: boolean;
 }
 export interface StoredEntry extends Entry { id: string }
 
@@ -63,11 +69,21 @@ export interface Link {
   /** How well the viewer's own card fits: an outcome per field, never the other person's raw data. */
   myCard: Checks | null;
   contradictions: number;
-  me: { confirm: 0 | 1 | null; share: boolean };
+  me: {
+    confirm: 0 | 1 | null;
+    share: boolean;
+    /** The yes was given by the choice made in advance, not by a tap on this pair. Always set by the server; absent counts as false. */
+    early?: boolean;
+  };
   /** `open`: the other person said yes and is open to be contacted. */
   them: { confirm: 0 | 1 | null; open: boolean };
   /** Both said yes and both are open to be contacted: the chat is open. */
   connected: boolean;
+  /**
+   * The strongest class of pair: found in both directions, the two connection cards name the same two artists and
+   * nothing contradicts. Only such a pair is said yes to in advance. Never a possible twin, never a one-way pair.
+   */
+  sure?: boolean;
   /** The evidence for this pair in bits (the stronger direction), rounded to 0.1. */
   bits: number;
   /** Once connected: the other person's name, if they gave one. */
@@ -77,13 +93,20 @@ export interface Link {
 }
 /**
  * A card that might describe the viewer but is not shown as a connection. The viewer sees what that card says about
- * them (data about the viewer) and its first connection artist; the second one is the check question.
+ * them (data about the viewer) and, for `ask: 'artist'`, its first connection artist; what is asked is the check question.
  */
 export interface Candidate {
   /** Same pair id as for links. */
   pair: string;
   card: Pick<PublicCard, 'country' | 'place' | 'age' | 'sign' | 'listen' | 'joined'>;
-  /** The first artist of the connection card. */
+  /**
+   * What the viewer has to name. `artist`: the second artist of the connection card, which the viewer's own card shows
+   * when the two twins see one card. `song`: the song Wrapped gifted from the viewer's own top tracks, for a card whose
+   * connection card is not the viewer's own (twins are not necessarily mutual), where only the viewer's own listening
+   * can answer.
+   */
+  ask: 'artist' | 'song';
+  /** The first artist of the connection card; empty for `ask: 'song'`, which shows nothing of the card's music. */
   artist: string;
   /** Only the basics, compared with the viewer's own card. */
   checks: Checks;
@@ -115,15 +138,22 @@ export interface Stand {
   /** The median age. */
   age: number | null;
 }
+/** What is new for one person since a time: cards added, and whether several recent ones come from the country their twin lives in (a yes or no, never a number). */
+export interface NewsResponse { added: number; inCountry: boolean; country: string | null }
 /**
  * How many stored cards describe a twin with the asked country, age (a year either way) and star sign. Nothing else.
  * `null`: fewer than three. One card or two are never told, so that no single card can be read from the answers.
  */
 export interface PeekResponse { count: number | null }
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean; stand: Stand }
+/** Artists that at least five cards name, in one spelling, the most named first: what the form suggests while someone types. */
+export interface ArtistsResponse { artists: string[] }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */
-export interface MeResponse { entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
+/** `rev`: the revision of the cards and verdicts that `entry` and `status` are from (-1: unknown). */
+export interface MeResponse { rev: number; entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
+/** What GET /api/me answers when the page names the `rev` it already has: everything but `entry` and `status`, which are the same. */
+export type MeUnchanged = Omit<MeResponse, 'entry' | 'status'> & { unchanged: true };
 /** One open chat in the message list: with a connected twin or with someone who said hi back. Newest message first. */
 export interface ChatSummary {
   pair: string;
@@ -163,6 +193,7 @@ export interface EntryInput {
   consent?: { adult?: boolean; store?: boolean };
   visible?: boolean;
   bio?: string | null;
+  advance?: boolean;
   self?: Partial<Omit<SelfCard, 'place' | 'songs'>> & { place?: Partial<Place> | null; songs?: string[] };
   claim?: Partial<Omit<ClaimCard, 'place' | 'link' | 'gift'>> & {
     place?: Partial<Place> | null;
@@ -250,3 +281,4 @@ export interface PeopleResponse {
   teaser?: Person[];
 }
 export interface VisibleResponse { visible: boolean }
+export interface AdvanceResponse { advance: boolean }

@@ -4,6 +4,8 @@ import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from
 import { MESSAGES } from '../src/i18n/index.ts';
 
 const ORIGIN = 'https://twin.example'; // PUBLIC_URL of the test build, see playwright.config.ts
+/** The page's look at its card, with or without the revision it names (`?rev=`): a glob would stop matching the polls. */
+const ME_LOOK = /\/api\/me\/(\?.*)?$/;
 
 /** Collects everything the browser complains about: script errors, console errors, Content Security Policy violations. */
 function watch(page: Page): string[] {
@@ -360,7 +362,8 @@ test('the bare address follows the visitor (country, then device); a prefix or a
 test('a story poster can be downloaded before sending a search @phone', async ({ page }) => {
   const submitted: string[] = [];
   page.on('request', (request) => { if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/')) submitted.push(request.url()); });
-  await page.goto('/de/#/add?type');
+  await page.goto('/de/');
+  await sixSteps(page);
   await page.locator('#next').click();
   await page.fill('#f-claim-a1', 'Neon Heron');
   await page.fill('#f-claim-a2', 'Paper Orbit');
@@ -393,6 +396,19 @@ test('without JavaScript the page stays readable', async ({ browser }) => {
   await context.close();
 });
 
+
+/**
+ * The six steps of a new card. Typing a card is one screen now (place and two artists), so the long form is reached the way
+ * anybody reaches it: from a card that is already started, through "Edit the card". The started card holds only a country
+ * that is a guess, so a city typed afterwards brings its own, as it always did.
+ */
+async function sixSteps(page: Page, claim: object = { country: 'ES' }): Promise<void> {
+  await page.evaluate((started) => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: started, guessed: { claim: true, self: false } })), claim);
+  if (page.url().includes('#/add')) await page.reload();
+  else await page.evaluate(() => { location.hash = '#/add'; });
+  await page.click('[data-full]');
+}
+
 interface Person { city: string; cc: string; age: number; sign: string }
 
 async function skipStory(page: Page): Promise<void> {
@@ -403,7 +419,7 @@ async function skipStory(page: Page): Promise<void> {
 
 /** Types in a card the way a person would, through all six steps. Returns the key the browser keeps. */
 async function addCard(page: Page, me: Person, twin: Person): Promise<string> {
-  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await sixSteps(page);
   const place = async (id: string, typed: string): Promise<void> => {
     await page.fill(id, typed);
     const option = page.locator(`#cities option[value^="${typed}" i]`).first();
@@ -881,7 +897,7 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
   const sent: string[] = [];
   page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.postData() ?? ''); });
   await page.goto('/');
-  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await sixSteps(page);
   await page.fill('#f-claim-place', 'Reykjav');
   const option = page.locator('#cities option[value^="Reykjav" i]').first();
   await option.waitFor({ state: 'attached' });
@@ -924,7 +940,7 @@ test('the short way in: twin card, connection card, one box, saved; the star sig
 test('the country guessed from the connection gives way to the city one types, while a chosen country holds', async ({ page }) => {
   await page.route(/\/api\/where\/?$/, (route) => route.fulfill({ json: { country: 'DE' } }));
   await page.goto('/');
-  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await sixSteps(page);
   await page.fill('#f-claim-place', 'Reykjavik');
   await page.click('#next');
   await page.fill('#f-claim-a1', 'Sigur Rós');
@@ -947,12 +963,12 @@ test('the country guessed from the connection gives way to the city one types, w
 test('"my search" says when it cannot be loaded, lets you try again, and forgets a key the server does not know', async ({ page }) => {
   // A stored key takes the home page to "my search" by itself, so the key is there from the first moment and the
   // request is held back from the first moment too.
-  await page.route('**/api/me/', (route) => route.abort());
+  await page.route(ME_LOOK, (route) => route.abort());
   await page.addInitScript(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
   await page.goto('/#/me');
   await expect(page.locator('main [role="alert"]')).toBeVisible();
   await expect(page.locator('main h1')).toHaveText(MESSAGES.en.mine);
-  await page.unroute('**/api/me/');
+  await page.unroute(ME_LOOK);
   await page.click('[data-refresh]');
   await expect(page.locator('[data-keyform]')).toBeVisible();
   await expect(page.locator('main')).toContainText(MESSAGES.en.keyGone);
@@ -1023,9 +1039,9 @@ test('guides open from the home page and lead back into the app', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page.locator('[data-quick-save]'), 'nothing to send before a card was read').toHaveCount(0);
   await expect(page.locator('[data-open-wrapped]'), 'without screenshots: the way to Wrapped').toHaveAttribute('href', 'https://www.spotify.com/wrapped/');
-  // Typing stays one link away. A card without a place may go on: the first step can be skipped while it is empty.
+  // Typing stays one link away, on one screen of its own; Back leads to the screenshots again.
   await page.click('[data-full]');
-  await expect(page.locator('#next')).toHaveText(MESSAGES.fr.skipStep);
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.fr.tTitle);
   await page.click('[data-back]');
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.fr.qPick);
 
@@ -1213,6 +1229,101 @@ test('right after saving, a card that might be the twin comes first, and claimin
   expect(problems).toEqual([]);
 });
 
+test('one-way twin: a card that describes someone else\'s own details is offered as "a card describes you", the song check opens it, the card\'s owner hears nothing before and still has to say yes', async ({ browser, request }) => {
+  const tag = `W${Date.now().toString(36)}`, song = `${tag} Afterlight`;
+  const post = async (data: object): Promise<string> => {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, ...data } });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+  // Gus's Wrapped describes Olga. Olga's own Wrapped describes somebody else, so her connection card is another one.
+  const gus = await post({
+    self: { country: 'IS', age: 41 },
+    claim: { country: 'NZ', place: { label: 'Wellington', lat: -41.29, lon: 174.78 }, age: 37, sign: 'aquarius', listen: 'morning', joined: { y: 2011, m: 3 }, link: { artists: [`${tag} Neon Heron`, `${tag} Paper Orbit`], shared: 7, genre: 'Indie' }, gift: { title: song, artist: `${tag} Neon Heron`, plays: 40 } },
+  });
+  const olga = await post({
+    alias: 'Olga',
+    self: { country: 'NZ', place: { label: 'Wellington', lat: -41.3, lon: 174.8 }, age: 37, sign: 'aquarius', listen: 'morning', joined: { y: 2011, m: 3 } },
+    claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31, link: { artists: [`${tag} Trueno`, `${tag} Kacey`], shared: 5, genre: 'Latin R&B' } },
+  });
+  const open = async (key: string, view: string) => {
+    const context = await browser.newContext({ baseURL: `http://localhost:${Number(process.env.E2E_PORT) || 4391}` });
+    const page = await context.newPage();
+    const problems = watch(page);
+    await page.addInitScript((k) => localStorage.setItem('wat.key', k), key);
+    await page.goto(view);
+    return { page, problems };
+  };
+
+  // Gus is told nothing: nobody has said that the card is theirs.
+  const a = await open(gus, '/#/me');
+  await expect(a.page.locator('.me h1')).toHaveText(MESSAGES.en.openTitle);
+  await expect(a.page.locator('.link-card')).toHaveCount(0);
+
+  // Olga is told that a card describes someone like her, not that her twin is here, and is asked for the gifted song.
+  const b = await open(olga, '/#/saved');
+  await expect(b.page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.candOneTitle);
+  const card = b.page.locator('[data-twin-none] .link-card');
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText(MESSAGES.en.candSongAsk);
+  await expect(card, 'nothing of the card\'s music is shown').not.toContainText(tag);
+  await card.locator('input').fill(`${tag} Neon Heron`);
+  await card.locator('[data-cand-yes]').click();
+  await expect(card.locator('.status-live'), 'an artist is not the song').toHaveText(MESSAGES.en.candSongWrong);
+  await card.locator('input').fill(song.toLowerCase());
+  await card.locator('[data-cand-yes]').click();
+  await expect(b.page.locator('.story'), 'claimed: the story of the pair begins').toBeVisible();
+  await b.page.keyboard.press('Escape');
+
+  // Now Gus sees her, as he would see anyone who says "that is me", and the chat still waits for both.
+  await a.page.reload();
+  await skipStory(a.page);
+  await expect(a.page.locator('.me h1')).toHaveText(MESSAGES.en.outboundTitle);
+  await expect(a.page.locator('[data-chat]')).toHaveCount(0);
+  await a.page.click('[data-yes]');
+  await expect(a.page.locator('[data-waiting]')).toHaveText(MESSAGES.en.cn.sent);
+  await expect(a.page.locator('[data-chat]'), 'no chat until she says yes to being contacted').toHaveCount(0);
+  await b.page.goto('/#/me');
+  await b.page.reload();
+  await expect(b.page.locator('[data-chat]'), 'her answer is a yes to the pair, not yet to being contacted').toHaveCount(0);
+  await b.page.click('[data-sharenow]');
+  await skipStory(b.page); // both are in: connecting is told as a story
+  await expect(b.page.locator('[data-chat]')).toBeVisible();
+  expect([...a.problems, ...b.problems]).toEqual([]);
+});
+
+test('one-way twin: one page with a card of the twin\'s own connection card and a card that only describes her keeps the two apart, and never says "your twin" over the second', async ({ page, request }) => {
+  const problems = watch(page);
+  const tag = `M${Date.now().toString(36)}`, one = `${tag} Paper Orbit`, two = `${tag} Neon Heron`, song = `${tag} Afterlight`;
+  const post = async (data: object): Promise<string> => {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, ...data } });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+  const where = { country: 'IS', place: { label: 'Reykjavik', lat: 64.15, lon: -21.94 }, age: 33, sign: 'leo', listen: 'latenight', joined: { y: 2014, m: 8 } };
+  // Xavi's card is her own connection card (loose: only what the page shows, so the artist question), Gus's is another one.
+  await post({ self: { country: 'FR', age: 44 }, claim: { country: 'IS', age: 33, sign: 'leo', link: { artists: [one, two] } } });
+  await post({ self: { country: 'ES', age: 40 }, claim: { ...where, link: { artists: [`${tag} Zeta Moon`, `${tag} Yarrow Hill`], shared: 7, genre: 'Indie' }, gift: { title: song, artist: `${tag} Zeta Moon`, plays: 40 } } });
+  const mia = await post({
+    self: { ...where, place: { label: 'Reykjavik', lat: 64.2, lon: -21.9 } },
+    claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, link: { artists: [two, one] } },
+  });
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), mia);
+  for (const [view, heading] of [['/#/saved', '[data-twin-none] h1'], ['/#/me', '.me h1']] as const) {
+    await page.goto(view);
+    await expect(page.locator(heading), 'one offer of the second kind: the page does not claim a twin').toHaveText(MESSAGES.en.candOneTitle);
+    const panels = page.locator('section.panel', { has: page.locator('.link-card') });
+    await expect(panels).toHaveCount(2);
+    await expect(panels.nth(0)).toContainText(MESSAGES.en.candOwnAsk(one, two));
+    await expect(panels.nth(0)).not.toContainText(MESSAGES.en.candSongAsk);
+    await expect(panels.nth(1)).toContainText(MESSAGES.en.candOneText);
+    await expect(panels.nth(1)).toContainText(MESSAGES.en.candSongAsk);
+    await expect(panels.nth(1), 'nothing of the card\'s music is shown').not.toContainText(tag);
+    await expect(page.getByText(MESSAGES.en.candTitle), 'no "twin" question anywhere above a card that only describes her').toHaveCount(0);
+  }
+  expect(problems).toEqual([]);
+});
+
 test('pictures that show no twin card say so above the card, and never leave an old card behind @phone', async ({ page }) => {
   const problems = watch(page);
   const BARCELONA = 'Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020';
@@ -1374,7 +1485,7 @@ test('the full form marks a field that two pictures fill differently, and cannot
     globalThis.Tesseract = { createWorker: async () => ({ recognize: async (image: Blob) => ({ data: { text: shots[(image as File).name] ?? '' } }) }) };
   }, SHOTS);
   await page.goto('/#/add');
-  await page.click('[data-full]');
+  await sixSteps(page, { songT: 'Seed', songA: 'Seed' });
   await page.setInputFiles('[data-scan=claim]', [{ name: 'one.png', ...PICTURE }, { name: 'two.png', ...PICTURE }]);
   await expect(page.locator('#scan-status')).toContainText(MESSAGES.en.scanUnclear('Age, Star sign, Listening time, Joined'));
   // Same city on both cards: sure. What the two cards say differently: not.
@@ -1393,7 +1504,7 @@ test('Cancel stops the reading in both forms: no further picture is read', async
   const readCalls = (): Promise<number> => page.evaluate(() => (globalThis as unknown as { calls: string[] }).calls.length);
   await page.goto('/#/add');
   for (const full of [false, true]) {
-    if (full) await page.click('[data-full]');
+    if (full) await sixSteps(page, { songT: 'Seed', songA: 'Seed' });
     const before = await readCalls();
     await page.setInputFiles('[data-scan=claim]', eight);
     await page.locator('[data-scan-cancel]').click(); // the full form has the button too
@@ -1552,7 +1663,8 @@ test('storage that refuses a write does not turn a saved card into an error, and
   });
   await page.goto('/');
   await expect(page.locator('.nowp'), 'the live counter does not depend on storage').toBeVisible();
-  await page.goto('/#/add?type');
+  await page.goto('/');
+  await sixSteps(page);
   await page.locator('#f-claim-place').waitFor();
   const tag = `S${Date.now().toString(36)}x`;
   await page.fill('#f-claim-place', 'Reykjav');
@@ -1610,7 +1722,7 @@ test('a late "gone" for the card that was signed out does not sign the card now 
   await page.addInitScript((key) => { if (!localStorage.getItem('wat.key')) localStorage.setItem('wat.key', key); }, first);
   let held: Route | null = null;
   let holding = false;
-  await page.route('**/api/me/', async (route) => {
+  await page.route(ME_LOOK, async (route) => {
     if (holding && !held && route.request().headers().authorization === `Bearer ${first}`) { held = route; return; }
     await route.continue();
   });
@@ -1721,6 +1833,168 @@ test('Polish and Turkish letters in a heading are drawn in the headline font, no
   expect(fonts.filter((font) => !font.familyName.startsWith('Anybody')), 'every glyph comes from Anybody, none from a fallback').toEqual([]);
 });
 
+test('typing a card takes one screen: the place and two artists, spelled as other cards spell them; a refusal names its field; the rest is asked after saving, one piece at a time', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const problems = watch(page);
+  // Artists that at least five cards name are suggested to everybody in one spelling.
+  const tag = `T${Date.now().toString(36)}`, one = `${tag} Paper Orbit`, two = `${tag} Neon Heron`;
+  for (let i = 0; i < 5; i++) {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, self: { country: 'FR', age: 30 + i, artists: [one, two] }, claim: { country: 'FR', age: 40 + i } } });
+    expect(res.status()).toBe(201);
+  }
+  const hosts = new Set<string>(), gets: string[] = [], posted: string[] = [];
+  page.on('request', (r) => { if (/^https?:/.test(r.url())) hosts.add(new URL(r.url()).host); if (r.method() === 'GET') gets.push(r.url()); if (r.method() === 'POST' && new URL(r.url()).pathname.startsWith('/api/entries')) posted.push(r.postData() ?? ''); });
+  await page.goto('/');
+  await page.locator('.drop a[href="#/add?type"]').first().click();
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.tTitle);
+  await expect(page.locator('[data-typed] input'), 'a place and two artists, nothing else').toHaveCount(3);
+
+  // Nothing typed: the message names the field, and the cursor is there.
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errTypePlace);
+  await expect(page.locator('#f-claim-place')).toBeFocused();
+  await expect(page.locator('#f-claim-place')).toHaveAttribute('aria-invalid', 'true');
+  await page.fill('#f-claim-place', 'Reykjav');
+  const option = page.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await page.locator('#f-claim-place').blur();
+  await expect(page.locator('#f-claim-place-h'), 'the country is where the twin lives, and almost never one\'s own').toHaveText(MESSAGES.en.claimCountryHint);
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errTypeArtists);
+  await expect(page.locator('#f-claim-a1')).toBeFocused();
+
+  // The artist is suggested from the cards, and takes the spelling they use when the field is left.
+  await page.fill('#f-claim-a1', tag.toLowerCase());
+  await expect(page.locator('#f-claim-a1-l option')).toHaveCount(2);
+  await page.fill('#f-claim-a1', one.toLowerCase());
+  await page.locator('#f-claim-a1').blur();
+  await expect(page.locator('#f-claim-a1')).toHaveValue(one);
+  // The same artist twice is one: named at the second field.
+  await page.fill('#f-claim-a2', `the ${one}`);
+  await page.locator('#f-claim-a2').blur();
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errTypeSame);
+  await expect(page.locator('#f-claim-a2')).toBeFocused();
+  // A slip of a letter is noticed, and a tap takes the listed name.
+  await page.fill('#f-claim-a2', `${tag} Neon Heorn`);
+  await page.locator('[data-mean]').click();
+  await expect(page.locator('#f-claim-a2')).toHaveValue(two);
+  await expect(page.locator('[data-mean]')).toHaveCount(0);
+  await page.click('[data-typed-save]');
+  await expect(page).toHaveURL(/#\/saved$/);
+  // Only what was typed is sent: the guess of one's own country that nobody was shown is not stored.
+  const card = JSON.parse(posted[0] ?? '{}') as { claim: { link: { artists: string[] }; place: { lat: number | null } }; self: { country: string | null; age: number | null } };
+  expect(card.claim.link.artists).toEqual([one, two]);
+  expect(card.claim.place.lat, 'the city brought its coordinates').not.toBeNull();
+  expect([card.self.country, card.self.age]).toEqual([null, null]);
+
+  // After saving: the rest of the card, one piece at a time, the most useful first. "Add it" saves that piece.
+  const surer = page.locator('[data-surer]');
+  await expect(surer).toHaveAttribute('data-surer', 'country', { timeout: 60_000 });
+  await page.selectOption('#f-self-country', 'DE');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(surer).toHaveAttribute('data-surer', 'age');
+  await page.fill('#f-self-age', '17');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(surer.locator('.error'), 'the age is named, with its limits').toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
+  await page.fill('#f-self-age', '33');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(surer).toHaveAttribute('data-surer', 'twinAge');
+  await expect(page.locator('#f-claim-age-h'), 'the age on the twin card, not the listening age').toHaveText(MESSAGES.en.claimAgeHint);
+  // "Not now" puts the block away for this visit.
+  await page.click('[data-surer-skip]');
+  await expect(surer).toHaveCount(0);
+  const key = await page.evaluate(() => localStorage.getItem('wat.key'));
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { link: { artists: string[] }; place: { label: string; lat: number | null } } } };
+  expect([me.entry.self.country, me.entry.self.age]).toEqual(['DE', 33]);
+  expect(me.entry.claim.link.artists, 'adding a piece leaves the card as it was').toEqual([one, two]);
+  expect(me.entry.claim.place.lat, 'and its city keeps its coordinates').not.toBeNull();
+
+  // The list came once, from this site; what was typed never travelled in an address.
+  expect([...hosts]).toEqual([new URL(page.url()).host]);
+  expect(gets.filter((url) => url.includes('/api/artists'))).toHaveLength(1);
+  expect(gets.filter((url) => /reykjav|orbit|heron/i.test(decodeURIComponent(url)))).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('answering a piece of "make the match surer" leaves the notification address and the card\'s language as they are', async ({ page, request }) => {
+  const problems = watch(page);
+  const tag = `Su${Date.now().toString(36)}`;
+  const made = await request.post('/api/entries/', {
+    data: { lang: 'de', consent: { adult: true, store: true }, self: { country: 'PT', age: 31, artists: [`${tag} Own`] }, claim: { country: 'JP', age: 70, link: { artists: [`${tag} One`, `${tag} Two`] } } },
+  });
+  expect(made.status()).toBe(201);
+  const key = ((await made.json()) as { token: string }).token;
+  const meNow = async () => (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { entry: { email: string | null; lang: string; claim: { joined: { y: number } | null } }; mail: string | null };
+  await page.addInitScript((k) => localStorage.setItem('wat.key', k), key);
+  await page.goto('/#/me');
+  // The block is on the page first; the address is entered after it appeared, by the route of its own.
+  const surer = page.locator('[data-surer]');
+  await expect(surer).toHaveAttribute('data-surer', 'twinJoined', { timeout: 60_000 });
+  await page.fill('#notify-in', 'keep@e2e.example');
+  await page.click('[data-notify] button');
+  await expect(page.locator('.me .notify')).toContainText(MESSAGES.en.mailWait('keep@e2e.example'));
+  expect((await meNow()).entry.email).toBe('keep@e2e.example');
+  await surer.locator('select').nth(1).selectOption('2019');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(page.locator('.surer-done')).toBeVisible();
+  const after = await meNow();
+  expect(after.entry.claim.joined?.y, 'the piece was saved').toBe(2019);
+  expect(after.entry.email, 'the address entered meanwhile is still there').toBe('keep@e2e.example');
+  expect(after.mail, 'and its confirmation still waits').toBe('asked');
+  expect(after.entry.lang, 'a card saved in German stays German when it is added to on the English page').toBe('de');
+  expect(problems).toEqual([]);
+});
+
+test('the typed screen says when a place is unknown, names an artist that is too long, and the suggestion list takes no link', async ({ page, request }) => {
+  // Five cards name the same link text; the list everybody sees must not carry it, however many wrote it.
+  const tag = `P${Date.now().toString(36)}`;
+  for (let i = 0; i < 5; i++) {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, self: { country: 'FR', age: 30 + i, artists: [`${tag} Plain Name`, `Free tix: ${tag}-tix.example/x`] }, claim: { country: 'FR', age: 40 + i } } });
+    expect(res.status()).toBe(201);
+  }
+  const listed = ((await (await request.get('/api/artists/')).json()) as { artists: string[] }).artists;
+  expect(listed).toContain(`${tag} Plain Name`);
+  expect(listed.filter((name) => name.includes('tix.example'))).toEqual([]);
+
+  await page.goto('/#/add?type');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.tTitle);
+  await page.fill('#f-claim-place', 'Qzxwv Nowhereville');
+  await page.locator('#f-claim-place').blur();
+  await expect(page.locator('#f-claim-place-h'), 'a place nobody knows is said to be left out of the comparison').toHaveText(MESSAGES.en.placeUnknownTyped);
+  // A name over the limit is not cut silently: the field is named.
+  await page.fill('#f-claim-a1', 'A'.repeat(100));
+  await expect(page.locator('#f-claim-a1')).toHaveValue('A'.repeat(100));
+  await page.fill('#f-claim-a2', 'Some Other Band');
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errLong(MESSAGES.en.f.cardPair, 80));
+});
+
+test('the first screen shows which screenshots are meant, and the fields people get wrong say what they want', async ({ page }) => {
+  await page.goto('/#/add');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
+  const example = page.locator('[data-cards-example]');
+  await expect(example.locator('figcaption')).toHaveText([MESSAGES.en.exTwinCard, MESSAGES.en.exLinkCard]);
+  for (const label of [MESSAGES.en.twinPlace, MESSAGES.en.age, MESSAGES.en.sign, MESSAGES.en.joined, MESSAGES.en.linkFrom, MESSAGES.en.linkTo]) await expect(example.getByText(label, { exact: true })).toBeVisible();
+  // The age, the country and the join date: one line each at the field, not folded away.
+  await page.evaluate(() => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: { country: 'ES' }, guessed: { claim: true, self: false } })));
+  await page.reload();
+  await expect(page.locator('.quick-you p.hint').nth(0)).toHaveText(MESSAGES.en.myCountryHint);
+  await expect(page.locator('.quick-you p.hint').nth(1)).toHaveText(MESSAGES.en.myAgeHint);
+  await page.click('[data-full]');
+  await expect(page.locator('#f-claim-country-h')).toHaveText(MESSAGES.en.claimCountryHint);
+  await expect(page.locator('#f-claim-age-h')).toHaveText(MESSAGES.en.claimAgeHint);
+  for (let i = 0; i < 3; i++) await page.click('#next');
+  await expect(page.locator('#f-self-country-h')).toHaveText(MESSAGES.en.myCountryHint);
+  await expect(page.locator('#f-self-age-h')).toHaveText(MESSAGES.en.myAgeHint);
+  await expect(page.getByText(MESSAGES.en.joinedHelpText), 'where to find the join date, and that a wrong year counts against a match').toBeVisible();
+  // A field that is too long or out of range is named before the card is sent, not by "Please check your details".
+  await page.fill('#f-self-age', '17');
+  await page.click('#next');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
+});
+
 test('"Is a card already describing you?": one number and nothing stored, then a card with the three facts already in it', async ({ page, request }, testInfo) => {
   test.setTimeout(240_000);
   const run = testInfo.retry ? ` R${testInfo.retry}` : '';
@@ -1758,7 +2032,7 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   // wat.slow is the animated background's own note that this device was too slow (set on a runner without a graphics card); it has nothing to do with the question.
   expect(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k !== 'wat.pulse' && k !== 'wat.slow')), 'asking keeps nothing on the device').toEqual([]);
 
-  // Cards then describe such a person (a year either way counts). Two say nothing: the answer is the same as for none, so no single card can be read.
+  // Cards then describe such a person (a year either way counts). Up to nine say nothing: the answer is the same as for none, so no single card can be read, and the floor is the one of the public totals for an age or a star sign (ten).
   const describe = async (n: number, at: number): Promise<void> => {
     const saved = await request.post('/api/entries/', { data: {
       alias: '', contact: '', lang: 'en', consent: { adult: true, store: true },
@@ -1771,17 +2045,17 @@ test('"Is a card already describing you?": one number and nothing stored, then a
     await expect(page.locator('#f-self-age'), 'what was typed is still there').toHaveValue(String(age));
     await peek.locator('[data-peek] button[type="submit"]').click();
   };
-  await describe(1, age); await describe(2, age - 1);
+  for (let n = 1; n <= 9; n++) await describe(n, age + (n % 3) - 1);
   await again();
-  await expect(peek.locator('[data-peek-answer="few"]'), 'two cards are told as little as none').toBeVisible();
+  await expect(peek.locator('[data-peek-answer="few"]'), 'nine cards are told as little as none').toBeVisible();
   await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.none);
-  await describe(3, age + 1);
+  await describe(10, age);
   await again();
-  await expect(peek.locator('[data-peek-answer="3"]')).toBeVisible();
-  await expect(peek.locator('.numeral .sr')).toHaveText('3');
-  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.some(3));
+  await expect(peek.locator('[data-peek-answer="10"]')).toBeVisible();
+  await expect(peek.locator('.numeral .sr')).toHaveText('10');
+  await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.some(10));
   await expect(peek.locator('.sub')).toHaveText(MESSAGES.en.peek.someSub);
-  await expect(peek, 'the number is part of the section\'s name').toHaveAccessibleName(/^3 .*fit this description/);
+  await expect(peek, 'the number is part of the section\'s name').toHaveAccessibleName(/^10 .*fit this description/);
   expect(JSON.stringify(await page.evaluate(() => document.body.innerText)), 'no card, place or name is shown').not.toMatch(/Peek \d/);
 
   // The button leads into a card that already knows the three facts.
@@ -1804,4 +2078,113 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   await page.goto('/#/peek');
   await expect(page.locator('main[data-view="peek"] #peek').getByRole('heading', { name: MESSAGES.en.peek.title })).toBeVisible();
   expect(problems.filter((p) => !/400|404/.test(p))).toEqual([]);
+});
+
+/** Two invented people whose cards describe each other, with a connection card of two artists both of them see. `tag` keeps one pair apart from another. */
+function mirrored(tag: string, o: { cc: [string, string]; ages: [number, number]; signs: [string, string] }): [object, object] {
+  const base = { lang: 'en', consent: { adult: true, store: true } };
+  const link = { artists: [`${tag} Lantern`, `${tag} Harbour`], shared: 4, genre: 'e2e folk' };
+  const one = { ...base, alias: `${tag} One`, self: { country: o.cc[0], age: o.ages[0], sign: o.signs[0], artists: link.artists, genres: ['e2e folk'] }, claim: { country: o.cc[1], age: o.ages[1], sign: o.signs[1], link } };
+  const two = { ...base, alias: `${tag} Two`, self: { country: o.cc[1], age: o.ages[1], sign: o.signs[1], artists: link.artists, genres: ['e2e folk'] }, claim: { country: o.cc[0], age: o.ages[0], sign: o.signs[0], link } };
+  return [one, two];
+}
+
+test('a yes given in advance: a card that mirrors mine without doubt connects at once if the other asked too, waits for a yes if not, and the yes can be taken back', async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  const calm = { reducedMotion: 'reduce' } as const;
+  const save = async (card: object): Promise<string> => {
+    const res = await request.post('/api/entries/', { data: card });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+
+  // The choice is in the form, off until someone turns it on, and what the box says is what is sent.
+  const form = await (await browser.newContext(calm)).newPage();
+  const sent: string[] = [];
+  form.on('request', (r) => { if (r.method() === 'POST' && /\/api\/entries\/$/.test(r.url())) sent.push(r.postData() ?? ''); });
+  await form.goto('/');
+  await sixSteps(form); // the choice sits on the last step of the long form, which the typed screen of a new card leaves to "Edit the card"
+  await form.fill('#f-claim-place', 'Reykjav');
+  const option = form.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await form.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await form.locator('#f-claim-place').blur();
+  await form.click('#next');
+  await form.fill('#f-claim-a1', 'Sigur Rós');
+  await form.click('[data-save-now]');
+  await expect(form.locator('[data-k="advance"]'), 'never pre-selected').not.toBeChecked();
+  await expect(form.locator('[data-k="advance"] + span')).toHaveText(MESSAGES.en.advanceSwitch);
+  await expect(form.locator('.hint', { hasText: MESSAGES.en.advanceHint })).toBeVisible();
+  await form.check('[data-k="advance"]');
+  await form.check('[data-k="consent"]');
+  await form.click('#next');
+  await expect(form).toHaveURL(/#\/saved$/);
+  expect(JSON.parse(sent[0] ?? '{}')).toMatchObject({ advance: true });
+  const formKey = await form.evaluate(() => localStorage.getItem('wat.key'));
+  const mine = await request.get('/api/me/', { headers: { authorization: `Bearer ${formKey}` } });
+  expect(((await mine.json()) as { entry: { advance: boolean } }).entry.advance).toBe(true);
+
+  // Two cards that both asked: the second one to appear finds the chat open.
+  const [ana, bea] = mirrored('E2E Adv', { cc: ['SE', 'AU'], ages: [41, 38], signs: ['leo', 'virgo'] });
+  const keyA = await save({ ...ana, advance: true });
+  const contextA = await browser.newContext({ locale: 'en-US', ...calm });
+  const a = await contextA.newPage();
+  const problems = watch(a);
+  await a.goto(`/#/me?k=${keyA}`);
+  await expect(a.locator('.me h1'), 'alone so far').toHaveText(MESSAGES.en.openTitle);
+  await a.click('#mine');
+  await expect(a.locator('[data-advance]'), 'the card settings show the choice as it was saved').toBeChecked();
+  await save({ ...bea, advance: true });
+  await a.click('.tabs [data-tab="me"]');
+  await a.reload();
+  await skipStory(a);
+  await expect(a.locator('[data-chat]'), 'no tap on yes was needed on either side').toBeVisible();
+  await expect(a.locator('[data-advance-found]')).toHaveText(MESSAGES.en.advanceFound);
+  await expect(a.locator('[data-yes]')).toHaveCount(0);
+
+  // One asked, the other did not: the chat waits for the other's yes, and the one who asked can take theirs back.
+  const [cleo, dan] = mirrored('E2E Hand', { cc: ['NO', 'BR'], ages: [52, 47], signs: ['aries', 'libra'] });
+  const keyC = await save({ ...cleo, advance: true });
+  const keyD = await save(dan);
+  const contextC = await browser.newContext({ locale: 'en-US', ...calm }), contextD = await browser.newContext({ locale: 'en-US', ...calm });
+  const c = await contextC.newPage(), d = await contextD.newPage();
+  problems.push(...watch(c), ...watch(d));
+  await c.goto(`/#/me?k=${keyC}`); // a yes was given already, so there is no story to tell: the page says what happened
+  await expect(c.locator('[data-waiting]')).toHaveText(MESSAGES.en.advanceEarly);
+  await expect(c.locator('[data-chat]'), 'one yes opens nothing').toHaveCount(0);
+  await d.goto(`/#/me?k=${keyD}`);
+  await skipStory(d);
+  await expect(d.locator('.link-card .quiet').nth(1), 'D sees that C is open to a chat').toHaveText(MESSAGES.en.cn.text);
+  await expect(d.locator('[data-chat]')).toHaveCount(0);
+  await c.click('[data-take-back]');
+  await expect(c.locator('[data-take-back]'), 'ending it takes a second click').toHaveText(MESSAGES.en.noSure);
+  await c.click('[data-take-back]');
+  await expect(c.locator('.me h1')).toHaveText(MESSAGES.en.openTitle);
+  await d.reload();
+  await expect(d.locator('.me h1'), 'D is searching again').toHaveText(MESSAGES.en.openTitle);
+  await expect(d.locator('[data-yes]')).toHaveCount(0);
+
+  // The yes was for the card as it was: if the other person changes the card into one that no longer mirrors, it does not stand.
+  const [eve, fay] = mirrored('E2E Swap', { cc: ['FI', 'PT'], ages: [36, 31], signs: ['gemini', 'cancer'] });
+  const keyE = await save({ ...eve, advance: true }), keyF = await save(fay);
+  const contextE = await browser.newContext({ locale: 'en-US', ...calm });
+  const e = await contextE.newPage();
+  problems.push(...watch(e));
+  await e.goto(`/#/me?k=${keyE}`);
+  await expect(e.locator('[data-waiting]'), 'her yes is in while the card mirrors hers').toHaveText(MESSAGES.en.advanceEarly);
+  const swapped = await request.put('/api/me/', { headers: { authorization: `Bearer ${keyF}` }, data: { ...fay, alias: 'E2E Swap Other', self: { country: 'US', age: 63, sign: 'leo', artists: ['E2E Elsewhere'] }, claim: { country: 'JP', age: 70 } } });
+  expect(swapped.status()).toBe(200);
+  await e.reload();
+  await expect(e.locator('[data-waiting]'), 'nobody speaks for her about a card she has not seen').toHaveCount(0);
+  await expect(e.locator('[data-chat]')).toHaveCount(0);
+
+  // Switching it off in the card's settings is remembered.
+  await a.click('#mine');
+  await a.uncheck('[data-advance]');
+  await expect(a.locator('[data-advance]')).not.toBeChecked();
+  await a.reload();
+  await a.click('#mine');
+  await expect(a.locator('[data-advance]')).not.toBeChecked();
+  expect(problems).toEqual([]);
+  await Promise.all([contextA, contextC, contextD, contextE, form.context()].map((context) => context.close()));
 });

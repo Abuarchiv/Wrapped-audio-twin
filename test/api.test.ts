@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
+import type { ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { createHash } from 'node:crypto';
 import { createApi } from '../src/server/api.ts';
@@ -119,6 +119,26 @@ test('API: a request body beyond the limit is refused without touching the datab
     assert.equal(res.code, 400);
     assert.equal(res.json.code, 'too_large');
     assert.equal((await s.call<PulseResponse>('GET', '/api/pulse')).json.entries, 0);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Artists: the spellings that at least five cards name, for everybody alike, cacheable and limited', async () => {
+  const s = await startApi();
+  try {
+    const card = (artists: string[]): object => ({ ...ANA, self: { ...ANA.self, artists }, claim: { ...ANA.claim, link: { artists: [] } } });
+    for (let i = 0; i < 5; i++) await s.call('POST', '/api/entries', card([i % 2 ? 'beach house' : 'Beach House', `Solo ${i}`]));
+    for (let i = 0; i < 4; i++) await s.call('POST', '/api/entries', card(['Four Cards']));
+    const res = await s.call<ArtistsResponse>('GET', '/api/artists');
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.json.artists, ['Beach House'], 'an artist from five cards; nothing the cards name fewer times');
+    assert.match(res.headers.get('vercel-cdn-cache-control') ?? '', /s-maxage=300/, 'the list is the same for everyone: the CDN may answer it');
+    assert.equal(res.headers.get('set-cookie'), null);
+    // The page asks once; a script that asks over and over is stopped.
+    let refused = 0;
+    for (let i = 0; i < 130; i++) if ((await s.call('GET', '/api/artists')).code === 429) refused++;
+    assert.ok(refused > 0, 'rate limited');
   } finally {
     await s.close();
   }
@@ -416,6 +436,139 @@ test('candidates: the right second artist confirms for Una, Xavi then sees her a
     const done = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tu);
     assert.equal(done.json.status.links[0]?.connected, true);
     assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tx)).json.status.links[0]?.connected, true);
+  } finally {
+    await s.close();
+  }
+});
+
+// Twins are not necessarily mutual: Gus's Wrapped describes Olga, but Olga's own Wrapped describes somebody else, so the
+// second artist on Gus's connection card is on no card of Olga's. What she can name is the song Gus was gifted from her
+// own top tracks.
+const OLGA = {
+  alias: 'Olga', contact: '', lang: 'en', consent: { adult: true, store: true },
+  self: { country: 'DE', place: { label: 'Berlin', lat: 52.4, lon: 13.1 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 } },
+  claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'Latin R&B', song: { title: 'Other Song', artist: 'Trueno' } } },
+};
+const GUS = {
+  alias: 'Gus-private', contact: '', lang: 'en', consent: { adult: true, store: true },
+  self: { country: 'ES', age: 40 },
+  claim: {
+    country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 },
+    link: { artists: ['Neon Heron', 'Paper Orbit'], shared: 7, genre: 'Indie', song: { title: 'Shared Song', artist: 'Paper Orbit' } },
+    gift: { title: 'Afterlight', artist: 'Neon Heron', plays: 40 },
+  },
+};
+async function oneWaySetup(send?: (m: Mail) => Promise<void>) {
+  const s = await startApi(send ? { send } : {});
+  const tg = (await s.call<CreateEntryResponse>('POST', '/api/entries', GUS)).json.token;
+  const to = (await s.call<CreateEntryResponse>('POST', '/api/entries', OLGA)).json.token;
+  const me = (await s.call<MeResponse>('GET', '/api/me', undefined, to)).json;
+  return { s, tg, to, me };
+}
+
+test('one-way: Olga is told that a card describes her and is asked for the gifted song; Gus hears nothing until she answers it, and then both still have to say yes', async () => {
+  const { s, tg, to, me } = await oneWaySetup();
+  try {
+    assert.equal(me.status.links.length, 0, 'a card with another connection card is not a connection');
+    assert.equal(me.status.candidates.length, 1);
+    const [c] = me.status.candidates;
+    assert.equal(c?.ask, 'song');
+    assert.equal(c?.artist, '');
+    const shown = JSON.stringify(me.status.candidates, (key, value: unknown) => (key === 'pair' ? undefined : value));
+    for (const secret of ['Afterlight', 'Neon Heron', 'Paper Orbit', 'Gus', 'Indie', 'Shared Song', '"shared"', 'plays', '40']) assert.ok(!shown.includes(secret), `no ${secret} in the offer`);
+    const pair = c?.pair ?? '';
+    const gus = (): Promise<MeResponse> => s.call<MeResponse>('GET', '/api/me', undefined, tg).then((r) => r.json);
+    assert.deepEqual([(await gus()).status.links, (await gus()).status.candidates], [[], []], 'Gus is told nothing before the check is passed');
+
+    // The hidden artist of the connection card is not the question here, and a wrong answer shows nothing.
+    for (const wrong of ['Paper Orbit', 'Neon Heron', 'Other Song', 'Afterlight – Trueno']) {
+      const r = await tryName(s, to, pair, wrong);
+      assert.deepEqual([r.code, r.json.correct, r.json.status.candidates.length, r.json.status.links.length], [200, false, 1, 0], wrong);
+    }
+    assert.deepEqual([(await gus()).status.links, (await gus()).status.candidates], [[], []], 'wrong answers tell Gus nothing either');
+
+    const right = await tryName(s, to, pair, ' afterlight ');
+    assert.equal(right.json.correct, true);
+    assert.deepEqual(right.json.status.candidates, []);
+    assert.deepEqual([right.json.status.links[0]?.kind, right.json.status.links[0]?.me.confirm, right.json.status.links[0]?.connected], ['inbound', 1, false]);
+
+    // Gus now sees that she said "that is me", and still has to say yes himself; the chat opens after both.
+    const seen = (await gus()).status.links[0];
+    assert.deepEqual([seen?.kind, seen?.them.confirm, seen?.me.confirm, seen?.connected, seen?.alias], ['outbound', 1, null, false, null]);
+    assert.equal((await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, tg)).json.status.links[0]?.connected, false, 'she has not said she is open to contact yet');
+    const done = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair, confirm: true, share: true }, to);
+    assert.equal(done.json.status.links[0]?.connected, true);
+  } finally {
+    await s.close();
+  }
+});
+
+test('one-way: a twin who typed one artist of her own connection card is asked the artist her card shows, and a person without a card is never asked an artist nobody could name', async () => {
+  const una = (artists: string[]) => ({ alias: 'Una', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'DE', age: 29, sign: 'pisces' }, claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, link: { artists } } });
+  const xavi = {
+    alias: 'Xavi', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'FR', age: 44, artists: ['Xavi Own Band'] },
+    claim: { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7, genre: 'Indie' }, gift: { title: 'Xavi Gift', artist: 'Neon Heron', plays: 3 } },
+  };
+  for (const artists of [['Neon Heron', 'Paper Orbit'], ['Neon Heron', 'Papr Orbt'], ['Neon Heron']]) {
+    const s = await startApi();
+    try {
+      await s.call('POST', '/api/entries', xavi);
+      const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', una(artists))).json.token;
+      const [c] = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.status.candidates;
+      assert.deepEqual([c?.ask, c?.artist], ['artist', 'Paper Orbit'], `her own card (${artists.join(', ')}) holds the answer`);
+      assert.equal((await tryName(s, token, c?.pair ?? '', 'Xavi Gift')).json.correct, false, 'the gifted song is not what is asked');
+      assert.equal((await tryName(s, token, c?.pair ?? '', 'neon heron')).json.correct, true);
+    } finally {
+      await s.close();
+    }
+  }
+  // Olga typed no connection card; Gus's card names one artist, so no question about its second artist can be answered.
+  const s = await startApi();
+  try {
+    await s.call('POST', '/api/entries', { ...GUS, claim: { ...GUS.claim, link: { artists: ['Neon Heron'], shared: 7, genre: 'Indie' } } });
+    const to = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...OLGA, claim: { ...OLGA.claim, link: { artists: [] } } })).json.token;
+    const [c] = (await s.call<MeResponse>('GET', '/api/me', undefined, to)).json.status.candidates;
+    assert.deepEqual([c?.ask, c?.artist], ['song', '']);
+    assert.equal((await tryName(s, to, c?.pair ?? '', 'Neon Heron')).json.correct, false);
+    assert.equal((await tryName(s, to, c?.pair ?? '', 'Afterlight')).json.correct, true);
+  } finally {
+    await s.close();
+  }
+});
+
+test('one-way: the tries are the same five an hour as for every check question, and "not me" hides the card for good', async () => {
+  const { s, to, me } = await oneWaySetup();
+  try {
+    const pair = me.status.candidates[0]?.pair ?? '';
+    const codes: number[] = [];
+    for (const guess of ['Drake', 'Tití Me Preguntó', 'Blinding Lights', 'Houdini', 'Espresso', 'Afterlight']) codes.push((await tryName(s, to, pair, guess)).code);
+    assert.deepEqual(codes, [200, 200, 200, 200, 200, 429], 'the sixth is refused even though it is right');
+    assert.equal((await s.call('POST', '/api/me/candidate', { pair, notMe: true }, to)).code, 200);
+    assert.deepEqual((await s.call<MeResponse>('GET', '/api/me', undefined, to)).json.status.candidates, []);
+    assert.equal((await s.call('POST', '/api/me/candidate', { pair, answer: 'Afterlight' }, to)).code, 404, 'a card that is not offered cannot be claimed');
+  } finally {
+    await s.close();
+  }
+});
+
+test('one-way: nobody is mailed about a card that only might describe them, and Gus is mailed once Olga has said that it is her', async () => {
+  const sent: Mail[] = [];
+  const { s, tg, to, me } = await oneWaySetup(async (m) => { sent.push(m); });
+  try {
+    const codeOf = (m: Mail | undefined): string => /[?&]c=([A-Za-z0-9_-]+)/.exec(m?.text ?? '')?.[1] ?? '';
+    for (const [token, email] of [[tg, 'gus@example.org'], [to, 'olga@example.org']] as const) {
+      assert.equal((await s.call('PUT', '/api/me/email', { email }, token)).code, 200);
+      await s.call('POST', '/api/mail', { code: codeOf(sent.at(-1)), action: 'ok' });
+    }
+    const before = sent.length;
+    assert.equal(me.status.candidates.length, 1);
+    await s.call('PUT', '/api/me', OLGA, to);
+    assert.equal(sent.length, before, 'a possible twin of this kind gets no "someone fits your card" mail');
+    const pair = me.status.candidates[0]?.pair ?? '';
+    assert.equal((await tryName(s, to, pair, 'Afterlight')).json.correct, true);
+    assert.equal(sent.length, before + 1);
+    assert.equal(sent.at(-1)?.to, 'gus@example.org');
+    assert.doesNotMatch(JSON.stringify(sent.at(-1)), /Olga|Afterlight|Berlin|Trueno/i, 'no card data in the mail');
   } finally {
     await s.close();
   }
@@ -1141,53 +1294,133 @@ test('Email: a card that describes someone strongly tells that person even when 
   }
 });
 
+/** An API over its own in-memory store, with the clock under the test's control. */
+async function clocked(t: import('node:test').TestContext, start: number) {
+  const store = await openStore(await sqliteDriver(':memory:'));
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  const touches: string[] = [];
+  const api = createApi({ store: { ...store, touch: async (id, now) => { touches.push(id); await store.touch(id, now); } }, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost', cardsPerHour: 1000 });
+  let n = 0;
+  const call = (method: string, path: string, body?: unknown, key?: string) => api({ method, path, ip: `10.0.0.${++n % 250}`, body, ...(key ? { authorization: `Bearer ${key}` } : {}) });
+  return { store, touches, call, close: () => store.close() };
+}
+const DAY = 86_400_000, HOUR_MS = 3_600_000;
+
+test('API: a visit keeps the card: the 180 days count from the last visit, not from the last change', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  const s = await clocked(t, start);
+  try {
+    const key = ((await s.call('POST', '/api/entries', ANA)).body as CreateEntryResponse).token;
+    t.mock.timers.setTime(start + 170 * DAY);
+    assert.equal((await s.call('GET', '/api/me', undefined, key)).status, 200, 'a visit on day 170');
+    t.mock.timers.setTime(start + 200 * DAY);
+    assert.equal((await s.call('GET', '/api/me', undefined, key)).status, 200, 'still there on day 200: 30 days since the visit, 200 since the change');
+    t.mock.timers.setTime(start + 400 * DAY);
+    assert.equal((await s.call('GET', '/api/me', undefined, key)).status, 401, 'a year without a visit: gone');
+  } finally { await s.close(); }
+});
+
+test('API: a visit is noted at most once a day, so polling writes nothing', async (t) => {
+  const s = await clocked(t, Date.UTC(2026, 11, 1));
+  try {
+    const key = ((await s.call('POST', '/api/entries', ANA)).body as CreateEntryResponse).token;
+    for (let i = 0; i < 5; i++) { t.mock.timers.tick(10 * 60_000); await s.call('GET', '/api/me', undefined, key); }
+    assert.equal(s.touches.length, 1, 'five looks within an hour');
+    assert.equal((await s.call('GET', '/api/me', undefined, 'x'.repeat(43))).status, 401);
+    assert.equal(s.touches.length, 1, 'a wrong key notes nothing');
+    t.mock.timers.tick(DAY + 1);
+    await s.call('GET', '/api/me', undefined, key);
+    assert.equal(s.touches.length, 2, 'the next day it is noted again');
+  } finally { await s.close(); }
+});
+
+test('API: news since the last visit counts cards from totals only, names the country only as several, and asks for a time', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  const s = await clocked(t, start);
+  try {
+    const add = async (day: number, country: string) => { t.mock.timers.setTime(start + day * DAY + HOUR_MS); return ((await s.call('POST', '/api/entries', { ...BEA, self: { ...BEA.self, country } })).body as CreateEntryResponse).token; };
+    const mine = await add(0, 'ES');
+    await add(1, 'DE');
+    for (const day of [3, 3, 4, 4, 5]) await add(day, 'DE');
+    await add(5, 'FR');
+    t.mock.timers.setTime(start + 6 * DAY + HOUR_MS);
+    const news = (since: unknown) => s.call('POST', '/api/me/news', { since }, mine);
+    assert.deepEqual((await news(start + 2 * DAY)).body, { added: 6, inCountry: true, country: 'DE' });
+    assert.deepEqual((await news(start + 4.5 * DAY)).body, { added: 2, inCountry: false, country: 'DE' }, 'cards counted from the day of the time asked about on');
+    assert.deepEqual((await news(start + 6 * DAY + HOUR_MS)).body, { added: 0, inCountry: false, country: 'DE' });
+    for (const bad of [undefined, 'yesterday', -1, 1.5, null, Number.NaN]) assert.equal((await news(bad)).status, 400, String(bad));
+    assert.equal((await s.call('POST', '/api/me/news', { since: start })).status, 401, 'no key, no news');
+  } finally { await s.close(); }
+});
+
+test('API: asking for news again does not show when a card from a country arrives, not even a country chosen by whoever asks', async (t) => {
+  const start = Date.UTC(2026, 11, 1);
+  const s = await clocked(t, start);
+  try {
+    const add = async (country: string, claimCountry = 'FR') => ((await s.call('POST', '/api/entries', { ...BEA, self: { ...BEA.self, country }, claim: { ...BEA.claim, country: claimCountry } })).body as CreateEntryResponse).token;
+    // A spy whose twin "lives" in Iceland: anyone can edit their own card to say so.
+    const spy = await add('DE', 'IS');
+    for (let i = 0; i < 4; i++) await add('IS'); // one short of "several"
+    t.mock.timers.setTime(start + DAY + 10 * HOUR_MS);
+    const poll = async (since: number) => (await s.call('POST', '/api/me/news', { since }, spy)).body;
+    const before = await poll(start - DAY), beforeLater = await poll(start + 30 * 60_000);
+    await add('IS'); // the fifth card from Iceland, today, from someone who never chose to be listed
+    t.mock.timers.tick(HOUR_MS);
+    const after = await poll(start - DAY), afterLater = await poll(start + 30 * 60_000);
+    assert.deepEqual({ ...after, added: 0 }, { ...before, added: 0 }, 'the country answer is the same before and after the card');
+    assert.deepEqual({ ...afterLater, added: 0 }, { ...beforeLater, added: 0 });
+    assert.equal(typeof (after as { inCountry: unknown }).inCountry, 'boolean', 'a yes or no, never a number');
+    assert.equal((after as { added: number }).added - (before as { added: number }).added, 1, 'all cards are counted exactly: that count is public anyway');
+  } finally { await s.close(); }
+});
+
 /** A valid card whose twin is described as `claim` says; the rest is Ana's. */
 const describing = (claim: { country?: string; age?: number; sign?: string }, tag: string) => ({ ...ANA, alias: tag, claim: { ...ANA.claim, place: undefined, country: null, age: null, sign: null, ...claim } });
 
-test('peek: from three cards on it counts those whose twin has this country, this age (a year either way) and this sign, and answers with that number only', async () => {
+test('peek: from ten cards on it counts those whose twin has this country, this age (a year either way) and this sign, and answers with that number only', async () => {
   const s = await startApi();
   try {
     const tokens: string[] = [];
+    const leo = (age: number) => ({ country: 'DE', age, sign: 'leo' });
     for (const [i, claim] of [
-      { country: 'DE', age: 30, sign: 'leo' }, { country: 'DE', age: 30, sign: 'leo' }, { country: 'DE', age: 31, sign: 'leo' }, { country: 'DE', age: 29, sign: 'leo' },
-      { country: 'DE', age: 32, sign: 'leo' }, { country: 'DE', age: 28, sign: 'leo' }, { country: 'FR', age: 30, sign: 'leo' }, { country: 'DE', age: 30, sign: 'virgo' },
-      { country: 'DE', age: 30 }, { age: 30, sign: 'leo' },
+      leo(30), leo(30), leo(30), leo(30), leo(31), leo(31), leo(31), leo(29), leo(29), leo(29), leo(32), leo(32), leo(28),
+      { country: 'FR', age: 30, sign: 'leo' }, { country: 'DE', age: 30, sign: 'virgo' }, { country: 'DE', age: 30 }, { age: 30, sign: 'leo' },
     ].entries()) tokens.push((await s.call<CreateEntryResponse>('POST', '/api/entries', describing(claim, `Card ${i}`))).json.token);
     const peek = (body: unknown) => s.call<{ count: number | null }>('POST', '/api/peek', body);
 
     const res = await peek({ country: 'DE', age: 30, sign: 'leo' });
     assert.equal(res.code, 200);
-    assert.deepEqual(res.json, { count: 4 }, 'ages 29, 30 and 31: a birthday moves the age by one');
+    assert.deepEqual(res.json, { count: 10 }, 'ages 29, 30 and 31: a birthday moves the age by one');
     assert.equal(res.headers.get('cache-control'), 'no-store');
-    assert.equal((await peek({ country: 'DE', age: 31, sign: 'leo' })).json.count, 4, 'ages 30, 30, 31 and 32');
-    assert.equal((await peek({ country: 'DE', age: 33, sign: 'leo' })).json.count, null, 'only 32 is within a year: one card is not told');
+    assert.equal((await peek({ country: 'DE', age: 31, sign: 'leo' })).json.count, null, 'ages 30, 31 and 32 are nine cards: fewer than ten are not told, as no total names an age below ten');
+    assert.equal((await peek({ country: 'DE', age: 33, sign: 'leo' })).json.count, null, 'only 32 is within a year: two cards are not told');
     assert.equal((await peek({ country: 'DE', age: 45, sign: 'leo' })).json.count, null);
     assert.equal((await peek({ country: 'FR', age: 30, sign: 'virgo' })).json.count, null, 'a card that names no sign is no evidence for any sign');
     assert.equal((await peek({ country: 'ES', age: 30, sign: 'leo' })).json.count, null);
 
-    // A deleted card describes nobody any more: three cards were the least that is told, two are not.
+    // A deleted card describes nobody any more: ten cards were the least that is told, nine are not.
     assert.equal((await s.call('DELETE', '/api/me', undefined, tokens[0])).code, 200);
-    assert.equal((await peek({ country: 'DE', age: 30, sign: 'leo' })).json.count, 3);
-    assert.equal((await s.call('DELETE', '/api/me', undefined, tokens[1])).code, 200);
     assert.deepEqual((await peek({ country: 'DE', age: 30, sign: 'leo' })).json, { count: null });
   } finally {
     await s.close();
   }
 });
 
-test('peek: one card or two cannot be told from none, however the three ages around them are asked for', async () => {
+test('peek: up to nine cards cannot be told from none, however the three ages around them are asked for', async () => {
   const s = await startApi();
   try {
-    // The finding of the review: with exact counts the answers for ages 28 to 33 were 0, 1, 2, 2, 1, 0, which gives away one card per age.
-    for (const [i, age] of [30, 31].entries()) await s.call('POST', '/api/entries', describing({ country: 'IS', age, sign: 'aries' }, `Card ${i}`));
+    // The finding of two reviews: with exact counts the answers for ages 28 to 33 were 0, 1, 2, 2, 1, 0, which gives away one card per
+    // age; and with the floor of three, a person who chooses the country, age and sign asks for a smaller crowd than the public
+    // totals name (an age or a star sign only from ten cards), so the floor is the one of those totals.
+    for (const [i, age] of [30, 31, 30, 31, 29, 29, 30, 31, 29].entries()) await s.call('POST', '/api/entries', describing({ country: 'IS', age, sign: 'aries' }, `Card ${i}`));
     const answers: unknown[] = [];
-    for (let age = 27; age <= 34; age++) answers.push((await s.call('POST', '/api/peek', { country: 'IS', age, sign: 'aries' })).json);
-    assert.deepEqual(answers, Array<unknown>(answers.length).fill({ count: null }), 'two cards: the same answer as for nobody');
+    for (let age = 24; age <= 37; age++) answers.push((await s.call('POST', '/api/peek', { country: 'IS', age, sign: 'aries' })).json);
+    assert.deepEqual(answers, Array<unknown>(answers.length).fill({ count: null }), 'nine cards: the same answer as for nobody, at every age');
     // The visible flag is no part of it: a card that is not listed is one of the cards that describe a twin, and the same floor holds for all.
-    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...describing({ country: 'IS', age: 30, sign: 'aries' }, 'Card 2'), visible: true })).json;
-    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 3 });
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...describing({ country: 'IS', age: 30, sign: 'aries' }, 'Card 9'), visible: true })).json;
+    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 10 });
     assert.equal((await s.call('PUT', '/api/me/visible', { on: false }, token)).code, 200);
-    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 3 }, 'listed or not, the card is counted the same');
+    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 10 }, 'listed or not, the card is counted the same');
   } finally {
     await s.close();
   }

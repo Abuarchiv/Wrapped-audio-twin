@@ -264,7 +264,7 @@ gewichtet.
 - Depends on: B-019 (gleiche CSS-Datei)
 - Files: `src/styles/globals.css`, `e2e/layout.spec.ts`
 
-### B-021 Der E2E-Job läuft in drei Teilen und weit unter seinem Zeitlimit    [~] in Arbeit
+### B-021 Der E2E-Job läuft in drei Teilen und weit unter seinem Zeitlimit    [x] done
 - Sources: QA-02
 - Problem: Der E2E-Job in `.github/workflows/test.yml` braucht 1.256 bis 1.319 s seiner 1.500 s mit einem Worker; ein einziger Retry oder ein langsamer Runner bricht ihn ab und blockiert jeden Merge, auch die aller anderen Punkte hier.
 - Change: Der Build läuft einmal und gibt `.next` als Artefakt weiter; `matrix: shard: [1/3, 2/3, 3/3]` mit `--shard`, je eigener Server und `workers: 1`; die Sprachschleifen (`site.spec.ts:71`, `:241`, `:257`, `guides.spec.ts:49`) werden je ein Test pro Sprache; ein Schritt gibt als `flaky` gemeldete Tests als Warnung aus.
@@ -273,6 +273,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `.github/workflows/test.yml`, `playwright.config.ts`, `e2e/site.spec.ts`, `e2e/guides.spec.ts`
+- Erledigt 2026-12-05: PR #141 (`improve/ci-time`). E2E läuft in vier Shards, längster Job 403 s statt 1.340 s von 1.500 s; jeder der 138 Tests läuft genau einmal (Vereinigung der Shard-Listen gleich der Gesamtliste). Verifiziert: drei grüne CI-Läufe des PR, unabhängiger Review freigegeben. Wartet auf den Merge.
 
 ### B-022 Die echte Texterkennung läuft in einem Test    [ ] open
 - Sources: QA-03
@@ -343,6 +344,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-021 (gleiche Dateien, und WebKit verlängert die Laufzeit)
 - Files: `.github/workflows/test.yml`, `playwright.config.ts`
+- Teilweise erledigt 2026-12-05 in PR #141: QA-04 (der Postgres-Job findet seine Dateien per grep und fährt 7 statt 3, darunter `abuse`; 114 von 114 grün) und QA-08 zweite Hälfte (`npm audit --omit=dev --audit-level=high` als eigener Schritt). Offen bleibt die erste Hälfte von QA-08 (ein zweiter Browser).
 
 ### B-029 Vier Versprechen bekommen Verhaltenstests statt Textprüfungen    [ ] open
 - Sources: QA-05, QA-09, QA-11, QA-12
@@ -393,6 +395,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-021 (danach stimmen die Zeiten)
 - Files: `docs/architecture.md`, `scripts/prebuild.ts`, `test/content.test.ts`
+- Teilweise erledigt 2026-12-05 in PR #141: QA-13 (gemessene Testzeiten und funktionierende Befehle in `CONTRIBUTING.md` und `docs/architecture.md`). Offen bleibt der Sitemap-Teil.
 
 ### B-034 Speichern, Ja und Nachrichten warten nicht mehr auf Mails    [>] übernimmt Session team/* (Paket server3, Zug-PR)
 - Sources: BE-03

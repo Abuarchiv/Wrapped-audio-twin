@@ -140,7 +140,11 @@ export interface Snapshot {
 }
 
 export interface Store {
-  /** Brings the in-memory view up to date and returns it. */
+  /**
+   * Brings the in-memory view up to date and returns it. It reads cards by `entries.updated` and verdicts (with their
+   * marks) by `verdicts.at`, from the newest it has seen less OVERLAP_MS: so the `now` of insert, update and setVerdict
+   * is the time of the write, not of the request that makes it.
+   */
   sync(): Promise<Snapshot>;
   idByToken(tokenHash: string): Promise<string | null>;
   insert(id: string, tokenHash: string, entry: Entry, now: number): Promise<void>;

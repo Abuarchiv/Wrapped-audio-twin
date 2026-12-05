@@ -184,6 +184,9 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
   const visited = new Map<string, number>();
 
   async function handle(req: ApiRequest): Promise<ApiResponse> {
+    // The time the request started. A write to a card or a verdict takes the clock at the write instead: other instances
+    // read only what is newer than the newest change they have seen, less two minutes, so a request that waited longer
+    // than that and then wrote with this time would never reach them.
     const now = Date.now();
     const db = await store.sync();
     const cutoff = now - RETENTION_DAYS * DAY_MS;
@@ -325,7 +328,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       strong(r, n) || (r.cardAgree && plausible(r, n) && r.bits >= Math.max(12, threshold(n) - CANDIDATE_SLACK));
     // One person's yes or no about a pair. After a yes the other person hears about it, once.
     async function decide(u: StoredEntry, pair: string, confirm: boolean, share: boolean): Promise<Status> {
-      await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, now);
+      await store.setVerdict(pair, u.id, confirm ? 1 : 0, share && confirm ? 1 : 0, Date.now());
       // Without both yeses there is no chat, and what was written goes with it.
       if (!(confirm && share)) await store.dropMessages(pair);
       const st = status(u);
@@ -382,7 +385,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
         if (!l.sure || !sureNow(l.pair)) continue;
         for (const id of [u.id, other(l.pair, u.id) ?? '']) {
           if (db.entries.get(id)?.advance !== true || db.verdicts.has(`${l.pair}|${id}`)) continue;
-          if (await store.setVerdict(l.pair, id, 1, 1, now, true)) said.push({ pair: l.pair, person: id });
+          if (await store.setVerdict(l.pair, id, 1, 1, Date.now(), true)) said.push({ pair: l.pair, person: id });
         }
       }
       return said;
@@ -423,7 +426,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const entry = normalizeEntry(req.body);
       if (!(await store.allow(`c:${ip}`, cardsPerHour, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');
       const id = randomUUID(), token = randomBytes(32).toString('base64url');
-      await store.insert(id, hash(token), entry, now);
+      await store.insert(id, hash(token), entry, Date.now());
       const u: StoredEntry = { ...entry, id }, mail = await syncMail(u);
       await tellLinks(u);
       return reply(201, { token, mail });
@@ -470,7 +473,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
         // By the code of the link: a newer address set meanwhile has another code, and stays with the card.
         const stopped = await store.stopMail(row.code);
         const u = db.entries.get(row.id);
-        if (u && stopped) { const { id, ...own } = u; await store.update(id, { ...own, email: null }, now); }
+        if (u && stopped) { const { id, ...own } = u; await store.update(id, { ...own, email: null }, Date.now()); }
         return reply(200, { state: 'stopped' });
       }
       // Only the row that has this code, and never brought back: unsubscribed or deleted meanwhile, the link is gone.
@@ -539,7 +542,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio, advance: u.advance };
       if (!(await store.allow(`put:${u.id}`, SAVES_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
-      await store.update(u.id, entry, now);
+      await store.update(u.id, entry, Date.now());
       const fresh: StoredEntry = { ...entry, id: u.id }, mail = await syncMail(fresh);
       await tellLinks(fresh);
       return reply(200, { ok: true, mail });
@@ -553,7 +556,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (!send.ready) return error(409, 'unavailable', 'Email notifications are not available right now.');
       const { id, ...own } = u;
       const fresh = { ...own, email: normalizeEmail(isRecord(req.body) ? req.body.email : undefined) };
-      await store.update(id, fresh, now);
+      await store.update(id, fresh, Date.now());
       return reply(200, { mail: await syncMail({ ...fresh, id }, isRecord(req.body) && req.body.again === true) } satisfies EmailResponse);
     }
     if (route === 'POST /api/me/verdict') {
@@ -658,7 +661,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const on = isRecord(req.body) ? req.body.on : undefined;
       if (typeof on !== 'boolean') return error(400, 'invalid', 'on expected');
       const { id, ...own } = u;
-      await store.update(id, { ...own, visible: on }, now);
+      await store.update(id, { ...own, visible: on }, Date.now());
       return reply(200, { visible: on } satisfies VisibleResponse);
     }
     // "Say yes for me": on or off. Turning it on also covers the pairs that wait right now; turning it off takes back nothing.
@@ -666,7 +669,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const on = isRecord(req.body) ? req.body.on : undefined;
       if (typeof on !== 'boolean') return error(400, 'invalid', 'on expected');
       const { id, ...own } = u;
-      await store.update(id, { ...own, advance: on }, now);
+      await store.update(id, { ...own, advance: on }, Date.now());
       if (on) {
         const said = await sayYesInAdvance({ ...own, advance: on, id });
         for (const pair of new Set(said.map((s) => s.pair))) {
@@ -683,7 +686,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const text = isRecord(req.body) ? req.body.bio : undefined;
       if (text !== null && typeof text !== 'string') return error(400, 'invalid', 'bio expected (text or null)');
       const { id, ...own } = u;
-      await store.update(id, { ...own, bio: plain(text, 160, 'Bio') }, now);
+      await store.update(id, { ...own, bio: plain(text, 160, 'Bio') }, Date.now());
       return reply(200, { ok: true });
     }
     // Say hi to someone in the list, or hide them for good (both ways). Two hellos open a private chat.

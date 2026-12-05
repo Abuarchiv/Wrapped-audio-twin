@@ -680,3 +680,23 @@ test('guessing the second artist with one card per guess learns nothing: neither
   }
 });
 
+test('the check question\'s daily limit counts per offered card, whichever card asks', async () => {
+  const s = await startApi();
+  try {
+    // Xavi's card is offered to every card that says what Una's says.
+    await s.call('POST', '/api/entries', { alias: 'Xavi', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'FR', age: 44 },
+      claim: { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7 } } });
+    const una = { alias: 'Una', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'DE', age: 29, sign: 'pisces' }, claim: { country: 'FR', age: 50, link: { artists: ['Neon Heron', 'Paper Orbit'] } } };
+    const codes: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', una)).json.token;
+      const pair = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.status.candidates[0]?.pair ?? '';
+      assert.ok(pair, `card ${i + 1} is offered his card`);
+      // Four tries each: below one card's own limit of five an hour.
+      for (let k = 0; k < 4; k++) codes.push((await s.call('POST', '/api/me/candidate', { pair, answer: `Guess ${i}-${k}` }, token)).code);
+    }
+    assert.deepEqual(codes, [...Array(10).fill(200), ...Array(6).fill(429)], 'ten tries a day on his card, from all four cards together');
+  } finally {
+    await s.close();
+  }
+});

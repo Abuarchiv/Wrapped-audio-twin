@@ -56,6 +56,11 @@ const AWAY_MS = 60_000;
 // The footer leads to every guide, on every page: this is how search engines reach them from the home page.
 const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026', 'audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
 
+/** A card with no name and no artists of its own has no initial: a "?" reads as help, a person reads as "mine". */
+function Person() {
+  return <svg className="own-person" viewBox="0 0 16 16" width="16" height="16" focusable="false"><circle cx="8" cy="5.2" r="2.9" fill="currentColor" /><path d="M2.4 14c.5-3 2.8-4.7 5.6-4.7s5.1 1.7 5.6 4.7z" fill="currentColor" /></svg>;
+}
+
 /** Everything around the content: the scene behind it, header and footer, and the views that live behind the "#". */
 export function Shell({ locale, t, home, slug, children }: ShellProps) {
   const mainRef = useRef<HTMLElement>(null);
@@ -195,7 +200,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
               ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
               : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
             <a className="own-mark" href={away && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={away && waiting > 0 ? `${t.manage}, ${t.chat.unread(waiting)}` : t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
-              <span aria-hidden="true">{sessionKey && markText ? markText : '·'}</span>
+              <span aria-hidden="true">{sessionKey && markText === '?' ? <Person /> : sessionKey && markText ? markText : '·'}</span>
               {away && waiting > 0 && <span className="dot" data-waiting-count={waiting} />}
             </a>
             {/* What waits is said when it changes, wherever the person is reading: a dot cannot be heard. */}

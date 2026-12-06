@@ -29,7 +29,10 @@ export function NowPill({ pulse, t, locale }: { pulse: PulseResponse; t: Message
   const many = facts.length > 1;
   useEffect(() => {
     if (!many || prefersReducedMotion()) return;
-    const timer = setInterval(() => setTurn((n) => n + 1), 3600);
+    // On a small phone the pill stays on its first fact: a longer one broke onto a second line, and the way back beside it
+    // reflowed with it, so the whole top row jumped every few seconds.
+    const narrow = matchMedia('(max-width: 400px)');
+    const timer = setInterval(() => setTurn((n) => (narrow.matches ? 0 : n + 1)), 3600);
     return () => clearInterval(timer);
   }, [many]);
   const [count, label] = facts[turn % facts.length] ?? [pulse.entries, t.nowWaiting];
@@ -80,7 +83,7 @@ export function PulseGlance() {
 
 /**
  * The state of the whole search, told the way Wrapped tells a year: one screen per fact, each with a look of its own.
- * A number counts up when it reaches the reader, bars grow, covers fly in, genres cross the screen as a wall of
+ * A number counts up when it reaches the reader, bars grow, artists line up by rank, genres cross the screen as a wall of
  * type, and the typical card turns over.
  */
 export function StandMoments() {
@@ -91,7 +94,8 @@ export function StandMoments() {
   if (stand.sign) typical.push([t.f.sign, t.signs[SIGNS.indexOf(stand.sign)] ?? stand.sign]);
   if (stand.listen) typical.push([t.f.listen, t.listens[LISTEN_TIMES.indexOf(stand.listen)] ?? stand.listen]);
   if (stand.age != null) typical.push([t.state.medianAge, String(stand.age)]);
-  const fresh = [stand.day > 0 ? t.state.newDay(stand.day) : '', stand.latest ? t.state.latest(ago(stand.latest, locale)) : ''].filter(Boolean).join(' ');
+  // While every card is new, "37 new cards in the last 24 hours" right under "37 cards are looking" says the number twice.
+  const fresh = [stand.day > 0 && stand.day < pulse.entries ? t.state.newDay(stand.day) : '', stand.latest ? t.state.latest(ago(stand.latest, locale)) : ''].filter(Boolean).join(' ');
   const most = stand.places[0]?.[1] ?? 1;
   const vars = (values: Record<string, number>): CSSProperties => values as CSSProperties;
   return (
@@ -135,8 +139,7 @@ export function StandMoments() {
       {stand.artists.length >= 3 && (
         <Moment story="twin" scene={(s) => momentScene(s, 'artists')} className="m-artists" aria-labelledby="pulse-artists">
           <Words as="h2" className="say" id="pulse-artists" text={t.state.artists} />
-          {/* Cover-like tiles drawn by the site, as in the story of a match: never an artist's picture. */}
-          <div className="tiles" aria-hidden="true">{stand.artists.slice(0, 3).map(([name], i) => <span key={name} className={`tile t${i}`}><b>{name}</b></span>)}</div>
+          {/* The ranked list alone: three covers above it said the first three names a second time. */}
           <ol className="ranks">{stand.artists.map(([name, n], i) => <li key={name} style={vars({ '--i': i })}><b>{name}</b><span>{t.state.cards(n)}</span></li>)}</ol>
         </Moment>
       )}

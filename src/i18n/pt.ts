@@ -618,7 +618,7 @@ export const pt: Messages = {
     title: 'Como vai a busca',
     all: 'Ver tudo',
     waiting: (n) => (n === 1 ? 'cartão procura seu twin agora.' : 'cartões procuram seu twin agora.'),
-    newDay: (n) => (n === 1 ? '1 cartão novo nas últimas 24 horas.' : `${num(n)} cartões novos nas últimas 24 horas.`),
+    newDay: (n) => (n === 1 ? '1 cartão novo nas últimas 24\u00a0horas.' : `${num(n)} cartões novos nas últimas 24\u00a0horas.`),
     latest: (when) => `O mais recente chegou ${when}.`,
     found: (n) => (n === 1 ? 'par já se encontrou.' : 'pares já se encontraram.'),
     where: (n) => `Cartões de ${n} países`,

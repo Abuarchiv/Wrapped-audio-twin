@@ -618,7 +618,7 @@ export const tr: Messages = {
     title: 'Arama nasıl gidiyor',
     all: 'Hepsini gör',
     waiting: (): string => 'kart şu anda ikizini arıyor.',
-    newDay: (n: number): string => (n === 1 ? 'Son 24 saatte 1 yeni kart.' : `Son 24 saatte ${num(n)} yeni kart.`),
+    newDay: (n: number): string => (n === 1 ? 'Son 24\u00a0saatte 1 yeni kart.' : `Son 24\u00a0saatte ${num(n)} yeni kart.`),
     latest: (when: string) => `En yenisi ${when} geldi.`,
     found: (): string => 'çift birbirini buldu.',
     where: (n: number) => `${n} ülkeden kart`,

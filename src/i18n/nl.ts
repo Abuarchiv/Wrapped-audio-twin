@@ -618,7 +618,7 @@ export const nl: Messages = {
     title: 'Zo gaat de zoektocht',
     all: 'Alles bekijken',
     waiting: (n) => (n === 1 ? 'kaart zoekt nu naar zijn twin.' : 'kaarten zoeken nu naar hun twin.'),
-    newDay: (n) => (n === 1 ? '1 nieuwe kaart in de afgelopen 24 uur.' : `${num(n)} nieuwe kaarten in de afgelopen 24 uur.`),
+    newDay: (n) => (n === 1 ? '1 nieuwe kaart in de afgelopen 24\u00a0uur.' : `${num(n)} nieuwe kaarten in de afgelopen 24\u00a0uur.`),
     latest: (when) => `De nieuwste kwam ${when}.`,
     found: (n) => (n === 1 ? 'paar heeft elkaar gevonden.' : 'paren hebben elkaar gevonden.'),
     where: (n) => `Kaarten uit ${n} landen`,

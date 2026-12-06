@@ -896,25 +896,30 @@ test('the install pill does not cover "Back" on the check "Is a card already des
   expect(Math.min(pillBottom, backBottom) - Math.max(pillTop, backTop), 'the pill and Back share no rows of the screen').toBeLessThanOrEqual(0);
 });
 
-test('the footer is one line on a 390 px phone in every language: home, a guide, adding a card, the key form', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  for (const locale of LOCALES) {
-    for (const path of [homePath(locale), pagePath(locale, 'audio-twin'), `${homePath(locale)}#/add`, `${homePath(locale)}#/key`]) {
-      await page.goto(path);
-      const view = path.split('#/')[1];
-      if (view) {
-        await page.reload(); // a change of the "#" alone loads nothing: the view starts fresh, as when it is opened from a link
-        await expect(page.locator(`main[data-view="${view}"]`)).toBeAttached();
+test('the footer is one line on a 390 and a 320 px phone in every language: home, a guide, the pulse, adding a card, the key form', async ({ browser }) => {
+  for (const width of [390, 320]) {
+    const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 568 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    for (const locale of LOCALES) {
+      for (const path of [homePath(locale), pagePath(locale, 'audio-twin'), `${homePath(locale)}#/pulse`, `${homePath(locale)}#/add`, `${homePath(locale)}#/key`]) {
+        await page.goto(path);
+        const view = path.split('#/')[1];
+        if (view) {
+          await page.reload(); // a change of the "#" alone loads nothing: the view starts fresh, as when it is opened from a link
+          await expect(page.locator(`main[data-view="${view}"]`)).toBeAttached();
+        }
+        await page.evaluate(() => document.fonts.ready);
+        // The links and the language name; "Install app" floats above the footer on its own and is no part of the line.
+        const tops = await page.locator('footer.legal > :is(a, .lang)').evaluateAll((items) => items.map((el) => `${el.id || el.className || el.textContent}@${Math.round(el.getBoundingClientRect().top)}`));
+        expect(tops.length, `${width} ${path}: the footer is there`).toBe(5);
+        expect(new Set(tops.map((item) => item.split('@')[1])).size, `${width} ${path}: ${tops.join(', ')}`).toBe(1);
+        expect((await page.locator('footer .source').boundingBox())?.width, `${width} ${path}: the GitHub mark is a 24 px target`).toBeGreaterThanOrEqual(24);
       }
-      await page.evaluate(() => document.fonts.ready);
-      // The links and the language name; "Install app" floats above the footer on its own and is no part of the line.
-      const tops = await page.locator('footer.legal > :is(a, .lang)').evaluateAll((items) => items.map((el) => `${el.id || el.className || el.textContent}@${Math.round(el.getBoundingClientRect().top)}`));
-      expect(tops.length, `${path}: the footer is there`).toBe(5);
-      expect(new Set(tops.map((item) => item.split('@')[1])).size, `${path}: ${tops.join(', ')}`).toBe(1);
     }
+    // The select still names the language in full, for a screen reader, where the line shows only its code.
+    if (width === 320) await expect(page.locator('footer #lang option:checked')).toHaveText('Türkçe');
+    await context.close();
   }
-  await context.close();
 });
 
 test('on a touch screen the guides are a tap away from the home page: "How it works" opens the guide, whose text links them all', async ({ browser }) => {

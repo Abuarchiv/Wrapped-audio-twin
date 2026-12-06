@@ -39,6 +39,8 @@ export const tr: Messages = {
   pulse: (n: number): string => n === 0 ? 'Henüz kimse beklemiyor. İlk kart sen ol.' : 'kart şu anda ikizini bekliyor.',
   exNear: 'Audio Twin’in şu konuma yakın:',
   builtBy: 'Yapan:',
+  moreGuides: 'Diğer rehberler',
+  newsroomSays: 'Spotify’ın duyurusu Spotify Newsroom’da.',
 
   stepOf: (i: number, n: number): string => `Adım ${i} / ${n}`,
   back: 'Geri',

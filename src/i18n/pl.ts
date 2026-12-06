@@ -45,6 +45,8 @@ export const pl: Messages = {
   pulse: (n) => n === 0 ? 'Nikt jeszcze nie czeka. Bądź pierwszą kartą.' : n === 1 ? 'karta czeka teraz na swojego twina.' : plural(n, '', 'karty czekają teraz na swoich twinów.', 'kart czeka teraz na swoich twinów.'),
   exNear: 'Twój audio twin jest w pobliżu',
   builtBy: 'Autor:',
+  moreGuides: 'Więcej poradników',
+  newsroomSays: 'Zapowiedź Spotify znajdziesz w Spotify Newsroom.',
 
   stepOf: (i, n) => `Krok ${i} z ${n}`,
   back: 'Wstecz',

@@ -1,6 +1,6 @@
 // The guides as ready-made pages: HTML for the article, plus what search engines read about it.
 // Runs at build time only (getStaticProps). The texts are our own static content, so they are trusted HTML.
-import { AUTHOR_URL, SEARCH_GUIDE_SLUGS, homePath, isLegalSlug, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
+import { AUTHOR_URL, DEFAULT_LOCALE, SEARCH_GUIDE_SLUGS, homePath, isLegalSlug, isSearchGuideSlug, pagePath } from '../../domain/locales.ts';
 import type { GuideSlug, LegalSlug, Locale, PageSlug, SearchGuideSlug } from '../../domain/locales.ts';
 import { MESSAGES } from '../../i18n/index.ts';
 import { LEGAL, LEGAL_DESCRIPTIONS, legalOperator } from '../legal.ts';
@@ -61,6 +61,9 @@ const SEARCH_GUIDES: Record<Locale, Record<SearchGuideSlug, SearchGuide>> = {
   tr: { ...SEARCH_INTERNATIONAL.tr, ...own('tr') },
 };
 export const searchGuide = (locale: Locale, slug: SearchGuideSlug): SearchGuide => SEARCH_GUIDES[locale][slug];
+/** The guides name the English illustrations. Every other language has its own copies with translated labels, in a
+ * folder named after it (made by scripts/guide-art.ts), so the pictures say what the text around them says. */
+const localArt = (locale: Locale, text: string): string => (locale === DEFAULT_LOCALE ? text : text.replaceAll('/guide-art/', `/guide-art/${locale}/`));
 
 /** The search guides as links: all of them, or all but the one being read. */
 const searchLinks = (locale: Locale, current?: string): { slug: SearchGuideSlug; text: string }[] =>
@@ -83,7 +86,7 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
   // Whoever reads about contacting a twin may already have someone in mind: the private comparison is one step away.
   const compare = slug === 'contact-audio-twin' ? `<a class="textlink" href="${home}#/compare">${esc(MATCH[locale].compareLink)}</a>` : '';
   const posterSection = slug === 'contact-audio-twin' ? `<h2>${esc(t.draftPoster)}</h2><p>${esc(t.draftPosterHint)}</p>` : '';
-  const sections = guide.sections.map(([question, html], i) => `<h2>${esc(question)}</h2>${html.replaceAll('{home}', home)}${i === 3 ? cta : ''}`);
+  const sections = guide.sections.map(([question, html], i) => `<h2>${esc(question)}</h2>${localArt(locale, html.replaceAll('{home}', home))}${i === 3 ? cta : ''}`);
   return {
     title: guide.title, description: guide.desc, ogAlt: t.ogAlt, className: slug === 'audio-twin-finders-compared' ? 'finders' : '', crumb: guide.h1,
     html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}`
@@ -94,7 +97,7 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
         '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale, dateModified: UPDATED[slug].modified,
         mainEntity: guide.sections.map(([question, html]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: plain(html) } })),
       }
-      : article(guide.h1, guide.desc, locale, slug, search?.images),
+      : article(guide.h1, guide.desc, locale, slug, search?.images?.map((src) => localArt(locale, src))),
   };
 }
 

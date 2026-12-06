@@ -6,8 +6,10 @@ den sieben `audit-*.md`.
 
 ## Kurzfassung
 
-- **Von dieser Mission ist nichts gemergt und nichts deployt.** Alles liegt als Pull Request gegen `main` vor. `main` enthält
-  seit dem 2026-12-06 den Zug #160 der parallelen Session `team/*`; den hat nicht diese Mission gemergt.
+- **Alles ist seit dem 2026-12-06 auf `main` und live.** Der Betreiber hat den Merge aller Pull Requests angeordnet; #158
+  ist als Merge-Commit 95aa14e auf `main`, die vierzehn Einzel-PRs gelten damit als gemergt. Die CI auf `main` ist grün, und
+  die Live-Seite antwortet mit dem neuen Stand (alle 117 Adressen der Sitemap geprüft). `main` enthält außerdem den Zug #160
+  und den PR #161 der parallelen Session `team/*`.
 - Aus 64 Befunden der sieben Audits (3 kritisch, 10 hoch, 20 mittel, 31 niedrig) und der Konkurrenzanalyse wurden 42
   Backlog-Punkte. 22 davon sind in Pull Requests umgesetzt (B-020 nur zu einem Drittel): 20 unabhängig geprüft und
   freigegeben, 2 vom Orchestrator gelesen.
@@ -41,7 +43,7 @@ und Mutationen (der Fix wird testweise zurückgenommen, ein Test muss rot werden
 | #155 | B-025 (Konkurrenzanalyse) | Ein Knopf kopiert die Hinweise der Twin-Karte als Klartext für andere Finder. Nichts geht an den Server. | 1 Runde, 1.152 Texte geprüft; drei kleine Punkte danach behoben | freigegeben |
 | #157 | B-040 (Konkurrenzanalyse) | Der Sicherheits-Ratgeber endet in neun Sprachen mit „Selbst prüfen“; ein Test bindet jede Zahl und Datei an den Code. | 2 Runden; der letzte Halbsatz vom Orchestrator gegengelesen | freigegeben, nach oder mit #143 mergen |
 | #154 | B-042 | Ein Angebot „möglicher Twin“ zeigt nur, was die lesende Person selbst getippt hat, auch beim Artist; nennt die eigene Karte keinen, wird nach beiden gefragt. Ein Hallo kommt immer an. | 3 Runden, 0 von 219 echten Paaren verändert, CI grün | freigegeben, baut auf #139 |
-| #158 | – | Entwurf: #135, #147, #141, #146, #149, #150, #138, #137, #139, #152, #156, #155, #157, #154 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Alternative zum Einzel-Merge |
+| #158 | – | Gemergt (95aa14e): #135, #147, #141, #146, #149, #150, #138, #137, #139, #152, #156, #155, #157, #154 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Der Weg, auf dem alle vierzehn gemergt wurden |
 
 ### Was #138 am Datenschutz ändert
 
@@ -58,7 +60,7 @@ bindet den Satz an den Code. Diese Änderung sollte der Betreiber beim Mergen be
 
 | Messgröße | Vorher (2026-12-05, `0132d91`) | Nachher (2026-12-06, #158) |
 |---|---|---|
-| Offene kritische Befunde | 3 | 0 (in freigegebenen PRs, nicht gemergt) |
+| Offene kritische Befunde | 3 | 0 |
 | Offene hohe Befunde | 10 | 1 offen, 2 bei `team/*` |
 | Unit- und API-Tests | 291 (290 grün, 1 übersprungen) | 429 (427 grün, 2 nur auf Postgres) |
 | Tests auf Postgres in der CI | 3 Dateien | 7 Dateien, 169 von 169 |
@@ -69,14 +71,12 @@ bindet den Satz an den Code. Diese Änderung sollte der Betreiber beim Mergen be
 | Telefon-Schreibweisen, die der Filter durchlässt | 26 von 30 ungesehenen | 0 von 30, bei 0 von 30 falsch abgelehnten Sätzen |
 | Lighthouse (Performance, LCP, TBT) | 93 bis 94 Punkte, LCP 3,0 s simuliert | nicht neu gemessen: kein PR ändert die erste Ansicht, und die Maschine lief unter hoher Last |
 
-## Wie mergen
+## Wie gemergt wurde
 
-**#158 mergen.** Darin sind alle vierzehn freigegebenen Branches zusammengeführt, die Konflikte untereinander und mit dem
-Zug #160 gelöst und der Stand in der CI geprüft. Danach die vierzehn Einzel-PRs schließen.
-
-Der zweite Weg, die PRs einzeln zu mergen, ist seit dem Zug #160 nicht mehr sinnvoll: Neun der vierzehn haben jetzt
-Konflikte mit `main` (#135, #137, #138, #139, #141, #146, #150, #155, #156). Jeder müsste einzeln nachgezogen und neu
-geprüft werden; in #158 ist das einmal für alle getan.
+Gemergt wurde nur #158, als Merge-Commit: Darin sind alle vierzehn freigegebenen Branches zusammengeführt, die Konflikte
+untereinander, mit dem Zug #160 und mit #161 gelöst und der Stand in der CI geprüft. Weil der Merge-Commit die Commits der
+Einzel-Branches enthält, hat GitHub die vierzehn Einzel-PRs als gemergt markiert und ihre Branches gelöscht. Einzeln ließen
+sie sich seit dem Zug nicht mehr mergen: Neun der vierzehn hatten Konflikte mit `main`.
 
 **Was beim Zusammenführen mit dem Zug entschieden wurde** (26 Dateien mit Konflikten, abgestimmt mit der Session `team/*`,
 die zugestimmt hat):
@@ -145,13 +145,12 @@ nicht nachgeprüft.
 
 ## Braucht den Betreiber
 
-1. Pull Requests mergen (siehe „Wie mergen“). Sicherheit zuerst: #139 und #135.
-2. SEC-03 / B-010: Prüfen, ob die alte Neon-Datenbank noch existiert, sie löschen oder ein Löschdatum festlegen.
+1. SEC-03 / B-010: Prüfen, ob die alte Neon-Datenbank noch existiert, sie löschen oder ein Löschdatum festlegen.
    Die Datenschutzerklärung nennt bis dahin eine Kopie ohne Löschfrist.
-3. Im Vercel-Projekt die maximale Laufzeit einer Funktion ablesen (für den Löschlauf aus #147).
-4. Der Sicherheits-Ratgeber rät, auf ein Impressum „mit echter Adresse“ zu achten; das eigene Impressum nennt Name und
+2. Im Vercel-Projekt die maximale Laufzeit einer Funktion ablesen (für den Löschlauf aus #147).
+3. Der Sicherheits-Ratgeber rät, auf ein Impressum „mit echter Adresse“ zu achten; das eigene Impressum nennt Name und
    E-Mail. Entscheiden, ob der Satz oder das Impressum geändert wird.
-5. Reichweite: Die 14 Zeilen unter „Braucht den Betreiber“ in `BACKLOG.md` (Presse nachfassen, Verzeichnisse,
+4. Reichweite: Die 14 Zeilen unter „Braucht den Betreiber“ in `BACKLOG.md` (Presse nachfassen, Verzeichnisse,
    Search Console). Der größte Rückstand zur Konkurrenz ist die Zahl der Karten (1.535 gegen 981.745 beim größten
    Finder), und den löst kein Code.
 
@@ -168,15 +167,13 @@ nicht nachgeprüft.
   Orchestrator gegengelesen, kein weiterer Review.
 - **`scorecard.md` statt `SCORECARD.md`:** Die Datei gab es schon, und macOS unterscheidet die Schreibweise nicht. Die
   Messpunkte der Mission sind dort als eigener Abschnitt angehängt.
-- **Der Branch `improve/setup` ist nicht gepusht.** Er enthält die Audits, und die beschreiben Lücken, die auf `main`
-  noch offen sind; das Repo ist öffentlich. Push erst, wenn #139 und #135 gemergt sind.
+- **Der Branch `improve/setup` kam als Letztes.** Er enthält die Audits, und die beschreiben Lücken; das Repo ist
+  öffentlich. Er wurde deshalb erst gepusht, als die Fixes auf `main` und live waren.
 - **Kein zweites Audit.** Die Zahlen offener Befunde sind der Stand im Backlog.
 
 ## Nächste Schritte
 
-1. Nach dem Merge von #158: die vierzehn Einzel-PRs schließen, `improve/setup` pushen und als PR stellen, Worktrees und
-   Branches aufräumen.
-2. Die offenen Punkte nach Rang: B-022 (echte Texterkennung im Test, der letzte hohe Befund), B-023 (gleichzeitige
+1. Die offenen Punkte nach Rang: B-022 (echte Texterkennung im Test, der letzte hohe Befund), B-023 (gleichzeitige
    Änderungen einer Karte), B-036 (Index für Paar-Abfragen), B-037 (alle neun Sprachen interaktiv prüfen).
-3. Ein zweites Audit mit denselben sieben Rollen, sobald alles gemergt ist: Erst das zeigt, ob die Zahl der Befunde
+2. Ein zweites Audit mit denselben sieben Rollen: Erst das zeigt, ob die Zahl der Befunde
    wirklich gesunken ist.

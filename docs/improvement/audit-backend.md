@@ -135,6 +135,6 @@ Zählung: 1 kritisch, 1 hoch, 4 mittel, 4 niedrig.
 ## Not verified
 - Ob Vercel `x-forwarded-for` immer selbst setzt (eine Fälschung durch den Client also überschrieben wird). Der Adapter vertraut auf Vercel dem ersten Wert (`src/pages/api/[...route].ts:11`). Prüfbar ist das nur auf Vercel selbst, und ein Test gegen die Live-Seite war nicht erlaubt.
 - Die maximale Laufzeit der Funktion auf Vercel: `vercel.json` setzt kein `maxDuration`, der Projektstandard ist aus dem Repository nicht lesbar. Davon hängt ab, ab wie vielen langsamen Mails BE-03 zum Abbruch und damit zu BE-02 führt.
-- Ob Resend Adressen mit Punkt am Ende (`victim@gmail.com.`) annimmt. `email()` akzeptiert sie, und `mailbox()` zählt sie als eigenes Postfach. Damit ließe sich die Grenze von 3 Bestätigungen pro Postfach und Tag einmal verdoppeln.
+- Ob der Mail-Dienst jede Schreibweise einer Adresse annimmt, die `email()` durchlässt. Eine Schreibweise, die `mailbox()` nicht auf dasselbe Postfach zurückführt, hätte ein eigenes Tageslimit; die Wirkung wäre auf eine Verdopplung der kleinen Grenze pro Postfach beschränkt.
 - Kaltstart und Neuladen gegen Postgres in fra1 (Netzwerk, Pooler): gemessen nur mit SQLite.
 - Eine Abweichung der Uhren zwischen Instanzen von mehr als `OVERLAP_MS` (120 s): Eine geänderte Karte, deren Anzahl gleich bleibt, würde dann bis zum Neustart nicht nachgeladen (`store.ts:211-218`). Auf Vercel ließ sich keine solche Abweichung herstellen.

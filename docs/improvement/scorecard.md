@@ -72,8 +72,8 @@ Ausgangswerte vom 2026-12-05 aus `01-baseline.md` und den Audits (gemessen auf `
 `competitors.md` (Abruf 2026-12-05, ihre eigenen Angaben, ungeprüft, Zeilennummern als „Z.“). Die Punkte im Backlog
 stehen in `BACKLOG.md`. „Besser“ ist hier noch nirgends behauptet. Es gilt nur je Zeile und nur, wenn beide Zahlen auf
 dieselbe Weise gemessen wurden; was das je Zeile heißt, steht in der vorletzten Spalte. Die Spalte „Nach den Fixes“
-ist am 2026-12-06 gefüllt: gemessen auf dem Entwurfs-PR #158, der vierzehn geprüfte `improve/*`-Branches zusammenführt. Nichts
-davon ist gemergt; „nicht neu gemessen“ heißt genau das.
+ist am 2026-12-06 gefüllt: gemessen auf dem PR #158 vor seinem Merge, der vierzehn geprüfte `improve/*`-Branches zusammenführt.
+#158 ist seit dem 2026-12-06 auf `main` (95aa14e); „nicht neu gemessen“ heißt genau das.
 
 Nachtrag 2026-12-06: Die Session `team/*` hat ihren Zug #160 auf `main` gebracht, danach den PR #161, und #158 sitzt auf beiden
 (c049931). Auf diesem Stand in der CI: 532 / 0 / 3 von 535 Unit- und API-Tests, 216 von 216 auf Postgres 17, 225 von 225

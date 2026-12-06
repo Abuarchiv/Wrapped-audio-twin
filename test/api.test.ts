@@ -1242,6 +1242,21 @@ test('people: reporting hides both ways and keeps a note for review', async () =
   }
 });
 
+test('people: the eleventh report of a day is refused with the day limit, so the page can say "tomorrow" and not "in an hour"', async () => {
+  const s = await startApi();
+  try {
+    const to = await addPerson(s, 'Olga');
+    await addPerson(s, 'Pim');
+    const pair = pairOf((await listOf(s, to)).json, 'Pim');
+    // Every report counts, also one for someone already hidden: ten pass the limit.
+    for (let i = 0; i < 10; i += 1) assert.notEqual((await s.call('POST', '/api/me/hello', { pair, report: 'profile' }, to)).code, 429);
+    const refused = await s.call<ErrorResponse>('POST', '/api/me/hello', { pair, report: 'profile' }, to);
+    assert.deepEqual([refused.code, refused.json.code], [429, 'rate_limited_day']);
+  } finally {
+    await s.close();
+  }
+});
+
 test('people: when the second person says hi back, only the first gets one "you both said hi" mail', async () => {
   const sent: Mail[] = [];
   const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });

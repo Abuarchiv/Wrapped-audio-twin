@@ -442,6 +442,9 @@ export const pl: Messages = {
   mailStopText: 'Jedno kliknięcie usuwa twój adres. Twoja karta zostaje bez zmian.',
   mailStopBtn: 'Wypisz mnie',
   mailStopped: 'Gotowe. Twój adres został usunięty.',
+  mailGoneTitle: 'Ten link już nie działa',
+  mailGoneOk: 'Możliwe, że zastąpił go nowszy e-mail. Otwórz swoje wyszukiwanie i stuknij tam „Wyślij e-mail jeszcze raz”.',
+  mailGoneStop: 'Możliwe, że Twój adres jest już usunięty albo nowszy e-mail zastąpił ten link. Jeśli wiadomości wciąż przychodzą, użyj linku z najnowszej.',
   yRole: 'relacja',
   yOf: (i, n) => `Twoje dopasowanie, slajd ${i} z ${n}`,
   ySkip: 'Pomiń',
@@ -543,6 +546,7 @@ export const pl: Messages = {
   pplReportSure: 'Zgłosić i ukryć na stałe?',
   errors: {
     rate_limited: 'Za dużo żądań z tego połączenia w krótkim czasie. Spróbuj ponownie za godzinę.',
+    rate_limited_day: 'To limit na dziś. Spróbuj ponownie jutro.',
     unauthorized: 'Ten link jest nieprawidłowy albo karta została usunięta.',
     mail_link_invalid: 'Ten link nie jest już ważny.',
     link_gone: 'To połączenie nie jest już widoczne.',

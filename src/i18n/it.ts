@@ -436,6 +436,9 @@ export const it: Messages = {
   mailStopText: 'Un clic cancella il tuo indirizzo. La tua scheda resta com’è.',
   mailStopBtn: 'Annulla l’iscrizione',
   mailStopped: 'Fatto. Il tuo indirizzo è stato cancellato.',
+  mailGoneTitle: 'Questo link non funziona più',
+  mailGoneOk: 'Forse un’email più recente l’ha sostituito. Apri la tua ricerca e tocca lì “Invia di nuovo l’email”.',
+  mailGoneStop: 'Forse il tuo indirizzo è già stato cancellato, oppure un’email più recente ha sostituito questo link. Se ricevi ancora email, usa il link dell’ultima.',
   yRole: 'storia',
   yOf: (i, n) => `La tua corrispondenza, schermata ${i} di ${n}`,
   ySkip: 'Salta',
@@ -537,6 +540,7 @@ export const it: Messages = {
   pplReportSure: 'Segnalare e nascondere per sempre?',
   errors: {
     rate_limited: 'Troppe richieste da questa connessione in poco tempo. Riprova tra un’ora.',
+    rate_limited_day: 'Hai raggiunto il limite di oggi. Riprova domani.',
     unauthorized: 'Questo link non è valido oppure la scheda è stata eliminata.',
     mail_link_invalid: 'Questo link non è più valido.',
     link_gone: 'Questo collegamento non è più visibile.',

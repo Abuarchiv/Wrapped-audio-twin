@@ -438,6 +438,9 @@ export const de: Messages = {
   mailStopText: 'Mit einem Klick löschen wir deine Adresse. Deine Karte bleibt, wie sie ist.',
   mailStopBtn: 'Mails abbestellen',
   mailStopped: 'Erledigt. Deine Adresse ist gelöscht.',
+  mailGoneTitle: 'Dieser Link gilt nicht mehr',
+  mailGoneOk: 'Vielleicht hat eine neuere Mail ihn ersetzt. Öffne deine Suche und tippe dort auf „Mail noch einmal senden“.',
+  mailGoneStop: 'Deine Adresse ist vielleicht schon gelöscht, oder eine neuere Mail hat diesen Link ersetzt. Kommt weiter Post, nimm den Link aus der neuesten.',
   // Treffer-Geschichte
   yRole: 'Geschichte',
   yOf: (i, n) => `Dein Treffer, Bild ${i} von ${n}`,
@@ -539,6 +542,7 @@ export const de: Messages = {
   pplReportSure: 'Melden und für immer ausblenden?',
   errors: {
     rate_limited: 'Zu viele Anfragen von dieser Verbindung in kurzer Zeit. Versuch es in einer Stunde wieder.',
+    rate_limited_day: 'Das war das Limit für heute. Versuch es morgen wieder.',
     unauthorized: 'Dieser Link ist ungültig oder die Karte wurde gelöscht.',
     mail_link_invalid: 'Dieser Link ist nicht mehr gültig.',
     link_gone: 'Diese Verbindung ist nicht mehr sichtbar.',

@@ -1168,7 +1168,9 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 /* Under the state of the search the heat reaches the bottom of the page: the footer gets a ground to stand on. */
 /* The install pill stands above the footer, on top of whatever ends the view: on the check it covered the only way back. */
 main[data-view='peek'] > .scrolly { padding-bottom: 4.2rem; }
-main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-content; max-width: calc(100% - 1rem); margin: 0 auto 0.6rem; padding: 0.35rem 1.1rem; border-radius: 999px; background: rgb(31 31 31 / 0.86); }
+/* The same pill as the home page's, with its narrower gaps on a phone: at the usual gaps the language name fell onto a line of its own. */
+main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-content; max-width: calc(100% - 1rem); margin: 0 auto 0.6rem; padding: 0.35rem clamp(0.75rem, 2.4vw, 1.1rem); gap: clamp(0.5rem, 2.4vw, 1.6rem); border-radius: 999px; background: rgb(31 31 31 / 0.86); justify-content: center; }
+@media (max-width: 26rem) { main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { row-gap: 0; border-radius: 1.4rem; } } /* two lines on the narrowest phones, as on the home page */
 
 /* A new card as one screen: the card read from the screenshots, one button. Both fit a phone without scrolling. */
 .flow.quick { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1rem; padding-top: clamp(4.6rem, 10svh, 6.5rem); text-align: center; }

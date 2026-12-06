@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { tasteLink } from '../src/client/compare.ts';
 import { pairCells, shots } from '../src/client/scenes.ts';
-import { LOCALES, homePath } from '../src/domain/locales.ts';
+import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, homePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
 /** The page's look at its card, with or without the revision it names (`?rev=`): a glob would stop matching the polls. */
@@ -708,7 +708,7 @@ async function reachable(page: Page, selector: string): Promise<string[]> {
   }, selector);
 }
 
-// The blocks of the first screen, the share block, "where twins are wanted", the check with its widened answer, the comparison of tastes, the
+// The blocks of the first screen, the share block, the check with its widened answer, the comparison of tastes, the
 // saved screen (where else to look, the distance picture, the weekly note) and the guides came after #153 and were never measured at large text.
 const SCREENS: [string, number, number, boolean][] = [['a phone at 200 % text', 360, 640, true], ['a phone held sideways', 844, 390, false], ['the narrowest phone', 320, 568, false]];
 for (const [label, width, height, large] of SCREENS) {
@@ -719,12 +719,6 @@ for (const [label, width, height, large] of SCREENS) {
       const page = await context.newPage();
       const home = homePath(locale);
       const prefix = locale === 'en' ? '' : `/${locale}`;
-      // Where twins are wanted: only countries with ten twin cards in the last days, which this server's few cards never reach.
-      await page.route('**/api/pulse/', async (route) => {
-        const answer = await route.fetch();
-        const body = await answer.json() as { stand: object };
-        await route.fulfill({ response: answer, json: { ...body, stand: { ...body.stand, wanted: [['DE', 41], ['ES', 33], ['TR', 12]] } } });
-      });
       // The check "Is a card already describing you?" with the answer of a widened crowd (the answer's own count is no business of this test).
       await page.route('**/api/peek/', (route) => route.fulfill({ json: { count: 12, scope: 'country', ages: [25, 33] } }));
       const look = async (url: string, ready: string, name: string, mainButton?: string): Promise<void> => {
@@ -737,10 +731,9 @@ for (const [label, width, height, large] of SCREENS) {
         expect(await overlapping(page, '.story-pause', '.story-skip'), `${label}, ${locale}: ${name}: Pause and Skip`).toBe(false);
         if (mainButton) expect(await reachable(page, mainButton), `${label}, ${locale}: ${name}: the main button`).toEqual([]);
       };
-      // The home page: the first screen with its card drawing and hook, the proof, where twins are wanted, the check and the share block.
+      // The home page: the first screen with its hook, the proof, the check and the share block.
       await look(home, '.home-action .btn', 'the home page', '.home-action .btn');
       await expect(page.locator('[data-home-share]')).toHaveCount(1);
-      await expect(page.locator('[data-wanted] li')).toHaveCount(3);
       await look(`${home}#/peek`, '.peek-form', 'the check', '.peek-form button[type="submit"]');
       await page.locator('#f-self-country').selectOption('DE');
       await page.locator('#f-self-sign').selectOption('leo');
@@ -880,22 +873,17 @@ test('the install pill does not cover "Back" on the check "Is a card already des
   expect(Math.min(pillBottom, backBottom) - Math.max(pillTop, backTop), 'the pill and Back share no rows of the screen').toBeLessThanOrEqual(0);
 });
 
-test('on a touch screen the guides are a tap away from the home page: "How it works" opens the guide that lists them all', async ({ browser }) => {
+test('on a touch screen the guides are a tap away from the home page: "How it works" opens the guide, whose text links them all', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.legal-guides'), 'the home footer stays one line').toHaveCount(0);
   await page.locator('footer #guide').tap();
   await expect(page).toHaveURL(/\/audio-twin\/$/);
-  const guides = page.locator('.legal-guides a');
-  await expect(guides).toHaveCount(9);
-  const links = await guides.evaluateAll((anchors) => anchors.map((a) => {
-    a.scrollIntoView({ block: 'center' });
-    const box = a.getBoundingClientRect(), hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    return { href: (a as HTMLAnchorElement).getAttribute('href'), tappable: a === hit || a.contains(hit) };
-  }));
-  for (const link of links) expect(link, `the link ${link.href} can be tapped`).toMatchObject({ tappable: true });
-  await guides.filter({ hasText: MESSAGES.en.guideNav['audio-twin-faq'] }).tap();
+  const linked = await page.locator('main a[href^="/"]').evaluateAll((anchors) => [...new Set(anchors.map((a) => a.getAttribute('href')))]);
+  for (const guide of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS].filter((g) => g !== 'audio-twin')) expect(linked, `the guide links ${guide}`).toContain(`/${guide}/`);
+  const faq = page.locator('main a[href="/audio-twin-faq/"]').first();
+  await faq.scrollIntoViewIfNeeded();
+  await faq.tap();
   await expect(page).toHaveURL(/\/audio-twin-faq\//);
   await context.close();
 });

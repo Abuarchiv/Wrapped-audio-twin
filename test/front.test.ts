@@ -5,7 +5,6 @@ import { invitationLinks } from '../src/client/share-kit.ts';
 import { PUBLIC_INVITE_URL } from '../src/client/invite.ts';
 import { guidePage } from '../src/content/guides/index.ts';
 import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS } from '../src/domain/locales.ts';
-import { MIN_CROWD, WANTED_DAYS } from '../src/domain/stand.ts';
 import { STRANGER_TRIES } from '../src/domain/stress-figures.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
@@ -23,17 +22,8 @@ test('the home hook and the new lines are written for each language, not carried
     for (const [name, text, english] of [
       ['hook', dropTitle, en.dropTitle], ['stays', front.stays, en.front.stays],
       ['proof.sub', front.proof.sub, en.front.proof.sub], ['proof.link', front.proof.link, en.front.proof.link],
-      ['wanted.say', front.wanted.say, en.front.wanted.say], ['wanted.sub', front.wanted.sub, en.front.wanted.sub],
       ['share.say', front.share.say, en.front.share.say], ['share.sub', front.share.sub, en.front.share.sub],
     ] as const) assert.notEqual(text, english, `${locale}: ${name} is translated`);
-  }
-});
-
-test('"where twins are wanted" names the window and the floor that the totals really use, in every language', () => {
-  for (const locale of LOCALES) {
-    const sub = MESSAGES[locale].front.wanted.sub;
-    assert.match(sub, new RegExp(`\\b${MIN_CROWD}\\b`), `${locale}: the floor of ten cards`);
-    assert.match(sub, new RegExp(`\\b${WANTED_DAYS}\\b`), `${locale}: the last ${WANTED_DAYS} days`);
   }
 });
 
@@ -87,7 +77,7 @@ test('the match guide says how many pairs of strangers the stress test tried, fr
 
 test('the live line says cards, countries and pairs so far, and says nothing before there is a number', async () => {
   const { liveLine } = await import('../src/client/proof.ts');
-  const stand = { day: 0, week: 0, latest: null, twins: 0, countries: 9, places: [], wanted: [], artists: [], genres: [], sign: null, listen: null, age: null };
+  const stand = { day: 0, week: 0, latest: null, twins: 0, countries: 9, places: [], artists: [], genres: [], sign: null, listen: null, age: null };
   const pulse = { entries: 1400, cells: [], mail: false, stand };
   const en = liveLine(MESSAGES.en, 'en', pulse);
   assert.deepEqual(en, { sofar: 'So far', facts: ['1,400 cards', '9 countries', '0 pairs found'] }, 'no pair yet is said, not hidden');

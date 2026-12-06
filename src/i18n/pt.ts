@@ -8,7 +8,6 @@ export const pt: Messages = {
   sourceLabel: 'Open Source no GitHub',
   language: 'Idioma',
   guide: 'Como funciona',
-  guidesLabel: 'Guias',
   guideNav: { 'what-is-audio-twin': 'O que é Audio Twin?', 'audio-twin-match': 'Busca do Audio Twin', 'audio-twin-card-checklist': 'Lista de cartões', 'audio-twin-not-showing': 'Não apareceu?', 'contact-audio-twin': 'Falar com seu twin', 'spotify-wrapped-2026': 'Retrospectiva 2026', 'audio-twin-faq': 'Perguntas frequentes', 'is-audio-twin-finder-safe': 'É seguro?', 'audio-twin-finders-compared': 'Buscadores comparados' },
   metaTitle: 'Encontre seu Audio Twin do Spotify Wrapped (2026)',
   metaDesc: 'Procure seu gêmeo musical: a pessoa do seu cartão Audio Twin do Spotify Wrapped 2026. Se vocês dois participarem, comparamos as pistas. Contato só com o ok dos dois.',
@@ -609,7 +608,6 @@ export const pt: Messages = {
   dropType: 'Prefiro digitar',
   dropPromise: 'Escolha as capturas do Audio Twin do seu Wrapped. Elas nunca saem do seu aparelho.',
   dropNoImage: 'Isso não era uma imagem. Escolha suas capturas do Wrapped.',
-  cheer: ['Boa', 'Mandou bem', 'Bravo', 'Uau uau uau'],
   nowWaiting: 'esperando',
   state: {
     title: 'Como vai a busca',
@@ -664,7 +662,6 @@ export const pt: Messages = {
       link: 'Como o match funciona',
       sofar: 'Até agora',
     },
-    wanted: { say: 'Onde procuram um twin agora', sub: 'Os países que os cartões de twin mais citaram nos últimos 3 dias. Só totais: um país aparece a partir de 10 cartões.' },
     share: { say: 'Seu twin também precisa saber disso.', sub: 'Um par precisa dos dois aqui. Mande o convite para alguém que recebeu um cartão de Audio Twin. Ele não diz nada sobre você.' },
   },
   savedCount: 'cartões já estão aqui. O seu é um deles.',

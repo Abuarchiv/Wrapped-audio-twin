@@ -12,7 +12,6 @@ export const nl: Messages = {
   qOpenWrapped: 'Nog geen screenshots? Open Wrapped',
   language: 'Taal',
   guide: 'Hoe het werkt',
-  guidesLabel: 'Handleidingen',
   guideNav: { 'what-is-audio-twin': 'Wat is Audio Twin?', 'audio-twin-match': 'Audio Twin-match', 'audio-twin-card-checklist': 'Checklist voor kaarten', 'audio-twin-not-showing': 'Twin niet zichtbaar?', 'contact-audio-twin': 'Contact met je twin', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Veelgestelde vragen', 'is-audio-twin-finder-safe': 'Is het veilig?', 'audio-twin-finders-compared': 'Sites vergeleken' },
   metaTitle: 'Vind je Spotify-muziektweeling (Audio Twin 2026)',
   metaDesc: 'Vind je muzikale tweeling: de persoon achter je Audio Twin in Spotify Wrapped 2026. Voeg je kaart toe. Een chat gaat alleen open als jullie het allebei willen.',
@@ -609,7 +608,6 @@ export const nl: Messages = {
   dropType: 'Liever zelf intypen',
   dropPromise: 'Kies de Audio Twin-screenshots uit je Wrapped. Ze verlaten je apparaat nooit.',
   dropNoImage: 'Dat was geen afbeelding. Kies je Wrapped-screenshots.',
-  cheer: ['Mooi', 'Goed gedaan', 'Bravo', 'Wauw wauw wauw'],
   nowWaiting: 'wachten',
   state: {
     title: 'Zo gaat de zoektocht',
@@ -664,7 +662,6 @@ export const nl: Messages = {
       link: 'Hoe de match werkt',
       sofar: 'Tot nu toe',
     },
-    wanted: { say: 'Waar nu een twin gezocht wordt', sub: 'De landen die twinkaarten de afgelopen 3 dagen het vaakst noemden. Alleen totalen: een land verschijnt vanaf 10 kaarten.' },
     share: { say: 'Je twin moet dit ook te weten komen.', sub: 'Een paar heeft jullie allebei hier nodig. Stuur de uitnodiging naar iemand die een Audio Twin-kaart kreeg. Er staat niets over jou in.' },
   },
   savedCount: 'kaarten staan er nu in. De jouwe is er een van.',

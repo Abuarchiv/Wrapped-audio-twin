@@ -1386,6 +1386,9 @@ html[data-app] body::after {
 .pick-row .stays { flex: 1 1 0; min-width: 4.5rem; }
 /* The two columns of a form are as wide as the widest field unless told to shrink: at 200 % text the taste box and its button ran out of their sheet, which clips them. */
 .form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* Coming after the phone rule, the line above made every form two columns on a phone again: the birthday field ran off a 390 px screen. */
+@media (max-width: 520px) { .form, .more-grid { grid-template-columns: minmax(0, 1fr); } }
+.quick-form { grid-template-columns: minmax(0, 1fr); }
 /* The same for a tick box: its words (the weekly note, a yes in advance) wrap inside the sheet instead of running out of it. */
 .check { grid-template-columns: auto minmax(0, 1fr); }
 .check span { overflow-wrap: anywhere; }

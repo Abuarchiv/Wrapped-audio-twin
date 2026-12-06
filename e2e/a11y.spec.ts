@@ -121,7 +121,7 @@ test('people who said hi are told in a dialog the keyboard is in, and Escape lea
   const card = (alias: string): object => ({
     alias, lang: 'en', consent: { adult: true, store: true }, visible: true,
     self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [...artists, `${alias} Own`], genres: ['a11y folk'] },
-    claim: { country: 'JP', age: 70, link: { artists: [`${alias} Twin One`, `${alias} Twin Hidden`] } },
+    claim: { country: 'JP', age: 70, link: { artists: [`${alias} Twin One`, `${alias} Twin Two`] } },
   });
   const [veda, pia, paz] = [await post(request, card('Veda')), await post(request, card('Pia')), await post(request, card('Paz'))];
   // Pia said hi to Veda before: Veda's hi is mutual.

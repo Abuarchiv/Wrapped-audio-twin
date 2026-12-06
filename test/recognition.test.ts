@@ -380,3 +380,27 @@ test('the switch for the twin\'s clues is one choice for the picture, the text a
   assert.deepEqual(heard, [false, true], 'and nobody hears it after they stopped listening');
   wantClues(true);
 });
+
+// The public artist of a card is the one it typed first, everywhere it was ever public: a profile or a post read before a
+// change of that rule, put next to one read after, would hold the whole pair. Both orders, so that neither the alphabet
+// nor any other fixed order can pass for it.
+test('a card typed [A, B] shows A and hides B on its profile, in the people list, the recognition link, the post and the poster, whichever sorts first', async () => {
+  const { musicOf, twinSummary, givesAway } = await import('../src/domain/people.ts');
+  const { posterClues } = await import('../src/client/poster-text.ts');
+  for (const [shown, hidden] of [['Kacey Musgraves', 'Trueno'], ['Trueno', 'Kacey Musgraves']] as const) {
+    const c = claim({ link: { artists: [shown, hidden], shared: 5, genre: 'Latin R&B', song: null } });
+    const at = `typed ${shown} + ${hidden}`;
+    assert.deepEqual(twinSummary(c), { artist: shown }, `${at}: profile`);
+    // A card made from the twin screenshots alone: the connection card stands in for the person's own artists.
+    assert.deepEqual(musicOf({ self: { artists: [], genres: [] } as unknown as StoredEntry['self'], claim: c }).artists, [shown], `${at}: list`);
+    assert.equal(givesAway({ claim: c }, hidden), true, `${at}: the hidden one is the secret`);
+    assert.equal(givesAway({ claim: c }, shown), false, `${at}: the shown one is not`);
+    assert.equal(cluesOfClaim(c)?.artist, shown, `${at}: clues`);
+    const link = recognitionLink(cluesOfClaim(c) as Clues);
+    assert.equal(new URL(link.replace('#/you?', '?')).searchParams.get('r'), shown, `${at}: the link's r=`);
+    const post = postFor(MESSAGES.en, 'en', c);
+    assert.ok(post.text.includes(shown) && !post.text.includes(hidden) && !post.url.includes(encodeURIComponent(hidden)), `${at}: post ${post.text} ${post.url}`);
+    const poster = posterClues(c, MESSAGES.en, 'en');
+    assert.ok(JSON.stringify(poster).includes(shown) && !JSON.stringify(poster).includes(hidden), `${at}: poster ${JSON.stringify(poster)}`);
+  }
+});

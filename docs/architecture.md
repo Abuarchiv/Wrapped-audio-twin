@@ -233,7 +233,7 @@ flowchart LR
   preview's language can travel. It is no clue the post does not give, since the text beside the link is written in it. A
   page of its own per language (`src/pages/you.tsx`, `noindex`, canonical to the home page, in no sitemap) answers with
   one fixed preview, the same for every link: "Is this you? Someone's Spotify Wrapped describes a person like you", with
-  a picture per language (`public/og/you-<language>.jpg`, made by `scripts/og-you.mjs`); no clue is in it. The page that
+  a picture per language (`public/og/you-<language>.jpg`, made by `scripts/og.ts you <languages>`, the one generator that also draws the pictures of the pages); no clue is in it. The page that
   opens shows the clues in the language of the path and asks "Is this you?"; nothing is sent, looked up or stored, so
   there is no row to delete. "That's me" copies the clues into the reader's own draft (`src/client/recognition.ts`);
   they are saved only if the reader saves a card. The join month and the artist are not copied: the link is the

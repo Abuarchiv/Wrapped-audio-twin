@@ -158,6 +158,8 @@ test.describe('a twin waits for the answer', () => {
       const yes = p.locator('[data-cand-yes]').first();
       await expect(yes).toBeVisible();
       await p.waitForTimeout(1500); // the news arrives meanwhile: it must not push the question down once it does
+      // Positions are compared to a fraction of a pixel: what is still rising into place (slow without a graphics card) is not where it will stand.
+      await p.evaluate(() => Promise.race([Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)), new Promise((done) => setTimeout(done, 4000))]));
       return (await yes.boundingBox())?.y ?? Number.NaN;
     };
     // A first visit on another device: nothing to be new since.

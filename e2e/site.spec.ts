@@ -1099,6 +1099,8 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await expect(first.locator('[data-bring]')).toBeInViewport();
   await expect(first.locator('[data-stays]')).toHaveText(MESSAGES.en.front.stays);
   await expect(first.locator('#drop-promise'), 'the long sentence stays for readers who do not see the drawing').toHaveText(MESSAGES.en.dropPromise);
+  // The two rise into place one after the other: their gap is measured once both stand still (without a graphics card the entrance is slow, and a measurement in the middle of it overlapped by a fifth of a pixel).
+  await page.evaluate(() => Promise.race([Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)), new Promise((done) => setTimeout(done, 4000))]));
   const [bringBox, buttonBox] = [await first.locator('[data-bring]').boundingBox(), await first.getByRole('button', { name: MESSAGES.en.dropPick }).boundingBox()];
   expect((bringBox?.y ?? 1e9) + (bringBox?.height ?? 0), 'the drawing sits right above the button').toBeLessThanOrEqual(buttonBox?.y ?? 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

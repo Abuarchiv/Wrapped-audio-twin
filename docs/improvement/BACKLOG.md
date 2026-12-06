@@ -155,7 +155,7 @@ gewichtet.
 - Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
 - Erledigt 2026-12-06: PR #152 freigegeben (ein Review, 9 Mutationen von Tests gefangen, zwei Lücken benannt: „schreibt nur, wenn nicht schon 0“ und sieben der neun Schreibzeiten sind ungetestet). `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 116 von 116. Nach dem Review ergänzt: Ein Fehler beim Zählen der Mails lässt kein Speichern mehr scheitern (Test „a count of mails that cannot be written…“, ohne den Fix rot). Wartet auf den Merge nach #135 und #147. Die Mail-Stufe im Uptime-Check kann in den Minuten eines Deploys einmal grundlos anschlagen (altes `/api/health` ohne Feld `mail`).
 
-### B-009 Wer seine Karte von Hand tippt, lädt keine Texterkennung    [x] done (CI-E2E beim letzten Blick offen)
+### B-009 Wer seine Karte von Hand tippt, lädt keine Texterkennung    [x] done
 - Sources: FE-01
 - Problem: Der Effekt in `src/components/Flow.tsx:348-354` wärmt die Texterkennung auch auf `#/add?type` vor; das kostet 4,9 MB (Englisch) bis 6,3 MB (Deutsch) Datenvolumen und einen WebAssembly-Worker, obwohl kein Bild gewählt wird.
 - Change: Die Bedingung lautet `if (mode !== 'new' || typing || slowConnection()) return;`, mit `typing` in den Abhängigkeiten.
@@ -164,7 +164,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/components/Flow.tsx`, `e2e/site.spec.ts`
-- Gebaut 2026-12-05: PR #149 (`improve/typed-no-ocr`), eine Bedingung in `Flow.tsx` und ein E2E-Test. Gemessen vom Implementierer: `/vendor/` auf dem Tipp-Weg 4.453.731 B (en) und 5.784.647 B (de) vorher, 0 B nachher; Screenshot-Weg unverändert. `npm run check` 364 von 365 grün. Review durch den Orchestrator (Diff gelesen, 3 Zeilen), kein eigener Review-Agent. E2E der CI beim letzten Blick noch nicht fertig: vor dem Merge `gh pr checks 149` ansehen.
+- Gebaut 2026-12-05: PR #149 (`improve/typed-no-ocr`), eine Bedingung in `Flow.tsx` und ein E2E-Test. Gemessen vom Implementierer: `/vendor/` auf dem Tipp-Weg 4.453.731 B (en) und 5.784.647 B (de) vorher, 0 B nachher; Screenshot-Weg unverändert. `npm run check` 364 von 365 grün. Review durch den Orchestrator (Diff gelesen, 3 Zeilen), kein eigener Review-Agent. CI am 2026-12-06 grün (e2e, postgres, test).
 
 ### B-010 Die Datenschutzerklärung nennt keine Kopie ohne Löschfrist mehr    [ ] open
 - Sources: SEC-03
@@ -188,7 +188,7 @@ gewichtet.
 - Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
 - Erledigt 2026-12-06: PR #152 freigegeben (ein Review, 9 Mutationen von Tests gefangen, zwei Lücken benannt: „schreibt nur, wenn nicht schon 0“ und sieben der neun Schreibzeiten sind ungetestet). `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 116 von 116. Nach dem Review ergänzt: Ein Fehler beim Zählen der Mails lässt kein Speichern mehr scheitern (Test „a count of mails that cannot be written…“, ohne den Fix rot). Wartet auf den Merge nach #135 und #147. Belastungsprobe des Reviewers: 50 Runden auf zwei Instanzen, jede mit mindestens einer „open“-Mail, niemand bekam beide; auf der Basis 49 von 50 ohne „open“. `PUT /api/me/advance` hat dasselbe Rennen noch.
 
-### B-012 Ein Link in die App zeigt sofort ein Ladezeichen statt einer leeren Seite    [x] done (CI-E2E beim letzten Blick offen)
+### B-012 Ein Link in die App zeigt sofort ein Ladezeichen statt einer leeren Seite    [x] done
 - Sources: UX-02
 - Problem: `public/route.js:14` versteckt bei jedem `#/…`-Link den Inhalt, bis die App übernimmt (`src/styles/globals.css:1229`); auf schwachem Netz sieht man etwa 10 s eine dunkle Seite ohne Zeichen und hält den privaten Link für kaputt.
 - Change: Ein Ladezeichen nur aus CSS (`body::after` mit den drei Balken von `.quiet.loading`, ohne Text) erscheint, solange `html[data-app]` gesetzt ist. Das Verstecken selbst bleibt, wie in `public/route.js:3-5` begründet.
@@ -197,7 +197,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/styles/globals.css`, `e2e/layout.spec.ts`
-- Gebaut 2026-12-05: PR #150 (`improve/deep-link-mark`), ein CSS-Block und ein E2E-Test. Vorher 3,3 s bis 7,6 s dunkle Seite ohne Zeichen (gedrosselt auf 400 kbit/s), jetzt drei Balken in der Mitte, die mit der App-Ansicht verschwinden; CLS unverändert. Bilder in `screenshots/B-012/`. `npm run check` 364 von 365 grün, `e2e/layout.spec.ts` 58 von 58 lokal. Review durch den Orchestrator (Diff und Bild gelesen), kein eigener Review-Agent. E2E der CI beim letzten Blick noch nicht fertig: vor dem Merge `gh pr checks 150` ansehen.
+- Gebaut 2026-12-05: PR #150 (`improve/deep-link-mark`), ein CSS-Block und ein E2E-Test. Vorher 3,3 s bis 7,6 s dunkle Seite ohne Zeichen (gedrosselt auf 400 kbit/s), jetzt drei Balken in der Mitte, die mit der App-Ansicht verschwinden; CLS unverändert. Bilder in `screenshots/B-012/`. `npm run check` 364 von 365 grün, `e2e/layout.spec.ts` 58 von 58 lokal. Review durch den Orchestrator (Diff und Bild gelesen), kein eigener Review-Agent. CI am 2026-12-06 grün (e2e, postgres, test).
 
 ### B-013 Auf dem iPhone zoomt kein Feld, und eine Überschrift bekommt keinen dunklen Kasten    [x] done (UX-03), UX-04 übernimmt Session team/*
 - Sources: UX-03, UX-04

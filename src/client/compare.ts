@@ -2,7 +2,8 @@
 // For people who already found each other (on Reddit, in a group chat …). No account, no screenshot upload, nothing
 // stored on the server: the other person's card travels in the link fragment (#…), which browsers never send to a
 // server, and both directions are scored with the same code the search uses.
-import { buildStats, prepare, score, strong } from '../domain/match.ts';
+import { pointsElsewhere } from '../domain/chat.ts';
+import { buildStats, prepare, same, score, strong, uniq } from '../domain/match.ts';
 import type { Score } from '../domain/match.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { Checks, ClaimCard, Place, SelfCard, Song } from '../domain/types.ts';
@@ -72,10 +73,53 @@ export function readCompareCode(pasted: string): CompareCard | null {
   if (!code) return null;
   try {
     const data: unknown = JSON.parse(decode(code));
-    return isRecord(data) && data.v === 1 ? cleanCard(data) : null;
+    return isRecord(data) && data.v === 1 && !('a' in data) ? cleanCard(data) : null; // a list of artists is no card
   } catch {
     return null;
   }
+}
+
+/** Most artists a taste link carries, and the longest name: the same limits as a card's own list. */
+const TASTE_ARTISTS = 10, TASTE_NAME = 60;
+/**
+ * A list of artist names from outside (a link, a form): tidy, at most ten, none twice, none that points elsewhere. A
+ * name that is a link or a number to call would be shown to the reader as the sender's words, so it is never kept.
+ */
+export function tasteList(names: readonly unknown[]): string[] {
+  // Cut by characters, not by UTF-16 units: a name must not end in half an emoji.
+  const clean = names.map((name) => (typeof name === 'string' ? Array.from(name.trim()).slice(0, TASTE_NAME).join('') : '')).filter((name) => name !== '' && !pointsElsewhere(name));
+  return uniq(clean).slice(0, TASTE_ARTISTS);
+}
+/** Whether `tasteList` leaves something of what was typed out or shortens it: the sender is told, so the link never carries fewer names than they think. */
+export function tasteCut(typed: readonly string[]): boolean {
+  const asked = uniq(typed.map((name) => name.trim()).filter(Boolean)), kept = tasteList(asked);
+  return kept.length < asked.length || asked.some((name) => Array.from(name).length > TASTE_NAME);
+}
+/**
+ * "How alike do we listen?": a link that carries the artists the sender typed and nothing else (no card, no place, no
+ * age), behind the "#" so no server sees it. The receiver gives their own artists and the score is made in their browser.
+ */
+export const tasteLink = (origin: string, artists: readonly string[]): string => `${origin}/#/compare?a=${encode(JSON.stringify({ v: 1, a: tasteList(artists) }))}`;
+/** A pasted taste link or bare code -> the artists in it, or null when it is not one of ours (or names nobody). */
+export function readTasteCode(pasted: string): string[] | null {
+  const code = /(?:[?&]a=)?([A-Za-z0-9_-]{16,})\s*$/.exec(pasted.trim())?.[1];
+  if (!code) return null;
+  try {
+    const data: unknown = JSON.parse(decode(code));
+    const names = isRecord(data) && data.v === 1 && Array.isArray(data.a) ? tasteList(data.a) : [];
+    return names.length ? names : null;
+  } catch {
+    return null;
+  }
+}
+/**
+ * How much two lists of top artists overlap: the artists both have (the same standard of "same artist" as the search, so
+ * spelling and accents do not matter), and twice that over both lists, as a percentage. Plain arithmetic on what two people
+ * typed; there is no crowd behind it and it says nothing about twins.
+ */
+export function tasteOverlap(mine: readonly string[], theirs: readonly string[]): { shared: string[]; percent: number } {
+  const a = uniq(mine), b = uniq(theirs), shared = a.filter((name) => b.some((other) => same(name, other)));
+  return { shared, percent: a.length + b.length ? Math.round(100 * 2 * shared.length / (a.length + b.length)) : 0 };
 }
 
 // The other person's card stays in this tab only and is gone when the tab closes.
@@ -84,6 +128,14 @@ export const theirCard = {
   get(): CompareCard | null { try { const saved: unknown = JSON.parse(sessionStorage.getItem(THEIRS_KEY) ?? 'null'); return saved ? cleanCard(saved) : null; } catch { return null; } },
   set(card: CompareCard): void { try { sessionStorage.setItem(THEIRS_KEY, JSON.stringify(card)); } catch { /* private mode: the comparison then needs the link again */ } },
   clear(): void { try { sessionStorage.removeItem(THEIRS_KEY); } catch { /* nothing to clear */ } },
+};
+
+const THEIR_TASTE_KEY = 'wat.theirTaste';
+/** The artists of a taste link, kept in this tab like the other person's card: the link leaves the address bar. */
+export const theirTaste = {
+  get(): string[] | null { try { const saved: unknown = JSON.parse(sessionStorage.getItem(THEIR_TASTE_KEY) ?? 'null'); const names = Array.isArray(saved) ? tasteList(saved) : []; return names.length ? names : null; } catch { return null; } },
+  set(artists: readonly string[]): void { try { sessionStorage.setItem(THEIR_TASTE_KEY, JSON.stringify(artists)); } catch { /* private mode: the link is needed again */ } },
+  clear(): void { try { sessionStorage.removeItem(THEIR_TASTE_KEY); } catch { /* nothing to clear */ } },
 };
 
 export interface Direction {

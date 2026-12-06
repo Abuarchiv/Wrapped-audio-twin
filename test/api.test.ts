@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
+import type { ArtistsResponse, CandidateResponse, CreateEntryResponse, EmailResponse, ErrorResponse, MailActionResponse, MeResponse, MessagesResponse, PeekResponse, PeopleResponse, Person, PersonProfile, PulseResponse, VerdictResponse, VisibleResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { createHash } from 'node:crypto';
 import { createApi } from '../src/server/api.ts';
@@ -155,7 +155,7 @@ test('Pulse: public data is only a count and coarse 5° cells, never an entered 
     assert.deepEqual(pulse.json.cells, [[12.5, 52.5, 0.7]]); // Berlin (13.4, 52.52) becomes the cell centre
     assert.equal(pulse.json.mail, false, 'no delivery route configured: the site offers no email field');
     assert.doesNotMatch(JSON.stringify(pulse.json), /Berlin|ana@|13\.4/);
-    assert.deepEqual([pulse.json.stand.day, pulse.json.stand.countries, pulse.json.stand.places, pulse.json.stand.artists, pulse.json.stand.sign], [1, 1, [], [], null], 'one card is counted, never described');
+    assert.deepEqual([pulse.json.stand.day, pulse.json.stand.countries, pulse.json.stand.places, pulse.json.stand.wanted, pulse.json.stand.artists, pulse.json.stand.sign], [1, 1, [], [], [], null], 'one card is counted, never described: not where its twin lives either');
     // Without the timestamp: its digits may contain 29 by chance.
     assert.doesNotMatch(JSON.stringify({ ...pulse.json.stand, latest: null }), /DE|Trueno|pisces|29/);
   } finally {
@@ -314,7 +314,11 @@ test('API: music clues are enough to add a card without a location, never enough
     assert.equal(good.code, 201);
     const me = () => s.call<MeResponse>('GET', '/api/me', undefined, good.json.token);
     assert.equal((await me()).json.status.links.length, 0);
-    assert.equal((await s.call('POST', '/api/entries', BEA)).code, 201);
+    // The song on Bea's connection card is one of Ana's top songs: a card names what the twins share. A city and its country count
+    // once, so Bea's description of Ana needs this much to reach the bar for a card whose connection card is another one.
+    const song = { title: 'Dime', artist: 'Trueno' };
+    assert.equal((await s.call('PUT', '/api/me', { ...ANA, self: { ...ANA.self, songs: ['Dime - Trueno'] }, claim: { gift: { title: 'Afterlight', artist: 'Neon Heron' } } }, good.json.token)).code, 200);
+    assert.equal((await s.call('POST', '/api/entries', { ...BEA, claim: { ...BEA.claim, link: { ...BEA.claim.link, artists: ['Trueno', 'Kacey Musgraves'], song } } })).code, 201);
     const [link] = (await me()).json.status.links;
     assert.equal(link?.kind, 'inbound', 'the twin whose card describes this person still finds them');
   } finally {
@@ -446,7 +450,9 @@ test('candidates: the right second artist confirms for Una, Xavi then sees her a
 // own top tracks.
 const OLGA = {
   alias: 'Olga', contact: '', lang: 'en', consent: { adult: true, store: true },
-  self: { country: 'DE', place: { label: 'Berlin', lat: 52.4, lon: 13.1 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 } },
+  // Her own top artists hold two of the artists on Gus's card: a connection card lists the artists the twins share. The city and its country
+  // count once, so her details alone are a little short of the bar of two cards (20 bits) without them.
+  self: { country: 'DE', place: { label: 'Berlin', lat: 52.4, lon: 13.1 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, artists: ['Neon Heron', 'Paper Orbit'] },
   claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'Latin R&B', song: { title: 'Other Song', artist: 'Trueno' } } },
 };
 const GUS = {
@@ -1253,7 +1259,8 @@ test('Email: a later card that makes someone a possible twin is told once, with 
     assert.equal(sent.length, 2, 'once per pair: saving again tells nothing new');
 
     // A second possible twin on the same day: it waits on the page, but cards made to fit someone cannot fill the inbox.
-    await s.call('POST', '/api/entries', { ...XAVI, alias: 'Xavi again' });
+    // Another person: a card of the same person (the same twin and own details) would be told once, not twice.
+    await s.call('POST', '/api/entries', { ...XAVI, alias: 'Xavi again', self: { ...XAVI.self, age: 51 } });
     assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates.length, 2);
     assert.equal(sent.length, 2, 'at most one mail about possible twins per day');
   } finally {
@@ -1281,10 +1288,10 @@ test('Email: a card that describes someone strongly tells that person even when 
   const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
   try {
     // Ana's card describes someone from Paris, so Bea is no twin for her; Bea's card describes Ana well.
-    const elsewhere = { ...ANA, email: 'ana@example.org', self: { ...ANA.self, artists: ['Trueno', 'Kacey Musgraves', 'Karol G'], songs: ['Bby Wow - Karol G'] }, claim: { ...ANA.claim, country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, sign: 'leo', listen: 'morning', joined: { y: 2012, m: 1 }, link: { artists: ['Nobody One', 'Nobody Two'], shared: 3 }, gift: { title: 'Elsewhere', artist: 'Elsewhere', plays: 1 } } };
+    const elsewhere = { ...ANA, email: 'ana@example.org', self: { ...ANA.self, artists: ['Trueno', 'Kacey Musgraves', 'Karol G'], songs: ['Bby Wow - Karol G', 'Dime - Trueno'] }, claim: { ...ANA.claim, country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, sign: 'leo', listen: 'morning', joined: { y: 2012, m: 1 }, link: { artists: ['Nobody One', 'Nobody Two'], shared: 3 }, gift: { title: 'Elsewhere', artist: 'Elsewhere', plays: 1 } } };
     const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', elsewhere)).json.token;
     await s.call('POST', '/api/mail', { code: /[?&]c=([A-Za-z0-9_-]+)/.exec(sent[0]?.text ?? '')?.[1], action: 'ok' });
-    await s.call('POST', '/api/entries', { ...BEA, claim: { ...BEA.claim, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'latin r&b' }, gift: { title: 'Bby Wow', artist: 'Karol G', plays: 27 } } });
+    await s.call('POST', '/api/entries', { ...BEA, claim: { ...BEA.claim, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'latin r&b', song: { title: 'Dime', artist: 'Trueno' } }, gift: { title: 'Bby Wow', artist: 'Karol G', plays: 27 } } });
     const link = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0];
     assert.equal(link?.kind, 'inbound', 'Ana sees a one-way match');
     assert.equal(sent.length, 2, 'and is told');
@@ -1377,50 +1384,59 @@ test('API: asking for news again does not show when a card from a country arrive
 /** A valid card whose twin is described as `claim` says; the rest is Ana's. */
 const describing = (claim: { country?: string; age?: number; sign?: string }, tag: string) => ({ ...ANA, alias: tag, claim: { ...ANA.claim, place: undefined, country: null, age: null, sign: null, ...claim } });
 
-test('peek: from ten cards on it counts those whose twin has this country, this age (a year either way) and this sign, and answers with that number only', async () => {
-  const s = await startApi();
+test('peek: it answers with the narrowest crowd of ten or more (a star sign within three ages, then six ages in any sign, then the country) and says which one it counted', async () => {
+  const s = await startApi({ cardsPerHour: 1000 });
   try {
     const tokens: string[] = [];
-    const leo = (age: number) => ({ country: 'DE', age, sign: 'leo' });
+    // Ages 27 to 29 are one band of three, 24 to 26 the other half of the band of six, 30 to 35 the next band of six.
+    const leo = (age: number) => ({ country: 'DE', age, sign: 'leo' }), virgo = (age: number) => ({ country: 'DE', age, sign: 'virgo' });
     for (const [i, claim] of [
-      leo(30), leo(30), leo(30), leo(30), leo(31), leo(31), leo(31), leo(29), leo(29), leo(29), leo(32), leo(32), leo(28),
-      { country: 'FR', age: 30, sign: 'leo' }, { country: 'DE', age: 30, sign: 'virgo' }, { country: 'DE', age: 30 }, { age: 30, sign: 'leo' },
+      ...[27, 27, 28, 28, 28, 29, 29, 29, 29, 29].map(leo),                      // ten Leos of 27 to 29
+      ...[24, 25, 26, 26, 27, 28].map(virgo),                                    // six Virgos in the same band of six
+      ...[24, 25, 25, 26].map((age) => ({ country: 'DE', age, sign: 'aries' })),  // four more: 20 cards in 24 to 29
+      ...[31, 32, 33].map(leo),                                                  // three Leos of 30 to 35
+      ...[40, 40, 41, 42, 43].map((age) => ({ country: 'DE', age, sign: 'pisces' })), // five elsewhere: the cards outside 24 to 29 are not one to nine
+      { country: 'DE', age: 40 }, { country: 'DE', sign: 'leo' }, { country: 'DE' },
+      { country: 'FR', age: 30, sign: 'leo' }, { age: 30, sign: 'leo' },
     ].entries()) tokens.push((await s.call<CreateEntryResponse>('POST', '/api/entries', describing(claim, `Card ${i}`))).json.token);
-    const peek = (body: unknown) => s.call<{ count: number | null }>('POST', '/api/peek', body);
+    const peek = (body: unknown) => s.call<PeekResponse>('POST', '/api/peek', body);
 
-    const res = await peek({ country: 'DE', age: 30, sign: 'leo' });
+    const res = await peek({ country: 'DE', age: 28, sign: 'leo' });
     assert.equal(res.code, 200);
-    assert.deepEqual(res.json, { count: 10 }, 'ages 29, 30 and 31: a birthday moves the age by one');
+    assert.deepEqual(res.json, { count: 10, scope: 'sign', ages: [27, 29] }, 'ten Leos of 27 to 29: the narrowest crowd, and it says which');
     assert.equal(res.headers.get('cache-control'), 'no-store');
-    assert.equal((await peek({ country: 'DE', age: 31, sign: 'leo' })).json.count, null, 'ages 30, 31 and 32 are nine cards: fewer than ten are not told, as no total names an age below ten');
-    assert.equal((await peek({ country: 'DE', age: 33, sign: 'leo' })).json.count, null, 'only 32 is within a year: two cards are not told');
-    assert.equal((await peek({ country: 'DE', age: 45, sign: 'leo' })).json.count, null);
-    assert.equal((await peek({ country: 'FR', age: 30, sign: 'virgo' })).json.count, null, 'a card that names no sign is no evidence for any sign');
-    assert.equal((await peek({ country: 'ES', age: 30, sign: 'leo' })).json.count, null);
+    assert.deepEqual((await peek({ country: 'DE', age: 29, sign: 'leo' })).json, { count: 10, scope: 'sign', ages: [27, 29] }, 'the crowd is a band: everybody of 27 to 29 asks about the same cards');
+    assert.deepEqual((await peek({ country: 'DE', age: 25, sign: 'virgo' })).json, { count: 20, scope: 'age', ages: [24, 29] }, 'six Virgos are too few: any sign, 24 to 29');
+    assert.deepEqual((await peek({ country: 'DE', age: 28, sign: 'pisces' })).json, { count: 20, scope: 'age', ages: [24, 29] }, 'no Pisces at all: the same crowd, the same answer');
+    assert.deepEqual((await peek({ country: 'DE', age: 32, sign: 'leo' })).json, { count: 31, scope: 'country', ages: null }, 'three Leos and three people of 30 to 35 are too few: the country alone');
+    assert.deepEqual((await peek({ country: 'DE', age: 90, sign: 'leo' })).json, { count: 31, scope: 'country', ages: null }, 'cards that name no age or sign count for the country only');
+    assert.deepEqual((await peek({ country: 'FR', age: 30, sign: 'leo' })).json, { count: null }, 'one card of a country is not told');
+    assert.deepEqual((await peek({ country: 'ES', age: 30, sign: 'leo' })).json, { count: null });
 
-    // A deleted card describes nobody any more: ten cards were the least that is told, nine are not.
+    // A deleted card describes nobody any more.
     assert.equal((await s.call('DELETE', '/api/me', undefined, tokens[0])).code, 200);
-    assert.deepEqual((await peek({ country: 'DE', age: 30, sign: 'leo' })).json, { count: null });
+    assert.deepEqual((await peek({ country: 'DE', age: 28, sign: 'leo' })).json, { count: 19, scope: 'age', ages: [24, 29] }, 'nine Leos are told as little as none, so the answer widens');
   } finally {
     await s.close();
   }
 });
 
-test('peek: up to nine cards cannot be told from none, however the three ages around them are asked for', async () => {
-  const s = await startApi();
+test('peek: up to nine cards cannot be told from none, however the ages around them are asked for', async () => {
+  const s = await startApi({ cardsPerHour: 1000 });
   try {
     // The finding of two reviews: with exact counts the answers for ages 28 to 33 were 0, 1, 2, 2, 1, 0, which gives away one card per
     // age; and with the floor of three, a person who chooses the country, age and sign asks for a smaller crowd than the public
-    // totals name (an age or a star sign only from ten cards), so the floor is the one of those totals.
+    // totals name (an age or a star sign only from ten cards), so the floor is the one of those totals. Widening the answer
+    // must keep that: nine cards are no crowd at any rung.
     for (const [i, age] of [30, 31, 30, 31, 29, 29, 30, 31, 29].entries()) await s.call('POST', '/api/entries', describing({ country: 'IS', age, sign: 'aries' }, `Card ${i}`));
     const answers: unknown[] = [];
-    for (let age = 24; age <= 37; age++) answers.push((await s.call('POST', '/api/peek', { country: 'IS', age, sign: 'aries' })).json);
-    assert.deepEqual(answers, Array<unknown>(answers.length).fill({ count: null }), 'nine cards: the same answer as for nobody, at every age');
+    for (const age of [18, 21, 24, 27, 29, 30, 31, 33, 36, 40, 50, 60]) for (const sign of ['aries', 'leo']) answers.push((await s.call('POST', '/api/peek', { country: 'IS', age, sign })).json);
+    assert.deepEqual(answers, Array<unknown>(answers.length).fill({ count: null }), 'nine cards: the same answer as for nobody, at every age and sign');
     // The visible flag is no part of it: a card that is not listed is one of the cards that describe a twin, and the same floor holds for all.
     const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...describing({ country: 'IS', age: 30, sign: 'aries' }, 'Card 9'), visible: true })).json;
-    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 10 });
+    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 10, scope: 'country', ages: null }, 'ten cards: told as the country, since 29 to 31 is not one band');
     assert.equal((await s.call('PUT', '/api/me/visible', { on: false }, token)).code, 200);
-    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 10 }, 'listed or not, the card is counted the same');
+    assert.deepEqual((await s.call('POST', '/api/peek', { country: 'IS', age: 30, sign: 'aries' })).json, { count: 10, scope: 'country', ages: null }, 'listed or not, the card is counted the same');
   } finally {
     await s.close();
   }

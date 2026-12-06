@@ -10,6 +10,7 @@ export function viewTitle(view: View, t: Messages): string {
     case 'peek': return t.peek.title;
     case 'you': return t.recTitle;
     case 'compare': case 'compare/card': return t.cmpTitle;
+    case 'compare/taste': return t.tasteTitle;
     case 'imprint': return t.imprint;
     case 'privacy': return t.privacy;
     case 'edit': case 'card': return t.manage;

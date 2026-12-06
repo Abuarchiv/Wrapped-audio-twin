@@ -3,9 +3,9 @@ import { copyPosterImage, shareInvitation } from '../client/invite.ts';
 import type { PosterClaim } from '../client/poster-text.ts';
 import { POSTER_FILE } from '../client/poster.ts';
 import { cluesWanted, subscribeClues } from '../client/poster-pref.ts';
+import { languageName } from '../client/places.ts';
 import { cluesOfClaim } from '../client/recognition.ts';
 import { NETWORKS, NETWORK_NAMES, networkUrl, postFor } from '../client/share-kit.ts';
-import { LOCALE_NAMES } from '../domain/locales.ts';
 import { useApp } from './app-context.ts';
 import { useCopy, useTwinCountry, useTwinTexts } from './hooks.ts';
 import type { DrawnPoster } from './PosterPreview.tsx';
@@ -75,8 +75,8 @@ export function Invitation({ poster, bare = false, claim }: InvitationProps) {
         <button type="button" className="btn-line" data-copy={url} disabled={!ready} onClick={() => void copy(`${text} ${url}`)}>{t.copyPost}</button>
       </div>
       <p className="hint" data-share-note>
-        {twin.failed ? <span data-share-lang="failed">{t.shareLangFailed(LOCALE_NAMES[twin.wanted], LOCALE_NAMES[twin.locale])}</span>
-          : hasClues && twin.locale !== locale && <span data-share-lang>{t.shareLangNote(LOCALE_NAMES[twin.locale])}</span>}
+        {twin.failed ? <span data-share-lang="failed">{t.shareLangFailed(languageName(twin.wanted, locale), languageName(twin.locale, locale))}</span>
+          : hasClues && twin.locale !== locale && <span data-share-lang>{t.shareLangNote(languageName(twin.locale, locale))}</span>}
         {onCard && !cluesOn ? <span data-share-off>{t.shareCluesOff}</span> : <span>{t.shareAdvice}</span>}
       </p>
       <p className="status-live" aria-live="polite">{status}</p>

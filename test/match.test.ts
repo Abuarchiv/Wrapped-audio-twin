@@ -65,7 +65,7 @@ test('two equally fitting people: ambiguous, nobody is shown', () => {
 
 test('one-way: the described person sees the request first, the searching person only after confirmation', () => {
   // C looks for B, B's twin is A. C stays visible to B; B becomes visible to C only after "that's me".
-  const cClaim = { country: 'ES', place: { label: 'Barcelona', lat: 41.39, lon: 2.17 }, age: 33, sign: 'virgo', listen: 'latenight', joined: { y: 2020, m: 6 }, link: { artists: ['Karol G', 'Trueno'] }, gift: { title: 'Bby Wow', artist: 'Karol G' } };
+  const cClaim = { country: 'ES', place: { label: 'Barcelona', lat: 41.39, lon: 2.17 }, age: 33, sign: 'virgo', listen: 'latenight', joined: { y: 2020, m: 6 }, link: { artists: ['Karol G', 'Trueno'], genre: 'latin r&b' }, gift: { title: 'Bby Wow', artist: 'Karol G' } };
   // A thin one-way card is not enough: accidental lookalikes would be indistinguishable from it.
   const thin = make('C', { self: { country: 'MX', age: 22, sign: 'leo' }, claim: { ...cClaim, link: { artists: ['Karol G'] }, gift: null } });
   assert.equal(st(B, [...crowd, A, B, thin]).links.filter((l) => l.kind === 'inbound').length, 0);
@@ -292,12 +292,14 @@ test('candidates: loosely fitting cards with an artist pair are offered with a c
 // Spotify says twins are not necessarily mutual: A's card describes B while B's own card describes somebody else. B can
 // see A's card as "about me", but the second connection artist is not on any card of B, so what B can name is the song
 // that A's Wrapped gifted from B's own top tracks.
-const WHERE_B = { country: 'DE', place: { lat: 52.4, lon: 13.1 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 } };
+// B's own top artists hold the second artist on A's connection card, as a card lists the artists its twins share. A city and its
+// country count once, so B's details alone fall a little short of the bar of a card that is another one (19.4 bits of 20).
+const WHERE_B = { country: 'DE', place: { lat: 52.4, lon: 13.1 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, artists: ['Paper Orbit'] };
 const ABOUT_B = { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 } };
 const THEIR_LINK = { artists: ['Neon Heron', 'Paper Orbit'], shared: 7, genre: 'Indie', song: { title: 'Shared Song', artist: 'Paper Orbit' } };
 const GIFT = { title: 'Afterlight', artist: 'Neon Heron', plays: 40 };
 const oneWayB = (self: object = WHERE_B): StoredEntry => make('OB', { self, claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'Latin R&B', song: { title: 'Other Song', artist: 'Trueno' } } } });
-const oneWayA = (id: string, claim: object = {}): StoredEntry => make(id, { self: { country: 'ES', age: 40 }, claim: { ...ABOUT_B, link: THEIR_LINK, gift: GIFT, ...claim } });
+const oneWayA = (id: string, claim: object = {}, age = 40): StoredEntry => make(id, { self: { country: 'ES', age }, claim: { ...ABOUT_B, link: THEIR_LINK, gift: GIFT, ...claim } });
 
 test('one-way: a card that describes someone else\'s own details is offered behind the gifted song, never shown as a connection', () => {
   const OB = oneWayB(), OA = oneWayA('OA');
@@ -345,7 +347,8 @@ test('one-way: no gifted song, no offer; a card that fits too loosely, or fits t
   const thin = oneWayB({ country: 'DE', age: 29 });
   assert.deepEqual(st(thin, [...crowd, thin, oneWayA('Thin')]).candidates, [], 'country and age alone are no evidence');
   // Somebody else who gave the same details: the card does not point at one person, so it is offered to neither.
-  const twin = { ...oneWayB(), id: 'OB2' };
+  // (Another person: the same details, and another twin. The same details with the same twin would be one person's second card.)
+  const twin = make('OB2', { self: WHERE_B, claim: { country: 'ES', place: { label: 'Madrid', lat: 40.42, lon: -3.7 }, age: 52, link: { artists: ['Silver Grid', 'Drift'], shared: 5, genre: 'Latin R&B', song: { title: 'Other Song', artist: 'Trueno' } } } });
   const list = [...crowd, OB, twin, oneWayA('OA')];
   assert.deepEqual([st(OB, list).candidates, st(twin, list).candidates], [[], []]);
   // A card whose owner shares B's own country does not describe a twin.
@@ -354,7 +357,8 @@ test('one-way: no gifted song, no offer; a card that fits too loosely, or fits t
 
 test('one-way: nobody sees a long list of strangers', () => {
   const OB = oneWayB();
-  const cards = [oneWayA('OA1'), oneWayA('OA2'), oneWayA('OA3'), oneWayA('OA4', { sign: 'pisces', link: { ...THEIR_LINK, artists: ['Silver Grid', 'Drift'] } })];
+  // Four people (their own ages are far apart: two cards of one age and one twin would be one person's two cards).
+  const cards = [oneWayA('OA1'), oneWayA('OA2', {}, 45), oneWayA('OA3', {}, 50), oneWayA('OA4', { sign: 'pisces', link: { ...THEIR_LINK, artists: ['Silver Grid', 'Drift'] } }, 55)];
   const s = st(OB, [...crowd, OB, ...cards]);
   assert.equal(s.candidates.length, ONE_WAY_OFFERS);
   assert.ok(s.candidates.every((c) => c.ask === 'song'));
@@ -363,6 +367,16 @@ test('one-way: nobody sees a long list of strangers', () => {
   // Cards the person said "not me" to make room for the next.
   const no = new Map<string, Verdict>([[`${pairKey('OA1', 'OB')}|OB`, { confirm: 0, share: 0 }]]);
   assert.deepEqual(st(OB, [...crowd, OB, ...cards], no).candidates.map((c) => c.pair), [pairKey('OA2', 'OB'), pairKey('OA3', 'OB')]);
+});
+
+test('one-way: a person who saved the card that describes B twice is offered to B once, and a person who saved themselves twice does not hide B\'s card from B', () => {
+  const OB = oneWayB();
+  const s = st(OB, [...crowd, OB, oneWayA('OA1'), oneWayA('OA2')]);
+  assert.deepEqual(s.candidates.map((c) => c.pair), [pairKey('OA1', 'OB')], 'two cards of one person are one possible twin');
+  // B saved twice: the card points at one person, not at two rivals that nothing separates by 8 bits.
+  const copy: StoredEntry = { ...OB, id: 'OB2' };
+  const list = [...crowd, OB, copy, oneWayA('OA')];
+  assert.deepEqual([st(OB, list).candidates.length, st(copy, list).candidates.length], [1, 1], 'before, neither copy was offered the card');
 });
 
 test('one-way: a twin who typed only part of her own connection card keeps the artist question her own card answers', () => {
@@ -382,7 +396,7 @@ test('one-way: a twin who typed only part of her own connection card keeps the a
 });
 
 test('one-way: somebody who typed no connection card is offered a one-way card behind the song, never behind an artist nobody could name', () => {
-  const noCard = make('OB', { self: WHERE_B, claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31 } });
+  const noCard = make('OB', { self: { ...WHERE_B, artists: ['Neon Heron'] }, claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31 } });
   // The card names one artist only, so it has no second artist for a question to ask for.
   const A1 = oneWayA('OA', { link: { artists: ['Neon Heron'], shared: 7, genre: 'Indie' } });
   const s = st(noCard, [...crowd, noCard, A1]);
@@ -390,7 +404,7 @@ test('one-way: somebody who typed no connection card is offered a one-way card b
   assert.equal(answers(A1, 'song', 'afterlight'), true);
   assert.equal(answers(A1, 'artist', 'Neon Heron'), false, 'no artist answer is ever right for a card without a pair');
   // A person who typed a card is asked the same.
-  const own = oneWayB();
+  const own = oneWayB({ ...WHERE_B, artists: ['Neon Heron'] });
   assert.deepEqual(st(own, [...crowd, own, A1]).candidates.map((c) => [c.ask, c.artist]), [['song', '']]);
 });
 

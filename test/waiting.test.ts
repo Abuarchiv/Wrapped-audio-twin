@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enterVisit, forgetVisit } from '../src/client/visit.ts';
-import { nextPiece } from '../src/client/pieces.ts';
+import { nextPiece, whatToAdd } from '../src/client/pieces.ts';
 import { fromEntry, toPayload } from '../src/client/draft.ts';
 import { setText } from '../src/client/draft-fields.ts';
 import { fileIndex } from './helpers/places.ts';
@@ -34,23 +34,38 @@ test('the visit survives storage that refuses to answer', () => {
 
 test('a missing detail is asked for once, one piece at a time, in the order that adds the most certainty (the one component, Surer, for the saved screen and for "my search")', () => {
   const card = (self: object, claim: object): Entry => normalizeEntry({ consent: { adult: true, store: true }, self, claim: { link: { artists: ['Radiohead', 'Björk'] }, ...claim } }) as Entry;
-  const full = { country: 'DE', age: 30, sign: 'leo', listen: 'morning', joined: { y: 2019, m: 3 }, artists: ['Radiohead'] };
+  const place = { label: 'Berlin', lat: 52.52, lon: 13.4 };
+  const full = { country: 'DE', place, age: 30, sign: 'leo', listen: 'morning', joined: { y: 2019, m: 3 }, artists: ['Radiohead'] };
   const twin = { age: 31, joined: { y: 2020, m: 5 }, sign: 'virgo' };
   const asked: (string | undefined)[] = [];
   asked.push(nextPiece(card({}, {}))?.id);
   asked.push(nextPiece(card({ country: 'DE' }, {}))?.id);
-  asked.push(nextPiece(card({ country: 'DE', age: 30 }, {}))?.id);
-  asked.push(nextPiece(card({ country: 'DE', age: 30 }, { age: 31 }))?.id);
-  asked.push(nextPiece(card({ country: 'DE', age: 30 }, { age: 31, joined: { y: 2020, m: 5 } }))?.id);
-  asked.push(nextPiece(card({ country: 'DE', age: 30 }, twin))?.id);
-  asked.push(nextPiece(card({ country: 'DE', age: 30, joined: { y: 2019, m: 3 } }, twin))?.id);
-  asked.push(nextPiece(card({ country: 'DE', age: 30, joined: { y: 2019, m: 3 }, sign: 'leo' }, twin))?.id);
-  asked.push(nextPiece(card({ country: 'DE', age: 30, joined: { y: 2019, m: 3 }, sign: 'leo', listen: 'morning' }, twin))?.id);
+  asked.push(nextPiece(card({ country: 'DE', place }, {}))?.id);
+  asked.push(nextPiece(card({ country: 'DE', place, age: 30 }, {}))?.id);
+  asked.push(nextPiece(card({ country: 'DE', place, age: 30 }, { age: 31 }))?.id);
+  asked.push(nextPiece(card({ country: 'DE', place, age: 30, sign: 'leo' }, { age: 31 }))?.id);
+  asked.push(nextPiece(card({ country: 'DE', place, age: 30, sign: 'leo' }, { age: 31, sign: 'virgo' }))?.id);
+  asked.push(nextPiece(card({ country: 'DE', place, age: 30, sign: 'leo', joined: { y: 2019, m: 3 } }, { age: 31, sign: 'virgo' }))?.id);
+  asked.push(nextPiece(card({ country: 'DE', place, age: 30, sign: 'leo', joined: { y: 2019, m: 3 } }, twin))?.id);
+  asked.push(nextPiece(card({ ...full, artists: [] }, twin))?.id);
+  asked.push(nextPiece(card({ ...full, listen: null }, twin))?.id);
   asked.push(nextPiece(card(full, twin))?.id);
-  assert.deepEqual(asked, ['country', 'age', 'twinAge', 'twinJoined', 'twinSign', 'joined', 'sign', 'listen', 'artists', undefined]);
+  assert.deepEqual(asked, ['country', 'place', 'age', 'twinAge', 'sign', 'twinSign', 'joined', 'twinJoined', 'artists', 'artists', 'listen', undefined]);
   // What was answered in this visit is not asked again, whatever the card says.
-  assert.equal(nextPiece(card({}, {}), ['country'])?.id, 'age');
+  assert.equal(nextPiece(card({}, {}), ['country'])?.id, 'place');
   assert.equal(nextPiece(card(full, twin), []), undefined);
+});
+
+test('a person whose search shows nothing is told in one line what to add: their own details first, then their own music, and nothing when the card is whole', () => {
+  const card = (self: object, claim: object = {}): Entry => normalizeEntry({ consent: { adult: true, store: true }, self, claim: { link: { artists: ['Radiohead', 'Björk'] }, ...claim } }) as Entry;
+  const place = { label: 'Berlin', lat: 52.52, lon: 13.4 };
+  assert.equal(whatToAdd(card({})), 'own', 'nothing about oneself: no card that describes this person can be shown to them');
+  assert.equal(whatToAdd(card({ country: 'DE', place, age: 30 })), 'own', 'a city and its country are one fact: two are not three');
+  assert.equal(whatToAdd(card({ country: 'DE', age: 30, sign: 'leo' })), 'music', 'three facts, and a card that is another one reaches them only through music or the join month');
+  assert.equal(whatToAdd(card({ country: 'DE', age: 30, sign: 'leo', artists: ['Radiohead'] })), null);
+  assert.equal(whatToAdd(card({ country: 'DE', age: 30, sign: 'leo', joined: { y: 2019, m: 3 } })), null);
+  assert.equal(whatToAdd(card({ country: 'DE', age: 30, sign: 'leo', joined: { y: 2019, m: null } })), 'music', 'a year without its month is no rare detail');
+  assert.equal(whatToAdd(normalizeEntry({ consent: { adult: true, store: true }, self: {}, claim: { link: { artists: ['Radiohead'] }, place } }) as Entry), null, 'a card without its connection card is asked for that elsewhere');
 });
 
 test('the visit memory survives what other scripts or old versions may have stored, and goes when the card goes', () => {

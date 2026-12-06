@@ -208,6 +208,10 @@ export const es: Messages = {
     artists: 'Con tus artistas favoritos encontramos a gente que escucha como tú.',
   },
   nextArtists: 'Tus artistas favoritos, uno por línea',
+  // What a person whose search shows nothing can still add (`whatToAdd`), in one line.
+  honest: { own: 'La tarjeta de tu twin solo puede encontrarte por lo que cuentas de ti, y sin ningún dato no puede. Añade tu ciudad, tu edad y tu signo.', music: 'Los twins no siempre son mutuos: la tarjeta de tu twin puede describirte mientras la tuya describe a otra persona. Esa tarjeta te encuentra solo por tus propios artistas, canciones y el mes en que te uniste.', add: 'Añadirlos' },
+  // One line before the evidence of a connection: how many clues fit, and which card describes which person.
+  clues: { fit: (n: number, m: number, bad: number): string => `Pistas: ${n} de ${m} encajan${bad ? `, ${bad} difieren` : ', ninguna difiere'}.`, mutual: 'Cada tarjeta describe a la otra.', inbound: 'Su tarjeta te describe; la tuya apunta a otra persona.', outbound: 'Tu tarjeta describe a esta persona.' },
   you: 'Tú',
   twin: 'Twin',
   mutualTitle: 'Dos tarjetas que se reflejan.',
@@ -357,6 +361,8 @@ export const es: Messages = {
     add: 'Añadir',
     skip: 'Ahora no',
     done: 'Añadido. La búsqueda vuelve a mirar.',
+    place: '¿En qué ciudad vives?',
+    placeUnknown: 'Elige una ciudad de la lista: solo se puede comparar un lugar que conocemos.',
   },
   sumTitle: 'Importa tu resumen de Wrapped',
   sumText: 'Elige la imagen con tus artistas, canciones y género principales. Tu navegador también la lee por sí mismo; la imagen se queda en tu dispositivo.',
@@ -477,7 +483,7 @@ export const es: Messages = {
   pplWhoSees: '¿Quién ve qué?',
   pplSwitchHint: 'Ven tu perfil: nombre, edad, ciudad, país, signo, hora de escucha, fecha de alta, descripción, foto, artistas, géneros y canciones favoritos, lo que Wrapped mostró sobre tu twin y más o menos a qué distancia estás. Nunca tu correo. Quien aún no figura en la lista solo ve tu nombre, tu foto y los artistas que compartís.',
   advanceSwitch: 'Si una tarjeta refleja la mía sin ninguna duda, di que sí por mí y abre el chat.',
-  advanceHint: 'Solo si tu tarjeta de twin y la otra nombran los mismos dos artistas, cada una describe a la otra y nada se contradice. Vale también para los pares que ya esperan, y tu sí cuenta solo mientras las tarjetas sigan encajando así. El chat se abre únicamente cuando la otra persona también haya dicho que sí, y te avisamos (por correo, si confirmaste una dirección). Puedes retirar tu sí cuando quieras y desactivar esto cuando quieras.',
+  advanceHint: 'Solo si tu tarjeta de twin y la otra nombran los mismos dos artistas, cada una describe a la otra y nada se contradice, y lo que cada tarjeta dice de la otra persona encaja con lo que esa persona contó de sí misma en al menos tres datos (país o ciudad, edad, signo, hora de escucha, fecha de alta); por eso conviene añadir tus propios datos. Vale también para los pares que ya esperan, y tu sí cuenta solo mientras las tarjetas sigan encajando así. El chat se abre únicamente cuando la otra persona también haya dicho que sí, y te avisamos (por correo, si confirmaste una dirección). Puedes retirar tu sí cuando quieras y desactivar esto cuando quieras.',
   advanceEarly: 'Dijiste que sí a esta conexión por adelantado, como pediste. El chat se abre en cuanto tu twin también diga que sí.',
   advanceBack: 'Retirar mi sí',
   advanceFound: 'Tu sí se dio por adelantado, como pediste.',

@@ -66,13 +66,20 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
   expect(await top(page, '[data-surer]'), 'the ask comes before the card to post').toBeLessThan(await top(page, '.panel.share'));
   await ask.locator('select').selectOption('FI');
   await ask.locator('button[type=submit]').click();
+  // The person's own city comes next: it is compared with the city on the twin's card.
+  await expect(ask).toHaveAttribute('data-surer', 'place');
+  await ask.locator('input').fill('Helsin');
+  const city = page.locator('#surer-cities option[value^="Helsinki" i]').first();
+  await city.waitFor({ state: 'attached' });
+  await ask.locator('input').fill((await city.getAttribute('value')) ?? '');
+  await ask.locator('button[type=submit]').click();
   await expect(ask).toHaveAttribute('data-surer', 'age');
   await ask.locator('input').fill('17');
   await ask.locator('button[type=submit]').click();
   await expect(ask.locator('.error')).toHaveText(en.errRange(en.myAge, 18, 110));
   await ask.locator('input').fill('34');
   await ask.locator('button[type=submit]').click();
-  await expect(ask).toHaveAttribute('data-surer', 'twinJoined');
+  await expect(ask).toHaveAttribute('data-surer', 'sign');
   // What was saved is on the card, the rest of it untouched.
   const saved = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { country: string; link: { artists: string[] } } } };
   expect([saved.entry.self.country, saved.entry.self.age, saved.entry.claim.country, saved.entry.claim.link.artists]).toEqual(['FI', 34, 'FI', ['Waiting One', 'Waiting Two']]);

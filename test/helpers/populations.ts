@@ -100,7 +100,9 @@ export function oneWayPopulation(own: Own): { list: StoredEntry[]; pairs: Set<st
 // search that leaves out far-off cards is most tempted to leave out this one, though it describes B.
 export function oneWayOfferPopulation({ whole = false }: { whole?: boolean } = {}): { list: StoredEntry[]; pairs: Set<string> } {
   const list: StoredEntry[] = [];
-  const gift = (): object => ({ title: `Song ${int(1, 400)}`, artist: pick(POP) });
+  // The song Wrapped gifted is "selected from your Twin's top tracks": with `whole`, B's own top songs hold it (see below).
+  let lastGift = { title: '', artist: '' };
+  const gift = (): object => (lastGift = { title: `Song ${int(1, 400)}`, artist: pick(POP) });
   // With `whole`, the card does not say when its person listens (a field Wrapped shows only some of the time).
   const claimOf = (about: Person, artists: string[], link: object = {}, noListen = false): object => ({ ...withLink(cardOf(about, artists), link), ...(noListen ? { listen: null } : {}), gift: gift() });
   // A connection card names two different artists; B's own card is typed in full.
@@ -116,7 +118,9 @@ export function oneWayOfferPopulation({ whole = false }: { whole?: boolean } = {
     while (a.country === b.country) a = person();
     list.push(
       make(`oa${i}`, { ...a, artists: [pick(POP)], genres: ['pop'] }, claimOf(b, [pick(NICHE), pick(POP)], whole1(), whole)),
-      make(`ob${i}`, b, claimOf(person(), two(), whole1())),
+      // A city and its country count once, so in the dense world (six cities hold everybody) a person's basics alone stay short of the
+      // bar of a card that is another one; the gifted song among their own top songs is what a real one-way twin has beyond them.
+      make(`ob${i}`, whole ? { ...b, songs: [`${lastGift.title} - ${lastGift.artist}`] } : b, claimOf(person(), two(), whole1())),
     );
     pairs.add(pairKey(`oa${i}`, `ob${i}`));
   }

@@ -42,6 +42,18 @@ export function linkRows(link: Link, ownClaim: ClaimCard, t: Messages, locale: s
     : factRows({ ...ownClaim, place: ownClaim.place?.label ?? null }, link.myCard, t, locale);
 }
 
+/**
+ * One line before the evidence of a connection: how many of the clues it shows fit, how many differ, and which card
+ * describes which person. The clues that cannot be checked are not counted (the short way in asks nothing about the person), and
+ * without one that can there is no line.
+ */
+export function clueSummary(link: Link, ownClaim: ClaimCard, t: Messages, locale: string): string | null {
+  const rows = linkRows(link, ownClaim, t, locale).filter((row) => row.outcome !== 'unknown');
+  if (rows.length === 0) return null;
+  const differ = rows.filter((row) => row.outcome === 'disagree').length;
+  return `${t.clues.fit(rows.length - differ, rows.length, differ)} ${t.clues[link.kind]}`;
+}
+
 export const outcomeText = (t: Messages, outcome: Outcome): string => ({ agree: t.agree, near: t.near, disagree: t.disagree, unknown: t.unknownCheck })[outcome];
 
 /** 1: found, not yet decided by both. 2: both confirmed. 3: connected, the chat is open. */

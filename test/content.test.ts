@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { robotsTxt, sitemapXml } from '../scripts/prebuild.ts';
 import { guidePage, homeLinks, searchGuide } from '../src/content/guides/index.ts';
 import { HOW_TO } from '../src/content/guides/how-to.ts';
+import { MATCH } from '../src/content/guides/match.ts';
 import { assertMatchDemo, runMatchDemo } from '../src/content/guides/match-demo.ts';
 import { NEWSROOM } from '../src/content/guides/not-showing.ts';
 import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
@@ -143,8 +144,8 @@ test('guides: every language has its own readable page with links and structured
       assert.ok(page.crumb.length > 5, `${where}: named in the breadcrumb trail`);
       assert.ok(!titles.has(page.title), `${where}: title is unique`);
       titles.add(page.title);
-      // Every guide leads to the other main guides (the footer adds links to all of them).
-      for (const other of GUIDE_SLUGS.filter((s) => s !== slug)) if (slug !== 'audio-twin-match' || other === 'audio-twin') assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${where}: links to ${other}`);
+      // Every guide leads to the other guides; "How it works" (/audio-twin/) is in the footer right below, so the end list leaves it out.
+      for (const other of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) if (other !== slug && other !== 'audio-twin') assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${where}: links to ${other}`);
     }
     const howTo = guidePage(locale, 'audio-twin'), sections = HOW_TO[locale].sections;
     assert.equal(sections.length, HOW_TO.en.sections.length, `${locale}: same sections as English`);
@@ -166,6 +167,11 @@ test('guides: every language has its own readable page with links and structured
 
     const match = guidePage(locale, 'audio-twin-match');
     assert.equal(match.className, 'match-demo');
+    // The lede ends in a sentence that names Spotify's announcement, not in a bare link.
+    assert.ok(match.html.includes(`<a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>`), `${locale}: the announcement is linked`);
+    assert.match(MESSAGES[locale].newsroomSays, /Spotify Newsroom.*\.$/, `${locale}: a whole sentence around the link`);
+    assert.ok(match.html.includes(`<a class="textlink" href="${pagePath(locale, 'audio-twin-card-checklist')}">${MATCH[locale].next}</a>`), `${locale}: "which clues to enter" opens the checklist`);
+    assert.doesNotMatch(match.html, /<h2>[^<]*\.<\/h2>/, `${locale}: no heading ends with a period`);
     assert.equal(match.html.match(/<details class="case">/g)?.length, 4, `${locale}: four cases`);
     assert.ok(match.html.includes(`href="${home}#/add"`), `${locale}: the demo leads to adding a card`);
     assert.ok(match.html.includes(`href="${home}#/compare"`), `${locale}: and to the private comparison`);
@@ -182,20 +188,40 @@ test('guides: every language has its own readable page with links and structured
   }
 });
 
+test('every guide ends calmly: one list of the other guides without dots, one start button, the invitation; no button just above the last one', () => {
+  for (const locale of LOCALES) {
+    const add = `href="${homePath(locale)}#/add"`;
+    for (const slug of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) {
+      const html = guidePage(locale, slug).html, at = `${locale}/${slug}`;
+      assert.equal(html.match(/<nav class="more" aria-label="[^"]+"><ul>/g)?.length, 1, `${at}: one list of guides`);
+      const nav = html.slice(html.indexOf('<nav class="more"'), html.indexOf('</nav>')), end = html.slice(html.indexOf('</nav>'));
+      assert.equal(nav.match(/<li><a /g)?.length, nav.match(/<a /g)?.length, `${at}: each link is an item of its own`);
+      assert.doesNotMatch(nav.replace(/<a [^>]*>[^<]*<\/a>/g, ''), /[^<>\s]+(?![^<]*>)/, `${at}: nothing between the links, no "·"`);
+      assert.ok(!nav.includes(`href="${pagePath(locale, 'audio-twin')}"`), `${at}: "How it works" is left to the footer`);
+      assert.equal(end.split(add).length - 1, slug === 'audio-twin-not-showing' ? 0 : 1, `${at}: one start button after the list`);
+      assert.ok(end.indexOf('data-share-end') > end.indexOf(add), `${at}: then the invitation`);
+      // A button halfway down stands at least two answers above the end, or not at all.
+      const body = html.slice(0, html.indexOf('<nav class="more"'));
+      for (const [i] of body.split(add).entries()) if (i > 0) assert.ok((body.split(add).slice(i).join(add).match(/<h2>/g)?.length ?? 0) >= 2, `${at}: a button halfway is not right above the last one`);
+    }
+    assert.equal(guidePage(locale, 'audio-twin-finders-compared').html.split(add).length - 1, 1, `${locale}: the comparison has one start button`);
+  }
+});
+
 test('search guides: answers for search engines, written in each of the nine languages', () => {
   const titles = new Set<string>();
   for (const locale of LOCALES) {
     for (const slug of SEARCH_GUIDE_SLUGS) {
       const page = guidePage(locale, slug), guide = searchGuide(locale, slug), at = `${locale}/${slug}`;
       assert.equal(page.html.match(/<h1[ >]/g)?.length, 1, at);
-      const contactGuide = slug === 'contact-audio-twin';
-      assert.equal(page.html.match(/<h2>/g)?.length, guide.sections.length + Number(contactGuide), at);
-      if (contactGuide) assert.ok(page.html.includes(`<h2>${MESSAGES[locale].draftPoster}</h2>`), at);
+      // Every heading is an answer of the guide: the poster section had nothing to tap on a page of text.
+      assert.equal(page.html.match(/<h2>/g)?.length, guide.sections.length, at);
+      assert.ok(!page.html.includes(MESSAGES[locale].draftPoster), at);
       assert.doesNotMatch(page.html, /\{\{|\{home\}|undefined|#\/eintragen|<script|<style| style=/, at);
       assert.doesNotMatch(page.html, /(src|href)="(?!\/|#|https:)/, `${at}: every path starts at the root`);
       assert.ok(page.html.includes(`href="${homePath(locale)}#/add"`), `${at}: leads to adding a card`);
       for (const other of SEARCH_GUIDE_SLUGS) if (other !== slug) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
-      for (const other of GUIDE_SLUGS) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
+      for (const other of GUIDE_SLUGS) if (other !== 'audio-twin') assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
       // Search results cut off around 60 and 160 characters. Five translated texts run a little past that: the limits here keep them from growing further.
       assert.ok(page.title.length <= 70, `${at}: title has ${page.title.length} characters`);
       assert.ok(page.description.length >= 120 && page.description.length <= 185, `${at}: description has ${page.description.length} characters`);

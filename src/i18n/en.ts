@@ -37,6 +37,9 @@ export const en = {
   pulse: (n: number): string => n === 0 ? 'Nobody is waiting yet. Be the first card.' : n === 1 ? 'card is waiting for its twin right now.' : 'cards are waiting for their twin right now.',
   exNear: 'Your audio twin is close to',
   builtBy: 'Built by',
+  // The end of a guide: the name of the list of the other guides, and the sentence that leads to Spotify’s own announcement ("Spotify Newsroom" becomes the link).
+  moreGuides: 'More guides',
+  newsroomSays: 'Spotify’s announcement is in the Spotify Newsroom.',
 
   stepOf: (i: number, n: number): string => `Step ${i} of ${n}`,
   back: 'Back',

@@ -126,16 +126,39 @@ const TOP_ROW = 58, MARK_GAP = 12;
 const MARK_MIN = 56;
 export type Moment = 'count' | 'pairs' | 'places' | 'artists' | 'genres' | 'typical';
 /**
+ * How far a moment's text reaches from the middle of the window, from the stylesheet: a headline is at most 17em of `.say` and
+ * ends at the gutter, and a line of the genres' wall is at most the wall (62rem less the gutters) and drifts by 7vw as the page moves.
+ */
+function textReach(W: number, moment: Moment): number {
+  const gut = Math.min(40, Math.max(17.6, 0.034 * W));
+  if (moment === 'genres') return Math.min(W, 992) / 2 - gut + 0.07 * W;
+  return Math.min(8.5 * Math.min(36, Math.max(22, 16 + 0.015 * W)), W / 2 - gut);
+}
+/**
+ * A moment's text stands in a column in the middle and scrolls through the window: a bead keeps beside that column, or at some
+ * height it covered a line of it ("Frankreich", 5 cards). Where the column leaves no room for more than a sliver, it leaves the picture.
+ */
+const besideText = ({ W }: Viewport, reach: number, cx: number, cs: number, cells: Cell[]): Cell[] => cells.map((cell) => {
+  const off = cx + cell.x * cs - W / 2, r = cell.r * cs;
+  let need = reach + MARK_GAP + r;
+  if (Math.abs(off) >= need) return cell;
+  if (need - r > W / 2 - 2 * MARK_GAP) need = W / 2 + 2 * r + MARK_GAP; // a cell is drawn a little larger than its radius, with a soft edge
+  return { ...cell, x: (W / 2 + (off < 0 ? -need : need) - cx) / cs };
+});
+
+/**
  * One moment of the state of the search. Each has a look of its own, as each story of Wrapped has: heat in streaks,
  * in arcs or in rainbow bands (wrap.ts). Where the page shows objects of its own, the cells leave the picture.
  */
 export function momentScene(s: Shots, moment: Moment): FieldTarget {
   const mid = { ...s.hero, cy: s.H * 0.5, rings: 0, glow: 0, hole: 0, heat: 1 };
-  const swarm = { cells: swarmCells(s, mid.cx, mid.cy, mid.cs), drift: 3.2 };
+  // On a phone the count's lines fill the width: there its beads keep above and below them instead (SWARM_NARROW), and scroll with them.
+  const beside = (cells: Cell[]): Cell[] => (s.m && moment === 'count' ? cells : besideText(s, textReach(s.W, moment), mid.cx, mid.cs, cells));
+  const swarm = { cells: beside(swarmCells(s, mid.cx, mid.cy, mid.cs)), drift: 3.2 };
   if (moment === 'count') return shown('proof', { ...mid, ...swarm, wrap: 'ribbons', hush: 1 });
   if (moment === 'pairs') return shown('match', { ...s.hero, rings: 0, heat: 1, wrap: 'prismArcs', cells: discCells(), hole: 30, blend: 12, cy: s.H * 0.2, cs: s.hero.cs * 0.5 });
   // A ring of beads around the list. A narrow screen has no room for a ring: there the beads keep to the edges.
-  if (moment === 'places') return shown('you', { ...mid, wrap: 'arcs', ...(s.m ? swarm : { cells: ringCells((s.H * 0.43) / mid.cs, 0.09, Math.PI / 8), drift: 3.5 }) });
+  if (moment === 'places') return shown('you', { ...mid, wrap: 'arcs', ...(s.m ? swarm : { cells: beside(ringCells((s.H * 0.43) / mid.cs, 0.09, Math.PI / 8)), drift: 3.5 }) });
   if (moment === 'artists') return { rings: 0, heat: 1, wrap: 'rainbow', hush: 0.85, ink: STORY_INK.twin };
   if (moment === 'genres') return shown('proof', { ...mid, ...swarm, wrap: 'violetRibbons', hush: 1 });
   return { rings: 0, heat: 1, wrap: 'prismArcs', ink: STORY_INK.match };

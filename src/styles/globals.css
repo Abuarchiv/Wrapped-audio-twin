@@ -153,7 +153,7 @@ body:has(.legal-page) .bar::before, body:has(.home-tab) .bar::before, body:has(.
 .nextb span { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgb(255 255 255 / 0.12); font-size: 0.9rem; animation: nudge 2.2s var(--ease) infinite; transition: background 0.32s var(--ease); }
 .nextb:hover span { background: rgb(255 255 255 / 0.22); }
 @keyframes nudge { 50% { transform: translateY(0.25rem); } }
-[data-calm] .nextb span { animation: none; }
+[data-calm] .nextb span, [data-calm] .eq i { animation: none; }
 
 /* ---------- The server's first answer: readable before any script runs ---------- */
 .static-intro { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; padding: 5rem var(--gut) 4.6rem; text-align: center; }
@@ -206,13 +206,14 @@ label, legend { padding: 0; color: var(--dim); font-size: 0.86rem; font-weight: 
 .fieldset label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .opt { opacity: 0.75; font-weight: 400; }
 .hint { color: var(--dim); font-size: 0.84rem; margin-top: 0.35rem; }
-/* Fields like rows on the card: no box, one line, the value wide and bold in the colour of the person it is about. */
+/* Fields like rows on the card: no box, one line, the value wide and bold in the colour of the person it is about.
+   The line is all that shows where an empty field is, so it keeps 3:1 against the stage (WCAG 1.4.11). */
 .input {
-  width: 100%; min-height: 3rem; padding: 0.3rem 0 0.5rem; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0;
+  width: 100%; min-height: 3rem; padding: 0.3rem 0 0.5rem; border: 0; border-bottom: 1px solid var(--mute); border-radius: 0;
   background: none; color: var(--who); font-family: var(--display); font-weight: 800; font-stretch: 130%; font-size: 1.18rem; letter-spacing: -0.005em;
   transition: border-color 0.25s, box-shadow 0.25s;
 }
-.input:hover { border-bottom-color: var(--mute); }
+.input:hover { border-bottom-color: var(--dim); }
 .input:focus-visible { outline: none; border-bottom-color: var(--who); box-shadow: 0 1px 0 var(--who); }
 .input::placeholder { color: var(--mute); font-family: var(--text); font-weight: 500; font-stretch: 100%; }
 /* An address is long and has to be read letter by letter: the wide display face cut it off on a 320 px phone. */

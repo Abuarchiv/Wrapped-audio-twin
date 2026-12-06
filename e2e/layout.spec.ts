@@ -560,3 +560,34 @@ test('a key link on a throttled network shows a loading mark while the app start
   await expect(broken.page.locator('html')).toHaveAttribute('data-app', '');
   await broken.page.context().close();
 });
+
+test('an empty field\'s line has at least 3:1', async ({ page }) => {
+  await page.goto('/');
+  await sixSteps(page);
+  // The line against whatever lies behind the field, as rendered, by the WCAG formula.
+  const lines = (): Promise<Record<string, number>> => page.evaluate(() => {
+    const rgb = (colour: string): number[] => (colour.match(/[\d.]+/g) ?? []).map(Number);
+    const lum = ([r = 0, g = 0, b = 0]: number[]): number => [r, g, b].map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const out: Record<string, number> = {};
+    for (const id of ['f-claim-age', 'f-claim-sign']) {
+      const field = document.getElementById(id)!;
+      let ground: Element | null = field.parentElement, back = 'rgba(0, 0, 0, 0)';
+      while (ground && (back = getComputedStyle(ground).backgroundColor) && rgb(back)[3] === 0) ground = ground.parentElement;
+      if (!ground) back = getComputedStyle(document.documentElement).backgroundColor;
+      const [a, b] = [lum(rgb(getComputedStyle(field).borderBottomColor)), lum(rgb(back))];
+      out[id] = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+    return out;
+  });
+  await expect(page.locator('#f-claim-age')).toHaveValue('');
+  await expect(page.locator('#f-claim-sign')).toHaveValue('');
+  const resting = await lines();
+  for (const [id, ratio] of Object.entries(resting)) expect(ratio, `#${id} at rest: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+  // The focused line stays the clearer one.
+  await page.locator('#f-claim-age').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#f-claim-age')).toBeFocused();
+  await page.waitForTimeout(300); // the colour fades over 0.25 s
+  expect((await lines())['f-claim-age'], 'focused').toBeGreaterThan(resting['f-claim-age']! + 1);
+});

@@ -11,7 +11,6 @@ import { MESSAGES } from '../src/i18n/index.ts';
 import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
 import { securityHeaders } from '../src/server/headers.ts';
 import { SAVE_RETRY_MS } from '../src/server/store.ts';
-import { LEGAL, legalOperator } from '../src/content/legal.ts';
 
 const source = (file: string): string => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const NEW = ['audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;

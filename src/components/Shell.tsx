@@ -155,6 +155,8 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     previous.current = shown;
     scrollTo(0, 0);
     stage?.flood();
+    // Every view puts focus on its heading when it opens. Coming back home does the same, or focus would be left on the body.
+    if (shown === 'home') mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, [shown, stage]);
 
   const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, pulseFailed: pulse.failed, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
@@ -184,9 +186,10 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
         <canvas id="field" aria-hidden="true" ref={attachCanvas} />
         {/* The story frame of the brand book (chapter 10): the way in on the left, the mark in the story colour and one's own mark on the right. */}
         <header className="bar">
-          <nav className="bar-nav" aria-label="Wrapped Audio Twin">
-            {shown === 'home' && !sessionKey && <a className="bar-link" href="#/key">{t.haveKey}</a>}
-          </nav>
+          {/* A landmark only while it holds its link: an empty one leads screen readers nowhere. The cell keeps the grid either way. */}
+          {shown === 'home' && !sessionKey
+            ? <nav className="bar-nav" aria-label="Wrapped Audio Twin"><a className="bar-link" href="#/key">{t.haveKey}</a></nav>
+            : <div className="bar-nav" />}
           {pulse.data && pulse.data.entries > 0 && shown === 'home' && (
             <NowPill pulse={pulse.data} t={t} locale={locale} />
           )}

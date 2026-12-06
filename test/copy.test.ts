@@ -112,3 +112,62 @@ test('home FAQ: every language answers the same questions, French keeps its no-b
   assert.doesNotMatch(fr, /[^  \s] [?:;!»]/);
   assert.doesNotMatch(strings(HOME_FAQ.de).join('\n'), /\b(Wähle|Prüfe|Füge|Tippe|Bestätige|Speichere|Ihre)\b/);
 });
+
+test('guide texts: true to the one-screen form, no "?." after a linked question, one name per thing, plain English', () => {
+  const page = (locale: Locale, slug: (typeof GUIDE_SLUGS)[number] | (typeof SEARCH_GUIDE_SLUGS)[number]): string => plain(guidePage(locale, slug).html);
+  const heads = (locale: Locale, slug: (typeof SEARCH_GUIDE_SLUGS)[number]): string[] => [...guidePage(locale, slug).html.matchAll(/<h2>(.*?)<\/h2>/g)].map((m) => m[1]!);
+  // The form is one screen now: no numbered steps, and nothing about the person themselves is required (src/client/draft.ts).
+  const steps: Record<Locale, RegExp> = {
+    en: /\bstep [15]\b|requires your own/i, de: /Schritt [15]\b|fragt das Formular trotzdem/, es: /\bpaso [15]\b|pide tu propio país/, pt: /\bpasso [15]\b|ainda pede seu próprio/,
+    fr: /étape [15]\b|demande quand même/, it: /\bpasso [15]\b|chiede comunque/, nl: /\bstap [15]\b|vraagt wel om je eigen/, pl: /\bkroku [15]\b|i tak pyta/, tr: /[15]\. adımda|yine de kendi ülkeni/,
+  };
+  const yourself: Record<Locale, RegExp> = {
+    en: /details about yourself/, de: /Angaben über dich/, es: /te pide sobre ti/, pt: /sobre você que o formulário/, fr: /renseignements demandés sur toi/,
+    it: /dati su di te che ti vengono chiesti/, nl: /gegevens over jezelf die het formulier vraagt/, pl: /dane o sobie, o które prosi/, tr: /senin hakkında istenen bilgileri/,
+  };
+  // The site holds well over a thousand cards: "new, so few cards" is no longer true.
+  const few: Record<Locale, RegExp> = {
+    en: /few cards/, de: /wenige Karten/, es: /pocas tarjetas/, pt: /poucos cartões/, fr: /peu de cartes/, it: /poche schede/, nl: /weinig kaarten/, pl: /kart jest na razie niewiele/, tr: /az kart var/,
+  };
+  // Spotify's control on Home is a filter; "feed" was a second name for it.
+  const feed: Record<Locale, RegExp> = {
+    en: /Wrapped feed/i, de: /Wrapped-Feed/, es: /feed de Wrapped/, pt: /\bfeed\b/, fr: /fil Wrapped/, it: /feed di Wrapped/, nl: /Wrapped-feed/, pl: /kanał Wrapped/, tr: /Wrapped akış/,
+  };
+  // Our own legal notice names a person and a way to reach them, not a street address, so the advice cannot ask for one.
+  const address: Record<Locale, RegExp> = {
+    en: /real address|a request’s address/, de: /echter Anschrift|Adresse einer Anfrage/, es: /dirección real|dirección de una petición/, pt: /endereço real|endereço de uma requisição/,
+    fr: /vraie adresse|adresse d’une requête/, it: /indirizzo vero|indirizzo di una richiesta/, nl: /echt adres|adres van een verzoek/, pl: /prawdziwym adresem|adres żądania/, tr: /Gerçek bir adresi|isteğin adresi/,
+  };
+  for (const locale of LOCALES) {
+    for (const slug of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) {
+      const hit = page(locale, slug).match(/.{0,40}\?\s*\..{0,10}/);
+      assert.equal(hit, null, `${locale}/${slug}: a linked question ends the sentence with "?.": "${hit?.[0]}"`);
+      assert.doesNotMatch(page(locale, slug), feed[locale], `${locale}/${slug}: the Wrapped filter has one name`);
+    }
+    assert.doesNotMatch(page(locale, 'audio-twin-card-checklist'), steps[locale], `${locale}: the checklist describes the form there is`);
+    assert.doesNotMatch(page(locale, 'contact-audio-twin'), yourself[locale], `${locale}: starting a search asks for the card's clues only`);
+    assert.doesNotMatch(page(locale, 'audio-twin'), few[locale], `${locale}: the how-to does not say few cards are in`);
+    assert.doesNotMatch(page(locale, 'is-audio-twin-finder-safe'), address[locale], `${locale}: the safety advice fits the site's own notice`);
+    // The contact page asks its question once, in its title; the later heading says what it answers.
+    const contact = heads(locale, 'contact-audio-twin');
+    assert.equal(contact.filter((h) => /chat|czat|sohbet/i.test(h)).length, 1, `${locale}: one heading about how the chat works`);
+  }
+  assert.ok(heads('en', 'contact-audio-twin').includes('How does the chat here work?'));
+  assert.ok(heads('de', 'contact-audio-twin').includes('Wie funktioniert der Chat hier?'));
+  // The Wrapped guide's heading is a question a person asks; the misspellings people type stay in the answer.
+  assert.ok(heads('en', 'spotify-wrapped-2026').includes('Wrap, Wrapped or Rap: which one is your recap?'));
+  assert.ok(heads('de', 'spotify-wrapped-2026').includes('Wrap, Wrapped oder Rap: Was ist dein Jahresrückblick?'));
+  for (const locale of ['en', 'de', 'it', 'nl', 'pl', 'tr'] as const) {
+    assert.match(page(locale, 'spotify-wrapped-2026'), /Spotify Wrap 2026/, `${locale}: the search words stay in the answer`);
+    assert.ok(heads(locale, 'spotify-wrapped-2026').every((h) => !/Spotify (Wrap|Rap)\b/.test(h)), `${locale}: no search phrase as a heading`);
+  }
+  // English: "open to being contacted", and "twin" in lower case except in the name "Audio Twin".
+  const english = [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS].map((slug) => page('en', slug)).join('\n');
+  assert.doesNotMatch(`${english}\n${strings(MESSAGES.en).join('\n')}`, /open to be contacted/i);
+  const capital = english.match(/.{0,30}(?<!Audio )\bTwin\b.{0,20}/);
+  assert.equal(capital, null, `English writes "twin": "${capital?.[0]}"`);
+  assert.match(page('en', 'is-audio-twin-finder-safe'), /IP address is kept only as a salted hash/);
+  // German: what the safety and what-is guides say reads like German, not like a translation.
+  assert.match(page('de', 'is-audio-twin-finder-safe'), /Niemand prüft, hier oder anderswo, wer jemand wirklich ist/);
+  assert.match(page('de', 'what-is-audio-twin'), /ist unabhängig und wird von Spotify weder betrieben noch empfohlen/);
+});

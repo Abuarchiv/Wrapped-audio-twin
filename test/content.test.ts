@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { robotsTxt, sitemapXml } from '../scripts/prebuild.ts';
 import { guidePage, homeLinks, searchGuide } from '../src/content/guides/index.ts';
 import { HOW_TO } from '../src/content/guides/how-to.ts';
+import { MATCH } from '../src/content/guides/match.ts';
 import { assertMatchDemo, runMatchDemo } from '../src/content/guides/match-demo.ts';
 import { NEWSROOM } from '../src/content/guides/not-showing.ts';
 import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
@@ -143,8 +144,8 @@ test('guides: every language has its own readable page with links and structured
       assert.ok(page.crumb.length > 5, `${where}: named in the breadcrumb trail`);
       assert.ok(!titles.has(page.title), `${where}: title is unique`);
       titles.add(page.title);
-      // Every guide leads to the other main guides (the footer adds links to all of them).
-      for (const other of GUIDE_SLUGS.filter((s) => s !== slug)) if (slug !== 'audio-twin-match' || other === 'audio-twin') assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${where}: links to ${other}`);
+      // Every guide leads to the other guides; "How it works" (/audio-twin/) is in the footer right below, so the end list leaves it out.
+      for (const other of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) if (other !== slug && other !== 'audio-twin') assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${where}: links to ${other}`);
     }
     const howTo = guidePage(locale, 'audio-twin'), sections = HOW_TO[locale].sections;
     assert.equal(sections.length, HOW_TO.en.sections.length, `${locale}: same sections as English`);
@@ -166,6 +167,11 @@ test('guides: every language has its own readable page with links and structured
 
     const match = guidePage(locale, 'audio-twin-match');
     assert.equal(match.className, 'match-demo');
+    // The lede ends in a sentence that names Spotify's announcement, not in a bare link.
+    assert.ok(match.html.includes(`<a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>`), `${locale}: the announcement is linked`);
+    assert.match(MESSAGES[locale].newsroomSays, /Spotify Newsroom.*\.$/, `${locale}: a whole sentence around the link`);
+    assert.ok(match.html.includes(`<a class="textlink" href="${pagePath(locale, 'audio-twin-card-checklist')}">${MATCH[locale].next}</a>`), `${locale}: "which clues to enter" opens the checklist`);
+    assert.doesNotMatch(match.html, /<h2>[^<]*\.<\/h2>/, `${locale}: no heading ends with a period`);
     assert.equal(match.html.match(/<details class="case">/g)?.length, 4, `${locale}: four cases`);
     assert.ok(match.html.includes(`href="${home}#/add"`), `${locale}: the demo leads to adding a card`);
     assert.ok(match.html.includes(`href="${home}#/compare"`), `${locale}: and to the private comparison`);
@@ -182,20 +188,40 @@ test('guides: every language has its own readable page with links and structured
   }
 });
 
+test('every guide ends calmly: one list of the other guides without dots, one start button, the invitation; no button just above the last one', () => {
+  for (const locale of LOCALES) {
+    const add = `href="${homePath(locale)}#/add"`;
+    for (const slug of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) {
+      const html = guidePage(locale, slug).html, at = `${locale}/${slug}`;
+      assert.equal(html.match(/<nav class="more" aria-label="[^"]+"><ul>/g)?.length, 1, `${at}: one list of guides`);
+      const nav = html.slice(html.indexOf('<nav class="more"'), html.indexOf('</nav>')), end = html.slice(html.indexOf('</nav>'));
+      assert.equal(nav.match(/<li><a /g)?.length, nav.match(/<a /g)?.length, `${at}: each link is an item of its own`);
+      assert.doesNotMatch(nav.replace(/<a [^>]*>[^<]*<\/a>/g, ''), /[^<>\s]+(?![^<]*>)/, `${at}: nothing between the links, no "·"`);
+      assert.ok(!nav.includes(`href="${pagePath(locale, 'audio-twin')}"`), `${at}: "How it works" is left to the footer`);
+      assert.equal(end.split(add).length - 1, slug === 'audio-twin-not-showing' ? 0 : 1, `${at}: one start button after the list`);
+      assert.ok(end.indexOf('data-share-end') > end.indexOf(add), `${at}: then the invitation`);
+      // A button halfway down stands at least two answers above the end, or not at all.
+      const body = html.slice(0, html.indexOf('<nav class="more"'));
+      for (const [i] of body.split(add).entries()) if (i > 0) assert.ok((body.split(add).slice(i).join(add).match(/<h2>/g)?.length ?? 0) >= 2, `${at}: a button halfway is not right above the last one`);
+    }
+    assert.equal(guidePage(locale, 'audio-twin-finders-compared').html.split(add).length - 1, 1, `${locale}: the comparison has one start button`);
+  }
+});
+
 test('search guides: answers for search engines, written in each of the nine languages', () => {
   const titles = new Set<string>();
   for (const locale of LOCALES) {
     for (const slug of SEARCH_GUIDE_SLUGS) {
       const page = guidePage(locale, slug), guide = searchGuide(locale, slug), at = `${locale}/${slug}`;
       assert.equal(page.html.match(/<h1[ >]/g)?.length, 1, at);
-      const contactGuide = slug === 'contact-audio-twin';
-      assert.equal(page.html.match(/<h2>/g)?.length, guide.sections.length + Number(contactGuide), at);
-      if (contactGuide) assert.ok(page.html.includes(`<h2>${MESSAGES[locale].draftPoster}</h2>`), at);
+      // Every heading is an answer of the guide: the poster section had nothing to tap on a page of text.
+      assert.equal(page.html.match(/<h2>/g)?.length, guide.sections.length, at);
+      assert.ok(!page.html.includes(MESSAGES[locale].draftPoster), at);
       assert.doesNotMatch(page.html, /\{\{|\{home\}|undefined|#\/eintragen|<script|<style| style=/, at);
       assert.doesNotMatch(page.html, /(src|href)="(?!\/|#|https:)/, `${at}: every path starts at the root`);
       assert.ok(page.html.includes(`href="${homePath(locale)}#/add"`), `${at}: leads to adding a card`);
       for (const other of SEARCH_GUIDE_SLUGS) if (other !== slug) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
-      for (const other of GUIDE_SLUGS) assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
+      for (const other of GUIDE_SLUGS) if (other !== 'audio-twin') assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`), `${at}: leads to ${other}`);
       // Search results cut off around 60 and 160 characters. Five translated texts run a little past that: the limits here keep them from growing further.
       assert.ok(page.title.length <= 70, `${at}: title has ${page.title.length} characters`);
       assert.ok(page.description.length >= 120 && page.description.length <= 185, `${at}: description has ${page.description.length} characters`);
@@ -309,7 +335,44 @@ test('retention is told as "without a visit" in every language: the privacy text
   }
 });
 
-test('every language has the self-check section: the same steps and the same links as in English, last in the safety guide', () => {
+test('the legal texts say each thing once and plainly: short sentences, no jargon, alerts as a choice, every anonymous count named', () => {
+  // A sentence ends at . ! or ? or at a heading; the Chat paragraph once ran 190 words in one sentence.
+  const longest = (html: string): number => Math.max(...html.replace(/<h2>.*?<\/h2>/g, '\n').replace(/<[^>]+>/g, ' ').split(/(?<=[.!?])\s+|\n/).map((s) => s.split(/\s+/).filter(Boolean).length));
+  // The counters the page sends (`api.count`): start, saved, match, chat, back1/back7/back30 and far, the distance picture.
+  const counts: Record<string, RegExp> = {
+    en: /start a search, save a card, see a match, open a chat, come back after a day, a week or a month, or make the distance picture/,
+    de: /eine Suche starten, eine Karte speichern, einen Treffer sehen, einen Chat öffnen, nach einem Tag, einer Woche oder einem Monat zurückkommen oder das Entfernungsbild erstellen/,
+    es: /inician una búsqueda, guardan una tarjeta, ven una coincidencia, abren un chat, vuelven al cabo de un día, una semana o un mes, o crean la imagen de la distancia/,
+    pt: /iniciam uma busca, salvam um cartão, veem uma combinação, abrem um chat, voltam depois de um dia, uma semana ou um mês, ou criam a imagem da distância/,
+    fr: /lancent une recherche, enregistrent une fiche, voient une correspondance, ouvrent un chat, reviennent au bout d’un jour, d’une semaine ou d’un mois, ou créent l’image de la distance/,
+    it: /avviano una ricerca, salvano una scheda, vedono una corrispondenza, aprono una chat, tornano dopo un giorno, una settimana o un mese, o creano l’immagine della distanza/,
+    nl: /een zoektocht starten, een kaart opslaan, een match zien, een chat openen, na een dag, een week of een maand terugkomen of het afstandsplaatje maken/,
+    pl: /rozpoczyna wyszukiwanie, zapisuje kartę, widzi dopasowanie, otwiera czat, wraca po dniu, tygodniu lub miesiącu albo tworzy obrazek z odległością/,
+    tr: /bir arama başlattığını, bir kart kaydettiğini, bir eşleşme gördüğünü, bir sohbet açtığını, bir gün, bir hafta ya da bir ay sonra geri geldiğini veya mesafe görselini yaptığını/,
+  };
+  for (const locale of LOCALES) {
+    const imprint = LEGAL[locale].imprint[1](legalOperator(locale)), privacy = LEGAL[locale].privacy[1](legalOperator(locale));
+    assert.doesNotMatch(imprint, /class="quiet"/, `${locale}: the legal notice says once that the site is run privately and free`);
+    assert.ok(longest(privacy) <= 60, `${locale}: a privacy sentence has ${longest(privacy)} words`);
+    assert.doesNotMatch(privacy, /read-only|schreibgeschützt|solo lectura|somente para leitura|lecture seule|sola lettura|alleen-lezen|tylko do odczytu|salt okunur|migra|taşıma/i, `${locale}: the old database is told without jargon`);
+    assert.match(privacy, /Neon/, `${locale}: the old database is still named`);
+    assert.doesNotMatch(privacy, /If alerts are offered|Falls E-Mail-Benachrichtigungen angeboten|Si están disponibles|Quando disponíveis|Quand elles sont proposées|Se le notifiche vengono offerte|Worden meldingen aangeboden|Jeśli powiadomienia są oferowane|Bildirimler sunuluyorsa/, `${locale}: mail is live, not "if offered"`);
+    assert.match(privacy, counts[locale] ?? /^$/, `${locale}: every anonymous count is named`);
+    assert.doesNotMatch(privacy, /hash|Prüfwert|empreinte|skrót|karma/i, `${locale}: a code that cannot be turned back is said in plain words`);
+    // "Who sees what" and the yes in advance once filled a phone screen and a half each: no paragraph is a wall any more.
+    const paragraphs = [...privacy.matchAll(/<p[^>]*>(.*?)<\/p>/gs)].map((m) => m[1]!.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length);
+    assert.ok(Math.max(...paragraphs) <= 120, `${locale}: a privacy paragraph has ${Math.max(...paragraphs)} words`);
+  }
+  const en = LEGAL.en.privacy[1](legalOperator('en')), de = LEGAL.de.privacy[1](legalOperator('de'));
+  assert.match(en, /open to being contacted/);
+  assert.doesNotMatch(en, /open to be contacted/);
+  assert.match(en, /<h2>Yes in advance<\/h2><p>You can also give your yes in advance\./, 'the yes in advance has its own section');
+  assert.match(de, /<h2>Ja vorab<\/h2><p>Dein Ja kannst du auch vorab geben\./);
+  assert.match(en, /Alerts are optional:/);
+  assert.match(de, /E-Mail-Benachrichtigungen sind freiwillig:/);
+});
+
+test('every language has the self-check section:the same steps and the same links as in English, last in the safety guide', () => {
   // The section is the guide's last one and holds its steps in one list, so that a reader can follow it with the page open.
   const section = (locale: (typeof LOCALES)[number]): string => searchGuide(locale, 'is-audio-twin-finder-safe').sections.at(-1)?.[1] ?? '';
   const hrefs = (html: string): string[] => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!);

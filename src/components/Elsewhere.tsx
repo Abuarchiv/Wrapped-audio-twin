@@ -14,11 +14,12 @@ export function Elsewhere({ claim }: { claim: PosterClaim }) {
   if (sites.length === 0 && !city) return null;
   return (
     <section className="elsewhere" aria-labelledby="where-h" data-elsewhere>
-      <h2 className="say" id="where-h">{t.elsewhere.title}</h2>
+      <h2 className="say part-title" id="where-h">{t.elsewhere.title}</h2>
       <p className="hint">{t.elsewhere.hint}</p>
       <div className="row nets">
         {sites.map(({ site, url }) => (
-          <a key={site} className="btn-line" data-search={site} href={url} target="_blank" rel="noreferrer noopener" aria-label={t.elsewhere.search(SITE_NAMES[site])}>{SITE_NAMES[site]}</a>
+          // "Search Reddit", not "Reddit": the share links above already name the same sites, and these do something else.
+          <a key={site} className="btn-line" data-search={site} href={url} target="_blank" rel="noreferrer noopener">{t.elsewhere.search(SITE_NAMES[site])}</a>
         ))}
         {city && <a className="btn-line" data-search="communities" href={city.url} target="_blank" rel="noreferrer noopener">{t.elsewhere.communities(city.name)}</a>}
       </div>

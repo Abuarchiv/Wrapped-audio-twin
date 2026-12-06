@@ -112,6 +112,8 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   // One's own mark opens the card. Away from the home, a dot on it says when something waits there: a twin to
   // answer, a hello, or a message to read.
   const away = Boolean(sessionKey) && !isHomeView(route.view);
+  // A profile shows the tab bar, and the tabs carry the dots there: one's own mark does not say it a second time.
+  const marked = away && route.view !== 'profile';
   const [waiting, setWaiting] = useState(0);
   const [markText, setMarkText] = useState('');
   useEffect(() => {
@@ -201,12 +203,12 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
             {!home
               ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
               : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
-            <a className="own-mark" href={away && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={away && waiting > 0 ? `${t.manage}, ${t.chat.unread(waiting)}` : t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
+            <a className="own-mark" href={marked && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={marked && waiting > 0 ? `${t.manage}, ${t.chat.unread(waiting)}` : t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
               <span aria-hidden="true">{sessionKey && markText === '?' ? <Person /> : sessionKey && markText ? markText : '·'}</span>
-              {away && waiting > 0 && <span className="dot" data-waiting-count={waiting} />}
+              {marked && waiting > 0 && <span className="dot" data-waiting-count={waiting} />}
             </a>
             {/* What waits is said when it changes, wherever the person is reading: a dot cannot be heard. */}
-            <span className="sr" role="status" data-waiting-live>{sessionKey && away && waiting > 0 ? t.chat.unread(waiting) : ''}</span>
+            <span className="sr" role="status" data-waiting-live>{sessionKey && marked && waiting > 0 ? t.chat.unread(waiting) : ''}</span>
           </div>
         </header>
         {offered && (
@@ -248,9 +250,11 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
           </a>
           <InstallButton t={t} />
           {/* The name is drawn in the footer's small type; the select over it keeps the 16 px text iPhones need not to zoom.
-              All names lie on one spot, so the item is as wide as the longest, as the select itself was. */}
+              The item is as wide as the chosen name only: room kept for the longest one pushed it onto a second line on phones.
+              On the narrowest phones the code stands in for the name ("FR"), so that Français and Português fit the line too;
+              a screen reader hears the select, which names the language in full. */}
           <span className="lang">
-            <span aria-hidden="true">{LOCALES.map((l) => <span key={l} data-on={l === chosen || undefined}>{LOCALE_NAMES[l]}</span>)}</span>
+            <span aria-hidden="true"><span className="lang-name">{LOCALE_NAMES[isLocale(chosen) ? chosen : locale]}</span><span className="lang-code">{isLocale(chosen) ? chosen : locale}</span></span>
             <select id="lang" aria-label={t.language} value={chosen} onChange={(e) => { setChosen(e.target.value); if (byArrow.current) waitingFor.current = e.target.value; else changeLanguage(e.target.value); }}
               onKeyDown={(e) => { if (e.key === 'Enter') settle(); else byArrow.current = e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' || e.key === 'PageUp' || e.key === 'PageDown'; }}
               onKeyUp={() => { byArrow.current = false; }} onBlur={settle}>

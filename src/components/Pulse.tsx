@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { regionName } from '../client/places.ts';
-import { isGuideSlug, isSearchGuideSlug, pagePath } from '../domain/locales.ts';
 import { momentScene, storyScene } from '../client/scenes.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { PulseResponse } from '../domain/types.ts';
@@ -30,7 +29,10 @@ export function NowPill({ pulse, t, locale }: { pulse: PulseResponse; t: Message
   const many = facts.length > 1;
   useEffect(() => {
     if (!many || prefersReducedMotion()) return;
-    const timer = setInterval(() => setTurn((n) => n + 1), 3600);
+    // On a small phone the pill stays on its first fact: a longer one broke onto a second line, and the way back beside it
+    // reflowed with it, so the whole top row jumped every few seconds.
+    const narrow = matchMedia('(max-width: 400px)');
+    const timer = setInterval(() => setTurn((n) => (narrow.matches ? 0 : n + 1)), 3600);
     return () => clearInterval(timer);
   }, [many]);
   const [count, label] = facts[turn % facts.length] ?? [pulse.entries, t.nowWaiting];
@@ -50,9 +52,6 @@ export function NowPill({ pulse, t, locale }: { pulse: PulseResponse; t: Message
   );
 }
 
-/** The guide that compares the finders. It is linked as soon as the site has it. */
-const FINDERS_GUIDE = 'audio-twin-finders-compared';
-
 /**
  * In "My search", while the search is open: how the search stands as a receipt, and what that means. A pair needs both
  * people on the same site, so the honest advice is to be on other finders too. The numbers wait for the first answer;
@@ -66,17 +65,17 @@ export function PulseGlance() {
   const rows: [string, string][] = [];
   if (pulse && stand && pulse.entries >= 2) {
     rows.push([t.state.rowCards, number.format(pulse.entries)]);
-    if (stand.day > 0) rows.push([t.state.rowNew, number.format(stand.day)]);
+    if (stand.day > 0 && stand.day < pulse.entries) rows.push([t.state.rowNew, number.format(stand.day)]); // not the same number twice, as in the top row
     // Also at nought: "no pair yet" is the honest answer, and a number that hides until it is good news looks like a broken counter.
     rows.push([t.state.rowPairs, number.format(stand.twins)]);
     if (top) rows.push([t.state.rowTop, regionName(top[0], locale)]);
   }
-  const guide = isGuideSlug(FINDERS_GUIDE) || isSearchGuideSlug(FINDERS_GUIDE) ? pagePath(locale, FINDERS_GUIDE) : null;
   return (
     <section className="panel sheet" aria-labelledby="pulse-glance" data-pulse-glance>
       <h2 id="pulse-glance">{t.state.title}</h2>
       {rows.length > 0 && <ul className="facts">{rows.map(([label, value]) => <li key={label}><span className="k">{label}</span><span className="v">{value}</span></li>)}</ul>}
-      <p className="quiet" data-odds>{t.standOdds}{guide && <> <a className="textlink" href={guide}>{t.standGuide}</a></>}</p>
+      {/* The comparison of the finders is linked once on this page, under the card to post (`Invitation`). */}
+      <p className="quiet" data-odds>{t.standOdds}</p>
       {rows.length > 0 && <div className="row"><a className="btn-line" href="#/pulse">{t.state.all}</a></div>}
     </section>
   );
@@ -84,7 +83,7 @@ export function PulseGlance() {
 
 /**
  * The state of the whole search, told the way Wrapped tells a year: one screen per fact, each with a look of its own.
- * A number counts up when it reaches the reader, bars grow, covers fly in, genres cross the screen as a wall of
+ * A number counts up when it reaches the reader, bars grow, artists line up by rank, genres cross the screen as a wall of
  * type, and the typical card turns over.
  */
 export function StandMoments() {
@@ -95,12 +94,13 @@ export function StandMoments() {
   if (stand.sign) typical.push([t.f.sign, t.signs[SIGNS.indexOf(stand.sign)] ?? stand.sign]);
   if (stand.listen) typical.push([t.f.listen, t.listens[LISTEN_TIMES.indexOf(stand.listen)] ?? stand.listen]);
   if (stand.age != null) typical.push([t.state.medianAge, String(stand.age)]);
-  const fresh = [stand.day > 0 ? t.state.newDay(stand.day) : '', stand.latest ? t.state.latest(ago(stand.latest, locale)) : ''].filter(Boolean).join(' ');
+  // While every card is new, "37 new cards in the last 24 hours" right under "37 cards are looking" says the number twice.
+  const fresh = [stand.day > 0 && stand.day < pulse.entries ? t.state.newDay(stand.day) : '', stand.latest ? t.state.latest(ago(stand.latest, locale)) : ''].filter(Boolean).join(' ');
   const most = stand.places[0]?.[1] ?? 1;
   const vars = (values: Record<string, number>): CSSProperties => values as CSSProperties;
   return (
     <>
-      <Moment story="proof" scene={(s) => momentScene(s, 'count')} className="m-count" id="stand">
+      <Moment story="proof" scene={(s) => momentScene(s, 'count')} carry className="m-count" id="stand">
         {(seen) => (
           <>
             <CountUp to={pulse.entries} locale={locale} cheers={['', '', '', '']} run={seen} onDone={() => stage.field.beat(1.1)} />
@@ -110,7 +110,7 @@ export function StandMoments() {
         )}
       </Moment>
       {stand.twins > 0 && (
-        <Moment story="match" scene={(s) => momentScene(s, 'pairs')} className="m-pairs">
+        <Moment story="match" scene={(s) => momentScene(s, 'pairs')} className="m-pairs" carry>
           {(seen) => (
             <>
               <CountUp to={stand.twins} locale={locale} run={seen} onDone={() => stage.field.beat(1.3)} />
@@ -120,7 +120,7 @@ export function StandMoments() {
         </Moment>
       )}
       {stand.places.length >= 2 && (
-        <Moment story="you" scene={(s) => momentScene(s, 'places')} className="m-places" aria-labelledby="pulse-where-n pulse-where">
+        <Moment story="you" scene={(s) => momentScene(s, 'places')} carry className="m-places" aria-labelledby="pulse-where-n pulse-where">
           {(seen) => (
             <>
               {/* The region is named with its number: "countries are in." alone says nothing. */}
@@ -139,13 +139,12 @@ export function StandMoments() {
       {stand.artists.length >= 3 && (
         <Moment story="twin" scene={(s) => momentScene(s, 'artists')} className="m-artists" aria-labelledby="pulse-artists">
           <Words as="h2" className="say" id="pulse-artists" text={t.state.artists} />
-          {/* Cover-like tiles drawn by the site, as in the story of a match: never an artist's picture. */}
-          <div className="tiles" aria-hidden="true">{stand.artists.slice(0, 3).map(([name], i) => <span key={name} className={`tile t${i}`}><b>{name}</b></span>)}</div>
+          {/* The ranked list alone: three covers above it said the first three names a second time. */}
           <ol className="ranks">{stand.artists.map(([name, n], i) => <li key={name} style={vars({ '--i': i })}><b>{name}</b><span>{t.state.cards(n)}</span></li>)}</ol>
         </Moment>
       )}
       {stand.genres.length >= 3 && (
-        <Moment story="proof" scene={(s) => momentScene(s, 'genres')} className="m-genres" aria-labelledby="pulse-genres">
+        <Moment story="proof" scene={(s) => momentScene(s, 'genres')} carry className="m-genres" aria-labelledby="pulse-genres">
           <h2 className="title" id="pulse-genres">{t.state.genres}</h2>
           {/* A wall of type: the genre on the most cards is the largest, and each line is sized to fit the screen. */}
           <ol className="wall">

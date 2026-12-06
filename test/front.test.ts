@@ -67,7 +67,8 @@ test('the match guide says how many pairs of strangers the stress test tried, fr
   for (const locale of LOCALES) {
     const page = guidePage(locale, 'audio-twin-match');
     // Several languages group digits with a no-break space, which `plain` turns into a plain one.
-    const said = plain(MESSAGES[locale].front.proof.say(new Intl.NumberFormat(locale).format(STRANGER_TRIES))).trim();
+    // There it is a heading, so without the sentence's period.
+    const said = plain(MESSAGES[locale].front.proof.say(new Intl.NumberFormat(locale).format(STRANGER_TRIES))).trim().replace(/\.$/, '');
     assert.ok(plain(page.html).includes(said), `${locale}: "${said}"`);
     assert.ok(plain(page.html).includes(plain(MESSAGES[locale].front.proof.sub).trim()), `${locale}: says what a try is`);
     assert.ok(page.html.includes('data-live-line'), `${locale}: leaves the place for the live line`);
@@ -120,4 +121,75 @@ test('the mark stands in the room above the label, whatever height the language 
   assert.equal(homeScene(shots({ W: 320, H: 568 }), 101).cshow, 0, 'English at 320 x 568 leaves a speck of room: left out too');
   assert.equal(homeScene(shots({ W: 320, H: 568 }), 76).cshow, 0, 'five lines of German at 320 x 568 leave no room: no mark rather than a mark under the words');
   assert.equal(homeScene(shots({ W: 390, H: 844 })).cy, shots({ W: 390, H: 844 }).hero.cy, 'unmeasured, the picture is the old one');
+});
+
+test('the screens that carry text in their lower half keep the rings there faint: the first one and the last one once the two are one', async () => {
+  const { FINALE_ONE, finaleScene, homeScene, readingScene, shots } = await import('../src/client/scenes.ts');
+  for (const s of [shots({ W: 390, H: 844 }), shots({ W: 1440, H: 900 })]) {
+    assert.ok((homeScene(s).low ?? 1) <= 0.3, `${s.W} px: the first screen's line and buttons stand below the middle`);
+    assert.ok((homeScene(s, 400).low ?? 1) <= 0.3, `${s.W} px: measured too`);
+    assert.ok((finaleScene(s, FINALE_ONE).low ?? 1) <= 0.3, `${s.W} px: the last screen's line and buttons too`);
+  }
+  assert.equal(readingScene().low, 0, 'under the last screen (the invitation, the questions) the bottom has no rings at all');
+});
+
+test('on a phone the waiting cards at the edges keep clear of the band where the number and its line stand', async () => {
+  const { momentScene, shots } = await import('../src/client/scenes.ts');
+  for (const [W, H] of [[390, 844], [360, 640], [320, 568]] as const) {
+    const s = shots({ W, H });
+    for (const moment of ['count', 'places', 'genres'] as const) {
+      const scene = momentScene(s, moment);
+      for (const cell of scene.cells ?? []) {
+        const x = (scene.cx ?? 0) + cell.x * (scene.cs ?? 1), y = (scene.cy ?? 0) + cell.y * (scene.cs ?? 1), r = cell.r * (scene.cs ?? 1);
+        // The text column starts at the gutter (at least 1.1 rem); a bead may reach into it only above or below the band.
+        const inColumn = x + r > 17 && x - r < W - 17;
+        assert.ok(!inColumn || y + r < H * 0.36 || y - r > H * 0.64, `${W} x ${H} ${moment}: a bead at ${Math.round(x)}, ${Math.round(y)} lies on the text`);
+      }
+    }
+  }
+});
+
+test('the waiting cards keep beside the column of text, which scrolls through the whole window', async () => {
+  const { momentScene, shots } = await import('../src/client/scenes.ts');
+  // How far the text reached from the middle, as measured in German, English, French and Portuguese (the genres' lines also drift by 7vw).
+  for (const [W, H, count, places, genres] of [[860, 900, 216, 233, 346], [1024, 768, 235, 231, 387], [1280, 800, 263, 259, 402], [1440, 900, 269, 265, 402], [1920, 1080, 269, 265, 402]] as const) {
+    const s = shots({ W, H });
+    for (const [moment, reach] of [['count', count], ['places', places], ['genres', genres + 0.07 * W]] as const) {
+      const scene = momentScene(s, moment);
+      for (const cell of scene.cells ?? []) {
+        const x = (scene.cx ?? 0) + cell.x * (scene.cs ?? 1), r = cell.r * (scene.cs ?? 1);
+        assert.ok(Math.abs(x - W / 2) - r >= reach, `${W} x ${H} ${moment}: a bead at ${Math.round(x)} reaches into the text`);
+      }
+    }
+  }
+  // On a phone, and held sideways, the list and the wall reach the gutters (the list at most as far as measured at 860 px): a bead stays outside them or leaves the picture.
+  for (const [W, H] of [[390, 844], [360, 640], [320, 568], [844, 390]] as const) {
+    const s = shots({ W, H }), gut = Math.max(17.6, 0.034 * W);
+    for (const [moment, reach] of [['places', Math.min(W / 2 - gut, 233)], ['genres', W / 2 - gut]] as const) {
+      const scene = momentScene(s, moment);
+      for (const cell of scene.cells ?? []) {
+        const x = (scene.cx ?? 0) + cell.x * (scene.cs ?? 1), r = cell.r * (scene.cs ?? 1);
+        assert.ok(Math.abs(x - W / 2) - r >= reach, `${W} x ${H} ${moment}: a bead at ${Math.round(x)} reaches into the text`);
+      }
+    }
+  }
+});
+
+test('on a short screen the bodies of the check and of the last screen stand in the room above the heading, not on it', async () => {
+  const { finaleScene, storyScene, shots } = await import('../src/client/scenes.ts');
+  // The heading's top as measured at 320 x 568 (the check, German, three lines) and at 844 x 390 (the last screen, three lines).
+  for (const [W, H, top] of [[320, 568, 105], [390, 844, 190], [844, 390, 150]] as const) {
+    const s = shots({ W, H });
+    const small = storyScene(s, 'you', 'small', top);
+    assert.ok((small.cy ?? 0) + 92 * (small.cs ?? 0) <= top - 12 + 0.5, `${W} x ${H}: the check's two bodies end above its heading`);
+    const moved = small.cy !== storyScene(s, 'you', 'small').cy;
+    assert.ok(!moved || small.cshow === 0 || (small.cy ?? 0) - 92 * (small.cs ?? 0) >= 57, `${W} x ${H}: moved, they start under the top row`);
+    for (const p of [0, 1]) {
+      const finale = finaleScene(s, p, top);
+      assert.ok((finale.cy ?? 0) + 104 * (finale.cs ?? 0) <= top - 12 + 0.5 || finale.cshow === 0, `${W} x ${H}: the last screen's bodies end above its line (${p})`);
+    }
+  }
+  const tall = shots({ W: 390, H: 844 });
+  assert.deepEqual(storyScene(tall, 'you', 'small', 400), storyScene(tall, 'you', 'small'), 'where there is room the picture is the old one');
+  assert.deepEqual(finaleScene(tall, 1, 600), finaleScene(tall, 1), 'on the last screen too');
 });

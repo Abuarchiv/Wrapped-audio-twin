@@ -1,12 +1,20 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { Fragment, useEffect, useEffectEvent, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { prefersReducedMotion } from './hooks.ts';
 
-/** A sentence whose words arrive one after the other. */
-export function Words({ text, className, as: Tag = 'p', id }: { text: string; className: string; as?: 'p' | 'h2'; id?: string }) {
+/**
+ * A sentence whose words arrive one after the other. The space stands between the words, not inside them: inside, each word
+ * was a box that ended in a space, and the balancing of the lines could not see where a line may break ("Wrapped" stood alone).
+ * `pair` keeps the first two words of a longer sentence together: balanced lines are as short as the longest word allows, and
+ * on a phone that left "Wrapped" or "Somewhere," alone on the first line. Only for a headline whose size follows the screen's
+ * width, so that two words always fit one line.
+ */
+export function Words({ text, className, as: Tag = 'p', id, pair = false }: { text: string; className: string; as?: 'p' | 'h2'; id?: string; pair?: boolean }) {
+  const [first = '', second = '', ...rest] = text.split(' ');
+  const words = pair && rest.length >= 2 ? [`${first}\u00a0${second}`, ...rest] : text.split(' ');
   return (
     <Tag className={className} id={id}>
-      {text.split(' ').map((word, i) => <span className="w" key={i} style={{ '--i': i } as CSSProperties}>{word}{' '}</span>)}
+      {words.map((word, i) => <Fragment key={i}>{i > 0 && ' '}<span className="w" style={{ '--i': i } as CSSProperties}>{word}</span></Fragment>)}
     </Tag>
   );
 }

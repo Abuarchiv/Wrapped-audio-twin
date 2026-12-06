@@ -9,6 +9,7 @@ import { markStorySeen } from '../client/story.ts';
 import type { MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { Candidates } from './Candidates.tsx';
+import { Elsewhere } from './Elsewhere.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyLink } from './KeyLink.tsx';
 import { Notify } from './Notify.tsx';
@@ -141,6 +142,8 @@ function NoTwinYet({ claim, people, mailStored, mailPending, onPeople, candidate
       {!candidates.length && extra}
       <PosterCard offer={offer} bare />
       <Invitation poster={offer.poster} bare claim={claim} />
+      {/* Twins who never opened this site may have posted their card elsewhere: searches for it, opened by a tap. */}
+      <Elsewhere claim={claim} />
       {people > 0 ? (
         <div className="ask" data-ask-people>
           <h2 className="say">{t.askPeople}</h2>

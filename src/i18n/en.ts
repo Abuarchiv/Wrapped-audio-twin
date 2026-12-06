@@ -265,6 +265,9 @@ export const en = {
   shareCluesOff: 'The clue side is off, so this post names nothing about your twin and its link opens the plain finder. Tap the poster to turn them on.',
   recTitle: 'Is this you?',
   recLede: 'Someone is looking for their Audio Twin. This is what Wrapped showed them:',
+  // What a chat shows of a recognition link, which the server answers with the page of the twin's language: the title is `recTitle` and the line.
+  youLine: 'Someone’s Spotify Wrapped describes a person like you.',
+  youLinkDesc: 'The Audio Twin in someone’s Spotify Wrapped sounds like you. Open the link, read the clues and say whether it is you. Nothing is saved.',
   recYes: 'That’s me',
   recNo: 'Not me',
   recNote: 'Nothing was stored: these clues were in the link. Saying yes only fills in your own card, which stays on your device until you save it.',
@@ -358,6 +361,8 @@ export const en = {
     age: 'How old are you?',
     twinAge: 'How old is your twin?',
     twinSign: 'Which star sign does your twin have?',
+    // Under the twin's age and star sign: why they come first.
+    recognise: 'It goes into the link and onto the poster you share, so your twin can recognise themselves.',
     twinJoined: 'When did your twin join Spotify?',
     twinJoinedHint: 'Read it off the twin card. Can’t see it? Leave it empty: a wrong year counts against a match, an empty field does not.',
     joined: 'When did you join Spotify?',
@@ -597,6 +602,16 @@ export const en = {
     someSub: 'They describe someone like you. Whether one of them is your twin shows once your card is in.',
     add: 'Add my card',
     again: 'Change my answers',
+    // The crowd the number counts, as a line of facts: country, ages, star sign. The ages are a fixed band, and the line says which.
+    years: (from: number, to: number): string => `ages ${from} to ${to}`,
+    wider: 'Too few cards match your exact age and star sign, so the number counts a wider group.',
+  },
+  // Prepared searches on other sites for a card whose twin has not been found: plain links, opened by a tap.
+  elsewhere: {
+    title: 'Where else your twin may have posted',
+    hint: 'Ordinary searches on other sites, built here from your card: the two artists and “audio twin”. Nothing goes to us, and a site hears from you only when you open one.',
+    search: (n: string): string => `Search ${n} for your twin`,
+    communities: (c: string): string => `Communities in ${c}`,
   },
   // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
   front: {

@@ -33,10 +33,10 @@ async function emptyStore(): Promise<{ store: Store; dispose(): Promise<void> }>
  * `answerFirst`: the answer goes out as the API hands it over, with the mails still on their way, as on the real host. By
  * default the answer waits for them, so that a test can count the mails right after the call.
  */
-export async function startApi({ send, publicUrl = 'http://localhost:4173', answerFirst = false, salt }: { send?: (mail: Mail) => Promise<void>; publicUrl?: string; answerFirst?: boolean; salt?: string } = {}): Promise<TestServer> {
+export async function startApi({ send, publicUrl = 'http://localhost:4173', answerFirst = false, salt, cardsPerHour }: { send?: (mail: Mail) => Promise<void>; publicUrl?: string; answerFirst?: boolean; salt?: string; cardsPerHour?: number } = {}): Promise<TestServer> {
   const { store, dispose } = await emptyStore();
   const delivery: Mailer = send ? Object.assign(send, { ready: true }) : mailer();
-  const api = createApi({ store, send: delivery, publicUrl, ...(salt === undefined ? {} : { salt }) });
+  const api = createApi({ store, send: delivery, publicUrl, ...(salt === undefined ? {} : { salt }), ...(cardsPerHour === undefined ? {} : { cardsPerHour }) });
   const pending = new Set<Promise<void>>();
   const server = http.createServer(async (req, res) => {
     const chunks: Buffer[] = [];

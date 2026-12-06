@@ -58,12 +58,18 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
   await page.goBack();
 
   // The card says nothing about the person: it asks for one detail, right here, in the order that adds the most certainty. The same
-  // component asks after saving (`Surer`), so nobody is asked twice or in two wordings.
+  // component asks after saving (`Surer`), so nobody is asked twice or in two wordings. The twin's star sign comes first (the card has
+  // the twin's age): with it the link and the poster say enough for the twin to recognise themselves, and the page says that.
   const ask = page.locator('[data-surer]');
   await expect(ask).toHaveCount(1);
-  await expect(ask).toHaveAttribute('data-surer', 'country');
-  await expect(ask).toContainText(en.sr.country);
+  await expect(ask).toHaveAttribute('data-surer', 'twinSign');
+  await expect(ask).toContainText(en.sr.twinSign);
+  await expect(ask.locator('[data-surer-why]')).toHaveText(en.sr.recognise);
   expect(await top(page, '[data-surer]'), 'the ask comes before the card to post').toBeLessThan(await top(page, '.panel.share'));
+  await ask.locator('select').selectOption('leo');
+  await ask.locator('button[type=submit]').click();
+  await expect(ask).toHaveAttribute('data-surer', 'country');
+  await expect(ask.locator('[data-surer-why]'), 'the reason is for the two the poster shows').toHaveCount(0);
   await ask.locator('select').selectOption('FI');
   await ask.locator('button[type=submit]').click();
   await expect(ask).toHaveAttribute('data-surer', 'age');
@@ -74,8 +80,8 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
   await ask.locator('button[type=submit]').click();
   await expect(ask).toHaveAttribute('data-surer', 'twinJoined');
   // What was saved is on the card, the rest of it untouched.
-  const saved = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { country: string; link: { artists: string[] } } } };
-  expect([saved.entry.self.country, saved.entry.self.age, saved.entry.claim.country, saved.entry.claim.link.artists]).toEqual(['FI', 34, 'FI', ['Waiting One', 'Waiting Two']]);
+  const saved = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { country: string; sign: string; link: { artists: string[] } } } };
+  expect([saved.entry.self.country, saved.entry.self.age, saved.entry.claim.country, saved.entry.claim.sign, saved.entry.claim.link.artists]).toEqual(['FI', 34, 'FI', 'leo', ['Waiting One', 'Waiting Two']]);
 
   // The same page a minute later is the same visit: the news does not vanish with a reload.
   await page.reload();

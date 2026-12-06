@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enterVisit, forgetVisit } from '../src/client/visit.ts';
 import { nextPiece } from '../src/client/pieces.ts';
+import type { PieceId } from '../src/client/pieces.ts';
 import { fromEntry, toPayload } from '../src/client/draft.ts';
 import { setText } from '../src/client/draft-fields.ts';
 import { fileIndex } from './helpers/places.ts';
@@ -47,9 +48,14 @@ test('a missing detail is asked for once, one piece at a time, in the order that
   asked.push(nextPiece(card({ country: 'DE', age: 30, joined: { y: 2019, m: 3 }, sign: 'leo' }, twin))?.id);
   asked.push(nextPiece(card({ country: 'DE', age: 30, joined: { y: 2019, m: 3 }, sign: 'leo', listen: 'morning' }, twin))?.id);
   asked.push(nextPiece(card(full, twin))?.id);
-  assert.deepEqual(asked, ['country', 'age', 'twinAge', 'twinJoined', 'twinSign', 'joined', 'sign', 'listen', 'artists', undefined]);
+  assert.deepEqual(asked, ['twinAge', 'twinAge', 'twinAge', 'twinSign', 'twinSign', 'joined', 'sign', 'listen', 'artists', undefined]);
+  // A card typed on one screen names a city and two artists: the twin's age and star sign come before anything about oneself, since they
+  // are what the link and the poster show for the twin to recognise themselves by.
+  const typed = card({}, {}), order: (string | undefined)[] = [], done: PieceId[] = [];
+  for (let i = 0; i < 10; i++) { const piece = nextPiece(typed, done); order.push(piece?.id); if (!piece) break; done.push(piece.id); }
+  assert.deepEqual(order, ['twinAge', 'twinSign', 'country', 'age', 'twinJoined', 'joined', 'sign', 'listen', 'artists', undefined]);
   // What was answered in this visit is not asked again, whatever the card says.
-  assert.equal(nextPiece(card({}, {}), ['country'])?.id, 'age');
+  assert.equal(nextPiece(card({}, {}), ['twinAge', 'twinSign', 'country'])?.id, 'age');
   assert.equal(nextPiece(card(full, twin), []), undefined);
 });
 

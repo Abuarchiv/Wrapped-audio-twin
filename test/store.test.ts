@@ -250,7 +250,7 @@ test('Store: a change of the in-memory cards is always followed by moving the re
   const lines = source.split('\n');
   const writes = lines.map((text, i) => ({ text, i })).filter(({ text }) => /^\s+change\(/.test(text));
   assert.ok(writes.length >= 4, 'the writes were found');
-  for (const { text, i } of writes) assert.match(lines[i + 1] ?? '', /await bump\(\)/, `after "${text.trim()}" (line ${i + 1}) comes bump()`);
+  for (const { text, i } of writes) assert.match(lines[i + 1] ?? '', /await bump\(/, `after "${text.trim()}" (line ${i + 1}) comes bump()`);
 });
 
 test(`Store (${backend}): a yes in advance carries its mark to other instances, a yes by hand replaces it`, async () => {
@@ -325,4 +325,82 @@ test(`Store (${backend}): a visit keeps a card out of the purge, once a day, wit
   } finally {
     await one.close(); await two.close();
   }
+});
+
+test(`Store (${backend}): a write that no search reads moves the revision but not the search's generation`, async () => {
+  const store = await openStore(await driver());
+  try {
+    const id = `match-${Date.now()}`, other = `${id}-b`, now = Date.now();
+    const base = card('Match');
+    await store.insert(id, `h-${id}`, base, now);
+    const seen = async (): Promise<{ rev: number; gen: number; match: number }> => { const s = await store.sync(); return { rev: s.rev, gen: s.gen, match: s.match }; };
+    const was = await seen();
+    for (const [what, change] of [['visible', { visible: true }], ['bio', { bio: 'hello' }], ['advance', { advance: true }], ['email', { email: 'a@example.org' }]] as const) {
+      const before = await seen();
+      await store.update(id, { ...base, ...change }, now);
+      const after = await seen();
+      assert.notEqual(after.rev, before.rev, `${what}: the page has to learn of it`);
+      assert.equal(after.match, before.match, `${what}: the twin searches stay valid`);
+    }
+    const before = await seen();
+    await store.update(id, { ...base, alias: 'Other name' }, now);
+    assert.equal((await seen()).match, before.match + 1, 'a field a search reads (the alias is shown to a connected twin)');
+    await store.insert(other, `h-${other}`, card('B'), now);
+    assert.equal((await seen()).match, before.match + 2, 'a new card');
+    await store.setVerdict(`${id}:${other}`, id, 1, 1, now);
+    assert.equal((await seen()).match, before.match + 3, 'a verdict');
+    assert.ok((await seen()).match > was.match);
+    // What another instance wrote is not known to be harmless.
+    const two = await openStore(await driver());
+    try {
+      await two.sync();
+      const mine = (await seen()).match;
+      await two.update(id, { ...base, visible: true }, now + 1);
+      assert.ok((await store.sync()).match > mine, 'a reload after another instance wrote starts the searches again');
+    } finally { await two.close(); }
+  } finally { await store.close(); }
+});
+
+test(`Store (${backend}): the list of mails told is edited in turns and never written back over a removed or changed address`, async () => {
+  const store = await openStore(await driver());
+  try {
+    const id = `told-${Date.now()}`;
+    await store.setMail({ id, email: 'a@example.org', code: 'code-1', ok: 0, asked: 0, told: '' });
+    assert.equal(await store.editTold(id, 'code-1', (t) => `${t} x`.trim()), false, 'an address that was not confirmed is told nothing');
+    await store.confirmMail('code-1');
+    assert.equal((await store.mail(id))?.ok, 1);
+    // Two events at once: both stay. Each one reads, edits and compares; the loser reads again.
+    const results = await Promise.all(['p:one', 'p:two', 'p:three'].map((mark) => store.editTold(id, 'code-1', (t) => (t ? `${t} ${mark}` : mark))));
+    assert.deepEqual(results, [true, true, true]);
+    assert.deepEqual((await store.mail(id))?.told.split(' ').sort(), ['p:one', 'p:three', 'p:two']);
+    assert.equal(await store.editTold(id, 'code-1', () => null), false, 'null leaves the list as it is');
+    assert.equal((await store.mail(id))?.told.split(' ').length, 3);
+    assert.equal(await store.editTold(id, 'another-code', () => 'x'), false, 'a changed address has another code');
+    await store.markAsked(id, 'another-code', 5);
+    assert.equal((await store.mail(id))?.asked, 0, 'nor is it noted as asked');
+    await store.markAsked(id, 'code-1', 5);
+    assert.equal((await store.mail(id))?.asked, 5);
+    // "No more emails" while something is in flight: nothing brings the row back.
+    await store.delMail(id);
+    assert.equal(await store.editTold(id, 'code-1', (t) => `${t} late`), false);
+    await store.markAsked(id, 'code-1', 6);
+    await store.confirmMail('code-1');
+    assert.equal(await store.mail(id), null);
+  } finally { await store.close(); }
+});
+
+test(`Store (${backend}): instances that start together on a new schema all come up`, { skip: pg ? false : 'the creation of a table races on Postgres only' }, async () => {
+  const fresh = await ownSchema(TEST_DATABASE_URL as string);
+  try {
+    // Six rounds: without the lock about four starts in five fail with "duplicate key value violates unique constraint pg_type_typname_nsp_index".
+    for (let round = 0; round < 6; round++) {
+      const schema = await ownSchema(TEST_DATABASE_URL as string);
+      const drivers = await Promise.all(Array.from({ length: 6 }, () => pgDriver(schema.url)));
+      try {
+        const results = await Promise.allSettled(drivers.map((d) => openStore(d)));
+        assert.deepEqual(results.filter((r) => r.status === 'rejected').map((r) => String((r as PromiseRejectedResult).reason)), [], `round ${round}`);
+        await Promise.all(results.map((r) => r.status === 'fulfilled' ? r.value.close() : undefined));
+      } finally { await schema.drop(); }
+    }
+  } finally { await fresh.drop(); }
 });

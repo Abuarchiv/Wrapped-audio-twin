@@ -106,8 +106,15 @@ const MIN_NEWS_COUNTRY = 5;
  * from five cards on, over whole UTC days, and leaves out today: the answer for a country changes at most once a day,
  * at midnight, the same for everybody who asks. No one can tell the minute a card came from asking again, or from
  * choosing a different `since`.
+ *
+ * One thing the day does not stop: somebody who writes four cards of their own into a country (a day old by now) and
+ * asks about it could see the fifth card flip the answer, and so learn that one more card from that country exists. So
+ * the count is moved by `jitter` (from -2 to 2, see `newsJitter` in the API: the same for everybody that day, and not
+ * known without the server's salt) before it meets the floor. The flip then needs between three and seven cards on a
+ * given day, and four planted cards plus a fifth read "several" on three days in five, against two in five for the four
+ * alone. That is no proof against a crowd of cards, nothing is; it makes the answer too uncertain to read one card from.
  */
-export function newsSince(entries: Iterable<StoredEntry>, created: ReadonlyMap<string, number>, viewer: StoredEntry, since: number, now: number): NewsResponse {
+export function newsSince(entries: Iterable<StoredEntry>, created: ReadonlyMap<string, number>, viewer: StoredEntry, since: number, now: number, jitter = 0): NewsResponse {
   const country = viewer.claim.country;
   const today = Math.floor(now / DAY) * DAY, firstDay = Math.floor(since / DAY) * DAY;
   let added = 0, inCountry = 0;
@@ -117,5 +124,5 @@ export function newsSince(entries: Iterable<StoredEntry>, created: ReadonlyMap<s
     if (at > since) added++;
     if (country && e.self.country === country && at >= firstDay && at < today) inCountry++;
   }
-  return { added, inCountry: inCountry >= MIN_NEWS_COUNTRY, country };
+  return { added, inCountry: inCountry + jitter >= MIN_NEWS_COUNTRY, country };
 }

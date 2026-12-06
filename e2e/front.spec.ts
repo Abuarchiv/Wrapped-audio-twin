@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { STRANGER_TRIES } from '../src/domain/stress-figures.ts';
+import { LOCALES } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
 const tries = (locale: 'en' | 'de'): string => new Intl.NumberFormat(locale).format(STRANGER_TRIES);
@@ -158,5 +159,42 @@ test('while every card is new, the count is not said twice: no "37 new cards" un
     await expect(count.locator('h2'), path).toHaveText(MESSAGES.en.state.waiting(37));
     await expect(count, path).not.toContainText(MESSAGES.en.state.newDay(37));
     await expect(count.locator('.lede'), `${path}: the time of the newest card still stands there`).toBeVisible();
+  }
+});
+
+test('on the narrowest phones no headline of the first or the last screen starts with a word alone on its line, in any language', async ({ browser }) => {
+  for (const width of [320, 360]) {
+    const context = await browser.newContext({ viewport: { width, height: 640 }, isMobile: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    for (const locale of LOCALES) {
+      await page.goto(locale === 'en' ? '/' : `/${locale}/`);
+      await expect(page.locator('.frame .plate .say').first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const firsts = await page.locator('.frame .plate .say').evaluateAll((says) => says.map((say) => {
+        const words = [...say.querySelectorAll('.w')];
+        const top = Math.round(words[0]?.getBoundingClientRect().top ?? 0);
+        return words.filter((word) => Math.round(word.getBoundingClientRect().top) === top).map((word) => word.textContent ?? '').join(' ');
+      }));
+      for (const first of firsts) expect(first.split(/\s+/).length, `${locale} at ${width} px: "${first}"`).toBeGreaterThan(1);
+      const overflow = await page.locator('.frame .plate .say .w').evaluateAll((words) => words.filter((word) => word.scrollWidth > word.clientWidth + 1).map((word) => word.textContent));
+      expect(overflow, `${locale} at ${width} px: no word is cut`).toEqual([]);
+    }
+    await context.close();
+  }
+});
+
+test('the invitation on the home page: the four networks on one line, copying the text on a line of its own under them', async ({ browser }) => {
+  for (const [width, height] of [[320, 568], [390, 844], [1440, 900]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto('/de/');
+    const share = page.locator('[data-home-share]');
+    await share.scrollIntoViewIfNeeded();
+    const nets = await share.locator('a[data-net]').evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON() as DOMRect));
+    const copy = await share.locator('[data-copy]').boundingBox();
+    expect(new Set(nets.map((box) => Math.round(box.top))).size, `${width} px: the networks share a line`).toBe(1);
+    expect(copy && copy.y >= Math.max(...nets.map((box) => box.bottom)), `${width} px: copying is under them`).toBe(true);
+    expect(Math.abs((copy?.x ?? 0) + (copy?.width ?? 0) / 2 - width / 2), `${width} px: and in the middle`).toBeLessThanOrEqual(2);
+    await context.close();
   }
 });

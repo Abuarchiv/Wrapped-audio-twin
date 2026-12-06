@@ -612,7 +612,7 @@ export const de: Messages = {
     invalid: 'Bitte prüfe deine Angaben und versuch es noch einmal.',
     generic: 'Etwas ist schiefgelaufen. Versuch es gleich noch einmal.',
   },
-  dropTitle: 'Wrapped\u00a0hat dir einen Fremden gezeigt: Stadt, Alter, Sternzeichen.',
+  dropTitle: 'Wrapped hat dir einen Fremden gezeigt: Stadt, Alter, Sternzeichen.',
   dropRelease: 'Hier loslassen.',
   dropPick: 'Screenshots wählen',
   dropType: 'Lieber abtippen',

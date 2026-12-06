@@ -175,7 +175,8 @@ body:has(.legal-page) .bar::before, body:has(.home-tab) .bar::before, body:has(.
 .home-faq { position: relative; max-width: 40rem; margin: 0 auto; padding: 4rem 1.25rem 6rem; text-align: left; }
 .home-faq h2 { margin: 2.2rem 0 0.7rem; color: var(--story); font-family: var(--display); font-weight: 800; font-stretch: 136%; font-size: 1.2rem; line-height: 1.2; text-wrap: balance; }
 .home-faq h3 { margin: 1.3rem 0 0.3rem; color: var(--ink); font-size: 1rem; font-weight: 700; line-height: 1.3; }
-.home-faq ol { display: grid; gap: 0.6rem; padding-left: 1.3rem; }
+.home-faq ol { display: grid; gap: 0.6rem; padding-left: 1.3rem; list-style: decimal; } /* the indent is the room for the step's number */
+.home-faq li::marker { color: var(--story); font-weight: 700; }
 .home-faq p, .home-faq li { max-width: 38rem; text-wrap: pretty; }
 .static-detail .home-faq { padding: 0; }
 /* Under the home page's story the questions are one quiet line in the footer's type; they open in place. */
@@ -229,7 +230,8 @@ label, legend { padding: 0; color: var(--dim); font-size: 0.86rem; font-weight: 
   transition: border-color 0.25s, box-shadow 0.25s;
 }
 .input:hover { border-bottom-color: var(--dim); }
-.input:focus-visible { outline: none; border-bottom-color: var(--who); box-shadow: 0 1px 0 var(--who); }
+/* Focused, the line doubles and the field gets the dark halo the buttons have: a thin line in another colour was all there was (WCAG 2.4.7). */
+.input:focus-visible { outline: none; border-bottom-color: var(--who); box-shadow: 0 2px 0 var(--who), var(--focus-halo); }
 .input::placeholder { color: var(--mute); font-family: var(--text); font-weight: 500; font-stretch: 100%; }
 /* An address is long and has to be read letter by letter: the wide display face cut it off on a 320 px phone. */
 .input[type='email'] { font-family: var(--text); font-weight: 600; font-stretch: 100%; font-size: 1.05rem; }
@@ -610,7 +612,7 @@ main > :not(.static) { animation: scene-in 0.9s var(--ease) 0.28s both; }
 .plate > .sub { animation: scene-in 0.9s var(--ease) 0.62s both; }
 /* The words of the line arrive one after the other, each rising out of a blur. */
 /* A word wider than the screen (a headline at 200% text size) breaks inside the word instead of running off it (WCAG 1.4.4). */
-.w { display: inline-block; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; hyphens: auto; animation: word-in 0.8s var(--ease) both; animation-delay: calc(0.3s + var(--i) * 75ms); }
+.w { display: inline-block; max-width: 100%; overflow-wrap: anywhere; hyphens: auto; animation: word-in 0.8s var(--ease) both; animation-delay: calc(0.3s + var(--i) * 75ms); }
 @keyframes word-in { from { opacity: 0; transform: translateY(0.55em) rotate(3deg); filter: blur(6px); } }
 .ramp span { display: inline-block; animation: pop 0.45s var(--ease) both; }
 @keyframes pop { from { opacity: 0; transform: scale(0.7) translateY(0.3em); } }
@@ -1041,10 +1043,11 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .feed-search { position: fixed; z-index: 5; top: 4rem; left: 1rem; right: 1rem; max-width: 26rem; margin-inline: auto; }
 body:has(.feed) .legal { display: none; }
 body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2rem; z-index: -1; background: linear-gradient(rgb(31 31 31 / 0.82) 45%, transparent); pointer-events: none; }
-/* The home page tells its story by scrolling: headings would run under the pills. A shade fades in once the page has
-   left its first picture, so the hero keeps its rings. Without scroll timelines the page stays as it was. */
+/* The pages told by scrolling (the home page, the state of the search, the check): headings would run under the pills. The veil
+   of the reading pages, solid down to the pills' lower edge, fades in once the page has left its first picture, so the first screen keeps its rings; a lighter shade
+   let the headlines show through the pills. Without scroll timelines the page stays as it was. */
 @supports (animation-timeline: scroll()) {
-  body:has(main[data-view='home']) .bar::before { content: ''; position: absolute; inset: 0 0 -3.5rem; z-index: -1; background: linear-gradient(rgb(31 31 31 / 0.9) 30%, rgb(31 31 31 / 0.55) 60%, transparent); pointer-events: none; opacity: 0; animation: bar-shade linear both; animation-timeline: scroll(root); animation-range: 0 40svh; }
+  body:has(.scrolly) .bar::before { content: ''; position: absolute; inset: 0 0 -1.4rem; z-index: -1; background: linear-gradient(var(--stage) calc(100% - 1.6rem), transparent); pointer-events: none; opacity: 0; animation: bar-shade linear both; animation-timeline: scroll(root); animation-range: 0 40svh; }
   @keyframes bar-shade { to { opacity: 1; } }
 }
 /* Reduced motion: nothing flies, melts or breathes; everything simply stands there. */
@@ -1064,6 +1067,9 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 .moment > .numeral { animation: numeral-in 1s var(--ease) both; }
 @keyframes numeral-in { from { opacity: 0; transform: scale(0.55); filter: blur(14px); } }
 .moment .lede { color: var(--story); text-wrap: balance; animation: rise 0.9s var(--ease) 1.1s both; }
+/* The small line under the count is the one the light bands reach: low on a phone held sideways, and anywhere while the page
+   scrolls. It gets a soft shade of the stage under it, wider than its box and without an edge, so it reads on the brightest band. */
+.m-count .lede { border-radius: 1rem; background: rgb(20 20 20 / 0.55); box-shadow: 0 0 1.4rem 0.9rem rgb(20 20 20 / 0.55); }
 .moment > .title { max-width: 16em; font-size: 1.05rem; animation: rise 0.8s var(--ease) both; }
 /* The first screen keeps its bottom row low: the footer has moved to the end of the page. */
 .scrolly > .frame .frame-foot { bottom: max(1.2rem, env(safe-area-inset-bottom) + 0.7rem); }
@@ -1079,17 +1085,10 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 .bars i { grid-column: 1 / -1; width: calc(var(--share) * 100%); min-width: 0.65rem; height: 0.65rem; border-radius: 999px; background: linear-gradient(90deg, #4d44c4, var(--lav) 45%, var(--ice)); box-shadow: 0 0 1.3rem color-mix(in srgb, var(--story) 55%, transparent); transform-origin: left; animation: bar-in 1.2s var(--ease) both; animation-delay: calc(0.65s + var(--i) * 110ms); }
 @keyframes bar-in { from { transform: scaleX(0); } }
 
-/* Artists: three covers fly in from three sides, then the list. */
+/* Artists: the ranked list, one row after the other. */
 .m-artists { gap: 1.5rem; }
-.m-artists .tiles { width: min(100%, 24rem, 46svh); }
-.m-artists .tile.t0 { animation: tile-l 1.1s var(--ease) 0.25s both; }
-.m-artists .tile.t1 { animation: tile-r 1.1s var(--ease) 0.4s both; }
-.m-artists .tile.t2 { animation: tile-up 1.1s var(--ease) 0.6s both; }
-@keyframes tile-l { from { opacity: 0; translate: -70vw 3rem; rotate: -28deg; } }
-@keyframes tile-r { from { opacity: 0; translate: 70vw -2rem; rotate: 30deg; } }
-@keyframes tile-up { from { opacity: 0; translate: 0 60svh; rotate: 14deg; scale: 0.7; } }
 .m-artists .ranks { max-width: 22rem; }
-.m-artists .ranks li { animation-delay: calc(1s + var(--i) * 120ms); }
+.m-artists .ranks li { animation-delay: calc(0.5s + var(--i) * 120ms); }
 
 /* Genres: a wall of type. The first line is the largest, every second one is drawn in outline, and they come from both sides. */
 .m-genres { gap: 1.6rem; }
@@ -1101,8 +1100,10 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
   text-shadow: 0 0 0.45em color-mix(in srgb, var(--story) 45%, transparent); animation: wall-l 1.1s var(--ease) both; animation-delay: calc(0.2s + var(--i) * 130ms);
 }
 .wall [data-long] b { white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
-.wall li:nth-child(even) b { color: transparent; -webkit-text-stroke: 0.035em var(--story); text-shadow: none; animation-name: wall-r; }
-.wall span { color: var(--dim); font-size: 0.8rem; animation: rise 0.7s var(--ease) both; animation-delay: calc(0.7s + var(--i) * 130ms); }
+/* The outline is drawn under a fill of the stage colour: a variable font is built of overlapping strokes, and an outline alone
+   drew them all (lines through e, d, m, p and the hyphen of k-pop). The dark fill also gives the word a ground on a bright band. */
+.wall li:nth-child(even) b { color: var(--stage); -webkit-text-stroke: 0.07em var(--story); paint-order: stroke fill; text-shadow: none; animation-name: wall-r; }
+.wall span { color: var(--dim); font-size: 0.8rem; text-shadow: var(--halo-text); animation: rise 0.7s var(--ease) both; animation-delay: calc(0.7s + var(--i) * 130ms); }
 @keyframes wall-l { from { opacity: 0; transform: translateX(-80vw) skewX(-16deg); } }
 @keyframes wall-r { from { opacity: 0; transform: translateX(80vw) skewX(16deg); } }
 
@@ -1152,15 +1153,13 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 .pulse > .row { justify-content: center; padding: 0 1.25rem 1.2rem; }
 .pulse > .hint { max-width: 24rem; margin: 0 auto; padding: 0 1.25rem 7rem; text-align: center; }
 
-/* Where the browser can tie an animation to the scrolling itself, covers and lines drift as the page moves. */
+/* Where the browser can tie an animation to the scrolling itself, the lines of genres drift as the page moves. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .m-artists .tiles { animation: drift-up linear both; animation-timeline: view(); }
     .wall li { animation: drift-l linear both; animation-timeline: view(); }
     .wall li:nth-child(even) { animation-name: drift-r; }
   }
 }
-@keyframes drift-up { from { translate: 0 3.5rem; rotate: -4deg; } to { translate: 0 -3.5rem; rotate: 4deg; } }
 @keyframes drift-l { from { translate: -7vw 0; } to { translate: 7vw 0; } }
 @keyframes drift-r { from { translate: 7vw 0; } to { translate: -7vw 0; } }
 @media (prefers-reduced-motion: reduce) {
@@ -1359,8 +1358,20 @@ html[data-app] body::after {
 
 /* ---------- The first screen; below it the proof, the wish list and the invitation ---------- */
 /* That the pictures stay on the device is said right beside the button that opens the gallery. */
-.pick-row { display: flex; align-items: center; justify-content: center; gap: 0.7rem; max-width: 100%; }
-.stays { max-width: 6.4rem; color: var(--ink); font-size: 0.72rem; font-weight: 600; line-height: 1.2; text-align: left; text-shadow: var(--halo-text); text-wrap: balance; }
+/* The button stands on the axis of the line above it: the note hangs beside it, out of the flow, so it pushes nothing aside
+   (in the flow it moved the button about 57 px left of the middle). Without room beside the button (a 320 px phone, 200 % text)
+   the note goes under it. The room is measured on the bottom part of the screen, which is as wide as the screen's text. */
+.moment.frame > .frame-foot { justify-self: stretch; container-type: inline-size; }
+.pick-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.3rem 0.7rem; max-width: 100%; }
+.stays { flex-basis: 100%; color: var(--ink); font-size: 0.72rem; font-weight: 600; line-height: 1.2; text-align: center; text-shadow: var(--halo-text); text-wrap: balance; }
+@container (min-width: 20rem) {
+  .pick-row .stays { position: absolute; top: 50%; left: calc(100% + 0.7rem); width: max-content; max-width: min(6.4rem, (100cqw - 100%) / 2 - 0.7rem); translate: 0 -50%; text-align: left; }
+}
+/* Held sideways the buttons stand in one row (see "Short screens"): there the note is one of the things side by side; hung beside the button it lay on "Type it in instead". */
+@media (max-height: 500px) and (min-width: 560px) {
+  .pick-row { flex-wrap: nowrap; }
+  .pick-row .stays { position: static; flex: 0 1 auto; width: auto; max-width: 6.4rem; translate: none; text-align: left; }
+}
 
 /* Proof: the stress test's number and the live count. Wish list: bars in coral, the colour of the twin. */
 .m-proof { gap: 1rem; }
@@ -1381,9 +1392,6 @@ html[data-app] body::after {
    "Choose screenshots" and the card drawing of the first screen ran past the edges of a 360 px screen. */
 .moment { grid-template-columns: minmax(0, 1fr); }
 .moment.frame > .frame-foot, .home-action { min-width: 0; max-width: 100%; }
-/* The note beside the gallery button stays beside it while both fit (a 320 px phone) and goes under it when they cannot (200 % text). */
-.pick-row { flex-wrap: wrap; }
-.pick-row .stays { flex: 1 1 0; min-width: 4.5rem; }
 /* The two columns of a form are as wide as the widest field unless told to shrink: at 200 % text the taste box and its button ran out of their sheet, which clips them. */
 .form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 /* Coming after the phone rule, the line above made every form two columns on a phone again: the birthday field ran off a 390 px screen. */

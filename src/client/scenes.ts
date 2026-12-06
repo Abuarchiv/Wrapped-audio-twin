@@ -78,8 +78,13 @@ export function shots({ W, H }: Viewport): Shots {
 const shown = (story: Story, o: FieldTarget): FieldTarget => ({ cshow: 1, free: 1, ink: STORY_INK[story], ...o });
 
 // ---------- Home: told by scrolling. The mark first, then the state of the search, then the two as one ----------
-/** The first screen: the mark in its rings. */
-export const homeScene = (s: Shots): FieldTarget => shown('you', { ...s.hero, cells: MARK });
+/** Below this height the first screen's text (the hook, the drawing of the card, the buttons) reaches up to where the mark stands. */
+export const SHORT_HOME = 720;
+/**
+ * The first screen: the mark in its rings. On a short phone it keeps to the top and shrinks, so that the hook is not printed
+ * over it (the drawing of the card under the hook took the room that the mark had at 568 px).
+ */
+export const homeScene = (s: Shots): FieldTarget => shown('you', { ...s.hero, ...(s.m && s.H < SHORT_HOME ? { cy: s.H * 0.2, cs: s.hero.cs * 0.65 } : {}), cells: MARK });
 export type Moment = 'count' | 'pairs' | 'places' | 'artists' | 'genres' | 'typical';
 /**
  * One moment of the state of the search. Each has a look of its own, as each story of Wrapped has: heat in streaks,

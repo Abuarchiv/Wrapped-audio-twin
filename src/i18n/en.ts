@@ -555,7 +555,7 @@ export const en = {
     invalid: 'Please check your details and try again.',
     generic: 'Something went wrong. Try again in a moment.',
   },
-  dropTitle: 'Who listens like you?',
+  dropTitle: 'Wrapped gave you a stranger’s city, age and star sign.',
   dropRelease: 'Drop them here.',
   dropPick: 'Choose screenshots',
   dropType: 'Type it in instead',
@@ -597,6 +597,19 @@ export const en = {
     someSub: 'They describe someone like you. Whether one of them is your twin shows once your card is in.',
     add: 'Add my card',
     again: 'Change my answers',
+  },
+  // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
+  front: {
+    out: 'Two cards that describe each other.',
+    stays: 'Stays on your device',
+    proof: {
+      say: (n: string): string => `Not one false match in ${n} tries.`,
+      sub: 'One try is a pair of invented strangers, run through the real matching rules in our stress test. Real twins may behave differently.',
+      link: 'How the match works',
+      sofar: 'So far',
+    },
+    wanted: { say: 'Where twins are wanted right now', sub: 'The countries that twin cards named most in the last 3 days. Totals only: a country shows from 10 cards on.' },
+    share: { say: 'Your twin has to hear about this too.', sub: 'A pair needs both of you here. Send the invitation to someone who got an Audio Twin card. It says nothing about you.' },
   },
   savedCount: 'cards are in now. Yours is one of them.',
   // Connecting with the twin, and the chat.

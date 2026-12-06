@@ -548,7 +548,7 @@ export const nl: Messages = {
     invalid: 'Controleer je gegevens en probeer het opnieuw.',
     generic: 'Er ging iets mis. Probeer het zo meteen opnieuw.',
   },
-  dropTitle: 'Wie luistert net als jij?',
+  dropTitle: 'Wrapped gaf je stad, leeftijd en sterrenbeeld van een onbekende.',
   dropRelease: 'Laat ze hier los.',
   dropPick: 'Screenshots kiezen',
   dropType: 'Liever zelf intypen',
@@ -589,6 +589,19 @@ export const nl: Messages = {
     someSub: 'Ze beschrijven iemand zoals jij. Of een ervan je twin is, zie je zodra jouw kaart erbij is.',
     add: 'Mijn kaart toevoegen',
     again: 'Mijn gegevens wijzigen',
+  },
+  // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
+  front: {
+    out: 'Twee kaarten die elkaar beschrijven.',
+    stays: 'Blijft op je apparaat',
+    proof: {
+      say: (n: string): string => `Geen enkele valse match in ${n} pogingen.`,
+      sub: 'Eén poging is een paar verzonnen vreemden dat onze stresstest door de echte zoekregels haalt. Echte twins kunnen zich anders gedragen.',
+      link: 'Hoe de match werkt',
+      sofar: 'Tot nu toe',
+    },
+    wanted: { say: 'Waar nu een twin gezocht wordt', sub: 'De landen die twinkaarten de afgelopen 3 dagen het vaakst noemden. Alleen totalen: een land verschijnt vanaf 10 kaarten.' },
+    share: { say: 'Je twin moet dit ook te weten komen.', sub: 'Een paar heeft jullie allebei hier nodig. Stuur de uitnodiging naar iemand die een Audio Twin-kaart kreeg. Er staat niets over jou in.' },
   },
   savedCount: 'kaarten staan er nu in. De jouwe is er een van.',
   // Contact maken met de twin, en de chat.

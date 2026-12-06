@@ -1311,3 +1311,37 @@ html[data-app] main { max-height: 100svh; overflow: clip; }
 .surer-done { color: var(--story); font-weight: 600; }
 /* Before anything is answered it is only the live region that the line will be read from: out of the flow, not hidden from a screen reader. */
 .surer-done:empty { position: absolute; }
+
+/* ---------- The first screen shows what to bring and what comes out; below it the proof, the wish list and the invitation ---------- */
+/* The twin card as the site draws it everywhere (coral, labelled lines, no values: Spotify's card is not rebuilt), small enough to stand
+   between the line and the buttons. One line under it for the result, with the two bodies (you in lime, your twin in coral) side by side. */
+.bring { display: grid; justify-items: center; gap: 0.35rem; width: min(100%, 19rem); }
+.bring-name { color: var(--coral); font: 800 0.7rem/1.2 var(--display); font-stretch: 130%; text-shadow: var(--halo-text); }
+.bring-cell { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem 0.9rem; width: 100%; padding: 0.7rem 1rem 0.75rem; border: 1.5px solid var(--coral); border-radius: 1.2rem 1.9rem 1.3rem 2rem / 1.7rem 1.2rem 1.9rem 1.3rem; background: color-mix(in srgb, var(--coral) 14%, rgb(14 14 14 / 0.72)); text-align: left; }
+.bring-cell p { display: grid; gap: 0.2rem; margin: 0; min-width: 0; }
+.bring-cell span { color: var(--coral); font: 600 0.58rem/1.15 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; overflow-wrap: anywhere; }
+.bring-cell i { display: block; width: 72%; height: 0.26rem; border-radius: 9px; background: color-mix(in srgb, var(--coral) 45%, transparent); }
+.bring-cell p:nth-child(2n) i { width: 50%; }
+.bring-cell p:nth-child(3n) i { width: 84%; }
+.bring-out { display: flex; align-items: center; justify-content: center; gap: 0.55rem; color: var(--ice); font-size: 0.8125rem; font-weight: 600; line-height: 1.3; text-align: left; text-shadow: var(--halo-text); text-wrap: balance; }
+.bring-out::before { content: ''; flex: none; width: 1.7rem; height: 0.8rem; border-radius: 0.5rem; background: linear-gradient(90deg, var(--lime) 0 46%, transparent 46% 54%, var(--coral) 54%); }
+/* That the pictures stay on the device is said right beside the button that opens the gallery. */
+.pick-row { display: flex; align-items: center; justify-content: center; gap: 0.7rem; max-width: 100%; }
+.stays { max-width: 6.4rem; color: var(--ink); font-size: 0.72rem; font-weight: 600; line-height: 1.2; text-align: left; text-shadow: var(--halo-text); text-wrap: balance; }
+/* On a phone on its side the screen is a strip: the buttons come first. */
+@media (max-height: 500px) and (min-width: 560px) { .bring { display: none; } }
+
+/* Proof: the stress test's number and the live count. Wish list: bars in coral, the colour of the twin. */
+.m-proof { gap: 1rem; }
+.live { max-width: 31rem; color: var(--ink); font-size: 0.95rem; font-variant-numeric: tabular-nums; text-wrap: balance; text-shadow: var(--halo-text); }
+.live b { color: var(--story); font-weight: 700; }
+.live:empty { display: none; }
+.guide .live { color: var(--dim); text-shadow: none; }
+.m-wanted .bars i { background: linear-gradient(90deg, #b4544b, var(--coral) 55%, #ffd5d0); }
+/* The invitation on the home page: not a moment, a quiet closing block under the last screen. */
+.home-share { position: relative; display: grid; justify-items: center; gap: 1rem; padding: 5rem var(--gut) 3rem; text-align: center; }
+.home-share .say { max-width: 14em; text-shadow: var(--halo-text); }
+.home-share .sub { text-shadow: var(--halo-text); }
+.guide .invite { margin-top: 2.4rem; }
+.invite-say { margin: 0 0 0.4rem; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 128%; font-size: 1.22rem; line-height: 1.25; }
+.guide .invite .row { margin-top: 0; }

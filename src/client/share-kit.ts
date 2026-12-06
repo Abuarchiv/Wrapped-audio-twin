@@ -60,3 +60,12 @@ export function networkUrl(network: Network, { text, url }: Post): string {
     case 'x': return xIntent(text, url);
   }
 }
+
+/**
+ * The plain invitation as links to the four networks, before there is a card: the reader's own words, the public address,
+ * and nothing else (no key, no clue of a card, no query string that could count who came from where).
+ */
+export function invitationLinks(t: ShareTexts, locale: Locale): { network: Network; name: string; href: string; post: Post }[] {
+  const post = postFor(t, locale, null);
+  return NETWORKS.map((network) => ({ network, name: NETWORK_NAMES[network], href: networkUrl(network, post), post }));
+}

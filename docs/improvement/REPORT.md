@@ -36,7 +36,7 @@ und Mutationen (der Fix wird testweise zurückgenommen, ein Test muss rot werden
 | #156 | B-019, B-031, ein Teil von B-020 | „Calm background“ hält Infopille und Equalizer an. Die Länder-Region nennt ihre Zahl. Die Linie leerer Felder hat 4,77:1. Keine leere Navigations-Landmarke. Nach „Zurück“ liegt der Fokus auf der Überschrift. | 1 Runde, CI grün | freigegeben |
 | #149 | B-009 (FE-01) | Wer tippt, lädt keine Texterkennung. | vom Orchestrator gelesen (3 Zeilen), CI grün | bereit |
 | #150 | B-012 (UX-02) | Ein Link in die App zeigt drei Balken statt einer dunklen Seite. | vom Orchestrator gelesen (11 Zeilen CSS), CI grün | bereit |
-| #155 | B-025 (Konkurrenzanalyse) | Ein Knopf kopiert die Hinweise der Twin-Karte als Klartext für andere Finder. Nichts geht an den Server. | 1 Runde, 1.152 Texte geprüft, CI grün | freigegeben, drei kleine Punkte in Nacharbeit |
+| #155 | B-025 (Konkurrenzanalyse) | Ein Knopf kopiert die Hinweise der Twin-Karte als Klartext für andere Finder. Nichts geht an den Server. | 1 Runde, 1.152 Texte geprüft; drei kleine Punkte danach behoben | freigegeben |
 | #157 | B-040 (Konkurrenzanalyse) | Der Sicherheits-Ratgeber endet in neun Sprachen mit „Selbst prüfen“; ein Test bindet jede Zahl und Datei an den Code. | Review: zwei Sätze falsch, in Nacharbeit | nicht mergen |
 | #154 | B-042 | Ein Angebot „möglicher Twin“ zeigt nur, was die lesende Person selbst getippt hat. | Review: Änderungen nötig, in Nacharbeit | nicht mergen |
 | #158 | – | Entwurf: #135, #147, #141, #146, #149, #150, #138, #137, #139, #152 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Alternative zum Einzel-Merge |
@@ -96,8 +96,6 @@ zu nehmen.
 - **#157 (B-040):** Der Review fand zwei Sätze, die nicht stimmen (der Flugmodus-Versuch gilt nur beim ersten Besuch
   eines Geräts; die Liste der Requests nennt vier eigene Seitendateien nicht). Die Datenschutz-Aussagen selbst hielten.
   In Nacharbeit.
-- **#155 (B-025):** freigegeben; drei kleine Punkte (Zeilenumbrüche im Ersatztext, Wortlaut in drei Sprachen) in
-  Nacharbeit.
 
 ### Was die Reviews als Rest benannt haben
 

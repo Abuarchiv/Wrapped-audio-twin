@@ -332,7 +332,7 @@ gewichtet.
 - Depends on: B-020 (gleiche CSS-Datei)
 - Files: `src/styles/globals.css`, `src/components/PeopleFeed.tsx`, `e2e/layout.spec.ts`, `e2e/a11y.spec.ts`
 
-### B-025 Die eigene Twin-Karte lässt sich für andere Finder kopieren    [~] in Arbeit
+### B-025 Die eigene Twin-Karte lässt sich für andere Finder kopieren    [x] done
 - Sources: competitors.md Z. 196–200 und 209–210 (niemand findet seinen Twin), Z. 282–284 (Rat „trag dich überall ein“)
 - Problem: Bei 1.535 Karten ist der Twin selten bei uns; der Vergleich der Finder (`src/content/guides/finders.ts`) rät ehrlich, sich auch anderswo einzutragen, aber jede Person muss ihre Karte dafür auf jeder Seite neu abschreiben.
 - Change: Auf „Meine Suche“ ohne Twin kopiert ein Knopf die Hinweise der Twin-Karte als Klartext in der Sprache der Person (dieselben Felder wie der Wiedererkennungs-Link: Ort, Alter, Sternzeichen, Hörzeit, Beitritt, erster Verbindungs-Artist; nie der zweite, nie etwas über die Person selbst) und verlinkt den Vergleich der Finder. Nichts geht an den Server. Annahme: Ein Twin, der woanders gefunden wird, ist für die Person besser als keiner, und genau das verspricht der Ratgeber schon.
@@ -343,6 +343,7 @@ gewichtet.
 - Files: `src/components/Me.tsx`, `src/client/share-kit.ts`, `src/i18n/*.ts`, `test/share-kit.test.ts`, `e2e/share.spec.ts`
 - Gebaut 2026-12-05: PR #155 (`improve/copy-clues`). Ein Knopf „Copy for other finders“ in der Teilen-Leiste von „Meine Suche“ (nur solange kein Twin verbunden ist) kopiert Ort, Alter, Sternzeichen, Hörzeit, Beitritt und den ersten Artist als Klartext in der Sprache der Person, dazu den Wiedererkennungs-Link; die Felder kommen aus derselben Funktion wie dieser Link, nie der zweite Artist, nichts über die Person. Nichts geht an den Server (E2E prüft ein leeres Netzwerk-Log). Laut Implementierer: `npm run check` 365 von 366 grün, `e2e/share.spec.ts` und die Tests zu „Meine Suche“ 18 von 18. Bilder in `screenshots/B-025/`. Beim Mergen mit #140 braucht `findersText` das neue Argument `locale` (Typecheck meldet es). **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
 - Review 2026-12-06: PR #155 freigegeben (1.152 Texte aus 128 Kombinationen × 9 Sprachen ohne leere Zeile, ohne zweiten Artist; Mutationen rot; 0 Requests beim Kopieren). Drei kleine Punkte in Nacharbeit: Zeilenumbrüche im Ersatztext ohne Clipboard-API, Wortlaut pl/tr/it. **Folgepunkt nach #139:** Ein Feld „erster Artist“, das selbst den zweiten nennt („X feat. Y“), geht wie auf `main` unverändert in Link, Poster, Post und diesen Text; der Filter `givesAway` aus #139 gehört in `cluesOfClaim`.
+- Erledigt 2026-12-06: Die drei Punkte sind behoben (Commits 3eaaf4c, a394e0b; vom Orchestrator gelesen: der Ersatztext behält seine Zeilen, der E2E-Test vergleicht jetzt Zeile für Zeile; `npm run check` 365 von 366, `e2e/share.spec.ts` 8 von 8). Wartet auf den Merge.
 
 ### B-026 Ein Reiterwechsel holt `/api/me` nicht doppelt, und eine neue Nachricht wird angesagt    [ ] open
 - Sources: FE-03, A11Y-02

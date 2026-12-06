@@ -12,8 +12,8 @@ den sieben `audit-*.md`.
   freigegeben, 2 vom Orchestrator gelesen.
 - Alle 3 kritischen und 7 der 10 hohen Befunde sind in freigegebenen Pull Requests behoben. 2 hohe liegen bei der
   parallelen Session `team/*`, 1 hoher ist offen (QA-03: die echte Texterkennung läuft in keinem Test).
-- Der Entwurfs-PR #158 führt dreizehn freigegebene Branches zusammen. Auf diesem Stand: 421 Unit- und API-Tests (419 grün,
-  0 rot, 2 nur auf Postgres), 163 von 163 auf Postgres 17, 150 von 150 E2E-Tests, alles in der CI grün.
+- Der Entwurfs-PR #158 führt alle vierzehn freigegebenen Branches zusammen. Auf diesem Stand: 429 Unit- und API-Tests (427
+  grün, 0 rot, 2 nur auf Postgres), 169 von 169 auf Postgres 17, 152 von 152 E2E-Tests, alles in der CI grün.
 - Kein neues Audit ist gelaufen. „Behoben“ heißt hier: Der Befund wurde nachgestellt, der Fix hat einen Test, der ohne
   ihn rot ist, und ein unabhängiger Review hat das mit eigenen Proben bestätigt. Es heißt nicht: Ein zweites Audit hat
   nichts mehr gefunden.
@@ -39,7 +39,7 @@ und Mutationen (der Fix wird testweise zurückgenommen, ein Test muss rot werden
 | #155 | B-025 (Konkurrenzanalyse) | Ein Knopf kopiert die Hinweise der Twin-Karte als Klartext für andere Finder. Nichts geht an den Server. | 1 Runde, 1.152 Texte geprüft; drei kleine Punkte danach behoben | freigegeben |
 | #157 | B-040 (Konkurrenzanalyse) | Der Sicherheits-Ratgeber endet in neun Sprachen mit „Selbst prüfen“; ein Test bindet jede Zahl und Datei an den Code. | 2 Runden; der letzte Halbsatz vom Orchestrator gegengelesen | freigegeben, nach oder mit #143 mergen |
 | #154 | B-042 | Ein Angebot „möglicher Twin“ zeigt nur, was die lesende Person selbst getippt hat, auch beim Artist; nennt die eigene Karte keinen, wird nach beiden gefragt. Ein Hallo kommt immer an. | 3 Runden, 0 von 219 echten Paaren verändert, CI grün | freigegeben, baut auf #139 |
-| #158 | – | Entwurf: #135, #147, #141, #146, #149, #150, #138, #137, #139, #152, #156, #155, #157 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Alternative zum Einzel-Merge |
+| #158 | – | Entwurf: #135, #147, #141, #146, #149, #150, #138, #137, #139, #152, #156, #155, #157, #154 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Alternative zum Einzel-Merge |
 
 ### Was #138 am Datenschutz ändert
 
@@ -57,9 +57,9 @@ stehen in `scorecard.md`.
 |---|---|---|
 | Offene kritische Befunde | 3 | 0 (in freigegebenen PRs, nicht gemergt) |
 | Offene hohe Befunde | 10 | 1 offen, 2 bei `team/*` |
-| Unit- und API-Tests | 291 (290 grün, 1 übersprungen) | 421 (419 grün, 2 nur auf Postgres) |
-| Tests auf Postgres in der CI | 3 Dateien | 7 Dateien, 163 von 163 |
-| E2E-Tests in der CI | 138, ein Job mit 1.256 bis 1.340 s von 1.500 s | 150, längster von vier Teilen 541 s, kein Test „flaky“ |
+| Unit- und API-Tests | 291 (290 grün, 1 übersprungen) | 429 (427 grün, 2 nur auf Postgres) |
+| Tests auf Postgres in der CI | 3 Dateien | 7 Dateien, 169 von 169 |
+| E2E-Tests in der CI | 138, ein Job mit 1.256 bis 1.340 s von 1.500 s | 152, längster von vier Teilen 530 s, kein Test „flaky“ |
 | Abdeckung Zeilen / Verzweigungen / Funktionen | 98,69 % / 90,86 % / 74,16 % | 98,93 % / 92,18 % / 76,89 % |
 | Download beim Tippen einer Karte | 4,9 MB (en), 6,3 MB (de) | 0 Bytes aus `/vendor/` |
 | Löschlauf in einer Nutzeranfrage | 17 bis 80 s bei 10.000 Karten | keiner; der Cron-Lauf braucht 1,5 s (SQLite), 0,3 s (Postgres lokal) |
@@ -70,10 +70,10 @@ stehen in `scorecard.md`.
 
 Zwei Wege. Beide führen zum selben Code.
 
-1. **Ein Merge:** #158 aus dem Entwurf nehmen und mergen. Darin sind dreizehn freigegebene Branches zusammengeführt, die
-   Konflikte gelöst und der Stand in der CI geprüft. Danach die dreizehn Einzel-PRs schließen. #157 ändert den
+1. **Ein Merge:** #158 aus dem Entwurf nehmen und mergen. Darin sind alle vierzehn freigegebenen Branches zusammengeführt, die
+   Konflikte gelöst und der Stand in der CI geprüft. Danach die vierzehn Einzel-PRs schließen. #157 ändert den
    Sicherheits-Ratgeber und passt erst mit #143 der Session `team/*` ganz zu dessen Abschnitt 5.
-2. **Einzeln:** in dieser Reihenfolge, weil spätere auf früheren aufbauen: #135, dann #147, dann #152. Die übrigen in
+2. **Einzeln:** in dieser Reihenfolge, weil spätere auf früheren aufbauen: #135, dann #147, dann #152; #139, dann #154. Die übrigen in
    beliebiger Reihenfolge. Dabei entstehen Konflikte in `src/server/api.ts`, `src/server/store.ts`,
    `src/domain/types.ts`, `docs/architecture.md`, `src/content/legal.ts` und drei Testdateien; wie sie zu lösen sind,
    steht in der Beschreibung von #158. Ein Test aus #138 muss nach #147 die Purge-Route aufrufen statt einer beliebigen
@@ -160,8 +160,8 @@ aus B-027.
 
 ## Nächste Schritte
 
-2. Nach dem Merge von #139 und #135: `improve/setup` pushen und als PR stellen, Worktrees und Branches aufräumen.
-3. Die offenen Punkte nach Rang: B-022 (echte Texterkennung im Test, der letzte hohe Befund), B-023 (gleichzeitige
+1. Nach dem Merge von #139 und #135: `improve/setup` pushen und als PR stellen, Worktrees und Branches aufräumen.
+2. Die offenen Punkte nach Rang: B-022 (echte Texterkennung im Test, der letzte hohe Befund), B-023 (gleichzeitige
    Änderungen einer Karte), B-036 (Index für Paar-Abfragen), B-037 (alle neun Sprachen interaktiv prüfen).
-4. Ein zweites Audit mit denselben sieben Rollen, sobald alles gemergt ist: Erst das zeigt, ob die Zahl der Befunde
+3. Ein zweites Audit mit denselben sieben Rollen, sobald alles gemergt ist: Erst das zeigt, ob die Zahl der Befunde
    wirklich gesunken ist.

@@ -8,8 +8,8 @@ den sieben `audit-*.md`.
 
 - **Nichts ist gemergt und nichts ist deployt.** Alles liegt als Pull Request gegen `main` vor. `main` ist unverändert.
 - Aus 64 Befunden der sieben Audits (3 kritisch, 10 hoch, 20 mittel, 31 niedrig) und der Konkurrenzanalyse wurden 42
-  Backlog-Punkte. 22 davon sind in Pull Requests umgesetzt (B-020 nur zu einem Drittel): 17 unabhängig geprüft und
-  freigegeben, 2 vom Orchestrator gelesen, 3 noch nicht freigegeben.
+  Backlog-Punkte. 22 davon sind in Pull Requests umgesetzt (B-020 nur zu einem Drittel): 19 unabhängig geprüft und
+  freigegeben, 2 vom Orchestrator gelesen, 1 (B-042, #154) nach dem Review in Nacharbeit.
 - Alle 3 kritischen und 7 der 10 hohen Befunde sind in freigegebenen Pull Requests behoben. 2 hohe liegen bei der
   parallelen Session `team/*`, 1 hoher ist offen (QA-03: die echte Texterkennung läuft in keinem Test).
 - Der Entwurfs-PR #158 führt dreizehn freigegebene Branches zusammen. Auf diesem Stand: 421 Unit- und API-Tests (419 grün,

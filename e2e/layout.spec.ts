@@ -1169,9 +1169,10 @@ const feedProblems = (page: Page): Promise<string[]> => page.evaluate(() => {
     const person = box('.person'), rail = box('.rail'), cell = box('.hero .cell');
     // The lines themselves: the block about them keeps the rail's strip free as padding.
     const lines = [...screen.querySelectorAll('.who > *')].map((el) => el.getBoundingClientRect());
-    // The ring of light is the hero's ::before, centred on the hero.
+    // The ring of light is the hero's ::before, centred on the hero's content box (below the strip of the rank).
     const hero = screen.querySelector('.hero'), ringSize = hero && screen.classList.contains('waved') ? parseFloat(getComputedStyle(hero, '::before').width) : 0;
-    const centre = hero?.getBoundingClientRect();
+    const outer = hero?.getBoundingClientRect(), strip = hero ? parseFloat(getComputedStyle(hero).paddingTop) : 0;
+    const centre = outer && new DOMRect(outer.left, outer.top + strip, outer.width, outer.height - strip);
     const ring = centre && ringSize ? new DOMRect(centre.left + centre.width / 2 - ringSize / 2, centre.top + centre.height / 2 - ringSize / 2, ringSize, ringSize) : undefined;
     if (person && person.width > innerWidth + 1) out.push(`${name}: the column is ${Math.round(person.width)} wide`);
     if (person && rail && (rail.left < person.left - 1 || rail.right > person.right + 1)) out.push(`${name}: the rail (${Math.round(rail.left)}-${Math.round(rail.right)}) is outside the column (${Math.round(person.left)}-${Math.round(person.right)})`);
@@ -1180,14 +1181,16 @@ const feedProblems = (page: Page): Promise<string[]> => page.evaluate(() => {
     if (lines.some((line) => meets(ring, line) || meets(cell, line))) out.push(`${name}: the picture runs into the lines below it`);
     if (lines.some((line) => meets(line, rail))) out.push(`${name}: the lines run under the rail`);
     if (meets(box('[data-waved]'), box('[data-rank]'))) out.push(`${name}: "said hi" on the rank`);
+    if (meets(box('[data-rank]'), cell) || meets(box('[data-rank]'), ring)) out.push(`${name}: the rank lies on the picture`);
     if (screen.querySelector('[data-shared]') && screen.querySelector('[data-reason]')) out.push(`${name}: a reason line above the shared names repeats them`);
   }
   return out;
 });
 
-test('saying hi back in People keeps the person where they were: "You both said hi" is on the screen and has the keyboard @phone', async ({ browser, request }) => {
+for (const [width, height] of [[390, 844], [320, 568]] as const) {
+test(`saying hi back in People keeps the person where they were: "You both said hi" is on the screen, between the header and the tabs, and has the keyboard (${width} px) @phone`, async ({ browser, request }) => {
   const { key } = await peopleAround(request);
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto(`/#/me?k=${key}`);
   await page.click('.tabs [data-tab="people"]');
@@ -1203,8 +1206,17 @@ test('saying hi back in People keeps the person where they were: "You both said 
   await expect(moment).toBeInViewport();
   await expect(moment.locator('[data-moment-chat]'), 'the keyboard is on "Write", which is on the screen').toBeFocused();
   await expect(page.locator('[data-person]').first().locator('.name'), 'the same person, in the same place').toContainText('Wanda');
+  const room = await page.evaluate(() => ({
+    header: Math.max(...[...document.querySelectorAll('#mine, .feed-lens')].map((el) => el.getBoundingClientRect().bottom)),
+    tabs: document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight,
+    pair: document.querySelector('[data-moment] .pair')?.getBoundingClientRect().top ?? 0,
+    buttons: Math.max(...[...document.querySelectorAll('[data-moment] .fpill')].map((el) => el.getBoundingClientRect().bottom)),
+  }));
+  expect(room.pair, 'the two pictures start below the header\'s search and mark').toBeGreaterThanOrEqual(room.header);
+  expect(room.buttons, 'the buttons end above the tab bar').toBeLessThanOrEqual(room.tabs);
   await context.close();
 });
+}
 
 test('on the narrowest phone the People feed stays inside the screen and nothing lies on anything: picture, ring, rail, lines', async ({ browser, request }) => {
   const { key } = await peopleAround(request);
@@ -1235,6 +1247,8 @@ test('on a wide screen the rail stands at the edge of the person\'s column, a pr
   await page.locator('a[href^="#/p/"]', { hasText: 'Mira' }).first().click();
   await expect(page.locator('[data-profile]')).toBeVisible();
   await expect(page.locator('.tabs [data-tab="people"]'), 'the tab bar stays, People is where one is').toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.tabs [data-tab="people"] .dot'), 'with the dot that says someone said hi, as on the other tabs').toBeVisible();
+  await expect(page.locator('#mine .dot'), 'the own mark does not say it a second time').toHaveCount(0);
   const chips = await page.locator('[data-artists]').evaluate((list) => ({ list: list.getBoundingClientRect().width, shared: [...list.querySelectorAll('li.chip-shared')].map((li) => li.getBoundingClientRect().width) }));
   expect(chips.shared).toHaveLength(3);
   for (const width of chips.shared) expect(width, 'a shared artist is a chip').toBeLessThan(chips.list / 2);
@@ -1253,5 +1267,36 @@ test('the chat header names the twin\'s place in the reader\'s language', async 
   await page.locator('main .btn').first().click();
   // The card was typed in English ("Barcelona, Spain"); a Turkish reader reads the country in Turkish, once.
   await expect(page.locator('.chat-head')).toContainText(MESSAGES.tr.chat.sub(`Barcelona, ${new Intl.DisplayNames(['tr'], { type: 'region' }).of('ES')}`));
+  await context.close();
+});
+
+test('a twin card that names only its place still gets the country in the chat header, trimmed and in the reader\'s language', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  // As a card saved without a country, its place typed with stray spaces: only the answer is changed, not the card.
+  await page.route(ME_LOOK, async (route) => {
+    const response = await route.fetch();
+    const json = (await response.json()) as { entry?: { claim: { country?: string | null; place?: { label: string } | null } } };
+    if (json.entry?.claim.place) { json.entry.claim.country = null; json.entry.claim.place.label = '  Barcelona ,  Spain '; }
+    await route.fulfill({ response, json });
+  });
+  await page.goto(`/tr/#/me?k=${keyA}`);
+  await page.locator('[data-story="skip"]').click();
+  await page.locator('main .btn').first().click();
+  await expect(page.locator('.chat-head')).toContainText(MESSAGES.tr.chat.sub(`Barcelona, ${new Intl.DisplayNames(['tr'], { type: 'region' }).of('ES')}`));
+  await context.close();
+});
+
+test('the people shown right after saving a card have a heading for screen readers, as the People tab does', async ({ browser, request }) => {
+  const { key } = await peopleAround(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.addInitScript((k) => localStorage.setItem('wat.key', k), key);
+  await page.goto('/#/saved');
+  await page.locator('[data-people-yes]').click();
+  await expect(page.locator('[data-feed]')).toBeVisible();
+  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.tabPeople);
+  await expect(page.locator('main h1')).toHaveCount(1);
   await context.close();
 });

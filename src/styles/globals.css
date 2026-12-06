@@ -340,6 +340,7 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .invite { display: grid; gap: 1rem; }
 /* What posting or saving the card did, readable at a glance. */
 .invite .status-live { font-size: 1rem; font-weight: 600; text-align: center; }
+.invite .status-live[data-by-hand] { white-space: pre-line; text-align: start; font-weight: 400; overflow-wrap: anywhere; }
 /* The networks are quiet ghosts under the one main button: a row that wraps, never a row of chips. */
 .invite .nets { gap: 0.5rem; justify-content: center; }
 .invite .nets .btn-line { min-height: 2.5rem; padding: 0 1rem; font-size: 0.86rem; }

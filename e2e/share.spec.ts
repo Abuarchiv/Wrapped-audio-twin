@@ -391,7 +391,10 @@ test('copying for other finders sends no request', async ({ browser, request }) 
   await bare.context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined }));
   await bare.page.goto('/#/me');
   await bare.page.locator('[data-finders-copy]').click();
-  await expect(bare.page.locator('.invite .status-live')).toHaveText(expected.replace(/\s+/g, ' '));
+  // Its lines stay lines, so what is copied by hand pastes as it was written, not as one run-on line.
+  const shown = bare.page.locator('.invite .status-live');
+  await expect(shown).toHaveText(expected.replace(/\s+/g, ' '));
+  expect((await shown.innerText()).split('\n')).toEqual(expected.split('\n'));
   await bare.context.close();
 
   // With the clue side turned off, nothing about the twin is offered here either.

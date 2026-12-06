@@ -86,7 +86,8 @@ export function Invitation({ poster, bare = false, claim, finders = false }: Inv
         {onCard && !cluesOn ? <span data-share-off>{t.shareCluesOff}</span> : <span>{t.shareAdvice}</span>}
       </p>
       {forFinders && <p className="hint" data-finders-note>{t.findersNote} <a className="textlink" href={pagePath(locale, 'audio-twin-finders-compared')}>{t.standGuide}</a></p>}
-      <p className="status-live" aria-live="polite">{status}</p>
+      {/* Without a clipboard the text for other finders is shown to copy by hand: its lines must stay lines. */}
+      <p className="status-live" aria-live="polite" data-by-hand={forFinders !== null && status === forFinders ? true : undefined}>{status}</p>
     </div>
   );
 }

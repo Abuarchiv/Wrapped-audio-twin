@@ -106,7 +106,7 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect(home.headers()['x-content-type-options']).toBe('nosniff');
   expect(home.headers()['x-powered-by']).toBeUndefined();
   for (const file of ['/fonts/anybody.woff2', '/vendor/tesseract/tesseract.min.js']) expect((await request.get(file)).headers()['cache-control'], file).toContain('immutable');
-  for (const file of ['/cities/l.txt', '/cities.txt', '/land.webp', '/brand/mark.png', '/guide-art/audio-twin-profile.svg', '/og/de.jpg', '/icon-192.png']) expect((await request.get(file)).headers()['cache-control'], file).toBe('public, max-age=604800');
+  for (const file of ['/cities/l.txt', '/cities.txt', '/land.webp', '/brand/mark.png', '/guide-art/audio-twin-profile.svg', '/guide-art/de/audio-twin-profile.svg', '/og/de.jpg', '/icon-192.png']) expect((await request.get(file)).headers()['cache-control'], file).toBe('public, max-age=604800');
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);

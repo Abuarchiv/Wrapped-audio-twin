@@ -19,6 +19,8 @@ import { openStore, sqliteDriver } from '../src/server/store.ts';
 import { OG_SIZE, ogHtml, ogLines } from '../scripts/og.ts';
 import { sitemapXml } from '../scripts/prebuild.ts';
 import { allPagePaths, LOCALES, youPath } from '../src/domain/locales.ts';
+import { LEGAL, legalOperator } from '../src/content/legal.ts';
+import { SURE_FACTS } from '../src/domain/match.ts';
 import { UPDATED } from '../src/content/updated.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { pageHash } from './helpers/page-hash.ts';
@@ -216,4 +218,22 @@ test('Link pictures x sitemap: one generator draws the pictures of the pages and
   for (const locale of LOCALES) { assert.ok(youPath(locale).endsWith('/you/')); assert.ok(!allPagePaths().some((p) => p.path === youPath(locale))); }
   // The date of every page is the one its text earned: nothing here is the day of a deploy, and the hash of what is in the sitemap holds.
   for (const [slug, d] of Object.entries(UPDATED)) assert.equal(pageHash(slug as keyof typeof UPDATED), d.hash, `"${slug}": the date and the hash belong to the text`);
+});
+
+// #159 asks for three facts of the person in each direction before a yes is given in advance, and about 8 % of real mutual pairs
+// qualify. Everything that tells a person what the choice does has to say the same in every language, or nobody knows what they switched on.
+test('The yes in advance x its texts: the three facts the code asks for are named by the switch\'s hint and by the privacy text in every language', () => {
+  assert.equal(SURE_FACTS, 3);
+  const three: Record<string, RegExp> = { en: /three/, de: /drei/, es: /tres/, pt: /três/, fr: /trois/, it: /\btre\b/, nl: /drie/, pl: /trzech/, tr: /üç/ };
+  const facts: Record<string, RegExp> = { en: /country or city, age, star sign, listening time, join date/, de: /Land oder Stadt, Alter, Sternzeichen, Hörzeit, Beitrittsdatum/, es: /país o ciudad, edad, signo, hora de escucha, fecha de alta/, pt: /país ou cidade, idade, signo, horário de escuta, data de entrada/, fr: /pays ou ville, âge, signe, moment d’écoute, date d’inscription/, it: /paese o città, età, segno, momento di ascolto, data di iscrizione/, nl: /land of stad, leeftijd, sterrenbeeld, luistertijd, aanmeldingsdatum/, pl: /kraj lub miasto, wiek, znak zodiaku, pora słuchania, data dołączenia/, tr: /ülke ya da şehir, yaş, burç, dinleme zamanı, katılma tarihi/ };
+  for (const locale of LOCALES) {
+    const hint = MESSAGES[locale].advanceHint;
+    assert.match(hint, three[locale]!, `${locale}: the hint names the number of facts`);
+    assert.match(hint, facts[locale]!, `${locale}: the hint names the five kinds of fact`);
+    const privacy = LEGAL[locale].privacy[1](legalOperator(locale));
+    assert.match(privacy, three[locale]!, `${locale}: the privacy text names the number of facts`);
+    assert.match(privacy, facts[locale]!, `${locale}: the privacy text names the five kinds of fact`);
+    // What the hint and the privacy text promise to keep: the chat opens only with the other yes, and the yes can be taken back.
+    assert.ok(privacy.includes('180'), locale);
+  }
 });

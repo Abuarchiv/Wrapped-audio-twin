@@ -188,7 +188,7 @@ export const de: Messages = {
 
   keyTitle: 'Mit deinem Link zurück',
   keyText: 'Füg deinen privaten Link ein. Du hast ihn beim Eintragen gesehen, und deine Suchseite zeigt ihn wieder.',
-  keyMail: 'Aus einer Mail geöffnet? Mails enthalten deinen Link nie: Vom Geheimnis darin speichern wir nur einen Hash, darum können wir ihn nicht in eine Mail schreiben. Öffne deine Suche in dem Browser, in dem du die Karte eingetragen hast, kopiere den Link dort und füge ihn hier ein.',
+  keyMail: 'Aus einer Mail geöffnet? Mails enthalten deinen Link nie: Wir heben ihn selbst nicht auf und können ihn deshalb nicht verschicken. Öffne deine Suche in dem Browser, in dem du die Karte eingetragen hast, kopiere den Link dort und füge ihn hier ein.',
   keyNone: 'Noch keine Karte?',
   keyOpen: 'Suche öffnen',
   keyBad: 'Das sieht nicht wie dein Link aus. Der letzte Teil davon ist 43 Zeichen lang.',

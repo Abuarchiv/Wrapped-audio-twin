@@ -75,7 +75,8 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
   const { entry } = data;
   // A confirmed address is a line; anything short of that is an action: leave an address, send its mail again, or correct it.
   const mailLine = data.mail === 'ok' ? t.mailOn(entry.email ?? '') : t.mailOff;
-  const mailAction = data.mail !== 'ok' && pulse?.mail !== false;
+  // Leaving an address is offered on the Twin tab; here only an address that waits for its confirmation can be sent again or corrected.
+  const mailAction = data.mail != null && data.mail !== 'ok' && pulse?.mail !== false;
   return (
     <section className="home-tab card-admin" aria-labelledby="card-title">
       <h1 className="title" id="card-title" tabIndex={-1} ref={titleRef}>{t.manage}</h1>

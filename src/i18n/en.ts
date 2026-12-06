@@ -193,7 +193,7 @@ export const en = {
 
   keyTitle: 'Back with your link',
   keyText: 'Paste your private link. You saw it when you saved your card, and your search page shows it again.',
-  keyMail: 'Opened this from an email? Emails never carry your link: we keep only a hash of the secret in it, so we cannot write it into a mail. Open your search in the browser where you saved the card, copy the link there and paste it here.',
+  keyMail: 'Opened this from an email? Emails never carry your link: we do not keep it ourselves, so we cannot send it. Open your search in the browser where you saved the card, copy the link there and paste it here.',
   keyNone: 'No card yet?',
   keyOpen: 'Open my search',
   keyBad: 'That does not look like your link. Its last part is 43 characters long.',

@@ -1242,9 +1242,70 @@ test('right after saving, a card that might be the twin comes first, and claimin
   await expect(page.locator('[data-searching] .numeral'), 'before the answer: the cards the search went through, counted').toBeVisible();
   await expect(page.locator('[data-searching] .lede')).toHaveText(MESSAGES.en.searchAmong);
   await expect(page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.candTitle);
-  const card = page.locator('[data-twin-none] .link-card', { hasText: one });
-  await expect(card, 'the other artist of her own connection card is the answer').toContainText(MESSAGES.en.candOwnAsk(one, two));
+  // His card typed Paper Orbit first, hers Neon Heron: the offer shows the one she typed first, and her other one answers.
+  const card = page.locator('[data-twin-none] .link-card', { hasText: two });
+  await expect(card, 'the other artist of her own connection card is the answer').toContainText(MESSAGES.en.candOwnAsk(two, one));
+  // Of what his card says about her, only what she typed herself: her country, age and sign, not the Berlin she left out.
+  await expect(card).toContainText(MESSAGES.en.candEcho);
+  await expect(card.locator('.facts li')).toHaveCount(3);
+  await expect(card, 'a place she did not type').not.toContainText('Berlin');
   await expect(card.locator('input'), 'nothing to type').toHaveCount(0);
+  await card.locator('[data-cand-yes]').click();
+  await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+// Facts of their own for each test below: the site is shared, and cards that say the same about the same person make each
+// other weaker evidence.
+const offeredTo = async (request: APIRequestContext, tag: string, xavi: string[], una: string[], facts: { country: string; place: { label: string; lat: number; lon: number }; age: number; sign: string }): Promise<string> => {
+  const post = async (data: object): Promise<string> => {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, ...data } });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+  await post({ self: { country: 'FR', age: 44 }, claim: { ...facts, link: { artists: xavi } } });
+  return post({ self: { country: facts.country, age: facts.age, sign: facts.sign }, claim: { country: 'FR', age: 50, ...(una.length ? { link: { artists: una } } : {}) } });
+};
+
+test('the check question shows the artist one\'s own card names and asks for the other, whichever way round either card typed the pair', async ({ page, request }) => {
+  const problems = watch(page);
+  const tag = `Q${Date.now().toString(36)}`, one = `${tag} Paper Orbit`, two = `${tag} Neon Heron`;
+  // Xavi typed Neon Heron first. Una typed only Paper Orbit of her connection card, so nothing is filled in: she is shown
+  // Paper Orbit, which she typed, and types the other one.
+  const una = await offeredTo(request, tag, [two, one], [one], { country: 'IT', place: { label: 'Turin', lat: 45.07, lon: 7.69 }, age: 37, sign: 'aries' });
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), una);
+  await page.goto('/#/saved');
+  const card = page.locator('.link-card', { has: page.locator('[data-cand-yes]') });
+  await expect(card).toContainText(MESSAGES.en.candAsk(one));
+  await expect(card, 'the answer is never shown').not.toContainText(two);
+  const input = card.locator('input');
+  await input.fill(`${tag} Lone Star`);
+  await card.locator('[data-cand-yes]').click();
+  await expect(card).toContainText(MESSAGES.en.candWrong);
+  await input.fill(two);
+  await card.locator('[data-cand-yes]').click();
+  await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('a twin who typed no connection card is shown no artist and asked for both, in any order', async ({ page, request }) => {
+  const problems = watch(page);
+  const tag = `P${Date.now().toString(36)}`, one = `${tag} Paper Orbit`, two = `${tag} Neon Heron`;
+  const una = await offeredTo(request, tag, [one, two], [], { country: 'NO', place: { label: 'Bergen', lat: 60.39, lon: 5.32 }, age: 41, sign: 'libra' });
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), una);
+  await page.goto('/#/saved');
+  const card = page.locator('.link-card', { has: page.locator('[data-cand-yes]') });
+  await expect(card).toContainText(MESSAGES.en.candPairAsk);
+  await expect(card, 'neither artist is shown').not.toContainText(one);
+  await expect(card).not.toContainText(two);
+  const [first, second] = [card.locator('input').first(), card.locator('input').nth(1)];
+  // One artist alone is not enough: the button waits for both.
+  await first.fill(two);
+  await expect(card.locator('[data-cand-yes]')).toBeDisabled();
+  await second.fill(`${tag} Lone Star`);
+  await card.locator('[data-cand-yes]').click();
+  await expect(card).toContainText(MESSAGES.en.candPairWrong);
+  await second.fill(one);
   await card.locator('[data-cand-yes]').click();
   await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
   expect(problems).toEqual([]);
@@ -1335,7 +1396,8 @@ test('one-way twin: one page with a card of the twin\'s own connection card and 
     await expect(page.locator(heading), 'one offer of the second kind: the page does not claim a twin').toHaveText(MESSAGES.en.candOneTitle);
     const panels = page.locator('section.panel', { has: page.locator('.link-card') });
     await expect(panels).toHaveCount(2);
-    await expect(panels.nth(0)).toContainText(MESSAGES.en.candOwnAsk(one, two));
+    // The offer shows the artist she typed first, Neon Heron, and her other one answers.
+    await expect(panels.nth(0)).toContainText(MESSAGES.en.candOwnAsk(two, one));
     await expect(panels.nth(0)).not.toContainText(MESSAGES.en.candSongAsk);
     await expect(panels.nth(1)).toContainText(MESSAGES.en.candOneText);
     await expect(panels.nth(1)).toContainText(MESSAGES.en.candSongAsk);

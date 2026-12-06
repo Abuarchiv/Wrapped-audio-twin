@@ -70,10 +70,26 @@ than “lives in Tromsø”. A missing field adds nothing; it is never a contrad
   question is the song Wrapped gifted: the card in the app says it is "selected from your Twin's top tracks" (as in the
   card guide, `src/content/guides/search-en.ts`, read from the app's card in December 2026, not from a Spotify
   statement), so only the person described can name it, from their own listening. Should Spotify gift differently,
-  real one-way twins fail the check more often; a stranger is not helped by it. The offer shows what the card says about
-  them and, for the artist question, the first artist; for the song question nothing of the card's music at all. A
+  real one-way twins fail the check more often; a stranger is not helped by it. The offer shows the person's own basics
+  where the card says the same about them (the matcher's "agrees": the same country, sign, listening time, join month or
+  year, the exact age, a place within 40 km), in the person's own words, and nothing where it says something else or
+  nothing; for the artist question also an artist of the pair, see below; for the song question nothing of the card's music at all. A
+  real twin sees their own facts confirmed, anyone else learns nothing they did not type: showing the card's own values
+  gave a stranger whose card merely shared a listed person's music the twin's facts, and with them a card that mirrored
+  the person's. An offer that agrees on nothing shows only its question. A
   page that carries a song offer reads "a card describes someone like you" and keeps those offers in a panel of their
   own, never under "could this be your twin?". A wrong answer reveals nothing about the other person. Tries are limited to five an hour per person and ten a day per card, whoever asks: a new card costs nothing, so a limit per person alone would not stop a list of names. A real person with a long list of top songs can use up the five tries; the page does not say how long that list is.
+- The public artist of a card stays the one it typed first: the profile, the list, the recognition link, the post and
+  the poster show it, and `givesAway` hides the second. Two twins can type their pair in different orders, so an offer
+  does not take its artist from the offered card. It shows an artist of the pair only where the viewer's own connection
+  card names it too, in the viewer's spelling (the one typed first, if theirs names both), and asks for the other one
+  (`offeredArtist`). Where the viewer's card names neither, it shows no artist and asks for both, in any order
+  (`answersPair`): one of them would be answered from the listed person's profile. Taking the offered card's first artist
+  named, to a card that copied a listed person's public artist, the very artist her profile hides whenever her real twin
+  typed the pair the other way round.
+- Whether the other side's twin search shows a pair is never told to the viewer: a profile opens and a hello is taken
+  whatever that search shows, and the hello reaches the other person like any other, with its mail and in their list,
+  where they can open the sender and say hi back.
 - The one-way offer (`oneWayFits`, `ONE_WAY_OFFERS`): a card with a gifted song whose connection card is not the
   viewer's own is offered when the evidence *without* the comparison of the two connection cards reaches the bar of a
   connection (three matching basics, one rare detail, at most one deviating field), the card points at the viewer
@@ -197,7 +213,7 @@ across instances; connections count by IPv4 address or IPv6 /64.
 | Mails to one mailbox | 10 a day in all (not counting confirmations), 3 a day of them "someone said hi". A hello that the narrow cap refuses uses no slot of the wide one, so a flood of hellos cannot silence "yes", "mutual" or "message"; a mail that fails to send does use its slot, and its mark: that event is not mailed again |
 | What a mailbox is | The address in lower case without a `+tag`; at Gmail and Googlemail also without dots. Other providers keep their dots |
 | Saving a whole card (`PUT /api/me`) | 10 an hour per card |
-| Check-question answers (the second artist or the gifted song) | 5 an hour per person, 10 a day per target card |
+| Check-question answers (the second artist or the gifted song) | 5 an hour per person, 10 a day per target card, counted together for every card that asks |
 | Artist list (`GET /api/artists`) | 120 an hour per connection; the page asks once per visit |
 | Hellos, reports | 30 an hour, 10 a day per person |
 | A photo hides after | 3 reports from cards that were a day old when they reported |
@@ -206,9 +222,23 @@ Not stopped: someone with free cards can still read the people list and the firs
 (a card is one request, and listing is one click), and can lock the check question of a card for a day. The limits make
 both slow; they do not make them impossible. A listed person's own facts and taste are on their profile, so a card can be
 written that describes them as well as any real one-way twin's card does: they see it as a card about them (`inbound`)
-and get the mail for it. From what a list, a profile or a first look shows it cannot be more than that: being found
-from their own card too needs three of their twin's basics or the second connection artist, which none of them shows,
-and such a copy is never beyond doubt. A yes in advance it never gets (see above). They decide about it as about any card.
+and get the mail for it. A list, a profile, a first look or an offer never names the second connection artist or the
+twin's facts, and being found from the person's own card too needs those. A yes in advance it never gets (see above).
+They decide about it as about any card.
+
+Open, as classes:
+
+- **The echo is an oracle for the twin card's basics.** A card that carries a listed person's public artist and genre is
+  offered her card without any guessed fact, and the offer confirms each basic the guessing card states that her card
+  states too. One guessed value per card, so her twin card's basics cost on the order of a hundred cards, about an hour
+  from one connection under the limits above. (Before, one offer showed all of them at once.)
+- **The second artist, one card per guess.** A card that names the public artist with a guess, and says nothing about
+  itself that her card contradicts, is treated as her card treats a real twin who typed as little: with the right guess
+  it is offered her card or connected, with a wrong one not. With the right artist and her real twin away, such a copy
+  becomes a mutual, sure connection and then sees her full twin card, as before this change. A rule that held such cards
+  back from listed people cost real pairs their link or offer on the realistic crowd of `test/stress.test.ts`, so there
+  is none; that test fails on a bar of two basics (a bar of one basic happens to stay green on its seeds).
+- **Response time.** It still tells a right guess from a wrong one, as long as mails go out before the answer.
 
 ### API
 
@@ -227,7 +257,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `POST /api/me/people` | People like you: filtered (`by`), searched (`q`, `country`), 20 at a time (`offset`) |
 | `PUT /api/me/visible` | Switch “Show me to people like me” on or off |
 | `PUT /api/me/advance` | Switch “say yes for me when a card mirrors mine without doubt” on or off. On also covers pairs that wait now; off takes back nothing. It gives no yes for a card that is or was listed |
-| `POST /api/me/hello` | Say hi to someone in the list, hide them for good (`hide: true`), or report them (`report: 'photo' \| 'profile'`: hides like `hide` and stores a row in `flags` for review; ten reports a day per card, then 429 `rate_limited_day`, so the page can say “tomorrow”) |
+| `POST /api/me/hello` | Say hi to someone in the list, hide them for good (`hide: true`), or report them (`report: 'photo' \| 'profile'`: hides like `hide` and stores a row in `flags` for review; ten reports a day per card, then 429 `rate_limited_day`, so the page can say “tomorrow”). A hello reaches the other person also where their own twin search holds the pair: they see the sender in their list then |
 | `POST /api/me/profile` | One person's profile (`pair`), or one's own as others see it (no `pair`): the list entry plus bio, genres, top songs, join date, a rounded distance and of the twin card only the first connection artist; artists and songs that would give away the rest of the connection card or the gifted song are left out |
 | `PUT /api/me/photo` / `DELETE /api/me/photo` | Profile photo: a WebP or JPEG data URL, cropped and re-encoded in the browser (no EXIF), checked to be a whole JPEG or WebP of limited length, every segment but the picture itself and two small colour headers (JFIF, Adobe) cut out of a JPEG, EXIF and XMP out of a WebP; kept in `photos`, outside the card and the snapshot |
 | `POST /api/mail` | Confirm an email address or unsubscribe |

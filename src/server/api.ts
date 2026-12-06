@@ -693,7 +693,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (route === 'POST /api/me/candidate') {
       const b = isRecord(req.body) ? req.body : {};
       const { pair, answer, notMe } = b;
-      if (typeof pair !== 'string' || (notMe !== true && (typeof answer !== 'string' || answer.length > 120))) return error(400, 'invalid', 'pair and answer (or notMe) expected');
+      // An answer is one name of up to 120 characters, or for the question about both artists two on two lines.
+      if (typeof pair !== 'string' || (notMe !== true && (typeof answer !== 'string' || answer.length > 241))) return error(400, 'invalid', 'pair and answer (or notMe) expected');
       const gone = (): ApiResponse => error(404, 'link_gone', 'This card is not offered (any more).');
       const offer = status(u).candidates.find((c) => c.pair === pair);
       if (!offer) return gone();
@@ -702,7 +703,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (!(await store.allowCandidateAnswer(u.id, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
       const x = db.entries.get(other(pair, u.id) ?? '');
       if (x && !(await store.allow(`cand:${x.id}`, ANSWER_TRIES_PER_CARD_DAY, DAY_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
-      if (!x || !answers(x, offer.ask, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
+      if (!x || !answers(x, offer, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
       const st = await decide(u, pair, true, false);
       return st ? reply(200, { correct: true, status: st } satisfies CandidateResponse) : gone();
     }
@@ -719,8 +720,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (pair !== undefined && (typeof pair !== 'string' || pair.length > 200)) return error(400, 'invalid', 'pair expected');
       if (!(await store.allow(`ppl:${u.id}`, PEOPLE_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests. Try again in an hour.');
       const x = pair === undefined ? u : db.entries.get(other(pair, u.id) ?? '');
-      // The twin search of either side can claim the pair: then it belongs there, not here.
-      const profile = x && (pair === undefined || (pairKey(u.id, x.id) === pair && !twinPairs(x).has(pair))) ? profileFor(u, x, await store.hellos(u.id), twinPairs(u), x.id !== u.id && couldDescribe(x, u, statsOf())) : null;
+      // The viewer's own twin search can claim the pair: then it belongs there, not here. The other side's search is not
+      // asked: whether it shows the viewer's card depends on the hidden second artist on both cards, so a profile that went
+      // away there would tell a stranger that the artist their card guessed was right.
+      const profile = x && (pair === undefined || pairKey(u.id, x.id) === pair) ? profileFor(u, x, await store.hellos(u.id), twinPairs(u), x.id !== u.id && couldDescribe(x, u, statsOf())) : null;
       if (!profile || !x) return error(404, 'link_gone', 'This person is not listed (any more).');
       const photo = await store.photo(x.id);
       return reply(200, { ...profile, photo: photo && !photo.hidden ? photo.full : null, ...(x.id === u.id ? { photoHidden: photo?.hidden === true } : {}) });
@@ -782,7 +785,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (report !== undefined && !(await store.allow(`flag:${u.id}`, REPORTS_PER_DAY, DAY_MS, now))) return error(429, 'rate_limited_day', 'Too many reports. Try again tomorrow.');
       const x = db.entries.get(other(pair, u.id) ?? '');
       const gone = (): ApiResponse => error(404, 'link_gone', 'This person is not listed (any more).');
-      if (!x || pairKey(u.id, x.id) !== pair || !listed(u, x, await store.hellos(u.id), twinPairs(u)) || twinPairs(x).has(pair)) return gone();
+      if (!x || pairKey(u.id, x.id) !== pair || !listed(u, x, await store.hellos(u.id), twinPairs(u))) return gone();
       if (hide) {
         if (!(await store.setHello(pair, u.id, 0, now))) return gone();
         if (report !== undefined) await store.flag(pair, u.id, report, now);

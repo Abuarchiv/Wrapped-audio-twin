@@ -53,12 +53,19 @@ const DDL = [
   // A copy of a chat, kept only when someone reported it, for review. Deleted with the retention period.
   'CREATE TABLE IF NOT EXISTS reports (pair TEXT NOT NULL, reporter TEXT NOT NULL, at BIGINT NOT NULL, copy TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS reports_at ON reports (at)',
+  // Saves of a new card that came with a request id, for a day, so that the same save sent again answers with the same
+  // card and key instead of storing a second card. rid and digest are hashes; the key is sealed with the request id, which
+  // only the browser holds (see POST /api/entries). Deleted with the card and by the daily purge.
+  'CREATE TABLE IF NOT EXISTS saves (rid TEXT PRIMARY KEY, id TEXT NOT NULL, sealed TEXT NOT NULL, digest TEXT NOT NULL, at BIGINT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS saves_at ON saves (at)',
 ];
 /** How many messages of one chat are kept and returned: the newest ones. */
 const CHAT_KEEP = 200;
 // Timestamps come from the instances' clocks. This is how far they may drift apart without a reload missing a change.
 const OVERLAP_MS = 120_000;
 const DAY_MS = 86_400_000;
+/** How long a request id of a new card brings back the card it saved: long enough for any retry, short because until then it is as good as the key. */
+export const SAVE_RETRY_MS = DAY_MS;
 /** How often an instance deletes expired rate-limit rows. */
 const PRUNE_MS = 60_000;
 /** Cards deleted per statement when a person deletes theirs; cards the purge deletes per statement. */
@@ -121,6 +128,9 @@ export async function pgDriver(url: string, env: Record<string, string | undefin
 /** One chat message. `seen` is when the other person read it. */
 export interface MessageRow { id: string; pair: string; sender: string; body: string; at: number; seen: number | null }
 
+/** A save of a new card made with a request id: the card it stored, its key sealed with the request id, and a hash of the card. */
+export interface SaveRow { id: string; sealed: string; digest: string }
+
 /** A notification subscription. `ok` is 1 once the address is confirmed; `told` lists the events already sent. */
 export interface MailRow { id: string; email: string; code: string; ok: number; asked: number; told: string }
 
@@ -143,7 +153,19 @@ export interface Store {
   /** Brings the in-memory view up to date and returns it. */
   sync(): Promise<Snapshot>;
   idByToken(tokenHash: string): Promise<string | null>;
-  insert(id: string, tokenHash: string, entry: Entry, now: number): Promise<void>;
+  /**
+   * Returns whether the card was written: false when a card with this id (a save sent again) is already stored, or, with
+   * `rid`, when that request id no longer holds the card (it was deleted meanwhile, see `removeMany`).
+   */
+  insert(id: string, tokenHash: string, entry: Entry, now: number, rid?: string): Promise<boolean>;
+  /**
+   * Takes the request id `rid` (a hash) for this save. A save that holds it from the last `SAVE_RETRY_MS` keeps it: then
+   * that save is returned (with `sealed` empty when its card was deleted), and null when it was taken now. Two saves that
+   * arrive together get one answer between them.
+   */
+  claimSave(rid: string, row: SaveRow, now: number): Promise<SaveRow | null>;
+  /** Gives back a request id this save took and then did not use (the limit refused the card). */
+  releaseSave(rid: string, id: string): Promise<void>;
   update(id: string, entry: Entry, now: number): Promise<void>;
   remove(id: string): Promise<void>;
   /**
@@ -321,6 +343,9 @@ export async function openStore(db: Driver): Promise<Store> {
       const pairs = batch.map(() => 'pair LIKE ? OR pair LIKE ?').join(' OR '), like = batch.flatMap((id) => [`${id}:%`, `%:${id}`]);
       await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
+      // The request ids of these cards stay until their day is over, emptied: the key and the hash of the card go now, and a
+      // save sent again is told the card was deleted instead of bringing it back (`insert` checks this mark).
+      await db.all(`UPDATE saves SET sealed = '', digest = '' WHERE id IN (${marks})`, batch);
       for (const table of ['messages', 'flags', 'hellos', 'verdicts', 'advances']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
       await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
       change((into) => forget(into, new Set(batch)));
@@ -335,11 +360,42 @@ export async function openStore(db: Driver): Promise<Store> {
     sync,
     remove,
     idByToken: async (tokenHash) => (await db.all<{ id: string }>('SELECT id FROM entries WHERE token_hash = ?', [tokenHash]))[0]?.id ?? null,
-    async insert(id, tokenHash, entry, now) {
-      await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?)', [id, tokenHash, JSON.stringify(entry), now, now]);
+    async insert(id, tokenHash, entry, now, rid) {
+      const values = [id, tokenHash, JSON.stringify(entry), now, now];
+      const written = rid === undefined
+        ? await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', values)
+        // Only while the request id still holds the card: a retry that runs into a deletion must not bring the card back.
+        : await db.all("INSERT INTO entries SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE EXISTS (SELECT 1 FROM saves WHERE rid = ? AND id = ? AND sealed <> '') ON CONFLICT DO NOTHING RETURNING id", [...values, rid, id]);
+      if (written.length === 0) {
+        // A save sent again. The one it repeats may have broken right after its INSERT, before the revision moved: move it
+        // now, and read anew, so that this instance and every other one load the card that is there.
+        await bump();
+        cache.rev = -1;
+        return false;
+      }
       change((into) => { into.entries.set(id, tidied({ ...entry, id })); into.created.set(id, now); });
       await bump();
+      return true;
     },
+    async claimSave(rid, row, now) {
+      const since = now - SAVE_RETRY_MS;
+      // Every save clears the ids whose day is over, so a sealed key never outlives its day by more than the next save.
+      await db.all('DELETE FROM saves WHERE at < ?', [since]);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        // One statement takes the id, or leaves it to the save that holds it: requests that arrive together cannot both win.
+        // A hold older than `since` is over and is taken like a free id.
+        const taken = await db.all(
+          'INSERT INTO saves VALUES (?, ?, ?, ?, ?) ON CONFLICT(rid) DO UPDATE SET id = excluded.id, sealed = excluded.sealed, digest = excluded.digest, at = excluded.at WHERE saves.at < ? RETURNING rid',
+          [rid, row.id, row.sealed, row.digest, now, since],
+        );
+        if (taken.length) return null;
+        const held = (await db.all<SaveRow & Row>('SELECT id, sealed, digest FROM saves WHERE rid = ? AND at >= ?', [rid, since]))[0];
+        if (held) return { id: held.id, sealed: held.sealed, digest: held.digest };
+        // The hold ended between the two statements (its card was deleted): try again.
+      }
+      throw new Error('A request id could not be taken');
+    },
+    async releaseSave(rid, id) { await db.all('DELETE FROM saves WHERE rid = ? AND id = ?', [rid, id]); },
     async update(id, entry, now) {
       await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ?', [JSON.stringify(entry), now, id]);
       change((into) => { into.entries.set(id, { ...entry, id }); });
@@ -381,6 +437,7 @@ export async function openStore(db: Driver): Promise<Store> {
       }
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
+      await db.all('DELETE FROM saves WHERE at < ?', [Date.now() - SAVE_RETRY_MS]); // a request id is kept for its day only
       return ids.size;
     },
     // The same guarded upsert as a slot in allowCandidateAnswer: the row is written only if the last run is old enough.

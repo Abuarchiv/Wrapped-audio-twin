@@ -506,6 +506,8 @@ test('every field to type or pick in has text of at least 16 px, so an iPhone do
 
   for (const name of ['lang', 'f-self-country', 'f-self-age', 'key-in', 'card-bio', 'ppl-q', 'data-chat-input']) expect([...seen], `the walk met ${name}`).toContain(name);
   expect(small, 'fields with text under 16 px').toEqual([]);
+});
+
 test('a key link on a throttled network shows a loading mark while the app starts', async ({ browser, request }) => {
   const tag = `Wait${Date.now()}`;
   const saved = await request.post('/api/entries/', { data: { alias: 'Waiting', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 62 }, claim: { country: 'NZ', age: 76, link: { artists: [`${tag} One`, `${tag} Two`] } } } });

@@ -178,7 +178,8 @@ export interface CandidateResponse { correct: boolean; status: Status }
 export interface MailActionResponse { state: 'ok' | 'stopped' }
 
 /** Stable machine-readable error codes. The browser translates the ones a person can run into. */
-export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'rate_limited_day' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'internal';
+/** `conflict`: a request id came again with another card (the browser then names its draft anew). */
+export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'rate_limited_day' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'conflict' | 'internal';
 export interface ErrorResponse { error: string; code: ErrorCode }
 
 /**

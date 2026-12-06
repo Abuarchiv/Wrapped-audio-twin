@@ -14,7 +14,6 @@ import { forgetCarried, ownFacts, peekCarried } from '../client/recognition.ts';
 import { MAX_SCAN_IMAGES, loadProgress, parseSummary, parseWrapped, scanImages, scanMegabytes, slowConnection, stopLoading, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
-import { pointsElsewhere } from '../domain/chat.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { AreaField, CheckField, FieldLabel, SelectField, TextField } from './fields.tsx';
@@ -212,10 +211,9 @@ export function Flow(props: FlowProps) {
   };
   const store = async (card: Draft): Promise<void> => {
     // Whatever the server would refuse for its length or range is named here, with the field, in the reader's language.
+    // This includes a name with a link, handle or number. The profile text is not edited in this form, so it is not judged here.
     const long = limitProblem(card, t);
-    if (long) { setError(long.text); setErrorPath(long.path); return; }
-    // The server refuses these too: the name and the profile text are read by strangers, so no link, handle or number goes in them.
-    if (pointsElsewhere(card.alias) || pointsElsewhere(card.bio)) { setError(t.chat.refused); return; }
+    if (long) { setError(long.text); setErrorPath(long.path); document.getElementById(fieldId(long.path))?.focus(); return; }
     setError('');
     setErrorPath(null);
     setBusy(true);

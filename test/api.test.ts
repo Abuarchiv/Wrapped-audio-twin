@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createApi } from '../src/server/api.ts';
+import { MIN_PLACE } from '../src/domain/stand.ts';
 import { openStore, sqliteDriver } from '../src/server/store.ts';
 import type { Store } from '../src/server/store.ts';
 import { startApi } from './helpers/api-server.ts';
@@ -79,6 +80,24 @@ test('API: a valid key whose card this instance has not loaded is told to try ag
     // A key nobody knows is still refused for good.
     const unknown = await s.call<ErrorResponse>('GET', '/api/me', undefined, 'x'.repeat(43));
     assert.equal(unknown.code, 401);
+  } finally {
+    await s.close();
+  }
+});
+
+test('API: a bio stored before the filter grew stricter does not block saving the card, which does not edit it', async () => {
+  const s = await startApi();
+  try {
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, bio: 'night owl' })).json;
+    const { id, ...entry } = [...(await s.store.sync()).entries.values()][0]!;
+    await s.store.update(id, { ...entry, bio: 'call 0151/2345/67/89' }, Date.now()); // as an older filter let it in
+    // The edit form sends back the bio it loaded; the server keeps the stored one and judges only what the form edits.
+    assert.equal((await s.call('PUT', '/api/me', { ...ANA, alias: 'Ana B', bio: 'call 0151/2345/67/89' }, token)).code, 200);
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.deepEqual([me.entry.alias, me.entry.bio], ['Ana B', 'call 0151/2345/67/89']);
+    const refused = await s.call<ErrorResponse>('PUT', '/api/me', { ...ANA, alias: '0151/2345/67/89' }, token);
+    assert.equal(refused.code, 400);
+    assert.match(refused.json.error, /Name/, 'a number in the name is refused and named');
   } finally {
     await s.close();
   }
@@ -263,6 +282,29 @@ test('Artists: the spellings that at least five cards name, for everybody alike,
   }
 });
 
+test('Pulse: a map dot rests on as many cards as a country, and its strength does not count them', async () => {
+  const s = await startApi();
+  const cells = async (): Promise<PulseResponse['cells']> => (await s.call<PulseResponse>('GET', '/api/pulse')).json.cells;
+  const fjord = { ...ANA, self: { ...ANA.self, country: 'IS', place: { label: 'Ísafjörður', lat: 66.07, lon: -23.13 } } };
+  try {
+    for (let i = 0; i < MIN_PLACE - 1; i++) await s.call('POST', '/api/entries', ANA);
+    assert.deepEqual(await cells(), [], `${MIN_PLACE - 1} cards near Berlin make no dot`);
+    await s.call('POST', '/api/entries', ANA);
+    assert.deepEqual(await cells(), [[12.5, 52.5, 1]], 'Berlin (13.4, 52.52) becomes the cell centre');
+    for (let i = 0; i < 4; i++) await s.call('POST', '/api/entries', ANA);
+    assert.deepEqual(await cells(), [[12.5, 52.5, 1]], 'more cards, the same dot');
+    for (let i = 1; i < MIN_PLACE; i++) {
+      await s.call('POST', '/api/entries', fjord);
+      assert.deepEqual(await cells(), [[12.5, 52.5, 1]], `${i} card(s) in a quiet cell show nowhere`);
+    }
+    await s.call('POST', '/api/entries', fjord);
+    // Seven cards near Berlin, three near Ísafjörður: the dots come west to east, not fullest first.
+    assert.deepEqual(await cells(), [[-22.5, 67.5, 1], [12.5, 52.5, 1]]);
+  } finally {
+    await s.close();
+  }
+});
+
 test('Pulse: public data is only a count and coarse 5° cells, never an entered place', async () => {
   const s = await startApi();
   try {
@@ -271,7 +313,7 @@ test('Pulse: public data is only a count and coarse 5° cells, never an entered 
     assert.match(pulse.headers.get('vercel-cdn-cache-control') ?? '', /s-maxage=300/, 'the counter may be served by the CDN');
     assert.equal((await s.call('GET', '/api/me')).headers.get('cache-control'), 'no-store', 'nothing personal ever is');
     assert.equal(pulse.json.entries, 1);
-    assert.deepEqual(pulse.json.cells, [[12.5, 52.5, 0.7]]); // Berlin (13.4, 52.52) becomes the cell centre
+    assert.deepEqual(pulse.json.cells, [], 'one card makes no dot: a cell shows from as many cards as a country does');
     assert.equal(pulse.json.mail, false, 'no delivery route configured: the site offers no email field');
     assert.doesNotMatch(JSON.stringify(pulse.json), /Berlin|ana@|13\.4/);
     assert.deepEqual([pulse.json.stand.day, pulse.json.stand.countries, pulse.json.stand.places, pulse.json.stand.artists, pulse.json.stand.sign], [1, 1, [], [], null], 'one card is counted, never described');

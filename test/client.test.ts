@@ -417,6 +417,8 @@ test('a field the server would refuse is named by what the form calls it, so the
     assert.equal(problem({ genre: 'g'.repeat(81) })?.text, t.errLong(t.linkGenre, 80), `${locale}: a genre`);
     assert.equal(problem({}, { songs: `Fine – Song\n${'s'.repeat(241)}` })?.path, 'self.songs', `${locale}: one long line in a list`);
     assert.equal(limitProblem({ ...withClaim({}), alias: 'a'.repeat(41) }, t)?.path, 'alias', `${locale}: the name`);
+    assert.deepEqual(limitProblem({ ...withClaim({}), alias: '0151/2345/67/89' }, t), { path: 'alias', text: `${t.alias}: ${t.chat.refused}` }, `${locale}: a number in the name is named with its field`);
+    assert.equal(limitProblem({ ...withClaim({}), bio: '0151/2345/67/89' }, t), null, `${locale}: the profile text is not edited in this form, so it does not stop it`);
     assert.equal(problem({ shared: '99', age: '17' }, {}, ['claim.age'])?.path, 'claim.age', `${locale}: only the asked fields count`);
     assert.equal(limitProblem(withClaim({ place: 'Lisbon', age: '33', shared: '50', plays: '100000', a1: 'Neon Heron', a2: 'Paper Orbit' }, { age: '110' }), t), null, `${locale}: the limits themselves are fine`);
     // Each step names its own fields before it lets the person on.

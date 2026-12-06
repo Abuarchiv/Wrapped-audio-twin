@@ -120,7 +120,7 @@ export interface Status {
 
 export type MailState = 'ok' | 'asked' | 'limit' | 'failed' | null;
 
-/** `[longitude, latitude, strength]` of a 5° cell centre. */
+/** `[longitude, latitude, strength]` of a 5° cell centre that holds at least `MIN_PLACE` cards (src/domain/stand.ts). The strength is always 1: it stays in the answer for readers that expect three numbers. */
 export type PulseCell = [number, number, number];
 /**
  * The public state of the search, as totals no single card can be read from: cards added in the last day and week,

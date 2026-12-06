@@ -87,4 +87,10 @@ test('the bio is optional, at most 160 characters, without control characters', 
   assert.equal(normalizeEntry({ ...ANA, bio: 'x'.repeat(160) }).bio?.length, 160);
   refused({ ...ANA, bio: 'x'.repeat(161) }, /Bio/);
   refused({ ...ANA, bio: 42 }, /Bio/);
+  // Strangers read the name and the bio before anyone said hi: a number to call stays out however its groups are split.
+  for (const number of ['0151,2345,6789', '+49 151 / 2345 / 6789', '0151_2345_6789']) {
+    refused({ ...ANA, bio: `call me ${number}` }, /Bio/);
+    refused({ ...ANA, alias: number }, /Name/);
+  }
+  assert.equal(normalizeEntry({ ...ANA, bio: 'Rated it 9/10, 52,340 minutes in 2026' }).bio, 'Rated it 9/10, 52,340 minutes in 2026');
 });

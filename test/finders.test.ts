@@ -223,6 +223,8 @@ test('safety guide: the self-check names files that exist, the header the site s
     for (const model of models) assert.ok(exists(`public/vendor/tesseract/lang/${model}`), `${at}: ${model} exists`);
     assert.ok(named.includes('cities.txt') && exists('public/cities.txt') && scan.includes(`'/cities.txt'`), `${at}: cities.txt is loaded and exists`);
     assert.ok(named.includes('where/') && named.includes('blob:'), `${at}: names the short request and the pictures the browser makes itself`);
+    // The list is not complete without the site's own page files and the logo of the card: they are named as a group, and are this site's too.
+    assert.ok(named.includes('_next/') && exists('public/brand/mark-badge.png'), `${at}: says that page files under _next/ and a small logo appear as well`);
     assert.ok(tab[locale].every((name) => html.includes(name)), `${at}: the tab is called ${tab[locale].join(' / ')}`);
     assert.match(html, /F12/, `${at}: how to open the developer tools`);
     assert.match(html, /Cmd \+ Option \+ I/, `${at}: and on a Mac`);
@@ -243,6 +245,18 @@ test('safety guide: the self-check names files that exist, the header the site s
     const imprint = LEGAL[locale].imprint[1](legalOperator(locale));
     assert.ok(OPERATOR.name && imprint.includes(OPERATOR.name) && imprint.includes(OPERATOR.email), `${at}: the legal notice names the operator and an email address`);
   }
+  // The phone step: offline reading fails only the very first time, because public/sw.js keeps none of the reading tool, and works
+  // on later visits because the browser keeps /vendor/ for good. The section says both; a change to either header turns this red.
+  const { default: config } = await import('../next.config.ts');
+  const vendor = (await config.headers?.() ?? []).find((rule) => rule.source.endsWith('/vendor/:path*'))?.headers.find((h) => h.key === 'cache-control')?.value;
+  assert.equal(vendor, 'public, max-age=31536000, immutable', 'the reading tool is kept by the browser after the first time');
+  assert.doesNotMatch(source('public/sw.js'), /vendor/, 'the service worker does not fetch the reading tool ahead of time');
+  const later: Record<(typeof LOCALES)[number], RegExp> = {
+    en: /very first time on a device.*keeps it/, de: /allerersten Mal auf einem Gerät.*behält dein Browser es/, es: /primera vez en un dispositivo.*la guarda/,
+    pt: /primeiríssima vez num aparelho.*a guarda/, fr: /toute première fois sur un appareil.*le garde/, it: /primissima volta su un dispositivo.*lo conserva/,
+    nl: /allereerste keer op een apparaat.*bewaart je browser het/, pl: /pierwszym razem na danym urządzeniu.*zachowuje/, tr: /ilk seferde.*saklar/,
+  };
+  for (const locale of LOCALES) assert.match(section(locale), later[locale], `${locale} self-check: offline fails only the very first time, the browser keeps the tool after that`);
   // The chat filter refuses what the section says it refuses, and lets a plain message through.
   assert.ok(exists('src/domain/chat.ts'), 'src/domain/chat.ts exists');
   const { checkMessage } = await import('../src/domain/chat.ts');

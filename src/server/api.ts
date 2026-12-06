@@ -262,7 +262,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     const trySend = async (mail: Parameters<Mailer>[0]): Promise<boolean> => {
       let ok = true;
       try { await send(mail); } catch (e) { ok = false; console.error(e instanceof Error ? e.message : e); }
-      await store.mailSent(ok);
+      // The count is for the owner only: a database that fails here must not fail a request whose mail already went out.
+      await store.mailSent(ok).catch((e: unknown) => console.error(e instanceof Error ? e.message : e));
       return ok;
     };
 

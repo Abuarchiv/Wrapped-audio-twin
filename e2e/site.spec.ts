@@ -765,7 +765,8 @@ test('the feed: a person\'s profile opens from the name, the card flips to what 
   await expect(profile.locator('[data-stats]'), 'Lisbon to Porto, about 274 km, in steps of 50').toContainText(en.profDistance(300));
   const twin = profile.locator('[data-twin]');
   await expect(twin.locator('h2')).toHaveText(en.profLooking);
-  await expect(twin).toContainText('Japan');
+  await expect(twin, 'of the twin card only the first connection artist').toContainText('Rui Twin One');
+  await expect(twin, 'never the twin\'s facts beside Rui\'s own').not.toContainText('Japan');
   await expect(profile.locator('[data-artists] li.shared')).toHaveCount(2);
   await expect(profile.locator('[data-genres] li')).toHaveCount(2);
   await expect(profile).not.toContainText('@e2e-rui');

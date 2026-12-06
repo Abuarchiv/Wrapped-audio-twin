@@ -55,9 +55,10 @@ export const discCells = (r = 104): Cell[] => MARK.map(() => ({ x: 0, y: 0, r })
 const SWARM: readonly (readonly [x: number, y: number, r: number])[] = [
   [0.1, 0.3, 26], [0.88, 0.25, 34], [0.17, 0.74, 30], [0.84, 0.71, 22], [0.045, 0.53, 16], [0.955, 0.49, 18], [0.3, 0.17, 14], [0.7, 0.83, 20],
 ];
-// On a narrow screen the middle belongs to the text: there the cells keep to the edges and the corners.
+// On a narrow screen the middle belongs to the text: there the cells keep to the edges and the corners. The two at the sides
+// stand above and below the band of the big number and the first lines, half outside the screen: level with it they covered a digit.
 const SWARM_NARROW: typeof SWARM = [
-  [0.05, 0.2, 20], [0.95, 0.15, 28], [0.03, 0.5, 14], [0.98, 0.46, 16], [0.08, 0.93, 24], [0.93, 0.9, 18], [0.3, 0.09, 12], [0.7, 0.07, 15],
+  [0.05, 0.2, 20], [0.95, 0.15, 28], [0, 0.3, 14], [1, 0.68, 16], [0.08, 0.93, 24], [0.93, 0.9, 18], [0.3, 0.09, 12], [0.7, 0.07, 15],
 ];
 // Held sideways the top corners belong to the header, "Pause" and "Skip" (a bead under "Skip" read as a button with a ball on it), and the middle to the text.
 const SWARM_SIDEWAYS: typeof SWARM = [
@@ -91,7 +92,7 @@ export const SHORT_HOME = 720;
  * over it (the drawing of the card under the hook took the room that the mark had at 568 px).
  */
 export const homeScene = (s: Shots, plateTop?: number): FieldTarget => {
-  const natural = { ...s.hero, ...(s.m && s.H < SHORT_HOME ? { cy: s.H * 0.2, cs: s.hero.cs * 0.65 } : {}) };
+  const natural = { ...s.hero, low: TEXT_LOW, ...(s.m && s.H < SHORT_HOME ? { cy: s.H * 0.2, cs: s.hero.cs * 0.65 } : {}) };
   if (plateTop === undefined) return shown('you', { ...natural, cells: MARK });
   // The label and the hook are as tall as the language makes them (five lines of German, three of English), and they stand at the bottom: the mark gets
   // the room between the top row and the label, centred in it, and gives way where there is none (320 x 568 in German).
@@ -100,6 +101,23 @@ export const homeScene = (s: Shots, plateTop?: number): FieldTarget => {
   const cs = Math.min(natural.cs, room / (MARK_UP + MARK_DOWN));
   return shown('you', { ...natural, cs, cy: TOP_ROW + (room - (MARK_UP + MARK_DOWN) * cs) / 2 + MARK_UP * cs, cells: MARK });
 };
+/**
+ * How much of the rings the bottom half keeps where the line and the buttons stand there (the first and the last screen):
+ * a breath of them, so the picture stays a ripple, while the small line under the headline no longer runs over a bright ring.
+ */
+const TEXT_LOW = 0.3;
+/**
+ * An object that reaches `up` units above its centre and `down` below it, kept clear of the text under it, which starts at `top`
+ * (window pixels, with its screen filling the window). Where the object already ends above the text it stays as it is. On a
+ * short screen it moves into the room between the top row and the text and shrinks to fit; shrunk to less than half it would
+ * be a speck, and is left out.
+ */
+function clearOf(at: { cy: number; cs: number }, top: number | undefined, up: number, down: number): { cy: number; cs: number; cshow?: number } {
+  if (top === undefined || at.cy + down * at.cs <= top - MARK_GAP) return at;
+  const room = top - MARK_GAP - TOP_ROW, cs = Math.min(at.cs, room / (up + down));
+  if (cs < at.cs / 2) return { ...at, cshow: 0 };
+  return { cs, cy: TOP_ROW + (room - (up + down) * cs) / 2 + up * cs };
+}
 /** The mark's extent above and below its centre, in its own units (see MARK: the top bead and the lowest). */
 const MARK_UP = 172, MARK_DOWN = 166;
 /** The top row of the page (the way back, the count, the mark) is about this tall; the label sits this far under the mark. */
@@ -126,11 +144,16 @@ export function momentScene(s: Shots, moment: Moment): FieldTarget {
 const FINALE_GAP = 210;
 /** From this much of the way on, the two are one. */
 export const FINALE_ONE = 0.82;
-/** The last screen: two bodies that scrolling pulls together (`p` from 0 to 1) until they are one. */
-export function finaleScene(s: Shots, p: number): FieldTarget {
-  if (p >= FINALE_ONE) return shown('match', { ...s.hero, cells: discCells(), hole: 30, blend: 12 });
+/**
+ * The last screen: two bodies that scrolling pulls together (`p` from 0 to 1) until they are one. `plateTop` is where its line
+ * starts (window pixels): on a short screen the bodies keep above it.
+ */
+export function finaleScene(s: Shots, p: number, plateTop?: number): FieldTarget {
+  // The one disc reaches 104 units from its centre; the two bodies a little less, and they are placed as the disc is, so nothing jumps when they meet.
+  const at = { ...s.hero, ...clearOf(s.hero, plateTop, 104, 104) };
+  if (p >= FINALE_ONE) return shown('match', { ...at, low: TEXT_LOW, cells: discCells(), hole: 30, blend: 12 });
   const gap = (s.m ? 0.6 : 1) * FINALE_GAP * (1 - p / FINALE_ONE) + 52;
-  return shown('twin', { ...s.hero, rings: 0, heat: 1, wrap: 'arcs', cells: pairCells(gap), hole: 0, blend: 30 });
+  return shown('twin', { ...at, rings: 0, heat: 1, wrap: 'arcs', cells: pairCells(gap), hole: 0, blend: 30 });
 }
 /** The very first picture: the cells come in from the edges and gather into the mark. */
 export const introScene = (s: Shots): FieldTarget => shown('you', { ...s.hero, cells: swarmCells(s, s.hero.cx, s.hero.cy, s.hero.cs), flood: 1, calm: 0.6 });
@@ -178,15 +201,15 @@ export function lookingScene(s: Shots, stage: Stage, cellsY: number): FieldTarge
 /** The height the cells need in the page for `meScene`. */
 export const meCellsHeight = (s: Shots, stage: Stage): number => Math.round(346 * meCellsSize(s, stage) + (stage === 0 ? 28 : 56));
 
-/** One picture of the match story. */
-export function storyScene(s: Shots, story: Story, cells: 'far' | 'near' | 'one' | 'swarm' | 'small' | 'none'): FieldTarget {
+/** One picture of the match story. `top` is where the screen's heading starts (window pixels): the small bodies keep above it. */
+export function storyScene(s: Shots, story: Story, cells: 'far' | 'near' | 'one' | 'swarm' | 'small' | 'none', top?: number): FieldTarget {
   const { hero } = s;
   // The avatars or the covers of the page stand where the bodies would: only the rings and their light.
   if (cells === 'none') return shown(story, { ...hero, cshow: 0 });
   if (cells === 'swarm') return shown(story, { ...hero, rings: 0, warp: 1, glow: 0, cy: s.H * 0.5, cells: swarmCells(s, hero.cx, s.H * 0.5, hero.cs), hole: 0, drift: 3.2 });
   if (cells === 'one') return shown(story, { ...hero, cells: discCells(), hole: 30, blend: 12 });
-  // Next to a list of facts the bodies move up and shrink.
-  if (cells === 'small') return shown(story, { ...hero, low: 0, calm: 0.3, cy: s.H * (s.m ? 0.17 : 0.2), cs: hero.cs * 0.42, cells: pairCells(118), hole: 0, blend: 30 });
+  // Next to a list of facts the bodies move up and shrink. They reach about 92 units above and below their centre.
+  if (cells === 'small') return shown(story, { ...hero, low: 0, calm: 0.3, ...clearOf({ cy: s.H * (s.m ? 0.17 : 0.2), cs: hero.cs * 0.42 }, top, 92, 92), cells: pairCells(118), hole: 0, blend: 30 });
   if (cells === 'far') return shown(story, { ...hero, rings: 0, echo: 1, cells: pairCells(s.m ? 118 : 190), hole: 0, blend: 30 });
   return shown(story, { ...hero, cells: pairCells(92), hole: 0, blend: 30 });
 }

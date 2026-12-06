@@ -14,6 +14,15 @@ import { StandMoments } from './Pulse.tsx';
 // Only the very first picture after loading the page opens out of the colour.
 let opened = false;
 
+/** Where the label of the first screen starts, in page coordinates. Laid out, not drawn: the entrance moves the plate by a transform, and that is not meant. */
+function plateTop(root: HTMLElement | null): number | undefined {
+  const plate = root?.querySelector<HTMLElement>('.frame .plate');
+  if (!plate?.offsetParent) return undefined;
+  let y = 0;
+  for (let n: HTMLElement | null = plate; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+  return y;
+}
+
 export interface HomeStoryProps {
   /** Files hover over the window. */
   over: boolean;
@@ -41,6 +50,17 @@ export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
     stage.story('match');
     stage.show(dropScene(stage.shots()));
   }, [stage, layout, over]);
+  // The mark stands in the room above the label, and the label's height depends on the language and on the font that has loaded by now:
+  // when it changes, the mark follows.
+  useEffect(() => {
+    const plate = root.current?.querySelector('.frame .plate');
+    if (!plate) return;
+    const refit = (): void => { if (opened && !over && scrollY < innerHeight / 2) stage.show(homeScene(stage.shots(), plateTop(root.current))); };
+    const watcher = new ResizeObserver(refit);
+    watcher.observe(plate);
+    void document.fonts?.ready.then(refit);
+    return () => watcher.disconnect();
+  }, [stage, layout, over]);
   // Cookieless funnel count: only the event name is sent, nothing about the person.
   const countStart = (): void => {
     if (started.current) return;
@@ -66,7 +86,7 @@ export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
           story="you" className="frame"
           scene={(s) => {
             if (!opened) { opened = true; stage.show(introScene(s), { snap: true }); }
-            return homeScene(s);
+            return homeScene(s, plateTop(root.current));
           }}
         >
           <div className="plate" hidden={over}>

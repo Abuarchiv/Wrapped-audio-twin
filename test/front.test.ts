@@ -117,3 +117,17 @@ test('on a short phone the mark keeps to the top and shrinks, so the hook and th
   // The mark is about 346 units tall: its lower edge stays above the line where the hook starts (a fifth of the screen under it).
   assert.ok((top.cy ?? 0) + 173 * (top.cs ?? 0) < small.H * 0.3, 'its lower edge stays in the top third');
 });
+
+test('the mark stands in the room above the label, whatever height the language gives the label, and is left out where there is none', async () => {
+  const { homeScene, shots } = await import('../src/client/scenes.ts');
+  for (const [W, H, plateTop] of [[390, 844, 321], [390, 844, 395], [1440, 900, 351], [375, 667, 195], [360, 640, 199]] as const) {
+    const scene = homeScene(shots({ W, H }), plateTop);
+    // The mark reaches 166 units under its centre.
+    assert.ok((scene.cy ?? 0) + 166 * (scene.cs ?? 0) <= plateTop - 12 + 0.5, `${W} x ${H}, label at ${plateTop}: the mark ends above the label`);
+    assert.ok((scene.cy ?? 0) - 172 * (scene.cs ?? 0) >= 57, 'and starts under the top row');
+    assert.equal(scene.cshow, 1);
+  }
+  assert.equal(homeScene(shots({ W: 320, H: 568 }), 101).cshow, 0, 'English at 320 x 568 leaves a speck of room: left out too');
+  assert.equal(homeScene(shots({ W: 320, H: 568 }), 76).cshow, 0, 'five lines of German at 320 x 568 leave no room: no mark rather than a mark under the words');
+  assert.equal(homeScene(shots({ W: 390, H: 844 })).cy, shots({ W: 390, H: 844 }).hero.cy, 'unmeasured, the picture is the old one');
+});

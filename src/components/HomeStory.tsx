@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../client/api.ts';
-import { FINALE_ONE, dropScene, finaleScene, homeScene, introScene } from '../client/scenes.ts';
+import { FINALE_ONE, dropScene, finaleScene, homeScene, introScene, readingScene } from '../client/scenes.ts';
 import { useApp } from './app-context.ts';
 import { Words } from './CountUp.tsx';
 import { prefersReducedMotion } from './hooks.ts';
@@ -122,6 +122,8 @@ function Finale({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
   const [one, setOne] = useState(false);
+  // True once the last screen has scrolled up past the line where moments take the stage (see Moment).
+  const gone = useRef(false);
   useEffect(() => {
     let raf = 0;
     const follow = (): void => {
@@ -129,6 +131,12 @@ function Finale({ children }: { children: ReactNode }) {
       if (!box || box.top > innerHeight * 0.58) return;
       // Once the last screen stops standing still, the one body leaves with it: it stayed behind and lay under the buttons.
       stage.field.offsetY = Math.max(0, innerHeight - box.bottom);
+      // The invitation and the questions below it are text from top to bottom: the rings calm down to those of a reading page.
+      // Only the rings change (and the pointer stops being a cell that would lie on the words), so the body keeps leaving with its
+      // screen; scrolling back, the moment shows its own scene again.
+      const past = box.bottom < innerHeight * 0.58;
+      if (past && !gone.current) { const { ink, ...calm } = readingScene(); void ink; stage.field.set({ ...calm, free: 0 }); }
+      gone.current = past;
       if (box.bottom < 0) return;
       const p = Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - innerHeight)));
       progress.current = p;
@@ -140,13 +148,22 @@ function Finale({ children }: { children: ReactNode }) {
     return () => { cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); };
   }, [stage]);
   useEffect(() => {
-    if (!one) return;
-    stage.field.beat(1.3);
-    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([14, 60, 22]); // browsers refuse to vibrate before the first tap
+    // The moment has just shown the scene of its new colour, and showing a scene puts the picture back on the window: when the
+    // screen had already begun to leave, the body would stay behind on the line until the next scroll.
+    const raf = requestAnimationFrame(() => {
+      const box = ref.current?.getBoundingClientRect();
+      if (box) stage.field.offsetY = Math.max(0, innerHeight - box.bottom);
+    });
+    if (one) {
+      stage.field.beat(1.3);
+      if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([14, 60, 22]); // browsers refuse to vibrate before the first tap
+    }
+    return () => cancelAnimationFrame(raf);
   }, [stage, one]);
   return (
     <div className="finale" ref={ref}>
-      <Moment story={one ? 'match' : 'twin'} scene={(s) => finaleScene(s, progress.current)} className="frame">
+      {/* The line's top within the screen that stands still, which is its place in the window: on a short screen the bodies keep above it. */}
+      <Moment story={one ? 'match' : 'twin'} scene={(s) => finaleScene(s, progress.current, ref.current?.querySelector<HTMLElement>('.plate')?.offsetTop)} className="frame">
         {/* Keyed, so the line arrives again when the two have become one. */}
         <div className="plate" key={String(one)}>
           <Words className="say" text={one ? t.r5 : t.r4} />

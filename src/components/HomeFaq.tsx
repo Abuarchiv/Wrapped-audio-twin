@@ -19,7 +19,8 @@ export function HomeFaq({ folded = false }: { folded?: boolean }) {
       {faq.faq.map(({ q, a, more }) => (
         <div key={q}>
           <h3>{q}</h3>
-          <p>{a}{more && <>{' '}<Link className="textlink" href={`/${more[0]}/`} locale={locale}>{more[1]}</Link></>}</p>
+          {/* Folded, the guide list at the end links every guide: a link after the answer would be the same one twice. */}
+          <p>{a}{more && !folded && <>{' '}<Link className="textlink" href={`/${more[0]}/`} locale={locale}>{more[1]}</Link></>}</p>
         </div>
       ))}
       {folded && <p className="home-guides">{GUIDE_LINKS.map((guide) => <Link key={guide} className="textlink" href={`/${guide}/`} locale={locale}>{t.guideNav[guide]}</Link>)}</p>}

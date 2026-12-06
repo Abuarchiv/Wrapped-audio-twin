@@ -659,7 +659,7 @@ test('no twin: two people who share artists find each other in the People feed, 
   await expect(first).toHaveCount(1);
   await expect(first.locator('.name')).toContainText('Elif');
   await expect(first.locator('[data-shared] span:not(.with)')).toHaveText(['E2E Lantern', 'E2E Harbour']);
-  await expect(first.locator('[data-reason]')).toHaveText(en.pplRowArtist('E2E Lantern'));
+  await expect(first.locator('[data-reason]'), 'the shared names are listed: no line above them repeats the first').toHaveCount(0);
   await expect(first.locator('[data-open]'), 'no profile before showing oneself').toHaveCount(0);
   const gate = b.locator('[data-ask]');
   await expect(gate.locator('[data-ask-title]')).toHaveText(en.gateTitle);
@@ -775,7 +775,7 @@ test('the feed: a person\'s profile opens from the name, the card flips to what 
   await expect(twin.locator('h2')).toHaveText(en.profLooking);
   await expect(twin, 'of the twin card only the first connection artist').toContainText('Rui Twin One');
   await expect(twin, 'never the twin\'s facts beside Rui\'s own').not.toContainText('Japan');
-  await expect(profile.locator('[data-artists] li.shared')).toHaveCount(2);
+  await expect(profile.locator('[data-artists] li.chip-shared')).toHaveCount(2);
   await expect(profile.locator('[data-genres] li')).toHaveCount(2);
   await expect(profile).not.toContainText('@e2e-rui');
   await expect(profile.locator('[data-hi]'), 'one button').toHaveCount(1);

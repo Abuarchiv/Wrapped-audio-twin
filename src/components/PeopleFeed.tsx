@@ -223,6 +223,10 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   });
   if (gate && gateAt >= people.length) screens.push(<GateScreen key="gate" listed={listed} busy={busy} people={people} onShow={show} />);
   return (
+    <>
+    {/* The People tab and the people after saving a card both open here. The feed takes the keyboard (the arrow keys
+        move it), so the heading is there to be found, not focused. */}
+    <h1 className="sr">{t.tabPeople}</h1>
     <div className={tabs ? 'feed with-tabs' : 'feed'} ref={feed} tabIndex={0} role="region" aria-label={t.tabPeople} data-people data-feed onKeyDown={onKey}>
       {lead?.(people)}
       {data !== null && people.length === 0 && !listed && !q && <GateScreen listed={false} busy={busy} people={people} title={t.gateEmptyTitle} onShow={show} />}
@@ -249,6 +253,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
       {(data !== null || status !== '') && tail}
       <p className="status-live feed-status" aria-live="polite">{status}</p>
     </div>
+    </>
   );
 }
 

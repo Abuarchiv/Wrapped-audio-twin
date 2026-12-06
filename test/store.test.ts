@@ -238,9 +238,11 @@ test(`Store (${backend}): every change of the cards or the verdicts moves the re
     };
     await moved('a new card', () => store.insert(id, `h-${id}`, card('R'), Date.now()));
     await moved('a changed card', () => store.update(id, card('R2'), Date.now()));
+    await moved('the other card of the pair', () => store.insert(other, `h-${other}`, card('B'), Date.now()));
     await moved('a verdict', () => store.setVerdict(pair, id, 1, 1, Date.now()));
     await moved('a yes in advance', () => store.setVerdict(pair, other, 1, 1, Date.now(), true));
     await moved('a deleted card', () => store.remove(id));
+    await store.remove(other);
   } finally { await store.close(); }
 });
 
@@ -384,8 +386,15 @@ test(`Store (${backend}): writes that arrive after a card was deleted leave noth
     assert.equal(await store.confirmMail(`c-${id}`), null);
     assert.equal(await store.askMail(id, 'a@example.org', `c-${id}`), null);
     await store.addMessage({ id: `m-${id}`, pair, sender: other, body: 'are you there', at: now, seen: null });
+    assert.equal(await store.setVerdict(pair, other, 1, 1, now), false, 'a yes about the deleted card');
+    assert.equal(await store.setVerdict(pair, other, 1, 1, now, true), false, 'a yes in advance');
+    assert.equal(await store.setHello(pair, other, 1, now), false);
+    await store.flag(pair, other, 'profile', now);
     assert.equal(await store.mail(id), null);
     assert.equal((await store.messages(pair)).length, 0);
+    assert.equal((await store.sync()).verdicts.has(`${pair}|${other}`), false);
+    assert.equal((await store.hellos(other)).size, 0);
+    assert.deepEqual(await store.flags(other), []);
   } finally {
     await store.remove(other);
     await store.close();

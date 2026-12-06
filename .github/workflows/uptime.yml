@@ -34,3 +34,12 @@ jobs:
             echo "::error::The last purge run finished $(jq -r '((now * 1000 - .purge.at) / 3600000 | floor)' health.json) hours ago; $(jq -r '.purge.due' health.json) cards are past their 180 days."
             exit 1
           }
+      # The mails are how a twin hears to come back. An expired mail key or a blocked sender domain only writes log lines;
+      # this counts the mails that failed since the last one that went out. Checked also when the purge check failed.
+      - name: Mails go out
+        if: ${{ !cancelled() }}
+        run: |
+          jq -e '(.mail.failedInARow | type) == "number" and .mail.failedInARow < 3' health.json > /dev/null || {
+            echo "::error::$(jq -r '.mail.failedInARow' health.json) mails in a row failed to send; see the function logs for the mailer's error."
+            exit 1
+          }

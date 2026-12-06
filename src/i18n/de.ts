@@ -634,7 +634,7 @@ export const de: Messages = {
     genres: 'Genres auf den meisten Karten',
     typical: 'So sieht eine typische Karte aus',
     medianAge: 'Typisches Alter',
-    note: 'Nur Summen: Ein Land erscheint ab 3 Karten, ein Artist oder Genre ab 5.',
+    note: 'Nur Summen: Ein Land erscheint ab 3 Karten, ein Künstler oder Genre ab 5.',
     rowCards: 'Karten in der Suche',
     rowNew: 'Neu in 24 Stunden',
     rowPairs: 'Gefundene Paare',

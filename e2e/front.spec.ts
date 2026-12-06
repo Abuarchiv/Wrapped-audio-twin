@@ -6,7 +6,8 @@ const tries = (locale: 'en' | 'de'): string => new Intl.NumberFormat(locale).for
 
 for (const [width = 390, height = 844] of [[390, 844], [320, 568]]) {
   test(`the first screen at ${width} x ${height} draws what to bring and what comes out, and both buttons stay in view`, async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    // The positions are measured, not the entrance: the screen rises into place for about a second, and a measurement taken at the start sees it a hundred pixels low.
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const foreign: string[] = [];
     page.on('request', (request) => { if (!request.url().startsWith('http://localhost') && !/^(data|blob):/.test(request.url())) foreign.push(request.url()); });

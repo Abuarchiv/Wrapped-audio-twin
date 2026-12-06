@@ -482,9 +482,6 @@ main[data-view='story'] { min-height: 100svh; }
    invisibly over it. Its own text is 16 px, because iPhone Safari zooms into the page when a field with smaller text is
    tapped. The list itself is drawn by the device. */
 .legal .lang { position: relative; display: inline-flex; align-items: center; padding: 0.6rem 0; color: var(--dim); cursor: pointer; }
-.legal .lang > span { display: grid; }
-.legal .lang > span > span { grid-area: 1 / 1; visibility: hidden; }
-.legal .lang > span > [data-on] { visibility: visible; }
 .legal .lang select { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; border: 0; opacity: 0; appearance: none; font-size: 16px; cursor: pointer; }
 .legal .lang:has(:focus-visible) { outline: 2px solid var(--story); outline-offset: 3px; border-radius: 6px; box-shadow: var(--focus-halo); }
 .legal select option { background: var(--raise); color: var(--ink); }
@@ -508,6 +505,11 @@ main[data-view='story'] ~ .legal, main:has(> .story) ~ .legal { display: none; }
 .guide .row { margin-top: 1.6rem; }
 .guide .title { max-width: 15em; margin-bottom: 1.4rem; font-size: clamp(1.7rem, 1.2rem + 2vw, 2.6rem); line-height: 1.06; }
 .guide h2 { margin-top: 2.6rem; font-size: 1.22rem; }
+/* The other guides, at the end: set apart from the last answer by air and a line, one link per item, no bullets and no dots between them. */
+.guide .more { margin-top: 2.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.guide .more ul { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.95rem; line-height: 1.35; margin: 0; padding: 0; list-style: none; }
+.guide .more li { max-width: none; padding: 0; }
+.guide .more .textlink { display: inline-block; padding: 0.25rem 0; } /* 24 px high at least: a target of its own (WCAG 2.5.8) */
 /* Steps are counted in the numeral voice. */
 .guide ol { gap: 0; padding-left: 0; list-style: none; counter-reset: step; margin: 1rem 0 1.4rem; }
 .guide ol > li { position: relative; max-width: none; padding: 0.95rem 0 0.95rem 3.6rem; border-top: 1px solid var(--line); counter-increment: step; }
@@ -555,24 +557,30 @@ main[data-view='story'] ~ .legal, main:has(> .story) ~ .legal { display: none; }
 
 /* Original illustrations for the screenshot checklist. */
 .guide .clue-art { display: block; width: min(100%, 40rem); height: auto; margin: 0.75rem 0 1.25rem; }
-/* The comparison of finder sites is a table where there is room. On a phone each row becomes a block that names its columns, so nothing scrolls sideways. This site's row is the only one with a ground. */
-.legal-page.finders { max-width: 68rem; }
+/* The comparison of finder sites keeps the reading column of every guide. Where the window has room for eight columns (German needed 950 px), the table
+   alone leaves the column, centred on it; anywhere narrower each site is one line that opens to its facts, so the page stays a few screens long on a phone.
+   Margins, not a transform, move the table: the guides' rise animation owns the transform. This site's row is the only one with a ground. */
+.finders .table-wrap { display: none; }
 .finders-table { width: 100%; margin: 1rem 0 0.7rem; border-collapse: collapse; font-size: 0.9rem; line-height: 1.4; }
 .finders-table caption { padding-bottom: 0.7rem; color: var(--dim); font-size: 0.85rem; text-align: left; }
 .finders-table th, .finders-table td { padding: 0.75rem 0.7rem; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
 .finders-table thead th { border-top: 0; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 0.78rem; font-weight: 600; }
 .finders-table tbody th { min-width: 12rem; color: var(--ink); font-weight: 700; overflow-wrap: break-word; } /* a host name stays whole: it breaks only when there is no room at all */
-.finders-table .seen { display: block; margin-top: 0.2rem; color: var(--mute); font-size: 0.75rem; font-weight: 400; }
-.finders-table tr.us { background: var(--raise); }
-/* The grey of the other rows is 4.15:1 on the lighter ground of our own row: the date there takes the lighter grey (WCAG 1.4.3). */
-.finders-table tr.us .seen { color: var(--dim); }
-@media (max-width: 68rem) { /* below this the nine-language header row no longer fits without scrolling sideways (German, at 897 px, needed 950) */
-  .finders-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .finders-table, .finders-table caption, .finders-table tbody, .finders-table tr, .finders-table th, .finders-table td { display: block; }
-  .finders-table tr { padding: 0.9rem 0.7rem; border-top: 1px solid var(--line); }
-  .finders-table th, .finders-table td { padding: 0.25rem 0; border: 0; }
-  .finders-table tbody th { min-width: 0; }
-  .finders-table td::before { content: attr(data-label); display: block; color: var(--mute); font-size: 0.74rem; }
+.finders-table tr.us, .finders-list .us { background: var(--raise); }
+.finders-list { margin: 1rem 0 0.7rem; border-bottom: 1px solid var(--line); font-size: 0.9rem; line-height: 1.4; }
+.finders-list .caption { padding-bottom: 0.7rem; color: var(--dim); font-size: 0.85rem; }
+.finders-list details { border-top: 1px solid var(--line); }
+.finders-list summary { padding: 0.6rem 0.7rem; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.finders-list summary:focus-visible { outline: 2px solid var(--story); outline-offset: -2px; }
+.finders-list summary b { font-weight: 700; }
+/* The lighter grey: the darker one is 4.15:1 on the ground of our own row (WCAG 1.4.3). */
+.finders-list .gist, .finders-list dt { color: var(--dim); font-size: 0.78rem; }
+.finders-list dl { display: grid; gap: 0.55rem; padding: 0 0.7rem 0.9rem; }
+.finders-list dd { margin: 0; }
+.finders-list dd .textlink { padding: 0; }
+@media (min-width: 68rem) {
+  .finders .table-wrap { display: block; width: min(68rem, 100vw - 2.5rem); margin-left: calc((100% - min(68rem, 100vw - 2.5rem)) / 2); }
+  .finders-list { display: none; }
 }
 .notify { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .notify .row .input { flex: 1 1 16rem; min-width: 0; }
@@ -1308,8 +1316,15 @@ main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-c
   .flow.notwin .ask { justify-items: start; margin-top: 0.2rem; padding-top: 0.6rem; }
   .quick-form { justify-items: stretch; width: 100%; }
 }
-/* The footer's one line on a phone: 12 px type with 44 px targets needs the gaps a little tighter. */
-@media (max-width: 30rem) { .legal { column-gap: 0.7rem; } }
+/* The footer's one line on a phone, in all nine languages: 44 px targets with tighter gaps, and below 26rem type that
+   shrinks with the screen (French and Turkish need 333 px at 12 px). Only on the narrowest phones does a long language
+   still break, and then it breaks centred, the pills rounded (see the 26rem rules above). */
+@media (max-width: 30rem) { .legal { column-gap: 0.5rem; padding-inline: 0.75rem; } }
+@media (max-width: 26rem) {
+  .legal { justify-content: center; }
+  .legal a, .legal .lang { font-size: min(0.75rem, 2.9vw); }
+  main[data-view='home'] ~ .legal, main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { column-gap: 0.5rem; padding-inline: 0.6rem; }
+}
 /* Between phone and desktop the tab bar in the middle of the top row would lie over the name next to the mark: the mark alone is enough there. */
 @media (max-width: 60rem) { body:has(.tabs) .mark { padding-left: 0.35rem; } body:has(.tabs) .mark span { display: none; } }
 
@@ -1383,6 +1398,8 @@ html[data-app] body::after {
 .guide .invite { margin-top: 2.4rem; }
 .invite-say { margin: 0 0 0.4rem; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 128%; font-size: 1.22rem; line-height: 1.25; }
 .guide .invite .row { margin-top: 0; }
+/* In a guide the invitation's words stand flush left, so its links do too. */
+.guide .invite .nets { justify-content: flex-start; }
 
 /* ---------- Large text on a narrow screen: what the first screen, the bar and the invitation were built without #153's fixes ---------- */
 /* A grid track is as wide as its widest word unless told it may shrink, and so is a grid item: at 200% text the headline, the row with

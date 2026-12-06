@@ -48,7 +48,8 @@ test('below the first screen: the stress test number from the build, the invitat
 
 test('the match guide says how many pairs of strangers the test tried and the live count so far; every guide ends with the invitation, in its language', async ({ page }) => {
   await page.goto('/audio-twin-match/');
-  await expect(page.locator('article')).toContainText(MESSAGES.en.front.proof.say(tries('en')));
+  // A heading there, so without the sentence's period.
+  await expect(page.locator('article h2').filter({ hasText: tries('en') })).toHaveText(MESSAGES.en.front.proof.say(tries('en')).replace(/\.$/, ''));
   await expect(page.locator('article [data-live-line]')).toContainText(/^(So far .*cards.*)?$/);
   await expect(page.locator('[data-share-end] a[data-net]')).toHaveCount(4);
   await page.goto('/de/audio-twin-faq/');

@@ -145,3 +145,17 @@ test('the screen of artists names each artist once, the proof does not repeat th
   expect(new Set(hrefs).size, 'no guide is linked twice').toBe(hrefs.length);
   await context.close();
 });
+
+test('while every card is new, the count is not said twice: no "37 new cards" under "37 cards are looking"', async ({ page }) => {
+  await page.route('**/api/pulse/', async (route) => {
+    const real = (await (await route.fetch()).json()) as { stand: Record<string, unknown> };
+    await route.fulfill({ json: { ...real, entries: 37, stand: { ...real.stand, day: 37, latest: Date.now() - 120_000 } } });
+  });
+  for (const path of ['/', '/#/pulse']) {
+    await page.goto(path);
+    const count = page.locator('.m-count');
+    await expect(count.locator('h2'), path).toHaveText(MESSAGES.en.state.waiting(37));
+    await expect(count, path).not.toContainText(MESSAGES.en.state.newDay(37));
+    await expect(count.locator('.lede'), `${path}: the time of the newest card still stands there`).toBeVisible();
+  }
+});

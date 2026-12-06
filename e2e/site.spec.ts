@@ -615,7 +615,7 @@ async function listedCard(request: APIRequestContext, alias: string, extra: obje
   const res = await request.post('/api/entries/', { data: {
     alias, lang: 'en', consent: { adult: true, store: true },
     self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: ['E2E Lantern', 'E2E Harbour', `${alias} Own`], genres: ['e2e folk'] },
-    claim: { country: 'JP', age: 70, link: { artists: [`${alias} Twin One`, `${alias} Twin Two`] } },
+    claim: { country: 'JP', age: 70, link: { artists: [`${alias} Twin One`, `${alias} Twin Hidden`] } },
     ...extra,
   } });
   expect(res.status()).toBe(201);
@@ -752,7 +752,7 @@ test('the feed: a person\'s profile opens from the name, the card flips to what 
   // The card turns around: what Rui looks for, and whether Sana could be it.
   await rui.locator('[data-flip]').click();
   await expect(rui.locator('.flipcard.on')).toContainText('Rui Twin One');
-  await expect(rui.locator('.flipcard.on'), 'never the second connection artist').not.toContainText('Rui Twin Two');
+  await expect(rui.locator('.flipcard.on'), 'never the second connection artist').not.toContainText('Rui Twin Hidden');
   await rui.locator('.flipcard .fpill').click();
 
   await rui.locator('[data-open]').click();
@@ -1080,11 +1080,12 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
       }),
     };
   }, run);
-  // Someone who listens alike is already listed.
+  // Someone who listens alike is already listed: they share the connection artist anyone may see, of "One" and "Two" the
+  // later in the alphabet (`pairSides`), which stands in for the artists of a card made from screenshots alone.
   const tag = `${(page.viewportSize()?.width ?? 1280) < 600 ? 'Phone' : 'Desk'}${run}`;
   const listed = await page.request.post('/api/entries/', { data: {
     alias: 'Quick Listener', contact: '', lang: 'en', consent: { adult: true, store: true }, visible: true,
-    self: { country: 'PT', age: 31, artists: [`Quick ${tag} One`] }, claim: { country: 'JP', age: 70 },
+    self: { country: 'PT', age: 31, artists: [`Quick ${tag} Two`] }, claim: { country: 'JP', age: 70 },
   } });
   expect(listed.status()).toBe(201);
   await page.context().clearCookies();
@@ -1154,7 +1155,7 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   await expect(page.locator('[data-twin-none] [data-invite]')).toHaveText(MESSAGES.en.postCard);
   await expect(page.locator('[data-twin-none] [data-poster-clues]'), 'only the card, no switch').toHaveCount(0);
   await page.click('[data-people-yes]');
-  await expect(page.locator('[data-feed] .screen').first(), 'the first person shares the artist of the connection card').toContainText(`Quick ${tag} One`);
+  await expect(page.locator('[data-feed] .screen').first(), 'the first person shares the connection artist anyone may see').toContainText(`Quick ${tag} Two`);
   await expect(page.locator('[data-feed] [data-ask]'), 'yes already listed this card: no second question').toHaveCount(0);
   expect(problems).toEqual([]);
 });
@@ -1163,7 +1164,7 @@ test('this device keeps every card it made, and a wiped browser storage gets the
   const card = (alias: string, artist: string) => ({
     alias, contact: '', lang: 'en', consent: { adult: true, store: true },
     self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, artists: [`${artist} Own`], genres: ['e2e folk'] },
-    claim: { country: 'JP', age: 70, link: { artists: [`${artist} Twin One`, `${artist} Twin Two`] } },
+    claim: { country: 'JP', age: 70, link: { artists: [`${artist} Twin One`, `${artist} Twin Hidden`] } },
   });
   // page.request shares the browser's cookies, like the form does.
   const make = async (alias: string): Promise<string> => {

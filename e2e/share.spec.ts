@@ -41,7 +41,7 @@ async function senderCard(request: APIRequestContext, tag: string, claim: Record
 }
 const berlinTwin = (tag: string): Record<string, unknown> => ({
   country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 28, sign: 'leo', listen: 'evening', joined: { y: 2019, m: 6 },
-  link: { artists: [`${tag} First`, `${tag} Secret`], shared: 4, genre: 'indie' },
+  link: { artists: [`${tag} First`, `${tag} A Secret`], shared: 4, genre: 'indie' },
 });
 
 /** A browser of its own that records what the canvas is asked to write (the poster's words) and every request that leaves the site. */
@@ -92,7 +92,7 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   for (const net of [whatsapp.searchParams.get('text'), reddit.searchParams.get('title'), x.searchParams.get('text')]) expect(net).toContain(MESSAGES.de.shareWanted);
   expect(reddit.searchParams.get('url')).toBe(link);
   expect(x.searchParams.get('url')).toBe(link);
-  for (const secret of [`${tag} Secret`, `${tag} Own`, 'Porto', `Sender ${tag}`, key]) expect(`${link} ${text} ${Object.values(hrefs).join(' ')}`, `${secret} stays off`).not.toContain(secret);
+  for (const secret of [`${tag} A Secret`, `${tag} Own`, 'Porto', `Sender ${tag}`, key]) expect(`${link} ${text} ${Object.values(hrefs).join(' ')}`, `${secret} stays off`).not.toContain(secret);
   // What the sender sees in their own language: why the words are German, and the advice on posting safely.
   await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.en.shareLangNote('Deutsch'));
   await expect(sender.page.locator('[data-share-note]')).toContainText(MESSAGES.en.shareAdvice);
@@ -118,8 +118,8 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   const facts = twin.page.locator('[data-recognise] .facts .v');
   await expect(facts).toHaveText(['Berlin, Deutschland', '28', MESSAGES.de.signs[4] ?? '', MESSAGES.de.listens[2] ?? '', 'Juni 2019']);
   await expect(twin.page.locator('[data-rec-hop]')).toContainText(MESSAGES.de.storyHop(`${tag} First`));
-  await expect(twin.page.locator('main'), 'the second artist is the proof, it is not on the page').not.toContainText(`${tag} Secret`);
-  expect(await twin.page.content(), 'nor anywhere in the document').not.toContain(`${tag} Secret`);
+  await expect(twin.page.locator('main'), 'the second artist is the proof, it is not on the page').not.toContainText(`${tag} A Secret`);
+  expect(await twin.page.content(), 'nor anywhere in the document').not.toContain(`${tag} A Secret`);
   expect(twin.toServer.filter((line) => line.includes('/api/') && /Berlin|First|Secret/.test(line)), 'nothing of the clues was sent to the server').toEqual([]);
   expect(await pulse(), 'and no row was stored for the question').toBe(before);
 
@@ -143,7 +143,7 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   await twin.page.selectOption('#f-claim-sign', 'taurus');
   await twin.page.click('#next');
   await twin.page.fill('#f-claim-a1', `${tag} First`);
-  await twin.page.fill('#f-claim-a2', `${tag} Secret`);
+  await twin.page.fill('#f-claim-a2', `${tag} A Secret`);
   await twin.page.click('#next');
   await twin.page.click('#next');
   await expect(twin.page.locator('#f-self-country')).toHaveValue('DE');
@@ -202,7 +202,7 @@ test('someone who says "That\'s me" without being the twin saves a card that fin
   const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key2}` } })).json()) as { entry: { self: { joined: { y: number; m: number | null } } }; status: { links: unknown[] } };
   expect(me.entry.self.joined, 'the year came from the link, the month did not').toEqual({ y: 2019, m: null });
   expect(me.status.links, 'no card of anyone is shown to them').toEqual([]);
-  expect(JSON.stringify(me.status), 'least of all the second artist').not.toContain(`${tag} Secret`);
+  expect(JSON.stringify(me.status), 'least of all the second artist').not.toContain(`${tag} A Secret`);
   const sender = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { status: { links: unknown[] } };
   expect(sender.status.links, 'and the sender sees nobody they could take for their twin').toEqual([]);
   await stranger.context.close();
@@ -259,7 +259,7 @@ test('"Not me" says thanks and offers the normal way in, and a hostile or empty 
 
 test('a twin in a country with none of our languages gets English, whatever the sender reads', async ({ browser, request }) => {
   const tag = `J${Date.now().toString(36)}`;
-  const key = await senderCard(request, tag, { country: 'JP', place: { label: 'Tokyo', lat: 35.7, lon: 139.7 }, age: 40, sign: 'virgo', link: { artists: [`${tag} First`, `${tag} Secret`] } });
+  const key = await senderCard(request, tag, { country: 'JP', place: { label: 'Tokyo', lat: 35.7, lon: 139.7 }, age: 40, sign: 'virgo', link: { artists: [`${tag} First`, `${tag} A Secret`] } });
   const sender = await visit(browser, 'de-DE', key);
   await sender.page.goto('/de/#/me');
   await expect(sender.page.locator('[data-nets]')).toBeVisible();
@@ -268,7 +268,7 @@ test('a twin in a country with none of our languages gets English, whatever the 
   const text = new URL(await sender.page.locator('[data-net="telegram"]').getAttribute('href') ?? '').searchParams.get('text') ?? '';
   expect(text).toContain(MESSAGES.en.shareWanted);
   expect(text).toContain('Tokyo');
-  expect(text).not.toContain(`${tag} Secret`);
+  expect(text).not.toContain(`${tag} A Secret`);
   await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.de.shareLangNote('English'));
   await expect(sender.page.locator('[data-poster]')).toBeEnabled();
   expect(await sender.drawn()).toContain(MESSAGES.en.storyCall);

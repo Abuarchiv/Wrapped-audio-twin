@@ -80,9 +80,9 @@ export interface Link {
     /** The yes was given by the choice made in advance, not by a tap on this pair. Always set by the server; absent counts as false. */
     early?: boolean;
   };
-  /** `open`: the other person said yes and is open to be contacted. */
+  /** `open`: the other person said yes and is open to being contacted. */
   them: { confirm: 0 | 1 | null; open: boolean };
-  /** Both said yes and both are open to be contacted: the chat is open. */
+  /** Both said yes and both are open to being contacted: the chat is open. */
   connected: boolean;
   /**
    * The strongest class of pair: found in both directions, the two connection cards name the same two artists and

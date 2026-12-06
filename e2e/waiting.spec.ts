@@ -45,9 +45,10 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
   // The honest odds, and the way into the private comparison.
   const glance = page.locator('[data-pulse-glance]');
   await expect(glance.locator('[data-odds]')).toContainText(en.standOdds);
-  // The guide that compares the finders exists on the site, so the advice links to it.
-  await expect(glance.locator('[data-odds] a')).toHaveText(en.standGuide);
-  await expect(glance.locator('[data-odds] a')).toHaveAttribute('href', '/audio-twin-finders-compared/');
+  // The guide that compares the finders is linked once on the page, under the card to post, not again beside the odds.
+  await expect(page.locator(`main a[href="/audio-twin-finders-compared/"]`)).toHaveCount(1);
+  await expect(page.locator('[data-finders-note] a')).toHaveText(en.standGuide);
+  await expect(glance.locator('a[href="/audio-twin-finders-compared/"]')).toHaveCount(0);
   await expect(glance.locator('.k', { hasText: en.state.rowPairs })).toBeVisible();
   // The way into the private comparison is one sentence right below what waits, before the card to post.
   const way = page.locator('[data-compare-way]');
@@ -132,7 +133,7 @@ test('what waits for an answer comes first: a hello before the card to post, and
 
 test.describe('a twin waits for the answer', () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  test('the decision is on the first screen of a phone, the facts follow it, and the card to post comes after it', async ({ page, request }) => {
+  test('the decision is on the first screen of a phone, the facts follow it, and nothing to post is left', async ({ page, request }) => {
     // Values no other test uses, so that no other card can be a possible twin here and push the answer down.
     const place = (label: string, lat: number, lon: number) => ({ label, lat, lon });
     const ana = await create(request, { alias: 'Wait Ana', self: { country: 'LU', place: place('Luxembourg', 49.61, 6.13), age: 52, sign: 'aries', listen: 'morning', joined: { y: 2011, m: 2 }, artists: ['Waitrue Trueno', 'Waitrue Kacey'], genres: ['waitrue folk'] }, claim: { country: 'MT', place: place('Valletta', 35.9, 14.51), age: 48, sign: 'libra', listen: 'afternoon', joined: { y: 2012, m: 3 }, link: { artists: ['Waitrue Trueno', 'Waitrue Kacey'], shared: 5, genre: 'Waitrue Folk' } } });
@@ -143,8 +144,8 @@ test.describe('a twin waits for the answer', () => {
     await expect(page.locator('.story')).toHaveCount(0);
     await expect(page.locator('[data-yes]')).toBeInViewport();
     expect(await top(page, '[data-yes]'), 'before the evidence').toBeLessThan(await top(page, '.link-card .facts'));
-    // What the search offers is still there, below the decision and not before it.
-    expect(await top(page, '.panel.share'), 'the card to post after the decision').toBeGreaterThan(await top(page, '[data-yes]'));
+    // What a lonely search offers (a card to post, the odds, the distance) is gone: the twin is here.
+    await expect(page.locator('.panel.share, [data-pulse-glance], [data-far]')).toHaveCount(0);
     await expect(page.locator('[data-surer]'), 'a twin waits for the answer: nothing else is asked').toHaveCount(0);
   });
 

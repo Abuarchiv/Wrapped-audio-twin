@@ -470,3 +470,20 @@ test('the note about pictures that could not be opened does not need a verb or n
   assert.ok(!MESSAGES.es.scanSkipped(1, 2).includes('pudieron'));
   assert.ok(!MESSAGES.fr.scanSkipped(1, 2).includes('pas pu'));
 });
+
+test('the note about pictures that could not be opened says "this picture" for one of one and "none" for all, not "1 of 1"', () => {
+  const tail = { en: ' Screenshots saved as PNG or JPEG always work.', de: ' Screenshots als PNG oder JPEG funktionieren immer.' };
+  assert.equal(MESSAGES.en.scanSkipped(1, 1), `This picture could not be opened.${tail.en}`);
+  assert.equal(MESSAGES.en.scanSkipped(3, 3), `None of the pictures could be opened.${tail.en}`);
+  assert.equal(MESSAGES.en.scanSkipped(2, 5), `2 of 5 pictures could not be opened.${tail.en}`);
+  assert.equal(MESSAGES.de.scanSkipped(1, 1), `Das Bild ließ sich nicht öffnen.${tail.de}`);
+  assert.equal(MESSAGES.de.scanSkipped(3, 3), `Keines der Bilder ließ sich öffnen.${tail.de}`);
+  assert.equal(MESSAGES.de.scanSkipped(2, 5), `2 von 5 Bildern ließen sich nicht öffnen.${tail.de}`);
+  assert.equal(MESSAGES.de.scanSkipped(1, 5), `1 von 5 Bildern ließ sich nicht öffnen.${tail.de}`);
+  assert.match(MESSAGES.nl.scanSkipped(1, 4), /^1 van de 4 afbeeldingen kon niet/);
+  assert.match(MESSAGES.es.scanSkipped(2, 4), /^No se pudieron abrir 2 de 4/);
+  assert.match(MESSAGES.it.scanSkipped(1, 4), /aprire 1 immagine su 4/);
+  for (const locale of Object.keys(MESSAGES) as (keyof typeof MESSAGES)[]) {
+    for (const [n, of] of [[1, 1], [2, 2]] as const) assert.ok(!MESSAGES[locale].scanSkipped(n, of).includes(`${n}`), `${locale}: ${n} of ${of} is said without the numbers`);
+  }
+});

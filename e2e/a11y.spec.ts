@@ -187,10 +187,12 @@ test('every view has a title of its own, and something that waits is said aloud 
     await page.evaluate((h) => { location.hash = h; }, hash);
     await expect(page, hash).toHaveTitle(`${waits ? '(1) ' : ''}${title} · Wrapped Audio Twin`);
   };
-  await open('#/people', `${en.tabPeople} · ${en.mine}`, true);
-  await open('#/messages', `${en.tabMessages} · ${en.mine}`, true);
+  // Each tab is named as the tab bar names it: one view, one name.
+  await open('#/people', en.tabPeople, true);
+  await open('#/messages', en.tabMessages, true);
+  await open('#/me', en.tabTwin, true);
   await open('#/card', en.manage, true);
-  await open('#/people', `${en.tabPeople} · ${en.mine}`, true); // switching back and forth does not lose the count
+  await open('#/people', en.tabPeople, true); // switching back and forth does not lose the count
   await open('#/add', en.qPick);
   await open('#/key', en.keyTitle);
   await open('#/compare', en.cmpTitle);
@@ -308,18 +310,20 @@ test('a key press never takes the focus under the tab bar of a phone: the end of
   }
 });
 
-test('the date of our own row in the comparison of finders is readable: 4.5 to 1 at least', async ({ page }) => {
+test('the grey words of our own line in the comparison of finders are readable: 4.5 to 1 at least', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ['/audio-twin-finders-compared/', '/de/audio-twin-finders-compared/']) {
     await page.goto(path);
-    const ratio = await page.locator('.finders-table tr.us .seen').first().evaluate((el) => {
+    const ours = page.locator('.finders-list details.us');
+    await ours.locator('summary').click();
+    for (const grey of [ours.locator('.gist'), ours.locator('dt').first()]) expect(await grey.evaluate((el) => {
       const channels = (css: string): number[] => (css.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
       const light = (css: string): number => { const [r = 0, g = 0, b = 0] = channels(css).map((c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
       let ground: Element | null = el, back = 'rgba(0, 0, 0, 0)';
       while (ground && /rgba\(.*, 0\)$/.test(back)) { back = getComputedStyle(ground).backgroundColor; ground = ground.parentElement; }
       const [a, b] = [light(getComputedStyle(el).color), light(back)].sort((x, y) => y - x);
       return ((a ?? 0) + 0.05) / ((b ?? 0) + 0.05);
-    });
-    expect(ratio, path).toBeGreaterThanOrEqual(4.5);
+    }), path).toBeGreaterThanOrEqual(4.5);
   }
 });
 

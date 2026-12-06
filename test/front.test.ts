@@ -67,7 +67,8 @@ test('the match guide says how many pairs of strangers the stress test tried, fr
   for (const locale of LOCALES) {
     const page = guidePage(locale, 'audio-twin-match');
     // Several languages group digits with a no-break space, which `plain` turns into a plain one.
-    const said = plain(MESSAGES[locale].front.proof.say(new Intl.NumberFormat(locale).format(STRANGER_TRIES))).trim();
+    // There it is a heading, so without the sentence's period.
+    const said = plain(MESSAGES[locale].front.proof.say(new Intl.NumberFormat(locale).format(STRANGER_TRIES))).trim().replace(/\.$/, '');
     assert.ok(plain(page.html).includes(said), `${locale}: "${said}"`);
     assert.ok(plain(page.html).includes(plain(MESSAGES[locale].front.proof.sub).trim()), `${locale}: says what a try is`);
     assert.ok(page.html.includes('data-live-line'), `${locale}: leaves the place for the live line`);

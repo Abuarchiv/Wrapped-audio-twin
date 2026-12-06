@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { llmsTxt } from '../scripts/prebuild.ts';
-import { FINDERS, OURS, SEEN, cells, dateIn, finderTable } from '../src/content/guides/finders.ts';
+import { FINDERS, OURS, SEEN, cells, dateIn, finderList, finderTable } from '../src/content/guides/finders.ts';
 import { guidePage, searchGuide } from '../src/content/guides/index.ts';
 import { LOCALES, REPO_URL, SEARCH_GUIDE_SLUGS, buildDate, homePath, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
@@ -27,7 +27,7 @@ test('the three guides exist in every language, in the sitemap pages and linked 
   }
 });
 
-test('comparison: one row per finder, the same facts in every language, each row dated', () => {
+test('comparison: one row per finder, the same facts in every language, dated in the caption', () => {
   const hosts = FINDERS.map((f) => f.host);
   assert.equal(hosts[0], 'wrappedaudiotwin.com', 'this site is listed, first, with the same columns');
   assert.deepEqual(hosts.slice(1), [...hosts.slice(1)].sort(), 'the others in alphabetical order: the order ranks nobody');
@@ -40,12 +40,20 @@ test('comparison: one row per finder, the same facts in every language, each row
     const html = finderTable(locale), at = locale;
     assert.equal(html.match(/<tr/g)?.length, FINDERS.length + 1, `${at}: a header row and a row per finder`);
     assert.equal(html.match(/<th scope="col">/g)?.length, 8, `${at}: eight columns`);
-    assert.equal(html.match(/<td data-label=/g)?.length, FINDERS.length * 7, `${at}: seven cells next to each name`);
+    assert.equal(html.match(/<td>/g)?.length, FINDERS.length * 7, `${at}: seven cells next to each name`);
     for (const host of hosts) assert.ok(html.includes(`>${host}</a>`), `${at}: ${host}`);
-    assert.equal(html.split(dateIn(locale)).length - 1, FINDERS.length + 1, `${at}: every row and the caption name the day it was read`);
+    // All rows were read on one day: the caption says it once, and the lede says it too.
+    assert.equal(html.split(dateIn(locale)).length - 1, 1, `${at}: the caption names the day it was read`);
     assert.doesNotMatch(html.replaceAll('{home}', ''), /\{[a-z]+\}|undefined/, `${at}: no open placeholder`);
     // Every other site's name opens that site; ours opens the home page of this language.
     assert.equal(html.match(/href="https:\/\/(?!github)[^"]+" rel="noopener"/g)?.length, FINDERS.length - 1, `${at}: links to the sites themselves`);
+    // A narrow window gets the same facts as a line per site that opens: the name and its languages, then the other six facts and the link.
+    const list = finderList(locale);
+    assert.equal(list.match(/<details/g)?.length, FINDERS.length, `${at}: a line per finder`);
+    assert.equal(list.match(/<dt>/g)?.length, FINDERS.length * 7, `${at}: the link and six facts behind each line`);
+    for (const site of FINDERS) for (const text of cells(site, locale)) assert.ok(list.includes(text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), `${at}/${site.host}: ${text}`);
+    assert.equal(list.match(/href="https:\/\/(?!github)[^"]+" rel="noopener"/g)?.length, FINDERS.length - 1, `${at}: the list links the sites too`);
+    assert.ok(list.startsWith('<div class="finders-list"><p class="caption">') && list.split(dateIn(locale)).length - 1 === 1, `${at}: the list names the day once`);
   }
   // A fact is never missing silently: a cell with nothing to say says so, in every language.
   for (const locale of LOCALES) for (const site of FINDERS) for (const cell of cells(site, locale)) assert.ok(cell.trim().length > 0, `${locale}/${site.host}`);

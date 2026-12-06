@@ -106,7 +106,7 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   expect(home.headers()['x-content-type-options']).toBe('nosniff');
   expect(home.headers()['x-powered-by']).toBeUndefined();
   for (const file of ['/fonts/anybody.woff2', '/vendor/tesseract/tesseract.min.js']) expect((await request.get(file)).headers()['cache-control'], file).toContain('immutable');
-  for (const file of ['/cities/l.txt', '/cities.txt', '/land.webp', '/brand/mark.png', '/guide-art/audio-twin-profile.svg', '/og/de.jpg', '/icon-192.png']) expect((await request.get(file)).headers()['cache-control'], file).toBe('public, max-age=604800');
+  for (const file of ['/cities/l.txt', '/cities.txt', '/land.webp', '/brand/mark.png', '/guide-art/audio-twin-profile.svg', '/guide-art/de/audio-twin-profile.svg', '/og/de.jpg', '/icon-192.png']) expect((await request.get(file)).headers()['cache-control'], file).toBe('public, max-age=604800');
   expect((await request.get('/api/pulse/')).headers()['content-security-policy'], 'the API carries the policy too').toContain("default-src 'self'");
 
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
@@ -506,9 +506,11 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(a.locator('[data-need-link]'), 'the card names one connection artist only, and the page asks for the card').toBeVisible();
   await expect(a.locator('[data-notify]'), 'so it is not asked for again').toHaveCount(0);
   await expect(a.locator('.tabs a'), 'Twin, People, Messages').toHaveCount(3);
+  await expect(a.locator('.me .notify'), 'the address is stored and waits for its confirmation, with the way to send it again or correct it').toContainText(MESSAGES.en.mailWait('a@e2e.example'));
+  await expect(a.locator('.me [data-mail-again], .me [data-mail-change]')).toHaveCount(2);
   await a.click('#mine');
-  await expect(a.locator('.card-admin .notify'), 'the address is stored and waits for its confirmation, with the way to send it again or correct it').toContainText(MESSAGES.en.mailWait('a@e2e.example'));
-  await expect(a.locator('.card-admin [data-mail-again], .card-admin [data-mail-change]')).toHaveCount(2);
+  await expect(a.locator('.card-admin .mail-line'), 'the card says where the address stands; it is managed on the Twin tab only').toHaveText(MESSAGES.en.mailWait('a@e2e.example'));
+  await expect(a.locator('.card-admin .notify')).toHaveCount(0);
   await a.click('.tabs [data-tab="me"]');
 
   await addCard(b, reykjavik, wellington);
@@ -537,7 +539,8 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(a.locator('[data-waiting]')).toHaveText(MESSAGES.en.cn.sent);
   await expect(a.locator('[data-chat]'), 'no chat until the twin says yes too').toHaveCount(0);
   await b.reload();
-  await expect(b.locator('.link-card .quiet:not([data-summary])').nth(1), 'B sees that A is open to a chat').toHaveText(MESSAGES.de.cn.text);
+  await expect(b.locator('.link-card .quiet').first(), 'B sees first that A is open to a chat').toHaveText(MESSAGES.de.cn.text);
+  await expect(b.locator('[data-notify]'), 'the answer is B\'s to give now: no mail is offered for it').toHaveCount(0);
   await b.click('[data-yes]');
   // Connecting is told as a story again.
   await skipStory(b);
@@ -596,6 +599,9 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(c.locator('#f-claim-place')).toHaveValue(/Reykjav/);
   await c.click('[data-back]');
   await expect(c.locator('.quick #poster')).toBeVisible();
+  // The card's own screen has its way back too, to the search it came from.
+  await c.click('.quick [data-back]');
+  await expect(c).toHaveURL(/#\/me$/);
   await c.click('#mine');
   await c.click('[data-delete]');
   await expect(c.locator('[data-delete]')).toHaveText(MESSAGES.en.delSure);
@@ -970,11 +976,11 @@ test('"my search" says when it cannot be loaded, lets you try again, and forgets
   await page.addInitScript(() => localStorage.setItem('wat.key', 'A'.repeat(43)));
   await page.goto('/#/me');
   await expect(page.locator('main [role="alert"]')).toBeVisible();
-  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.mine);
+  await expect(page.locator('main h1'), 'named as its tab').toHaveText(MESSAGES.en.tabTwin);
   await page.unroute(ME_LOOK);
   await page.click('[data-refresh]');
-  await expect(page.locator('[data-keyform]')).toBeVisible();
-  await expect(page.locator('main')).toContainText(MESSAGES.en.keyGone);
+  await expect(page.locator('[data-key-gone]')).toBeVisible();
+  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.keyGone);
   await expect(page.locator('[data-new-card]'), 'a card that is gone offers a new one').toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('wat.key'))).toBeNull();
 });
@@ -983,8 +989,8 @@ test('a link whose key is unknown says the card is gone, asks once, and a cut-of
   const looks: string[] = [];
   page.on('request', (req) => { if (req.url().includes('/api/me/')) looks.push(req.method()); });
   await page.goto(`/#/me?k=${'Q'.repeat(43)}`);
-  await expect(page.locator('[data-keyform]')).toBeVisible();
-  await expect(page.locator('.error')).toHaveText(MESSAGES.en.keyGone);
+  await expect(page.locator('[data-key-gone]')).toBeVisible();
+  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.keyGone);
   await page.waitForTimeout(1500); // Next.js puts the opened address back into the bar: that must not ask again
   expect(looks, 'one request, not four').toHaveLength(1);
   await expect(page).toHaveURL(/#\/me$/);
@@ -1023,6 +1029,7 @@ test('views behind the "#": legal texts, mail links, the old German addresses', 
   await expect(page.locator('[data-mail-gone] .quiet')).toHaveText(MESSAGES.en.mailGoneOk);
   await expect(page.locator('[data-mailgo]')).toHaveCount(0);
   await expect(page.locator('[data-mail-gone] a.btn'), 'without a card in this browser, the way back is the private link').toHaveAttribute('href', '#/key');
+  await expect(page.locator('[data-mail-gone] a.btn'), 'and the button says what it does, not the title of that page').toHaveText(MESSAGES.en.keyOpen);
   // A link that works looks as before.
   await page.route('**/api/mail/', (route) => route.fulfill({ json: { state: 'ok' } }));
   await page.goto('/#/mail?c=a-real-code');
@@ -1536,6 +1543,7 @@ test('the one screen says which fields to check, names the pictures it could not
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle);
   await expect(page.locator('[data-scan-problem]')).toHaveCount(0);
   await expect(page.locator('[data-scan-check]')).toContainText(MESSAGES.en.scanUnclear('Place'));
+  await expect(page.locator('[data-full]'), 'the line above the card offers to edit it, once').toHaveCount(0);
   await page.click('[data-scan-check-open]');
   await expect(page.locator('#f-claim-place')).toHaveClass(/scan-check/);
   await expect(page.locator('#f-claim-age')).not.toHaveClass(/scan-check/);
@@ -1637,7 +1645,7 @@ async function soloCard(request: APIRequestContext, tag: string): Promise<string
   return ((await res.json()) as { token: string }).token;
 }
 
-test('the private link is in plain sight where a card is saved and on "my search", with a copy button, and the paste screen is honest', async ({ page, context, request, browser }) => {
+test('the private link is in plain sight where a card is saved, "my search" points to it on the card, and the paste screen is honest', async ({ page, context, request, browser }) => {
   const problems = watch(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const token = await soloCard(request, `W${Date.now().toString(36)}`);
@@ -1658,9 +1666,13 @@ test('the private link is in plain sight where a card is saved and on "my search
   // The key travels after the "#" and in the Authorization header of the card's own requests, never in an address or a mail.
   expect(asked.filter((line) => line.includes(token)), 'no request carries the key in its address').toEqual([]);
 
-  // "Not now" and every later visit lead to "my search": the link is there too.
+  // "Not now" and every later visit lead to "my search": one line there leads to the link on the card.
   await page.goto('/#/me');
-  await expect(page.locator('.me [data-keylink] [data-link]')).toContainText(`/#/me?k=${token}`);
+  await expect(page.locator('.me [data-keylink]')).toHaveCount(0);
+  await page.locator('.me [data-key-where] a').click();
+  await page.locator('.card-admin [data-other-device] summary').click();
+  await page.locator('.card-admin [data-copy]').click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`/#/me?k=${token}`);
 
   // A mail opened in another browser: no card, nothing pasted yet. The screen says where the link is, and that no mail carries it.
   const stranger = await browser.newContext();
@@ -1677,7 +1689,7 @@ test('the private link is in plain sight where a card is saved and on "my search
   expect(problems).toEqual([]);
 });
 
-test('an address that has not answered can be sent its mail again or corrected on the same screen, on "my search" and on the card', async ({ page, request }) => {
+test('an address that has not answered can be sent its mail again or corrected on the same screen, and the card says where it stands', async ({ page, request }) => {
   const problems = watch(page);
   const token = await soloCard(request, `M${Date.now().toString(36)}`);
   await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
@@ -1706,10 +1718,10 @@ test('an address that has not answered can be sent its mail again or corrected o
   await page.click('[data-notify] button');
   await expect(panel).toContainText(MESSAGES.en.mailWait('right@e2e.example'));
   expect(puts.at(-1)).toBe('right@e2e.example');
-  // The card has the same two actions: the address is not only fixable where it was typed.
+  // The card says where the address stands, in one line: the actions are on the Twin tab only, so nothing is offered twice.
   await page.goto('/#/card');
-  await expect(page.locator('.card-admin [data-mail-again]')).toBeVisible();
-  await expect(page.locator('.card-admin [data-mail-change]')).toBeVisible();
+  await expect(page.locator('.card-admin .mail-line')).toHaveText(MESSAGES.en.mailWait('right@e2e.example'));
+  await expect(page.locator('.card-admin [data-mail-again], .card-admin [data-mail-change]')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
@@ -1783,8 +1795,8 @@ test('a card deleted elsewhere is gone from an open page at the next look, on "m
   // Another device deletes the card.
   expect((await request.delete('/api/me/', { headers: { authorization: `Bearer ${token}` } })).status()).toBe(200);
   await page.clock.fastForward(61_000); // the quiet look of a search without a twin
-  await expect(page.locator('[data-keyform]'), 'the private page is replaced, not left standing').toBeVisible();
-  await expect(page.locator('main')).toContainText(MESSAGES.en.keyGone);
+  await expect(page.locator('[data-key-gone]'), 'the private page is replaced, not left standing').toBeVisible();
+  await expect(page.locator('main h1')).toHaveText(MESSAGES.en.keyGone);
   await expect(page.locator('.me')).toHaveCount(0);
 
   // Away from "my search" only the mark in the corner looks: it signs the dead card out.
@@ -1821,7 +1833,7 @@ test('a late "gone" for the card that was signed out does not sign the card now 
   await (held as Route | null)?.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'unauthorized' }) });
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => localStorage.getItem('wat.key')), 'the card shown now is still signed in').toBe(second);
-  await expect(page.locator('[data-keyform]')).toHaveCount(0);
+  await expect(page.locator('[data-keyform], [data-key-gone]')).toHaveCount(0);
 });
 
 test('a fresh load of a view puts focus on its heading, though the page held its content back until the app was there', async ({ page }) => {
@@ -2123,8 +2135,13 @@ test('the first screen shows which screenshots are meant, and the fields people 
   // The age, the country and the join date: one line each at the field, not folded away.
   await page.evaluate(() => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: { country: 'ES' }, guessed: { claim: true, self: false } })));
   await page.reload();
-  await expect(page.locator('.quick-you p.hint').nth(0)).toHaveText(MESSAGES.en.myCountryHint);
-  await expect(page.locator('.quick-you p.hint').nth(1)).toHaveText(MESSAGES.en.myAgeHint);
+  // One line under both fields, as wide as the two of them: in the age column alone it broke into a word per line.
+  await expect(page.locator('.quick-you p.hint')).toHaveText([MESSAGES.en.qYouHint]);
+  const [hint, you] = [await page.locator('[data-quick-you-hint]').boundingBox(), await page.locator('[data-quick-you]').boundingBox()];
+  expect(Math.round(hint?.width ?? 0), 'the line spans both fields').toBe(Math.round(you?.width ?? 1));
+  // Nothing about oneself is needed to save, and both fields say so.
+  await expect(page.locator('#f-self-age')).toHaveAccessibleName(`${MESSAGES.en.myAge} (${MESSAGES.en.optional})`);
+  await expect(page.locator('#f-self-country')).toHaveAccessibleName(`${MESSAGES.en.country} (${MESSAGES.en.optional})`);
   await page.click('[data-full]');
   await expect(page.locator('#f-claim-country-h')).toHaveText(MESSAGES.en.claimCountryHint);
   await expect(page.locator('#f-claim-age-h')).toHaveText(MESSAGES.en.claimAgeHint);
@@ -2135,7 +2152,50 @@ test('the first screen shows which screenshots are meant, and the fields people 
   // A field that is too long or out of range is named before the card is sent, not by "Please check your details".
   await page.fill('#f-self-age', '17');
   await page.click('#next');
-  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
+  await expect(page.locator('#f-self-age-e')).toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
+});
+
+test('a refused save names its field: the field is marked, the cursor is on it, and the reason stands under it, not under the buttons', async ({ page }) => {
+  const t = MESSAGES.en, range = t.errRange(t.myAge, 18, 110);
+  await page.goto('/#/add');
+  await page.evaluate(() => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: { country: 'ES' }, guessed: { claim: true, self: false } })));
+  await page.reload();
+  // The quick screen: the line under the two fields, above the button.
+  await page.fill('#f-self-age', '17');
+  await page.click('[data-quick-save]');
+  const error = page.locator('.quick-form > .error');
+  await expect(error).toHaveText(range);
+  await expect(page.locator('#f-self-age')).toBeFocused();
+  await expect(page.locator('#f-self-age')).toHaveAttribute('aria-invalid', 'true');
+  expect(await error.evaluate((el) => el.previousElementSibling?.matches('[data-quick-you]')), 'right under the two fields').toBe(true);
+  expect((await error.boundingBox())!.y, 'above the button').toBeLessThan((await page.locator('[data-quick-save]').boundingBox())!.y);
+  await page.fill('#f-self-age', '30');
+  await expect(page.locator('#f-self-age')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(error).toHaveText('');
+  // A step of the full form: under the field, and the line above the buttons stays empty.
+  await page.fill('#f-self-age', '17');
+  await page.click('[data-full]');
+  for (let i = 0; i < 3; i++) await page.click('#next');
+  await page.click('#next');
+  await expect(page.locator('#f-self-age-e')).toHaveText(range);
+  await expect(page.locator('#f-self-age')).toBeFocused();
+  await expect(page.locator('#f-self-age')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#f-self-age')).toHaveAttribute('aria-describedby', 'f-self-age-h f-self-age-e');
+  await expect(page.locator('[data-flow] > .error')).toHaveText('');
+  // "Is a card already describing you?": the fields that are missing are marked, the cursor goes to the first.
+  await page.goto('/#/peek');
+  await page.locator('[data-peek] button[type="submit"]').click();
+  await expect(page.locator('[data-peek-error]')).toHaveText(t.peek.need);
+  await expect(page.locator('#f-self-country')).toBeFocused();
+  for (const id of ['#f-self-country', '#f-self-sign', '#f-self-age']) await expect(page.locator(id)).toHaveAttribute('aria-invalid', 'true');
+  await page.selectOption('#f-self-country', 'DE');
+  await expect(page.locator('#f-self-country')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#f-self-sign')).toHaveAttribute('aria-invalid', 'true');
+  // The comparison with nothing pasted asks for the link, it does not call an empty field a broken link.
+  await page.goto('/#/compare');
+  await page.click('[data-cmpform] button[type=submit]');
+  await expect(page.locator('[data-cmpform] .error')).toHaveText(t.cmpPasteFirst);
+  await expect(page.locator('#cmp-in')).toBeFocused();
 });
 
 test('"Is a card already describing you?": one number and nothing stored, then a card with the three facts already in it', async ({ page, request }, testInfo) => {
@@ -2306,7 +2366,7 @@ test('a yes given in advance: a card that mirrors mine without doubt connects at
   await expect(c.locator('[data-chat]'), 'one yes opens nothing').toHaveCount(0);
   await d.goto(`/#/me?k=${keyD}`);
   await skipStory(d);
-  await expect(d.locator('.link-card .quiet:not([data-summary])').nth(1), 'D sees that C is open to a chat').toHaveText(MESSAGES.en.cn.text);
+  await expect(d.locator('.link-card .quiet').first(), 'D sees first that C is open to a chat').toHaveText(MESSAGES.en.cn.text);
   await expect(d.locator('[data-chat]')).toHaveCount(0);
   await c.click('[data-take-back]');
   await expect(c.locator('[data-take-back]'), 'ending it takes a second click').toHaveText(MESSAGES.en.noSure);

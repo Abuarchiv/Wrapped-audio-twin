@@ -3,8 +3,9 @@
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { tasteLink } from '../src/client/compare.ts';
+import { MATCH } from '../src/content/guides/match.ts';
 import { pairCells, shots } from '../src/client/scenes.ts';
-import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, homePath } from '../src/domain/locales.ts';
+import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, homePath, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
 /** The page's look at its card, with or without the revision it names (`?rev=`): a glob would stop matching the polls. */
@@ -611,8 +612,9 @@ const pastRightEdge = (page: Page): Promise<string[]> => page.evaluate(() => {
   const out = new Set<string>();
   for (const el of document.querySelectorAll('main *, .bar *, .tabs *, .legal *')) {
     const box = el.getBoundingClientRect();
-    // The aura is meant to bleed past the edges.
-    if (box.width && box.right > innerWidth + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.aura')) out.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ends at ${Math.round(box.right)}`);
+    // The aura is meant to bleed past the edges. A label kept for screen readers only is clipped to nothing: its words are read, never seen.
+    const unseen = (node: Element | null): boolean => node !== null && (getComputedStyle(node).clipPath === 'inset(50%)' || unseen(node.parentElement));
+    if (box.width && box.right > innerWidth + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.aura') && !unseen(el)) out.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ends at ${Math.round(box.right)}`);
   }
   if (document.documentElement.scrollWidth > innerWidth) out.add(`the page is ${document.documentElement.scrollWidth} wide`);
   return [...out].slice(0, 6);
@@ -710,6 +712,27 @@ async function reachable(page: Page, selector: string): Promise<string[]> {
 
 // The blocks of the first screen, the share block, the check with its widened answer, the comparison of tastes, the
 // saved screen (where else to look, the distance picture, the weekly note) and the guides came after #153 and were never measured at large text.
+test('changing a card on a 390 px phone: the card\'s own screen and the step "Now you" are one column and nothing runs past the screen @phone', async ({ browser, request }) => {
+  const key = await lonelyCard(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const columns = (selector: string): Promise<number> => page.locator(selector).evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  await page.goto(`/#/me?k=${key}`);
+  await expect(page.locator('.tabs')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/edit'; });
+  await expect(page.locator('[data-quick-you]')).toBeVisible();
+  await page.waitForTimeout(700); // the entrance of the view
+  expect(await pastRightEdge(page), 'the card\'s own screen').toEqual([]);
+  expect(await columns('[data-quick]'), 'its buttons one under the other').toBe(1);
+  await page.click('[data-full]');
+  for (let i = 0; i < 3; i++) await page.click('#next');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.s4t);
+  await page.waitForTimeout(700);
+  expect(await pastRightEdge(page), 'the step about oneself, with its birthday field').toEqual([]);
+  expect(await columns('[data-flow]'), 'one field under the other').toBe(1);
+  await context.close();
+});
+
 const SCREENS: [string, number, number, boolean][] = [['a phone at 200 % text', 360, 640, true], ['a phone held sideways', 844, 390, false], ['the narrowest phone', 320, 568, false]];
 for (const [label, width, height, large] of SCREENS) {
   for (const locale of ['en', 'de', 'tr'] as const) {
@@ -871,6 +894,27 @@ test('the install pill does not cover "Back" on the check "Is a card already des
   const rows = (box: { y: number; height: number } | null): [number, number] => [box?.y ?? 0, (box?.y ?? 0) + (box?.height ?? 0)];
   const [pillTop, pillBottom] = rows(pillBox), [backTop, backBottom] = rows(backBox);
   expect(Math.min(pillBottom, backBottom) - Math.max(pillTop, backTop), 'the pill and Back share no rows of the screen').toBeLessThanOrEqual(0);
+});
+
+test('the footer is one line on a 390 px phone in every language: home, a guide, adding a card, the key form', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  for (const locale of LOCALES) {
+    for (const path of [homePath(locale), pagePath(locale, 'audio-twin'), `${homePath(locale)}#/add`, `${homePath(locale)}#/key`]) {
+      await page.goto(path);
+      const view = path.split('#/')[1];
+      if (view) {
+        await page.reload(); // a change of the "#" alone loads nothing: the view starts fresh, as when it is opened from a link
+        await expect(page.locator(`main[data-view="${view}"]`)).toBeAttached();
+      }
+      await page.evaluate(() => document.fonts.ready);
+      // The links and the language name; "Install app" floats above the footer on its own and is no part of the line.
+      const tops = await page.locator('footer.legal > :is(a, .lang)').evaluateAll((items) => items.map((el) => `${el.id || el.className || el.textContent}@${Math.round(el.getBoundingClientRect().top)}`));
+      expect(tops.length, `${path}: the footer is there`).toBe(5);
+      expect(new Set(tops.map((item) => item.split('@')[1])).size, `${path}: ${tops.join(', ')}`).toBe(1);
+    }
+  }
+  await context.close();
 });
 
 test('on a touch screen the guides are a tap away from the home page: "How it works" opens the guide, whose text links them all', async ({ browser }) => {
@@ -1074,5 +1118,41 @@ test('the chat box has one ring: the typed text has no halo of its own and the s
   const look = await input.evaluate((el) => { const send = document.querySelector('[data-chat-send]')!.getBoundingClientRect(), box = el.getBoundingClientRect(); return { shadow: getComputedStyle(el).boxShadow, room: send.left - box.right }; });
   expect(look.shadow, 'no halo inside the ring').toBe('none');
   expect(look.room, 'the arrow is beside the text, not on it').toBeGreaterThanOrEqual(4);
+  await context.close();
+});
+
+test('a guide ends calmly: the other guides as one list without loose dots, one start button, the invitation flush left; the comparison is a few screens on a phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  for (const path of ['/de/audio-twin/', '/audio-twin-match/', '/de/audio-twin-finders-compared/', '/contact-audio-twin/']) {
+    await page.goto(path);
+    const more = page.locator('article nav.more');
+    await expect(more, path).toHaveCount(1);
+    // Text between the links (a "·") would end or start a wrapped line on its own.
+    const loose = await more.evaluate((nav) => {
+      const walker = document.createTreeWalker(nav, NodeFilter.SHOW_TEXT), found: string[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement?.closest('a') && node.textContent?.trim()) found.push(node.textContent);
+      return found;
+    });
+    expect(loose, `${path}: nothing but links in the list`).toEqual([]);
+    await expect(more.locator('a[href$="/audio-twin/"]'), `${path}: "How it works" is in the footer, not here too`).toHaveCount(0);
+    const apart = await more.evaluate((nav) => nav.getBoundingClientRect().top - (nav.previousElementSibling?.getBoundingClientRect().bottom ?? 0));
+    expect(apart, `${path}: the list is set apart from the last answer`).toBeGreaterThanOrEqual(32);
+    // After the list: one start button, then the invitation, whose links stand under its left-aligned words.
+    await expect(page.locator('article nav.more ~ .row a.btn[href$="#/add"]'), path).toHaveCount(1);
+    await expect(page.locator('article nav.more ~ [data-share-end]'), path).toHaveCount(1);
+    const [say, net] = await Promise.all([page.locator('[data-share-end] .invite-say').boundingBox(), page.locator('[data-share-end] a[data-net]').first().boundingBox()]);
+    expect(Math.abs(net!.x - say!.x), `${path}: the share links start where the words do`).toBeLessThanOrEqual(1);
+  }
+  // The comparison: one start button in all (none halfway right above it), and short enough to read on a phone.
+  await page.goto('/de/audio-twin-finders-compared/');
+  await expect(page.locator('article a.btn[href$="#/add"]')).toHaveCount(1);
+  // With every site open it was 13,254 px. Now the 24 sites take about one screen and the page is its prose: some 4,200 px.
+  expect((await page.locator('.finders-list').boundingBox())!.height, 'a line per site').toBeLessThan(1.5 * 844);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight), 'a few screens, not 13,000 px').toBeLessThan(6 * 844);
+  // The match guide: "Which clues to enter" opens the checklist, and the lede ends in a sentence.
+  await page.goto('/audio-twin-match/');
+  await expect(page.locator('article a', { hasText: MATCH.en.next })).toHaveAttribute('href', '/audio-twin-card-checklist/');
+  await expect(page.locator('article > p.quiet').first()).toContainText(MESSAGES.en.newsroomSays);
   await context.close();
 });

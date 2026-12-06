@@ -14,25 +14,36 @@ for (const lang of LOCALES) test(`the comparison of finders reads on a phone and
     for (const [width, height] of [[320, 640], [390, 844], [900, 800], [1440, 900]] as const) {
       await page.setViewportSize({ width, height });
       await page.goto(pagePath(lang, 'audio-twin-finders-compared'));
-      const rows = page.locator('table.finders-table tbody tr');
+      const wide = width >= 1088; // 68rem: where the eight columns fit (German needed 950 px of table)
+      const rows = page.locator('table.finders-table tbody tr'), sites = page.locator('.finders-list details');
       await expect(rows, `${lang} ${width}: one row per finder`).toHaveCount(FINDERS.length);
+      await expect(sites, `${lang} ${width}: one line per finder`).toHaveCount(FINDERS.length);
       await expect(rows.first(), 'this site is listed too, first').toHaveClass(/us/);
-      const first = rows.first().locator('td').first();
-      await expect(first).toBeVisible();
+      await expect(sites.first(), 'in the list as well').toHaveClass(/us/);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `${lang} ${width}: no sideways scroll`).toBeLessThanOrEqual(0);
-      const label = await first.evaluate((td) => getComputedStyle(td, '::before').content);
-      const header = await page.locator('table.finders-table thead th').nth(1).textContent();
-      const caption = await page.locator('table.finders-table caption').boundingBox();
-      expect(caption!.width, `${lang} ${width}: the caption is as wide as the page text, not squeezed to a corner`).toBeGreaterThan(Math.min(width, 800) * 0.6);
-      if (width <= 1088) { // the card layout: the table becomes one block per site below 68rem
-        expect(label, `${lang}: on a phone each cell names its column`).toBe(`"${header}"`);
-        await expect(page.locator('table.finders-table thead'), 'the header row is replaced by those names').not.toBeInViewport();
-      } else {
-        expect(label, `${lang}: on a desktop the header row names the columns`).toBe('none');
+      if (wide) {
+        await expect(page.locator('.finders-list'), `${lang} ${width}: the table, not the list`).toBeHidden();
+        await expect(page.locator('table.finders-table thead')).toBeVisible();
+        await expect(rows.first().locator('td').first()).toBeVisible();
+        const caption = await page.locator('table.finders-table caption').boundingBox();
+        expect(caption!.width, `${lang} ${width}: the caption is as wide as the table, not squeezed to a corner`).toBeGreaterThan(900);
         const lines = await page.locator('table.finders-table tbody tr.us th a').evaluate((a) => a.getClientRects().length);
         expect(lines, `${lang}: our own host name stands on one line, not broken at the dot`).toBe(1);
-        await expect(page.locator('table.finders-table thead')).toBeVisible();
+        // The text keeps the reading column of every guide; only the table leaves it, centred on it.
+        const [text, table] = await Promise.all([page.locator('article h1').boundingBox(), page.locator('.table-wrap').boundingBox()]);
+        expect(Math.abs(text!.x - (width - 640) / 2 - 20), `${lang} ${width}: the text stands where every guide's does`).toBeLessThanOrEqual(2);
+        expect(Math.abs(table!.x + table!.width / 2 - width / 2), `${lang} ${width}: the table is centred`).toBeLessThanOrEqual(2);
+      } else {
+        await expect(page.locator('.table-wrap'), `${lang} ${width}: the list, not the table`).toBeHidden();
+        // Each site is a short line, its facts open on a tap.
+        const first = sites.first();
+        await expect(first.locator('dl')).toBeHidden();
+        await first.locator('summary').click();
+        await expect(first.locator('dl')).toBeVisible();
+        await expect(first.locator('dt')).toHaveCount(7);
+        await expect(first.locator('dt').first()).toHaveText((await page.locator('table.finders-table thead th').first().textContent()) ?? '');
+        await expect(sites.nth(1).locator('dd a')).toHaveAttribute('href', `https://${FINDERS[1]!.host}/`);
       }
     }
   }

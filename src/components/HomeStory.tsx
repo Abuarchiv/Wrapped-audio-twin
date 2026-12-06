@@ -161,7 +161,7 @@ function Finale({ children }: { children: ReactNode }) {
     // screen had already begun to leave, the body would stay behind on the line until the next scroll.
     const raf = requestAnimationFrame(() => {
       const box = ref.current?.getBoundingClientRect();
-      if (box) keepWith(stage.field, box);
+      if (box && box.top <= innerHeight * 0.58) keepWith(stage.field, box); // only once it has the stage, as in follow
     });
     if (one) {
       stage.field.beat(1.3);
@@ -176,7 +176,7 @@ function Finale({ children }: { children: ReactNode }) {
         story={one ? 'match' : 'twin'} className="frame"
         scene={(s) => {
           // The moment takes the stage while its screen is still coming up: the bodies come up with it from the next frame on.
-          requestAnimationFrame(() => { const box = ref.current?.getBoundingClientRect(); if (box) keepWith(stage.field, box); });
+          requestAnimationFrame(() => { const box = ref.current?.getBoundingClientRect(); if (box && box.top <= innerHeight * 0.58) keepWith(stage.field, box); });
           return finaleScene(s, progress.current, ref.current?.querySelector<HTMLElement>('.plate')?.offsetTop);
         }}
       >

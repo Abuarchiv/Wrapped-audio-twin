@@ -447,7 +447,7 @@ export const nl: Messages = {
   tasteBasis: 'Alleen berekend uit de twee lijsten: de gedeelde artiesten, dubbel geteld, gedeeld door beide lijsten. Over Audio Twins zegt het niets.',
   tasteTwin: 'Zoek je ook je Audio Twin?',
   tasteCut: 'Alleen de eerste tien namen gaan in de link. Heel lange namen worden ingekort; regels die op een link of nummer lijken, blijven weg.',
-  weeklyOn: 'Stuur me ook een korte wekelijkse update',
+  weeklyOn: 'Stuur me ook een korte wekelijkse notitie',
   weeklyHint: 'Hooguit één e-mail per week en alleen als er iets veranderd is: hoeveel kaarten erbij kwamen en, vanaf tien kaarten, hoeveel daarvan het land van je twin noemen. Alleen cijfers, nooit een kaart. Ze heeft een eigen afmelding.',
   weeklyStopTitle: 'De wekelijkse notitie stoppen?',
   weeklyStopText: 'De e-mails over je twin blijven. Alleen de wekelijkse notitie stopt.',

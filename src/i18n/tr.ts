@@ -447,7 +447,7 @@ export const tr: Messages = {
   tasteBasis: 'Yalnızca iki listeden hesaplandı: ortak sanatçılar, iki kez sayılarak, iki listenin toplamına bölündü. Audio Twin’ler hakkında hiçbir şey söylemez.',
   tasteTwin: 'Sen de Audio Twin’ini mi arıyorsun?',
   tasteCut: 'Bağlantıya yalnızca ilk on isim girer. Çok uzun isimler kısaltılır; bağlantı veya numara gibi görünen satırlar dışarıda kalır.',
-  weeklyOn: 'Bana haftalık kısa bir özet de gönder',
+  weeklyOn: 'Bana kısa bir haftalık not da gönder',
   weeklyHint: 'Haftada en çok bir e-posta ve yalnızca bir şey değiştiyse: kaç kartın eklendiği ve on karttan itibaren, kaçının twin’inin ülkesini yazdığı. Yalnızca sayılar, asla bir kart değil. Kendi abonelikten çıkma bağlantısı var.',
   weeklyStopTitle: 'Haftalık not durdurulsun mu?',
   weeklyStopText: 'Twin’inle ilgili e-postalar sürer. Yalnızca haftalık not durur.',

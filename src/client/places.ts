@@ -43,6 +43,14 @@ export function regionName(cc: string, locale: string): string {
     return cc;
   }
 }
+/** A language's name in the reader's language ("Französisch" in a German sentence), never in its own spelling: "Text und Bild sind auf Français" reads as a mistake. */
+export function languageName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
 /** The name a reader of this language knows the city by. */
 export const cityName = (city: City, locale: string): string => city.shown[locale] ?? ((locale !== 'de' && city.names[1]) || city.names[0] || '');
 export const placeLabel = (city: City, locale: string): string => `${cityName(city, locale)}, ${regionName(city.cc, locale)}`;

@@ -6,7 +6,8 @@ import { HomeStatic } from '../components/HomeStatic.tsx';
 import { Seo } from '../components/Seo.tsx';
 import { homeLinks } from '../content/guides/index.ts';
 import type { HomeLinks } from '../content/guides/index.ts';
-import { DEFAULT_LOCALE, buildDate, isLocale, publicOrigin } from '../domain/locales.ts';
+import { UPDATED } from '../content/updated.ts';
+import { DEFAULT_LOCALE, isLocale, publicOrigin } from '../domain/locales.ts';
 
 interface HomeProps { origin: string; links: HomeLinks }
 
@@ -23,7 +24,7 @@ export default function Home({ origin, links }: HomeProps) {
   const app = {
     '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Wrapped Audio Twin', description: t.metaDesc,
     applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
-    inLanguage: locale, dateModified: buildDate(), isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    inLanguage: locale, dateModified: UPDATED[''].modified, isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
   };
   // The site as a whole is described once, on the page search engines treat as its front door.
   // The names and profiles let search engines tie the brand to this address, so a search for the name finds it.

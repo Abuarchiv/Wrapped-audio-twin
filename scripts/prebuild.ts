@@ -11,7 +11,8 @@ import { CITY_SHARDS, cityLineNames, cityShard } from '../src/client/places.ts';
 import { guidePage, searchGuide } from '../src/content/guides/index.ts';
 import { NEWSROOM } from '../src/content/guides/not-showing.ts';
 import { NOT_MUTUAL_PRESS } from '../src/content/guides/links.ts';
-import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, REPO_URL, SEARCH_GUIDE_SLUGS, allPagePaths, buildDate, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
+import { UPDATED } from '../src/content/updated.ts';
+import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, REPO_URL, SEARCH_GUIDE_SLUGS, allPagePaths, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -49,7 +50,7 @@ What the site does, each statement with the file in the open source code where i
 - Contact needs two yeses. A private text chat opens only after both people confirmed the match and both said they are open to be contacted. Code: ${code('src/domain/match.ts')}.
 - Cards cannot be browsed. Only people who switched on "Show me to people like me" appear in a list, and only people who switched it on can see that list. The public totals hold counts only. Code: ${code('src/domain/people.ts')} and ${code('src/domain/stand.ts')}.
 - The page loads nothing from other hosts, and there are no ads. Code: ${code('src/server/headers.ts')}.
-- A card is deleted when its owner deletes it, or after 180 days without a change. Code: ${code('src/server/api.ts')}.
+- A card is deleted when its owner deletes it, or after 180 days without a visit. Code: ${code('src/server/api.ts')}.
 - Only people aged 18 or older can add a card.
 - The interface exists in nine languages: English at /, and German, Spanish, Portuguese, French, Italian, Dutch, Polish and Turkish under /de/, /es/, /pt/, /fr/, /it/, /nl/, /pl/ and /tr/.
 - The code is open source under the Apache License 2.0: ${REPO_URL}
@@ -69,14 +70,14 @@ Every guide exists in all nine languages under the same names, for example ${ori
 `;
 }
 
-/** Every page, each listing all its language versions (itself included) and its own pictures. `lastmod` is the deploy date. */
-export function sitemapXml(origin: string, lastmod = buildDate()): string {
+/** Every page, each listing all its language versions (itself included) and its own pictures. `lastmod` is the day the page's text last changed (`src/content/updated.ts`). */
+export function sitemapXml(origin: string): string {
   const urls = allPagePaths().map(({ locale, slug, path: pathname }) => {
     const alternates = [...LOCALES.map((l) => [l, pagePath(l, slug)] as const), ['x-default', pagePath(DEFAULT_LOCALE, slug)] as const]
       .map(([lang, href]) => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${origin + href}"/>`).join('\n');
     const images = (isSearchGuideSlug(slug) ? searchGuide(locale, slug).images ?? [] : [])
       .map((src) => `\n    <image:image><image:loc>${origin + src}</image:loc></image:image>`).join('');
-    return `  <url>\n    <loc>${origin + pathname}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alternates}${images}\n  </url>`;
+    return `  <url>\n    <loc>${origin + pathname}</loc>\n    <lastmod>${UPDATED[slug].modified}</lastmod>\n${alternates}${images}\n  </url>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`;
 }

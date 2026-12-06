@@ -192,7 +192,7 @@ export const it: Messages = {
 
   keyTitle: 'Torna con il tuo link',
   keyText: 'Incolla il tuo link privato. Lo hai visto quando hai salvato la scheda, e la tua pagina di ricerca lo mostra di nuovo.',
-  keyMail: 'Hai aperto questa pagina da un’email? Le email non contengono mai il tuo link, perché non arriva al nostro server. Apri la tua ricerca nel browser in cui hai salvato la scheda, copia lì il link e incollalo qui.',
+  keyMail: 'Hai aperto questa pagina da un’email? Le email non contengono mai il tuo link: del segreto che contiene conserviamo solo un hash, quindi non possiamo scriverlo in un’email. Apri la tua ricerca nel browser in cui hai salvato la scheda, copia lì il link e incollalo qui.',
   keyNone: 'Ancora nessuna scheda?',
   keyGone: 'Questo link non apre più nessuna scheda. La scheda è stata eliminata oppure è scaduta dopo 180 giorni senza visite.',
   keyOpen: 'Apri la mia ricerca',
@@ -202,7 +202,7 @@ export const it: Messages = {
   openText: 'Pubblica la tua scheda, così il tuo twin può trovarti.',
   count: (n) => n === 1 ? 'Per ora c’è solo la tua scheda.' : `${num(n)} schede stanno aspettando in questo momento.`,
   newSince: (n) => n === 1 ? 'Una nuova dall’ultima visita.' : `${num(n)} nuove dall’ultima visita.`,
-  newSinceIn: (place) => `Diverse schede recenti vengono da ${place}, il paese del tuo twin.`,
+  newSinceIn: (place) => `Diverse schede recenti vengono dal paese del tuo twin: ${place}.`,
   standOdds: 'Una coppia ha bisogno di entrambi sullo stesso sito. Aggiungi la tua scheda anche su altri siti per trovare il tuo twin: potrebbe aspettare lì.',
   standGuide: 'I siti a confronto',
   standCompare: 'Vi siete già trovati altrove?',

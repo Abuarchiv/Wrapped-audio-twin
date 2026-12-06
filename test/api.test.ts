@@ -299,6 +299,19 @@ test('Health: answers only while the database answers, with public totals only',
   }
 });
 
+test('Health: a count of mails that cannot be written does not fail the save whose mail went out', async (t) => {
+  const s = await startApi({ send: async () => {} });
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(s.store, 'mailSent', async () => { throw new Error('database gone'); });
+  try {
+    const saved = await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, email: 'ana@example.org' });
+    assert.equal(saved.code, 201);
+    assert.ok(saved.json.token, 'the person still gets the key');
+  } finally {
+    await s.close();
+  }
+});
+
 test('Health: mails that fail in a row show in /api/health, one that goes out sets it back to 0, and the log names no address', async (t) => {
   let failing = true;
   const s = await startApi({ send: async () => { if (failing) throw new Error('Sending mail failed: 403'); } });

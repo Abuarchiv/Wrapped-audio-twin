@@ -337,7 +337,7 @@ test('one-way: the check is the gifted song, by title or as "Title – Artist", 
   assert.equal(answersGift(oneWayA('TA', { gift: { title: 'Afterlight', artist: null } }), 'Afterlight - Anyone'), true, 'without an artist on the card the title decides');
   assert.equal(answers(OA, 'song', 'Afterlight'), true);
   assert.equal(answers(OA, 'song', 'Paper Orbit'), false);
-  assert.equal(answers(OA, 'artist', 'Paper Orbit'), true, 'the artist question stays the artist question');
+  assert.equal(answers(OA, 'artist', 'Neon Heron'), true, 'the artist question stays the artist question');
   assert.equal(answers(OA, 'artist', 'Afterlight'), false);
 });
 

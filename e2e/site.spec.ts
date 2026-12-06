@@ -1234,6 +1234,34 @@ test('right after saving, a card that might be the twin comes first, and claimin
   expect(problems).toEqual([]);
 });
 
+test('the check question names the same artist whichever way round the offered card typed its pair, and asks for the other one', async ({ page, request }) => {
+  const problems = watch(page);
+  const tag = `Q${Date.now().toString(36)}`, one = `${tag} Paper Orbit`, two = `${tag} Neon Heron`;
+  const post = async (data: object): Promise<string> => {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, ...data } });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+  // Xavi typed the pair with Neon Heron first. Which artist shows is fixed by the names, so Paper Orbit shows and Neon Heron
+  // is the answer, as on a card that typed them the other way round. Una's own card names Neon Heron and another artist, so
+  // nothing is filled in: she types it.
+  await post({ self: { country: 'FR', age: 44 }, claim: { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age: 29, sign: 'pisces', link: { artists: [two, one] } } });
+  const una = await post({ self: { country: 'DE', age: 29, sign: 'pisces' }, claim: { country: 'FR', age: 50, link: { artists: [two, `${tag} Lone Star`] } } });
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), una);
+  await page.goto('/#/saved');
+  const card = page.locator('.link-card', { has: page.locator('[data-cand-yes]') });
+  await expect(card).toContainText(MESSAGES.en.candAsk(one));
+  await expect(card, 'the answer is never shown').not.toContainText(two);
+  const input = card.locator('input');
+  await input.fill(`${tag} Lone Star`);
+  await card.locator('[data-cand-yes]').click();
+  await expect(card).toContainText(MESSAGES.en.candWrong);
+  await input.fill(two);
+  await card.locator('[data-cand-yes]').click();
+  await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('one-way twin: a card that describes someone else\'s own details is offered as "a card describes you", the song check opens it, the card\'s owner hears nothing before and still has to say yes', async ({ browser, request }) => {
   const tag = `W${Date.now().toString(36)}`, song = `${tag} Afterlight`;
   const post = async (data: object): Promise<string> => {

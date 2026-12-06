@@ -23,7 +23,7 @@ export const UPDATED: Record<PageSlug, PageDates> = {
   'audio-twin-match': { published: '2026-12-03', modified: '2026-12-06', hash: 'd72b7608ba68e8b5' },
   'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: 'c1470fe2c0a4eade' },
   'contact-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: '64252149956ea895' },
-  'audio-twin-card-checklist': { published: '2026-12-03', modified: '2026-12-06', hash: '6a5ce078f33a9333' },
+  'audio-twin-card-checklist': { published: '2026-12-03', modified: '2026-12-06', hash: '3211c1478247f3eb' },
   'spotify-wrapped-2026': { published: '2026-12-03', modified: '2026-12-06', hash: '9c3eb5786f58393c' },
   'audio-twin-faq': { published: '2026-12-05', modified: '2026-12-06', hash: 'd8baeaeaeafcb1f1' },
   'is-audio-twin-finder-safe': { published: '2026-12-05', modified: '2026-12-06', hash: '2816bada7ae8ef5a' },

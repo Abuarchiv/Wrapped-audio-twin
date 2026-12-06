@@ -2137,6 +2137,8 @@ test('the first screen shows which screenshots are meant, and the fields people 
   await page.reload();
   // One line under both fields, as wide as the two of them: in the age column alone it broke into a word per line.
   await expect(page.locator('.quick-you p.hint')).toHaveText([MESSAGES.en.qYouHint]);
+  // Measured once the sheet has come in: while it still grows into place, two boxes can be caught at different moments.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
   const [hint, you] = [await page.locator('[data-quick-you-hint]').boundingBox(), await page.locator('[data-quick-you]').boundingBox()];
   expect(Math.round(hint?.width ?? 0), 'the line spans both fields').toBe(Math.round(you?.width ?? 1));
   // Nothing about oneself is needed to save, and both fields say so.
@@ -2416,8 +2418,9 @@ test('typing a card by hand loads no text recognition, in English and in German;
     await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
     await page.fill('#f-claim-a1', `${tag} ${locale} Glass Ferry`);
     await page.fill('#f-claim-a2', `${tag} ${locale} Moth Choir`);
-    // Idle callbacks run in the order they were asked for: once this one ran, a warm-up asked for on arrival has started.
-    await page.evaluate(() => new Promise<void>((resolve) => { requestIdleCallback(() => resolve()); }));
+    // Idle callbacks run in the order they were asked for, and the same deadline keeps that order where the page is never idle
+    // (a browser without a graphics card drawing the background): once this one ran, a warm-up asked for on arrival has started.
+    await page.evaluate(() => new Promise<void>((resolve) => { requestIdleCallback(() => resolve(), { timeout: 3000 }); }));
     await page.click('[data-typed-save]');
     await expect(page).toHaveURL(/#\/saved$/);
     expect(vendor, `${locale}: from the form to the saved card, nothing of the reading tool`).toEqual([]);

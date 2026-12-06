@@ -36,8 +36,8 @@ und Mutationen (der Fix wird testweise zurückgenommen, ein Test muss rot werden
 | #156 | B-019, B-031, ein Teil von B-020 | „Calm background“ hält Infopille und Equalizer an. Die Länder-Region nennt ihre Zahl. Die Linie leerer Felder hat 4,77:1. Keine leere Navigations-Landmarke. Nach „Zurück“ liegt der Fokus auf der Überschrift. | 1 Runde, CI grün | freigegeben |
 | #149 | B-009 (FE-01) | Wer tippt, lädt keine Texterkennung. | vom Orchestrator gelesen (3 Zeilen), CI grün | bereit |
 | #150 | B-012 (UX-02) | Ein Link in die App zeigt drei Balken statt einer dunklen Seite. | vom Orchestrator gelesen (11 Zeilen CSS), CI grün | bereit |
-| #155 | B-025 (Konkurrenzanalyse) | Ein Knopf kopiert die Hinweise der Twin-Karte als Klartext für andere Finder. Nichts geht an den Server. | im Review | nicht mergen |
-| #157 | B-040 (Konkurrenzanalyse) | Der Sicherheits-Ratgeber endet in neun Sprachen mit „Selbst prüfen“; ein Test bindet jede Zahl und Datei an den Code. | im Review | nicht mergen |
+| #155 | B-025 (Konkurrenzanalyse) | Ein Knopf kopiert die Hinweise der Twin-Karte als Klartext für andere Finder. Nichts geht an den Server. | 1 Runde, 1.152 Texte geprüft, CI grün | freigegeben, drei kleine Punkte in Nacharbeit |
+| #157 | B-040 (Konkurrenzanalyse) | Der Sicherheits-Ratgeber endet in neun Sprachen mit „Selbst prüfen“; ein Test bindet jede Zahl und Datei an den Code. | Review: zwei Sätze falsch, in Nacharbeit | nicht mergen |
 | #154 | B-042 | Ein Angebot „möglicher Twin“ zeigt nur, was die lesende Person selbst getippt hat. | Review: Änderungen nötig, in Nacharbeit | nicht mergen |
 | #158 | – | Entwurf: #135, #147, #141, #146, #149, #150, #138, #137, #139, #152 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Alternative zum Einzel-Merge |
 
@@ -93,13 +93,19 @@ zu nehmen.
   erschwert, kostet auf einer realistischen Testpopulation 8 von 80 echten Paaren ihren Treffer. Vorgabe für die
   Nacharbeit: Echte Paare verlieren nichts; was sich zu diesem Preis nicht schließen lässt, bleibt offen und wird
   dokumentiert.
-- **#155 (B-025) und #157 (B-040):** im Review.
+- **#157 (B-040):** Der Review fand zwei Sätze, die nicht stimmen (der Flugmodus-Versuch gilt nur beim ersten Besuch
+  eines Geräts; die Liste der Requests nennt vier eigene Seitendateien nicht). Die Datenschutz-Aussagen selbst hielten.
+  In Nacharbeit.
+- **#155 (B-025):** freigegeben; drei kleine Punkte (Zeilenumbrüche im Ersatztext, Wortlaut in drei Sprachen) in
+  Nacharbeit.
 
 ### Was die Reviews als Rest benannt haben
 
-- Profil (#139): Initialen („K. Musgraves“), andere Schrift und gesperrte Buchstaben werden nicht erkannt.
-- Chat-Filter (#137): Französische Zweierpaare als zwei kurze „Ergebnisse“ („06/12 34/56 78“) und ein Zeichen am
-  Zeilenende gehen durch, wie auf `main`. Zahlen mit Tausender-Komma („612,345,678“) gehen bewusst durch.
+- Profil (#139): Initialen, andere Schrift und gesperrte Buchstaben erkennt der Filter nicht (steht so in
+  `docs/architecture.md` des PRs).
+- Chat-Filter (#137): Zwei Schreibweisen einer Telefonnummer gehen weiter durch, wie auf `main`; Zahlen mit
+  Tausender-Komma gehen bewusst durch. Die genauen Formen stehen außerhalb des Repos in
+  `~/Spotify/research/improve-residual-gaps.md`, weil das Repo öffentlich ist.
 - Speichern (#138): Wer nach einer verlorenen Antwort den Entwurf ändert und neu speichert, hat zwei Karten (deckt
   B-004 der Session `team/*` ab).
 - Löschung (#147): Das Zeitlimit der Funktion auf Vercel und die Art, wie Vercel den Cron aufruft, stehen nicht im

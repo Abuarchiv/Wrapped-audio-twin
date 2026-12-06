@@ -1358,7 +1358,9 @@ html[data-app] main { max-height: 100svh; overflow: clip; }
    "Choose screenshots" and the card drawing of the first screen ran past the edges of a 360 px screen. */
 .moment { grid-template-columns: minmax(0, 1fr); }
 .moment.frame > .frame-foot, .home-action, .bring { min-width: 0; max-width: 100%; }
+/* The note beside the gallery button stays beside it while both fit (a 320 px phone) and goes under it when they cannot (200 % text). */
 .pick-row { flex-wrap: wrap; }
+.pick-row .stays { flex: 1 1 0; min-width: 4.5rem; }
 /* The two columns of a form are as wide as the widest field unless told to shrink: at 200 % text the taste box and its button ran out of their sheet, which clips them. */
 .form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 /* The same for a tick box: its words (the weekly note, a yes in advance) wrap inside the sheet instead of running out of it. */
@@ -1368,8 +1370,9 @@ html[data-app] main { max-height: 100svh; overflow: clip; }
 .legal-guides a { white-space: normal; overflow-wrap: anywhere; }
 .bring-name, .bring-cell span, .bars b, .guide a { overflow-wrap: anywhere; }
 .bars li { grid-template-columns: minmax(0, 1fr) auto; }
-/* The top row is fixed and as tall as its text: the first line of the first screen starts below it, not under it. */
-.scrolly > .frame:first-child { padding-top: 4.5rem; }
+/* The top row is fixed and as tall as its text (about 3.95rem): when the first screen is taller than the window, as at 200 % text, its first line must start below
+   the row, not under it. A window with room to spare (a normal phone) needs none of it: the screen's own height less what it takes at the narrowest width decides. */
+.scrolly > .frame:first-child { padding-top: min(3.95rem, max(0px, 36rem - 100svh)); }
 @media (max-width: 400px) {
   /* The headline follows the width of the screen, not the size the person chose, as the three tabs do: a word of it must fit a 320 px screen. */
   .frame .plate .say { font-size: min(clamp(1.375rem, 1rem + 1.5vw, 2.25rem), 8.6vw); }

@@ -38,21 +38,9 @@ export function Avatar({ seed, alias, artists, photo = null, large = false }: { 
 
 const songText = (s: Song): string => (s.artist ? `${s.title} – ${s.artist}` : s.title);
 
-/** "Who I'm looking for", one row per fact the twin card has. */
-export function twinRows(w: TwinSummary, t: Messages, locale: string): { label: string; value: string }[] {
-  const rows: { label: string; value: string }[] = [];
-  const add = (label: string, value: string | null | false): void => { if (value) rows.push({ label, value }); };
-  add(t.f.place, placeText(w.place, w.country, locale));
-  add(t.f.age, w.age != null && String(w.age));
-  add(t.f.sign, w.sign && signName(t, w.sign));
-  add(t.f.listen, w.listen && listenName(t, w.listen));
-  add(t.f.joined, w.joined && joinedText(w.joined, locale));
-  add(t.f.linkArtist0, w.artist);
-  add(t.f.cardShared, w.shared != null && String(w.shared));
-  add(t.f.linkGenre, w.genre);
-  add(t.f.linkSong, w.song && songText(w.song));
-  add(t.f.giftSong, w.gift && [songText(w.gift), w.gift.plays != null ? t.profPlays(w.gift.plays) : ''].filter(Boolean).join(' · '));
-  return rows;
+/** "Who I'm looking for": the first artist of the connection card, all a profile shows of the twin card. */
+export function twinRows(w: TwinSummary, t: Messages): { label: string; value: string }[] {
+  return [{ label: t.f.linkArtist0, value: w.artist }];
 }
 
 /** "Sep 2016", or "2016" when the month is not known. */
@@ -114,7 +102,7 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onCha
         <section className="twin-card" aria-labelledby="prof-twin" data-twin data-story="twin">
           {p.twinFits && <p className="fits" data-fits>{t.profCouldBeYou}</p>}
           <h2 id="prof-twin">{t.profLooking}</h2>
-          <ul className="facts">{twinRows(p.twin, t, locale).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
+          <ul className="facts">{twinRows(p.twin, t).map((row) => <li key={row.label}><span className="k">{row.label}</span><span className="v">{row.value}</span></li>)}</ul>
         </section>
       )}
       {p.artists.length > 0 && (

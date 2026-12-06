@@ -246,18 +246,21 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       // A link is already on its way to this address: saving the card again changes nothing for the person and costs the
       // receiver a mail. Only "Send the mail again" (`again`) goes past this, and the caps below still count it.
       if (!again && row?.email === u.email && row.asked > 0 && now - row.asked < HOUR_MS) return 'asked';
-      const m = { id: u.id, email: u.email, code: row?.email === u.email ? row.code : randomBytes(24).toString('base64url'), ok: 0, asked: 0, told: '' };
-      await store.setMail(m);
+      // The same address keeps its code (the first mail stays valid); a confirmation that arrived meanwhile stays too.
+      const m = await store.askMail(u.id, u.email, randomBytes(24).toString('base64url'));
+      if (!m) return null; // the card was deleted meanwhile
+      if (m.ok) return 'ok';
       // The receiver's cap comes first: a mail that is refused there must not use up the sender's five an hour.
       if (!(await store.allow(`mr:${receiver(u.email)}`, CONFIRM_MAILS_PER_ADDRESS_DAY, DAY_MS, now)) || !(await store.allow(`m:${ip}`, mailsPerHour, HOUR_MS, now))) return 'limit';
       if (!(await trySend(mailText(u.lang, 'confirm', publicUrl, m.code, m.email)))) return 'failed';
-      await store.setMail({ ...m, asked: now }); // only a mail that went out keeps the next ask waiting
+      await store.markAsked(m.id, m.code, now); // only a mail that went out keeps the next ask waiting
       return 'asked';
     }
     // Every event at most once, and only if the person can also see the connection on their own page.
     // A message is reported once per window: its mark carries the window and replaces the chat's older mark.
     async function tell(id: string | undefined, pair: string, kind: Exclude<MailKind, 'confirm'>): Promise<boolean> {
-      const u = id ? db.entries.get(id) : undefined, row = u && (await store.mail(u.id));
+      const u = id ? db.entries.get(id) : undefined;
+      let row = u && (await store.mail(u.id));
       const mark = kind === 'message' ? `${pair}:message:${Math.floor(now / CHAT_MAIL_MS)}` : `${pair}:${kind}`;
       if (!u || !row?.ok || row.told.split(' ').includes(mark)) return false;
       // A hello is seen in the people list, which only people who are listed themselves see.
@@ -278,10 +281,21 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       // would silence the mails that complete a twin ("yes", "mutual", "message").
       if (kind === 'hello' && !(await store.allow(`mh:${receiver(row.email)}`, HELLO_MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return false;
       if (!(await store.allow(`mt:${receiver(row.email)}`, MAILS_PER_ADDRESS_DAY, DAY_MS, now))) return false;
-      const kept = (kind === 'message' ? row.told.split(' ').filter((x) => !x.startsWith(`${pair}:message:`)) : row.told.split(' ')).filter((x) => !maybe || !x.startsWith('maybe:'));
-      if (!(await trySend(mailText(u.lang, kind, publicUrl, row.code, row.email)))) return false;
-      await store.setMail({ ...row, told: [...kept, mark, ...(maybe ? [day] : [])].join(' ').trim() });
-      return true;
+      // The slots are spent before the mark below, so a request that then loses the mark to another one has used a slot
+      // without a mail. That only happens when two requests tell the same person at once, and it errs towards fewer mails:
+      // taking the slot after the mark would leave a marked event unmailed whenever the cap refused it.
+      // The mark goes first, and the mail only if this request set it: of two requests telling the same event at once only
+      // one sends. The mark is written only onto the row as it was read (see markTold), so an address that was unsubscribed,
+      // deleted or changed while this ran stays so. Another event marked meanwhile: read again and add to that.
+      for (let tries = 0; ; tries++) {
+        const kept = (kind === 'message' ? row.told.split(' ').filter((x) => !x.startsWith(`${pair}:message:`)) : row.told.split(' ')).filter((x) => !maybe || !x.startsWith('maybe:'));
+        if (await store.markTold(row.id, row.email, row.told, [...kept, mark, ...(maybe ? [day] : [])].join(' ').trim())) break;
+        row = await store.mail(u.id);
+        if (tries >= 4 || !row?.ok || row.told.split(' ').includes(mark) || (maybe && row.told.split(' ').includes(day))) return false;
+      }
+      // A mail that fails to send keeps its mark, as it keeps its slot of the receiver's cap: the event counts as told,
+      // and the next request about it does not try again.
+      return trySend(mailText(u.lang, kind, publicUrl, row.code, row.email));
     }
     // Does a card that describes `u` as `r` say, deserve a mail to `u`? A strong match does. A possible twin does only when
     // both connection cards name the same two artists (what plausible() also accepts is looser) and the pair is rare
@@ -432,12 +446,14 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const row = typeof b.code === 'string' && b.code.length < 80 ? await store.mailByCode(b.code) : null;
       if (!row) return error(404, 'mail_link_invalid', 'This link is no longer valid.');
       if (b.action === 'stop') {
-        await store.delMail(row.id);
+        // By the code of the link: a newer address set meanwhile has another code, and stays with the card.
+        const stopped = await store.stopMail(row.code);
         const u = db.entries.get(row.id);
-        if (u) { const { id, ...own } = u; await store.update(id, { ...own, email: null }, now); }
+        if (u && stopped) { const { id, ...own } = u; await store.update(id, { ...own, email: null }, now); }
         return reply(200, { state: 'stopped' });
       }
-      await store.setMail({ ...row, ok: 1 });
+      // Only the row that has this code, and never brought back: unsubscribed or deleted meanwhile, the link is gone.
+      if (!(await store.confirmMail(row.code))) return error(404, 'mail_link_invalid', 'This link is no longer valid.');
       // Two people rarely search at the same time: a match found before the address was confirmed is reported now.
       const u = db.entries.get(row.id);
       // Already connected pairs are past "someone fits your card": that mail would only confuse.

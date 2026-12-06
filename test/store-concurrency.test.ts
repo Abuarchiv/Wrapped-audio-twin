@@ -96,7 +96,7 @@ test(`Store (${backend}): a deletion that fails half-way leaves the card, so the
   const plain = await openStore(await driver());
   await plain.insert(id, `h-${id}`, card('A'), now);
   await plain.insert(other, `h-${other}`, card('B'), now);
-  await plain.setMail({ id, email: 'a@example.org', code: `c-${id}`, ok: 1, asked: now, told: '' });
+  await plain.askMail(id, 'a@example.org', `c-${id}`);
   await plain.setPhoto(id, 'data:image/jpeg;base64,t', 'data:image/jpeg;base64,f', now);
   await plain.setVerdict(pair, id, 1, 1, now);
   await plain.setHello(pair, id, 1, now);
@@ -134,12 +134,12 @@ test(`Store (${backend}): the purge removes a few hundred expired cards in a few
     await store.insert(fresh, `h-${fresh}`, card('fresh'), now);
     await store.insert(friend, `h-${friend}`, card('friend'), now);
     for (const id of ids) {
-      await store.setMail({ id, email: `${id}@example.org`, code: `c-${id}`, ok: 1, asked: then, told: '' });
+      await store.askMail(id, `${id}@example.org`, `c-${id}`);
       await store.setHello(`${id}:${friend}`, id, 1, then);
       await store.setVerdict(`${id}:${friend}`, id, 1, 0, then);
     }
     await store.setHello(`${fresh}:${friend}`, fresh, 1, now);
-    await store.setMail({ id: fresh, email: 'fresh@example.org', code: `c-${fresh}`, ok: 1, asked: now, told: '' });
+    await store.askMail(fresh, 'fresh@example.org', `c-${fresh}`);
     statements = 0;
     assert.equal(await store.purge(now - 180 * 86_400_000), old);
     assert.ok(statements <= 40, `${statements} delete statements for ${old} cards (it was 8 per card)`);

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import type { CreateEntryResponse, MeResponse, MessagesResponse, VerdictResponse } from '../src/domain/types.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { startApi } from './helpers/api-server.ts';
+import { normalizeEntry } from '../src/server/entry.ts';
 import { ANA, BEA } from './helpers/cards.ts';
 
 type Server = Awaited<ReturnType<typeof startApi>>;
@@ -96,6 +97,78 @@ test('advance: the first yes in advance is not given for a pair that is not beyo
       assert.equal(l?.kind, 'mutual');
       assert.deepEqual([l?.me.confirm, l?.them.confirm, l?.connected], [null, null, false], 'shown, and left to the people');
     }
+  } finally {
+    await s.close();
+  }
+});
+
+/** People the site already holds, who have nothing to do with the cards under test: they make a pair of artists as rare as it is on the live site. */
+async function strangers(s: Server, n: number): Promise<void> {
+  const cities = [['ES', 41.39, 2.17], ['DE', 52.52, 13.4], ['MX', 19.43, -99.13], ['US', 40.71, -74.01], ['BR', -23.55, -46.63], ['FR', 48.86, 2.35], ['JP', 35.68, 139.69]] as const;
+  const signs = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
+  for (let i = 0; i < n; i++) {
+    const [cc, lat, lon] = cities[i % cities.length] as (typeof cities)[number], [tc, tlat, tlon] = cities[(i * 3 + 1) % cities.length] as (typeof cities)[number];
+    const entry = normalizeEntry({
+      consent: { adult: true, store: true },
+      self: { country: cc, place: { label: 'x', lat: lat + (i % 7) * 0.1, lon }, age: 18 + (i % 25), sign: signs[i % 12], artists: [`Own ${i}`] },
+      claim: { country: tc, place: { label: 'y', lat: tlat, lon: tlon }, age: 18 + ((i * 7) % 25), sign: signs[(i * 5) % 12], link: { artists: [`Left ${i}`, `Right ${i}`], shared: 3 + (i % 30), genre: 'pop' } },
+    });
+    await s.store.insert(`stranger-${i}`, `hash-${i}`, entry, Date.now());
+  }
+}
+
+// What the shared poster of Ana's connection card shows to anyone: the two artists, the count of shared artists, the genre and the song.
+const POSTER = { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'Latin R&B', song: { title: 'Dime', artist: 'Trueno' } };
+const ANA_POSTED = { ...ANA, claim: { ...ANA.claim, link: POSTER } };
+/** A card that says nothing about its owner and holds what the poster shows: the attack of the audit (privacy-attack-01). */
+const FROM_POSTER = { alias: 'Eve', contact: '', lang: 'en', consent: { adult: true, store: true }, self: {}, claim: { link: POSTER } };
+
+test('advance: whoever copies what the shared poster shows gets no yes in advance, however the card is made up afterwards', async () => {
+  const s = await startApi();
+  try {
+    await strangers(s, 300);
+    const ta = await save(s, ANA_POSTED, true);
+    const te = await save(s, FROM_POSTER);
+    const attempt = async (what: string): Promise<void> => {
+      const l = (await me(s, ta)).status.links[0];
+      assert.equal(l?.kind, 'mutual', `${what}: the card is shown to Ana as a link, as it always was`);
+      assert.deepEqual([l?.me.confirm, l?.me.early, l?.connected], [null, false, false], `${what}: but no yes was given for Ana`);
+      const own = await s.call<VerdictResponse>('POST', '/api/me/verdict', { pair: l?.pair, confirm: true, share: true }, te);
+      assert.equal(own.json.status.links[0]?.connected ?? false, false, `${what}: and the yes of the other card opens nothing`);
+      assert.equal((await chat(s, ta, l?.pair ?? '')).open, false, `${what}: no chat`);
+    };
+    await attempt('a blank card');
+    // It reads what the link shows about it (Ana's description of the person she is looking for) and copies that into its own details.
+    const seen = (await me(s, te)).status.links[0]?.aboutMe?.card;
+    assert.ok(seen, 'the link tells the card what Ana says about her twin');
+    const copied = { ...FROM_POSTER, self: { country: seen.country, place: { lat: seen.place ? 52.52 : 0, lon: 13.4 }, age: seen.age, sign: seen.sign, listen: seen.listen, joined: seen.joined } };
+    assert.equal((await s.call('PUT', '/api/me', copied, te)).code, 200);
+    await attempt('a card with the details Ana says about her twin');
+    // It also guesses what is common about a person.
+    assert.equal((await s.call('PUT', '/api/me', { ...copied, claim: { ...copied.claim, country: 'ES', age: 30, sign: 'virgo', listen: 'evening' } }, te)).code, 200);
+    await attempt('a card that guesses the commonest details');
+  } finally {
+    await s.close();
+  }
+});
+
+test('advance: a stranger who knows only two of a person\'s details cannot spend the yes either, and two cards that tell three of them each can', async () => {
+  const s = await startApi();
+  try {
+    await strangers(s, 300);
+    const ta = await save(s, ANA_POSTED, true);
+    // Somebody who knows where Ana lives and how old she is: two facts, the rest of the card is the poster's.
+    const acquaintance = { ...FROM_POSTER, self: { country: 'ES' }, claim: { country: 'DE', age: 29, link: POSTER } };
+    const tf = await save(s, acquaintance);
+    const l = (await me(s, ta)).status.links[0];
+    assert.equal(l?.me.confirm ?? null, null, 'two facts are not enough');
+    assert.equal((await me(s, tf)).status.links[0]?.me.confirm ?? null, null);
+    // The twin, who told the site about herself and describes Ana on three facts or more (as Bea does): the yes is given.
+    await s.call('DELETE', '/api/me', undefined, tf);
+    const tb = await save(s, { ...BEA, claim: { ...BEA.claim, link: POSTER } }, true);
+    const a = (await me(s, ta)).status.links[0], b = (await me(s, tb)).status.links[0];
+    assert.equal(a?.sure, true);
+    assert.deepEqual([a?.me.confirm, a?.connected, b?.connected], [1, true, true]);
   } finally {
     await s.close();
   }

@@ -126,6 +126,7 @@ export function Story({ link: first, entry, total, onDone, onStatus, onChat, sha
           {(slide.kind === 'connect' || slide.kind === 'mutual') && pair}
           <h1 className={slide.facts || slide.kind === 'shared' ? 'title' : 'say'}>{slide.title}</h1>
           {slide.text && <p className="lede">{waiting ? t.cn.sent : slide.text}</p>}
+          {slide.summary && <p className="hint story-summary" data-summary>{slide.summary}</p>}
           {slide.kind === 'mutual' && !shared && <p className="odds">{odds}</p>}
           {slide.music && <SharedMusic music={slide.music} />}
           {slide.kind === 'shared' && !shared && <FoundShare link={link} entry={entry} total={total} quiet />}

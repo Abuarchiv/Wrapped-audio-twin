@@ -213,6 +213,10 @@ export const tr: Messages = {
     artists: 'En sevdiğin sanatçılarla senin gibi dinleyen insanları buluruz.',
   },
   nextArtists: 'En sevdiğin sanatçılar, her satıra bir tane',
+  // What a person whose search shows nothing can still add (`whatToAdd`), in one line.
+  honest: { own: 'İkizinin kartı seni yalnızca kendin hakkında verdiğin bilgilerle bulabilir; hiçbir şey girilmemişse bulamaz. Şehrini, yaşını ve burcunu ekle.', music: 'İkizler her zaman karşılıklı olmaz: ikizinin kartı seni tarif ederken seninki başka birini tarif ediyor olabilir. Böyle bir kart seni yalnızca kendi sanatçıların, şarkıların ve katılma ayın üzerinden bulur.', add: 'Ekle' },
+  // One line before the evidence of a connection: how many clues fit, and which card describes which person.
+  clues: { fit: (n: number, m: number, bad: number): string => `İpuçları: ${m} içinden ${n} uyuyor${bad ? `, ${bad} farklı` : ', hiçbiri farklı değil'}.`, mutual: 'Her kart ötekini tarif ediyor.', inbound: 'Onun kartı seni tarif ediyor; seninki başka birini gösteriyor.', outbound: 'Senin kartın bu kişiyi tarif ediyor.' },
   you: 'Sen',
   twin: 'İkiz',
   mutualTitle: 'Birbirini yansıtan iki kart.',
@@ -367,6 +371,8 @@ export const tr: Messages = {
     add: 'Ekle',
     skip: 'Şimdi değil',
     done: 'Eklendi. Arama yeniden bakıyor.',
+    place: 'Hangi şehirde yaşıyorsun?',
+    placeUnknown: 'Listeden bir şehir seç: yalnızca tanıdığımız bir yer karşılaştırılabilir.',
   },
   sumTitle: 'Wrapped özetini içe aktar',
   sumText: 'En çok dinlediğin sanatçıların, şarkıların ve türün olduğu görseli seç. Tarayıcın bunu da kendisi okur; görsel cihazında kalır.',
@@ -522,7 +528,7 @@ export const tr: Messages = {
   pplWhoSees: 'Kim neyi görür?',
   pplSwitchHint: 'Profilini görürler: ad, yaş, şehir, ülke, burç, dinleme zamanı, katılım tarihi, biyografi, fotoğraf, en çok dinlenen sanatçılar, türler ve şarkılar, Wrapped’ın ikizin hakkında gösterdikleri ve yaklaşık ne kadar uzakta olduğun. E-postanı asla. Henüz listede olmayan biri yalnızca adını, fotoğrafını ve ortak sanatçılarınızı görür.',
   advanceSwitch: 'Bir kart benimkini hiç şüphe bırakmayacak şekilde yansıtıyorsa, benim yerime evet de ve sohbeti aç.',
-  advanceHint: 'Yalnızca ikiz kartın ile diğer kart aynı iki sanatçıyı veriyorsa, her biri ötekini tarif ediyorsa ve hiçbir şey çelişmiyorsa. Bu, zaten bekleyen eşleşmeleri de kapsar; evetin yalnızca kartlar böyle uyumlu kaldığı sürece geçerlidir. Sohbet yine de ancak diğer kişi de evet dediğinde açılır ve sen bunu öğrenirsin (bir adresi onayladıysan e-postayla). Evetini istediğin zaman geri alabilir, bu seçeneği istediğin zaman kapatabilirsin.',
+  advanceHint: 'Yalnızca ikiz kartın ile diğer kart aynı iki sanatçıyı veriyorsa, her biri ötekini tarif ediyorsa, hiçbir şey çelişmiyorsa ve her kartın diğer kişi hakkında söylediği, o kişinin kendisi hakkında verdiği bilgilerle en az üç noktada (ülke ya da şehir, yaş, burç, dinleme zamanı, katılma tarihi) uyuşuyorsa; bu yüzden kendi bilgilerini ekle. Bu, zaten bekleyen eşleşmeleri de kapsar; evetin yalnızca kartlar böyle uyumlu kaldığı sürece geçerlidir. Sohbet yine de ancak diğer kişi de evet dediğinde açılır ve sen bunu öğrenirsin (bir adresi onayladıysan e-postayla). Evetini istediğin zaman geri alabilir, bu seçeneği istediğin zaman kapatabilirsin.',
   advanceMore: 'Bunun anlamı',
   advanceEarly: 'İstediğin gibi bu bağlantı için önceden evet dedin. İkizin de evet dediği anda sohbet açılır.',
   advanceBack: 'Evetimi geri al',

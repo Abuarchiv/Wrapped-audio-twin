@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { attention, candidatesTitle, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf, yesWithoutChatText } from '../client/cards.ts';
+import { nextPiece, whatToAdd } from '../client/pieces.ts';
+import { attention, candidatesTitle, clueSummary, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf, yesWithoutChatText } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
 import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
@@ -28,7 +29,7 @@ import { ChatHost } from './ChatHost.tsx';
 import { MutualMoment } from './MutualMoment.tsx';
 import { PulseGlance } from './Pulse.tsx';
 import { Story } from './Story.tsx';
-import { Surer } from './Surer.tsx';
+import { readAway, Surer } from './Surer.tsx';
 import { FarShare } from './FarShare.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
@@ -286,6 +287,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   const titleRef = useTitleFocus();
   // While a decision is on its way to the server, nothing else may be decided or reloaded.
   const [deciding, setDeciding] = useState(false);
+  // "Not now" in the block that asks for what is missing: it is away for this visit (the block keeps that, so the page does too).
+  const [away, setAway] = useState(readAway);
 
   // An address that has not answered its confirmation mail yet: it can be sent again or changed on this page.
   const pending = data.mail === 'asked' ? entry.email : null;
@@ -335,7 +338,11 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   // The rest of the card, one piece at a time, makes the search surer: the one place on this page that asks for a missing own
   // detail (`Surer`, which the screen after saving uses too, so nobody is asked twice or in two wordings). Not while a twin or a
   // possible twin waits: their question is the one thing to answer then.
-  const ask = !first && !asking && <Surer entry={entry} onSaved={onRefresh} />;
+  const ask = !first && !asking && <Surer entry={entry} onSaved={onRefresh} onAway={() => setAway(true)} />;
+  // Nothing found, and nothing left to ask for right now: say once what would let a card find this person. A card that
+  // describes them but is not their twin's own (twins are not always mutual) can only find a person who says enough about
+  // themselves, and that is lost by design when they say nothing: the line says so instead of "Your search is running" alone.
+  const add = !first && !asking && searchStage === 0 && (away || !nextPiece(entry)) ? whatToAdd(entry) : null;
   const waiting = <>{hello}{ask}</>;
   // The private comparison is for two people who found each other somewhere else: one sentence, right below what waits.
   const way = searchStage < 3 && (
@@ -357,6 +364,9 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       {/* Someone who might be the twin comes before everything else: one tap claims it. */}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} own={entry.claim.link.artists} titled={!asking} />}
       {!first && waiting}
+      {add && (
+        <p className="quiet way" data-add={add}>{t.honest[add]} <a className="textlink" href="#/edit">{t.honest.add}</a></p>
+      )}
       {!first && way}
       {/* While nobody is found, the card to post is the one thing to do here. */}
       {!first && share}
@@ -436,11 +446,13 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
     }).finally(() => setBusy(false));
   };
   const title = titleOf(link, t);
+  const summary = clueSummary(link, ownClaim, t, locale);
   return (
     <article className="link-card" aria-label={title}>
       {showTitle && <h2>{title}</h2>}
       {/* Checking the facts is for deciding. Once this person said yes, only the wait is left; the story still replays them. */}
       {link.me.confirm !== 1 && <p className="quiet">{introOf(link, t)}</p>}
+      {link.me.confirm !== 1 && summary && <p className="quiet" data-summary>{summary}</p>}
       {/* The question comes before the evidence: with eleven rows above it, the answer sat two screens down on a phone. */}
       {link.me.confirm == null ? (
         <>

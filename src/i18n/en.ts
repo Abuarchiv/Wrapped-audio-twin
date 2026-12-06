@@ -216,6 +216,10 @@ export const en = {
     artists: 'Your top artists let us find people who listen like you.',
   },
   nextArtists: 'Your top artists, one per line',
+  // What a person whose search shows nothing can still add (`whatToAdd`), in one line.
+  honest: { own: 'Your twin’s card can only find you through what you say about yourself, and with nothing filled in it cannot. Add your city, age and star sign.', music: 'Twins are not always mutual: your twin’s card may describe you while yours describes someone else. Such a card finds you only through your own top artists, songs and join month.', add: 'Add them' },
+  // One line before the evidence of a connection: how many clues fit, and which card describes which person.
+  clues: { fit: (n: number, m: number, bad: number): string => `Clues: ${n} of ${m} fit${bad ? `, ${bad} differ` : ', none differ'}.`, mutual: 'Each card describes the other.', inbound: 'Their card describes you; yours points elsewhere.', outbound: 'Your card describes them.' },
   you: 'You',
   twin: 'Twin',
   mutualTitle: 'Two cards that mirror each other.',
@@ -372,6 +376,8 @@ export const en = {
     add: 'Add it',
     skip: 'Not now',
     done: 'Added. The search looks again.',
+    place: 'Which city do you live in?',
+    placeUnknown: 'Choose one of the cities in the list: only a place we know can be compared.',
   },
   sumTitle: 'Import your Wrapped summary',
   sumText: 'Pick the image with your top artists, top songs and top genre. Your browser reads this one itself too; the image stays on your device.',
@@ -528,7 +534,7 @@ export const en = {
   pplWhoSees: 'Who sees what?',
   pplSwitchHint: 'They see your profile: name, age, city, country, star sign, listening time, join date, bio, photo, top artists, genres and songs, what Wrapped showed about your twin, and roughly how far away you are. Never your email. Someone who is not listed yet sees only your name, photo and the artists you share.',
   advanceSwitch: 'If a card mirrors mine without doubt, say yes for me and open the chat.',
-  advanceHint: 'Only when your twin card and the other one name the same two artists, each describes the other and nothing contradicts. That includes pairs that already wait for you, and your yes counts only as long as the cards still fit like this. The chat still opens only when the other person has said yes too, and you hear about it (by email, if you confirmed an address). You can take your yes back at any time and turn this off whenever you like.',
+  advanceHint: 'Only when your twin card and the other one name the same two artists, each describes the other and nothing contradicts, and what each card says about the other person fits what that person told about themselves on at least three facts (country or city, age, star sign, listening time, join date), so add your own details. That includes pairs that already wait for you, and your yes counts only as long as the cards still fit like this. The chat still opens only when the other person has said yes too, and you hear about it (by email, if you confirmed an address). You can take your yes back at any time and turn this off whenever you like.',
   advanceMore: 'What this means',
   advanceEarly: 'You said yes to this one in advance, as you asked. The chat opens as soon as your twin says yes too.',
   advanceBack: 'Take my yes back',

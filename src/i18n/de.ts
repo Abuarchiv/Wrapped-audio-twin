@@ -211,6 +211,10 @@ export const de: Messages = {
     artists: 'Mit deinen Top-Künstlern finden wir Leute, die so hören wie du.',
   },
   nextArtists: 'Deine Top-Künstler, einer pro Zeile',
+  // What a person whose search shows nothing can still add (`whatToAdd`), in one line.
+  honest: { own: 'Die Karte deines Twins kann dich nur über das finden, was du über dich selbst angibst, und ohne Angaben kann sie es nicht. Trag deine Stadt, dein Alter und dein Sternzeichen ein.', music: 'Twins sind nicht immer gegenseitig: Die Karte deines Twins kann dich beschreiben, während deine jemand anderen beschreibt. Eine solche Karte findet dich nur über deine eigenen Top-Künstler, Songs und den Monat, in dem du beigetreten bist.', add: 'Angaben ergänzen' },
+  // One line before the evidence of a connection: how many clues fit, and which card describes which person.
+  clues: { fit: (n: number, m: number, bad: number): string => `Hinweise: ${n} von ${m} passen${bad ? `, ${bad} weichen ab` : ', keiner weicht ab'}.`, mutual: 'Jede Karte beschreibt die andere.', inbound: 'Die andere Karte beschreibt dich, deine zeigt auf jemand anderen.', outbound: 'Deine Karte beschreibt diese Person.' },
   you: 'Du',
   twin: 'Twin',
   mutualTitle: 'Zwei Karten, die sich spiegeln.',
@@ -368,6 +372,8 @@ export const de: Messages = {
     add: 'Hinzufügen',
     skip: 'Jetzt nicht',
     done: 'Hinzugefügt. Die Suche schaut noch einmal.',
+    place: 'In welcher Stadt wohnst du?',
+    placeUnknown: 'Wähl eine Stadt aus der Liste: nur ein Ort, den wir kennen, lässt sich vergleichen.',
   },
   sumTitle: 'Deine Wrapped-Zusammenfassung einlesen',
   sumText: 'Wähl das Bild mit deinen Top-Artists, Top-Songs und deinem Top-Genre. Auch das liest dein Browser selbst, das Bild bleibt auf deinem Gerät.',
@@ -527,7 +533,7 @@ export const de: Messages = {
   pplWhoSees: 'Wer sieht was?',
   pplSwitchHint: 'Sie sehen dein Profil: Name, Alter, Stadt, Land, Sternzeichen, Hörzeit, Spotify-Start, Kurzbeschreibung, Bild, Top-Artists, Genres und Songs, was Wrapped über deinen Twin gezeigt hat, und ungefähr, wie weit weg du bist. Nie deine E-Mail. Wer selbst noch nicht gelistet ist, sieht nur deinen Namen, dein Bild und die Artists, die ihr teilt.',
   advanceSwitch: 'Wenn eine Karte ohne jeden Zweifel zu meiner passt, sag für mich Ja und öffne den Chat.',
-  advanceHint: 'Nur wenn deine Twin-Karte und die andere dieselben zwei Künstler nennen, jede die andere beschreibt und nichts widerspricht. Das gilt auch für Paare, die schon auf dich warten, und dein Ja zählt nur, solange die Karten so zusammenpassen. Der Chat öffnet sich trotzdem erst, wenn auch die andere Person Ja gesagt hat, und du erfährst es (per E-Mail, wenn du eine Adresse bestätigt hast). Du kannst dein Ja jederzeit zurücknehmen und das hier jederzeit ausschalten.',
+  advanceHint: 'Nur wenn deine Twin-Karte und die andere dieselben zwei Künstler nennen, jede die andere beschreibt und nichts widerspricht und das, was jede Karte über die andere Person sagt, zu deren eigenen Angaben passt, in mindestens drei Punkten (Land oder Stadt, Alter, Sternzeichen, Hörzeit, Beitrittsdatum), trag also deine eigenen Angaben ein. Das gilt auch für Paare, die schon auf dich warten, und dein Ja zählt nur, solange die Karten so zusammenpassen. Der Chat öffnet sich trotzdem erst, wenn auch die andere Person Ja gesagt hat, und du erfährst es (per E-Mail, wenn du eine Adresse bestätigt hast). Du kannst dein Ja jederzeit zurücknehmen und das hier jederzeit ausschalten.',
   advanceMore: 'Was das bedeutet',
   advanceEarly: 'Du hast für diese Verbindung vorab Ja gesagt, wie du es wolltest. Der Chat öffnet sich, sobald dein Twin auch Ja sagt.',
   advanceBack: 'Mein Ja zurücknehmen',

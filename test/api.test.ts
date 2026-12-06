@@ -314,7 +314,11 @@ test('API: music clues are enough to add a card without a location, never enough
     assert.equal(good.code, 201);
     const me = () => s.call<MeResponse>('GET', '/api/me', undefined, good.json.token);
     assert.equal((await me()).json.status.links.length, 0);
-    assert.equal((await s.call('POST', '/api/entries', BEA)).code, 201);
+    // The song on Bea's connection card is one of Ana's top songs: a card names what the twins share. A city and its country count
+    // once, so Bea's description of Ana needs this much to reach the bar for a card whose connection card is another one.
+    const song = { title: 'Dime', artist: 'Trueno' };
+    assert.equal((await s.call('PUT', '/api/me', { ...ANA, self: { ...ANA.self, songs: ['Dime - Trueno'] }, claim: { gift: { title: 'Afterlight', artist: 'Neon Heron' } } }, good.json.token)).code, 200);
+    assert.equal((await s.call('POST', '/api/entries', { ...BEA, claim: { ...BEA.claim, link: { ...BEA.claim.link, artists: ['Trueno', 'Kacey Musgraves'], song } } })).code, 201);
     const [link] = (await me()).json.status.links;
     assert.equal(link?.kind, 'inbound', 'the twin whose card describes this person still finds them');
   } finally {
@@ -446,7 +450,9 @@ test('candidates: the right second artist confirms for Una, Xavi then sees her a
 // own top tracks.
 const OLGA = {
   alias: 'Olga', contact: '', lang: 'en', consent: { adult: true, store: true },
-  self: { country: 'DE', place: { label: 'Berlin', lat: 52.4, lon: 13.1 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 } },
+  // Her own top artists hold two of the artists on Gus's card: a connection card lists the artists the twins share. The city and its country
+  // count once, so her details alone are a little short of the bar of two cards (20 bits) without them.
+  self: { country: 'DE', place: { label: 'Berlin', lat: 52.4, lon: 13.1 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, artists: ['Neon Heron', 'Paper Orbit'] },
   claim: { country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 31, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'Latin R&B', song: { title: 'Other Song', artist: 'Trueno' } } },
 };
 const GUS = {
@@ -1253,7 +1259,8 @@ test('Email: a later card that makes someone a possible twin is told once, with 
     assert.equal(sent.length, 2, 'once per pair: saving again tells nothing new');
 
     // A second possible twin on the same day: it waits on the page, but cards made to fit someone cannot fill the inbox.
-    await s.call('POST', '/api/entries', { ...XAVI, alias: 'Xavi again' });
+    // Another person: a card of the same person (the same twin and own details) would be told once, not twice.
+    await s.call('POST', '/api/entries', { ...XAVI, alias: 'Xavi again', self: { ...XAVI.self, age: 51 } });
     assert.equal((await s.call<MeResponse>('GET', '/api/me', undefined, tu)).json.status.candidates.length, 2);
     assert.equal(sent.length, 2, 'at most one mail about possible twins per day');
   } finally {
@@ -1281,10 +1288,10 @@ test('Email: a card that describes someone strongly tells that person even when 
   const s = await startApi({ publicUrl: 'https://twin.example', send: async (m) => { sent.push(m); } });
   try {
     // Ana's card describes someone from Paris, so Bea is no twin for her; Bea's card describes Ana well.
-    const elsewhere = { ...ANA, email: 'ana@example.org', self: { ...ANA.self, artists: ['Trueno', 'Kacey Musgraves', 'Karol G'], songs: ['Bby Wow - Karol G'] }, claim: { ...ANA.claim, country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, sign: 'leo', listen: 'morning', joined: { y: 2012, m: 1 }, link: { artists: ['Nobody One', 'Nobody Two'], shared: 3 }, gift: { title: 'Elsewhere', artist: 'Elsewhere', plays: 1 } } };
+    const elsewhere = { ...ANA, email: 'ana@example.org', self: { ...ANA.self, artists: ['Trueno', 'Kacey Musgraves', 'Karol G'], songs: ['Bby Wow - Karol G', 'Dime - Trueno'] }, claim: { ...ANA.claim, country: 'FR', place: { label: 'Paris', lat: 48.86, lon: 2.35 }, age: 50, sign: 'leo', listen: 'morning', joined: { y: 2012, m: 1 }, link: { artists: ['Nobody One', 'Nobody Two'], shared: 3 }, gift: { title: 'Elsewhere', artist: 'Elsewhere', plays: 1 } } };
     const ta = (await s.call<CreateEntryResponse>('POST', '/api/entries', elsewhere)).json.token;
     await s.call('POST', '/api/mail', { code: /[?&]c=([A-Za-z0-9_-]+)/.exec(sent[0]?.text ?? '')?.[1], action: 'ok' });
-    await s.call('POST', '/api/entries', { ...BEA, claim: { ...BEA.claim, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'latin r&b' }, gift: { title: 'Bby Wow', artist: 'Karol G', plays: 27 } } });
+    await s.call('POST', '/api/entries', { ...BEA, claim: { ...BEA.claim, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: 5, genre: 'latin r&b', song: { title: 'Dime', artist: 'Trueno' } }, gift: { title: 'Bby Wow', artist: 'Karol G', plays: 27 } } });
     const link = (await s.call<MeResponse>('GET', '/api/me', undefined, ta)).json.status.links[0];
     assert.equal(link?.kind, 'inbound', 'Ana sees a one-way match');
     assert.equal(sent.length, 2, 'and is told');

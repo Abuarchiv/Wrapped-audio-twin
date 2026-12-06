@@ -213,6 +213,10 @@ export const nl: Messages = {
     artists: 'Met je favoriete artiesten vinden we mensen die luisteren zoals jij.',
   },
   nextArtists: 'Je favoriete artiesten, één per regel',
+  // What a person whose search shows nothing can still add (`whatToAdd`), in one line.
+  honest: { own: 'De kaart van je twin kan je alleen vinden via wat je over jezelf invult, en zonder iets in te vullen lukt dat niet. Voeg je stad, leeftijd en sterrenbeeld toe.', music: 'Twins zijn niet altijd wederzijds: de kaart van je twin kan jou beschrijven terwijl de jouwe iemand anders beschrijft. Zo’n kaart vindt je alleen via je eigen topartiesten, nummers en je aanmeldmaand.', add: 'Voeg ze toe' },
+  // One line before the evidence of a connection: how many clues fit, and which card describes which person.
+  clues: { fit: (n: number, m: number, bad: number): string => `Aanwijzingen: ${n} van ${m} kloppen${bad ? `, ${bad} wijken af` : ', geen wijkt af'}.`, mutual: 'Elke kaart beschrijft de ander.', inbound: 'Hun kaart beschrijft jou; de jouwe wijst naar iemand anders.', outbound: 'Jouw kaart beschrijft deze persoon.' },
   you: 'Jij',
   twin: 'Twin',
   mutualTitle: 'Twee kaarten die elkaar spiegelen.',
@@ -367,6 +371,8 @@ export const nl: Messages = {
     add: 'Toevoegen',
     skip: 'Nu niet',
     done: 'Toegevoegd. De zoektocht kijkt opnieuw.',
+    place: 'In welke stad woon je?',
+    placeUnknown: 'Kies een stad uit de lijst: alleen een plaats die we kennen kan worden vergeleken.',
   },
   sumTitle: 'Importeer je Wrapped-overzicht',
   sumText: 'Kies de afbeelding met je topartiesten, topnummers en topgenre. Je browser leest ook deze zelf; de afbeelding blijft op je apparaat.',
@@ -522,7 +528,7 @@ export const nl: Messages = {
   pplWhoSees: 'Wie ziet wat?',
   pplSwitchHint: 'Zij zien je profiel: naam, leeftijd, stad, land, sterrenbeeld, luistertijd, lid-sinds-datum, bio, foto, topartiesten, genres en nummers, wat Wrapped over je twin liet zien en ongeveer hoe ver je weg bent. Nooit je e-mailadres. Wie nog niet in de lijst staat, ziet alleen je naam, je foto en de artiesten die jullie delen.',
   advanceSwitch: 'Als een kaart zonder twijfel de mijne weerspiegelt, zeg dan ja voor mij en open de chat.',
-  advanceHint: 'Alleen als jouw twinkaart en de andere dezelfde twee artiesten noemen, elke kaart de ander beschrijft en niets elkaar tegenspreekt. Dat geldt ook voor paren die al wachten, en je ja telt alleen zolang de kaarten zo bij elkaar passen. De chat gaat toch pas open als de ander ook ja heeft gezegd, en je hoort het (per e-mail, als je een adres hebt bevestigd). Je kunt je ja altijd terugnemen en dit altijd uitzetten.',
+  advanceHint: 'Alleen als jouw twinkaart en de andere dezelfde twee artiesten noemen, elke kaart de ander beschrijft, niets elkaar tegenspreekt en wat elke kaart over de ander zegt past bij wat die persoon over zichzelf heeft opgegeven, op minstens drie punten (land of stad, leeftijd, sterrenbeeld, luistertijd, aanmeldingsdatum); vul dus je eigen gegevens in. Dat geldt ook voor paren die al wachten, en je ja telt alleen zolang de kaarten zo bij elkaar passen. De chat gaat toch pas open als de ander ook ja heeft gezegd, en je hoort het (per e-mail, als je een adres hebt bevestigd). Je kunt je ja altijd terugnemen en dit altijd uitzetten.',
   advanceMore: 'Wat dit betekent',
   advanceEarly: 'Je zei vooraf ja tegen deze verbinding, zoals je had gevraagd. De chat gaat open zodra je twin ook ja zegt.',
   advanceBack: 'Mijn ja terugnemen',

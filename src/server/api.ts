@@ -1,8 +1,8 @@
 // The API, independent of the web framework: a request in, a response out. The Next.js route in
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
-import type { AdvanceResponse, CandidateResponse, ChatSummary, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
+import type { AdvanceResponse, CandidateResponse, ChatSummary, CreateEntryResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
 import { MIN_CROWD } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
@@ -89,6 +89,19 @@ export type Api = (req: ApiRequest) => Promise<ApiResponse>;
 const PULSE_CACHE = { 'cache-control': 'public, max-age=0, must-revalidate', 'vercel-cdn-cache-control': 'public, s-maxage=300, stale-while-revalidate=3600' };
 
 const hash = (text: string): string => createHash('sha256').update(text).digest('hex');
+// The key of a card saved with a request id is kept for the retry, encrypted with a key made from the request id. Only
+// the hash of the id is stored, so whoever reads the database cannot open the key; only the browser that sent the id can.
+const sealKey = (request: string): Buffer => createHash('sha256').update(`seal|${request}`).digest();
+function seal(token: string, request: string): string {
+  const iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', sealKey(request), iv);
+  const body = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
+}
+function unseal(sealed: string, request: string): string {
+  const bytes = Buffer.from(sealed, 'base64url'), decipher = createDecipheriv('aes-256-gcm', sealKey(request), bytes.subarray(0, 12));
+  decipher.setAuthTag(bytes.subarray(12, 28));
+  return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8');
+}
 /**
  * What the per-connection limits count: an IPv4 address as it is, an IPv6 address by its first 64 bits. One household or
  * phone holds a whole /64, so a person could otherwise take a fresh "connection" for every request.
@@ -164,6 +177,8 @@ export interface ApiOptions {
 
 /** New cards per address and hour. Phone carriers and dorm networks put many people behind one address, so it is generous; the mail limit and the other limits still guard against abuse. */
 const CARDS_PER_HOUR = 30;
+/** Saves sent again (with the request id of a stored card) per connection and hour. A repeat writes and works out nothing, but it is still a request a script could send without end. */
+const SAVE_REPEATS_PER_HOUR = 120;
 /** How many twin searches are kept for one generation of the data. */
 const MAX_KEPT_STATUSES = 20_000;
 /** One new card tells at most this many people about a possible twin. A pair many cards share would otherwise mail them all. */
@@ -421,12 +436,58 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (route === 'GET /api/where') return reply(200, { country: req.country && /^[A-Z]{2}$/.test(req.country) ? req.country : null });
     if (route === 'POST /api/entries') {
       const entry = normalizeEntry(req.body);
-      if (!(await store.allow(`c:${ip}`, cardsPerHour, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');
-      const id = randomUUID(), token = randomBytes(32).toString('base64url');
-      await store.insert(id, hash(token), entry, now);
-      const u: StoredEntry = { ...entry, id }, mail = await syncMail(u);
-      await tellLinks(u);
-      return reply(201, { token, mail });
+      // The browser names each draft with 32 random bytes and sends them again with every try of that draft. The same save
+      // sent twice (a double tap, a retry after an answer that never came) then stores one card and answers with its key,
+      // instead of a second card that would leave both twins without an unambiguous match.
+      const request = isRecord(req.body) ? req.body.request : undefined;
+      if (request !== undefined && (typeof request !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(request))) return error(400, 'invalid', 'request: 32 random bytes in base64url expected');
+      let id: string = randomUUID(), token = randomBytes(32).toString('base64url'), taken = false, repeat = false;
+      const rid = request === undefined ? undefined : hash(`save|${request}`);
+      const gone = (): ApiResponse => error(410, 'unauthorized', 'The card this save stored has been deleted.');
+      if (request !== undefined && rid !== undefined) {
+        const digest = hash(`card|${JSON.stringify(entry)}`);
+        const held = await store.claimSave(rid, { id, sealed: seal(token, request), digest }, now);
+        taken = held === null;
+        if (held && !held.sealed) return gone();
+        if (held && held.digest !== digest) return error(409, 'conflict', 'This request id was sent with another card.');
+        if (held) {
+          id = held.id;
+          token = unseal(held.sealed, request);
+          // Only a card that is stored already is a repeat; one whose save broke before storing it is still new.
+          repeat = db.entries.has(id) || (await store.idByToken(hash(token))) !== null;
+        }
+      }
+      let written = false;
+      if (repeat) {
+        // A repeat writes nothing and works nothing out again, so it does not count as a new card; it has a cap of its own.
+        if (!(await store.allow(`cr:${ip}`, SAVE_REPEATS_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many requests from this connection. Try again in an hour.');
+        // Stored, but not in this instance's cards: the save it repeats broke before the revision moved, or another instance
+        // stored it a moment ago. `insert` writes nothing then, and moves the revision so that every instance loads the card.
+        if (!db.entries.has(id) && !(await store.insert(id, hash(token), entry, now, rid)) && (await store.idByToken(hash(token))) === null) return gone();
+      } else {
+        // A card that is not stored yet always asks the limit, also when it repeats a save the limit refused: a request id
+        // is no way past it. A refused save leaves no row behind.
+        if (!(await store.allow(`c:${ip}`, cardsPerHour, HOUR_MS, now))) {
+          if (taken && rid !== undefined) await store.releaseSave(rid, id);
+          return error(429, 'rate_limited', 'Too many new cards from this connection. Try again in an hour.');
+        }
+        written = await store.insert(id, hash(token), entry, now, rid);
+        // Not written: the same save sent at the same moment stored it (then this is a repeat), or the card was deleted meanwhile.
+        if (!written && (await store.idByToken(hash(token))) === null) return gone();
+      }
+      if (!written) {
+        // Only the request that stored the card mails and tells others: a double tap sends one confirmation. The answer says
+        // what that request achieved, as "my search" does ('failed': an address that no mail went out to).
+        const row = await store.mail(id), email = db.entries.get(id)?.email ?? entry.email;
+        return reply(201, { token, mail: row?.ok ? 'ok' : row?.asked ? 'asked' : email ? 'failed' : null } satisfies CreateEntryResponse);
+      }
+      // From here on the card is stored, and its key is the only way to it: nothing that fails afterwards may keep it from
+      // the person. A mail that could not be prepared is reported as not sent ('failed', the form then stays to try again).
+      const u: StoredEntry = db.entries.get(id) ?? { ...entry, id };
+      let mail: MailState = u.email ? 'failed' : null;
+      try { mail = await syncMail(u); } catch (e) { console.error('Saving: the confirmation mail failed:', e instanceof Error ? e.message : e); }
+      try { await tellLinks(u); } catch (e) { console.error('Saving: telling others failed:', e instanceof Error ? e.message : e); }
+      return reply(201, { token, mail } satisfies CreateEntryResponse);
     }
     // "Is a card already describing you?": one number about three coarse facts, answered without storing anything.
     if (route === 'POST /api/peek') {

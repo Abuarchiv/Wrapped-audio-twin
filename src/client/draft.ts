@@ -68,8 +68,24 @@ export function loadDraft(): Draft {
     return blankDraft();
   }
 }
+
+// The name of the save of this draft: 32 random bytes, sent with every try to store it. A retry after an error or a lost
+// answer, a double tap or a reload of the tab then brings back the one card the first try stored (and its key) instead of
+// storing a second one. It lives as long as the draft and goes with it once the card is saved.
+const REQUEST_KEY = 'wat.draft.request';
+let requestInMemory: string | null = null;
+const randomRequest = (): string => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** The request id of the draft's save; `anew` names the draft afresh (the server knew the old one with another card). */
+export function draftRequest(anew = false): string {
+  let kept: string | null = null;
+  try { kept = sessionStorage.getItem(REQUEST_KEY); } catch { /* private mode: in memory only */ }
+  if (!anew && (kept ?? requestInMemory)) return (kept ?? requestInMemory) as string;
+  requestInMemory = randomRequest();
+  try { sessionStorage.setItem(REQUEST_KEY, requestInMemory); } catch { /* in memory only */ }
+  return requestInMemory;
+}
 export const saveDraft = (draft: Draft): void => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* private mode: the draft lives in memory only */ } };
-export const clearDraft = (): void => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nothing to clear */ } };
+export const clearDraft = (): void => { try { sessionStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(REQUEST_KEY); } catch { /* nothing to clear */ } requestInMemory = null; };
 
 /**
  * What "Is a card already describing you?" was asked with, put into the person's own half of a card: the twin's card

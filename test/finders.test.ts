@@ -9,6 +9,8 @@ import { guidePage, searchGuide } from '../src/content/guides/index.ts';
 import { LOCALES, REPO_URL, SEARCH_GUIDE_SLUGS, buildDate, homePath, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { securityHeaders } from '../src/server/headers.ts';
+import { SAVE_RETRY_MS } from '../src/server/store.ts';
+import { LEGAL, legalOperator } from '../src/content/legal.ts';
 
 const source = (file: string): string => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const NEW = ['audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
@@ -176,6 +178,23 @@ test('safety guide: every place in the code it names exists, and the same places
     assert.match(first, /SHA-256/, `${locale}: says the server stores only a hash`);
     assert.match(first, /cookie|ciasteczk|çerez/i, `${locale}: says the key is sent to the site in a cookie`);
     assert.doesNotMatch(first, /never send|nie wysyła|nunca envían|nunca enviam|n’envoient jamais|non inviano mai|nooit naar een server sturen|nie an einen Server|hiçbir zaman sunucuya göndermez/i, `${locale}: no claim that no server gets the key`);
+  }
+  // The key kept for a retry: for one day after saving, encrypted. The texts say how long and how, the code holds them to it.
+  assert.match(source('src/server/store.ts'), /export const SAVE_RETRY_MS = DAY_MS;/);
+  assert.equal(SAVE_RETRY_MS, 86_400_000, 'one day');
+  assert.match(api, /createCipheriv\('aes-256-gcm'/, 'encrypted, with a key made from the request id');
+  const kept: Record<string, [RegExp, RegExp]> = {
+    en: [/For (one|a) day after saving/, /encrypted/], de: [/Einen Tag lang nach dem Speichern/, /verschlüsselt/], es: [/Durante un día después de guardar/, /cifrad/],
+    pt: [/Durante um dia depois de salvar/, /cifrad/], fr: [/Pendant un jour après l’enregistrement/, /chiffré/], it: [/Per un giorno dopo il salvataggio/, /cifrat/],
+    nl: [/Een dag lang na het opslaan/, /versleuteld/], pl: [/Przez (jeden )?dzień po zapisaniu/, /zaszyfrowan/], tr: [/Kaydettikten sonra bir gün boyunca/, /şifrelenmiş/],
+  };
+  for (const locale of LOCALES) {
+    const [day, sealed] = kept[locale] ?? [/^$/, /^$/];
+    const guide = guidePage(locale, 'is-audio-twin-finder-safe').html, privacy = LEGAL[locale].privacy[1](legalOperator(locale));
+    for (const [where, text] of [['safety guide', guide], ['privacy page', privacy]] as const) {
+      assert.match(text, day, `${locale} ${where}: the key is kept for one day after saving`);
+      assert.match(text, sealed, `${locale} ${where}: and kept encrypted`);
+    }
   }
   assert.match(source('docs/architecture.md'), /`wat_key` cookie/, 'the promises table names the cookie too');
   assert.doesNotMatch(source('docs/architecture.md'), /The only cookie remembers a language/);

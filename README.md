@@ -28,6 +28,16 @@ such a pair can find each other. An independent fan project, not affiliated with
 
 Mentioned by TechCrunch: [Someone made a website to help you find your Spotify Wrapped Audio Twin](https://techcrunch.com/2026/12/02/someone-made-a-website-to-help-you-find-your-spotify-wrapped-audio-twin/) (2 December 2026) and [Sorry, folks, you might not be your Spotify Wrapped Audio Twin's twin](https://techcrunch.com/2026/12/03/sorry-folks-you-might-not-be-your-spotify-wrapped-audio-twins-twin/) (3 December 2026).
 
+In your language: [Find your Spotify Audio Twin (English)](https://wrappedaudiotwin.com/) ·
+[Spotify Wrapped Twin finden (Deutsch)](https://wrappedaudiotwin.com/de/) ·
+[Encuentra a tu Audio Twin de Spotify (Español)](https://wrappedaudiotwin.com/es/) ·
+[Encontre seu Audio Twin do Spotify (Português)](https://wrappedaudiotwin.com/pt/) ·
+[Trouve ton jumeau musical Spotify (Français)](https://wrappedaudiotwin.com/fr/) ·
+[Trova il tuo gemello musicale Spotify (Italiano)](https://wrappedaudiotwin.com/it/) ·
+[Vind je Spotify-muziektweeling (Nederlands)](https://wrappedaudiotwin.com/nl/) ·
+[Znajdź muzycznego bliźniaka ze Spotify (Polski)](https://wrappedaudiotwin.com/pl/) ·
+[Spotify ses ikizini bul (Türkçe)](https://wrappedaudiotwin.com/tr/)
+
 Guides: [What is a Spotify Audio Twin?](https://wrappedaudiotwin.com/what-is-audio-twin/) ·
 [How to find your Audio Twin](https://wrappedaudiotwin.com/audio-twin/) ·
 [Audio Twin not showing up](https://wrappedaudiotwin.com/audio-twin-not-showing/) ·

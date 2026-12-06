@@ -1113,3 +1113,17 @@ test('a guide ends calmly: the other guides as one list without loose dots, one 
   await expect(page.locator('article > p.quiet').first()).toContainText(MESSAGES.en.newsroomSays);
   await context.close();
 });
+
+// ---------- People: the feed, a profile, the chat header ----------
+
+test('the chat header names the twin\'s place in the reader\'s language', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/tr/#/me?k=${keyA}`);
+  await page.locator('[data-story="skip"]').click();
+  await page.locator('main .btn').first().click();
+  // The card was typed in English ("Barcelona, Spain"); a Turkish reader reads the country in Turkish, once.
+  await expect(page.locator('.chat-head')).toContainText(MESSAGES.tr.chat.sub(`Barcelona, ${new Intl.DisplayNames(['tr'], { type: 'region' }).of('ES')}`));
+  await context.close();
+});

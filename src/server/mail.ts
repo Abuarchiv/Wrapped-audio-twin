@@ -7,16 +7,31 @@ import { DEFAULT_LOCALE, homePath, isLocale } from '../domain/locales.ts';
 import type { Locale } from '../domain/locales.ts';
 
 export type MailKind = 'confirm' | 'match' | 'early' | 'yes' | 'open' | 'message' | 'hello' | 'mutual';
+/** The weekly note is a mail of its own: it takes numbers, and its footer stops only itself (`weeklyMail`). */
+type AnyKind = MailKind | 'weekly';
 /** `html` is the designed version of the same words; a note to the operator goes out as plain text only. */
 export interface Mail { to: string; subject: string; text: string; html?: string }
 type Body = (url: string, code: string) => string;
 type Texts = Record<MailKind, [subject: string, body: Body]> & {
+  /** The weekly note: totals only, never a card. `inCountry` is null below ten cards, and then the line is left out. */
+  weekly: [subject: string, body: (url: string, added: number, inCountry: number | null, date: string) => string];
   stop: Body;
+  /** The weekly note's own unsubscribe: what it is called in the footer, and the line under the plain text. */
+  stopWeekly: [label: string, line: Body];
   /** What the button of each mail says. */
-  cta: Record<MailKind, string>;
+  cta: Record<AnyKind, string>;
   /** The foot of the designed mail: why it came, how to stop it, the legal notice, and who we are not. */
   foot: [why: string, stop: string, imprint: string, independent: string];
 };
+
+/**
+ * The words of the weekly note: the line with the cards added since a day (`{date}`, `{n}`), the line with the cards among
+ * them that name the twin's country (`{n}`, left out below ten), and the way to the search. Whole sentences, so that no
+ * language needs a plural or a colon of its own.
+ */
+const weeklyBody = (cards: string, country: string, look: string): Texts['weekly'][1] => (u, added, inCountry, date) =>
+  `${cards.replace('{date}', date).replace('{n}', String(added))}${inCountry === null ? '' : `\n${country.replace('{n}', String(inCountry))}`}\n\n${look}\n${u}/#/me`;
+const stopWeeklyAt = (label: string, colon = ': '): Texts['stopWeekly'] => [label, (u, c) => `${label}${colon}${u}/#/mail?do=stopweekly&c=${c}`];
 
 const TEXT: Record<Locale, Texts> = {
   de: {
@@ -28,8 +43,10 @@ const TEXT: Record<Locale, Texts> = {
     message: ['Du hast eine neue Nachricht', (u) => `Auf Wrapped Audio Twin wartet eine neue Nachricht auf dich:\n${u}/#/messages`],
     hello: ['Jemand hat Hallo gesagt', (u) => `Auf Wrapped Audio Twin hat jemand Hallo gesagt, der etwas mit deiner Karte gemeinsam hat.\n\nSchau nach, wer es ist, und sag Hallo zurück:\n${u}/#/people`],
     mutual: ['Ihr habt beide Hallo gesagt', (u) => `Die Person, der du auf Wrapped Audio Twin Hallo gesagt hast, hat zurückgegrüßt. Euer privater Chat ist jetzt offen:\n${u}/#/messages`],
+    weekly: ['Deine Wochennotiz', weeklyBody('Neue Karten seit dem {date}: {n}.', 'Mindestens {n} davon nennen das Land, in dem dein Twin lebt.', 'Deine Suche ist noch offen. Schau hier nach:')],
+    stopWeekly: stopWeeklyAt('Keine Wochennotizen mehr'),
     stop: (u, c) => `Keine Mails mehr: ${u}/#/mail?do=stop&c=${c}`,
-    cta: { confirm: 'Adresse bestätigen', match: 'Treffer ansehen', early: 'Nachsehen', yes: 'Nachsehen', open: 'Chat öffnen', message: 'Nachricht lesen', hello: 'Ansehen', mutual: 'Chat öffnen' },
+    cta: { confirm: 'Adresse bestätigen', match: 'Treffer ansehen', early: 'Nachsehen', yes: 'Nachsehen', open: 'Chat öffnen', message: 'Nachricht lesen', hello: 'Ansehen', mutual: 'Chat öffnen', weekly: 'Meine Suche ansehen' },
     foot: ['Du bekommst diese Mail, weil du sie auf wrappedaudiotwin.com bestellt hast.', 'Keine Mails mehr', 'Impressum', 'Wrapped Audio Twin ist ein unabhängiges Fan-Projekt und gehört nicht zu Spotify.'],
   },
   en: {
@@ -41,8 +58,10 @@ const TEXT: Record<Locale, Texts> = {
     message: ['You have a new message', (u) => `A new message is waiting for you on Wrapped Audio Twin:\n${u}/#/messages`],
     hello: ['Someone said hi', (u) => `Someone on Wrapped Audio Twin who shares something with your card said hi.\n\nSee who it is and say hi back:\n${u}/#/people`],
     mutual: ['You both said hi', (u) => `The person you said hi to on Wrapped Audio Twin said hi back. Your private chat is open now:\n${u}/#/messages`],
+    weekly: ['Your weekly note', weeklyBody('New cards since {date}: {n}.', 'At least {n} of them name the country your twin lives in.', 'Your search is still open. Look at it here:')],
+    stopWeekly: stopWeeklyAt('No more weekly notes'),
     stop: (u, c) => `No more emails: ${u}/#/mail?do=stop&c=${c}`,
-    cta: { confirm: 'Confirm address', match: 'See my match', early: 'Have a look', yes: 'Have a look', open: 'Open chat', message: 'Read message', hello: 'Take a look', mutual: 'Open chat' },
+    cta: { confirm: 'Confirm address', match: 'See my match', early: 'Have a look', yes: 'Have a look', open: 'Open chat', message: 'Read message', hello: 'Take a look', mutual: 'Open chat', weekly: 'See my search' },
     foot: ['You get this email because you asked for it on wrappedaudiotwin.com.', 'No more emails', 'Legal notice', 'Wrapped Audio Twin is an independent fan project, not affiliated with Spotify.'],
   },
   es: {
@@ -54,8 +73,10 @@ const TEXT: Record<Locale, Texts> = {
     message: ['Tienes un mensaje nuevo', (u) => `Tienes un mensaje nuevo en Wrapped Audio Twin:\n${u}/#/messages`],
     hello: ['Alguien te saludó', (u) => `En Wrapped Audio Twin te saludó alguien que tiene algo en común con tu tarjeta.\n\nMira quién es y devuelve el saludo:\n${u}/#/people`],
     mutual: ['Os habéis saludado los dos', (u) => `La persona a la que saludaste en Wrapped Audio Twin te devolvió el saludo. Vuestro chat privado ya está abierto:\n${u}/#/messages`],
+    weekly: ['Tu nota semanal', weeklyBody('Tarjetas nuevas desde el {date}: {n}.', 'Al menos {n} de ellas nombran el país donde vive tu twin.', 'Tu búsqueda sigue abierta. Mírala aquí:')],
+    stopWeekly: stopWeeklyAt('No más notas semanales'),
     stop: (u, c) => `No más correos: ${u}/#/mail?do=stop&c=${c}`,
-    cta: { confirm: 'Confirmar dirección', match: 'Ver mi coincidencia', early: 'Echar un vistazo', yes: 'Echar un vistazo', open: 'Abrir chat', message: 'Leer mensaje', hello: 'Echar un vistazo', mutual: 'Abrir chat' },
+    cta: { confirm: 'Confirmar dirección', match: 'Ver mi coincidencia', early: 'Echar un vistazo', yes: 'Echar un vistazo', open: 'Abrir chat', message: 'Leer mensaje', hello: 'Echar un vistazo', mutual: 'Abrir chat', weekly: 'Ver mi búsqueda' },
     foot: ['Recibes este correo porque lo pediste en wrappedaudiotwin.com.', 'No más correos', 'Aviso legal', 'Wrapped Audio Twin es un proyecto independiente de fans, sin relación con Spotify.'],
   },
   pt: {
@@ -67,8 +88,10 @@ const TEXT: Record<Locale, Texts> = {
     message: ['Você tem uma nova mensagem', (u) => `Uma nova mensagem está esperando você no Wrapped Audio Twin:\n${u}/#/messages`],
     hello: ['Alguém disse oi', (u) => `No Wrapped Audio Twin, alguém que tem algo em comum com o seu cartão disse oi.\n\nVeja quem é e diga oi de volta:\n${u}/#/people`],
     mutual: ['Vocês dois disseram oi', (u) => `A pessoa para quem você disse oi no Wrapped Audio Twin disse oi de volta. O chat privado de vocês já está aberto:\n${u}/#/messages`],
+    weekly: ['Sua nota semanal', weeklyBody('Cartões novos desde {date}: {n}.', 'Pelo menos {n} delas citam o país onde mora o seu twin.', 'Sua busca continua aberta. Veja aqui:')],
+    stopWeekly: stopWeeklyAt('Chega de notas semanais'),
     stop: (u, c) => `Chega de e-mails: ${u}/#/mail?do=stop&c=${c}`,
-    cta: { confirm: 'Confirmar endereço', match: 'Ver meu match', early: 'Dar uma olhada', yes: 'Dar uma olhada', open: 'Abrir chat', message: 'Ler mensagem', hello: 'Dar uma olhada', mutual: 'Abrir chat' },
+    cta: { confirm: 'Confirmar endereço', match: 'Ver meu match', early: 'Dar uma olhada', yes: 'Dar uma olhada', open: 'Abrir chat', message: 'Ler mensagem', hello: 'Dar uma olhada', mutual: 'Abrir chat', weekly: 'Ver minha busca' },
     foot: ['Você recebe este e-mail porque pediu em wrappedaudiotwin.com.', 'Chega de e-mails', 'Aviso legal', 'O Wrapped Audio Twin é um projeto independente de fãs, sem ligação com o Spotify.'],
   },
   fr: {
@@ -80,8 +103,10 @@ const TEXT: Record<Locale, Texts> = {
     message: ['Tu as un nouveau message', (u) => `Un nouveau message t’attend sur Wrapped Audio Twin\u00a0:\n${u}/#/messages`],
     hello: ['Quelqu’un t’a dit salut', (u) => `Sur Wrapped Audio Twin, quelqu’un qui a un point commun avec ta carte t’a dit salut.\n\nRegarde qui c’est et réponds\u00a0:\n${u}/#/people`],
     mutual: ['Vous vous êtes dit salut', (u) => `La personne à qui tu as dit salut sur Wrapped Audio Twin t’a répondu. Votre chat privé est maintenant ouvert\u00a0:\n${u}/#/messages`],
+    weekly: ['Ta note de la semaine', weeklyBody('Nouvelles cartes depuis le {date}\u00a0: {n}.', 'Au moins {n} d’entre elles citent le pays où vit ton twin.', 'Ta recherche est toujours ouverte. Regarde-la ici\u00a0:')],
+    stopWeekly: stopWeeklyAt('Plus de notes hebdomadaires', '\u00a0: '),
     stop: (u, c) => `Plus d’e-mails\u00a0: ${u}/#/mail?do=stop&c=${c}`,
-    cta: { confirm: 'Confirmer l’adresse', match: 'Voir mon match', early: 'Jeter un œil', yes: 'Jeter un œil', open: 'Ouvrir le chat', message: 'Lire le message', hello: 'Jeter un œil', mutual: 'Ouvrir le chat' },
+    cta: { confirm: 'Confirmer l’adresse', match: 'Voir mon match', early: 'Jeter un œil', yes: 'Jeter un œil', open: 'Ouvrir le chat', message: 'Lire le message', hello: 'Jeter un œil', mutual: 'Ouvrir le chat', weekly: 'Voir ma recherche' },
     foot: ['Tu reçois cet e-mail parce que tu l’as demandé sur wrappedaudiotwin.com.', 'Plus d’e-mails', 'Mentions légales', 'Wrapped Audio Twin est un projet de fans indépendant, sans lien avec Spotify.'],
   },
   it: {
@@ -93,8 +118,10 @@ const TEXT: Record<Locale, Texts> = {
     message: ['Hai un nuovo messaggio', (u) => `Un nuovo messaggio ti aspetta su Wrapped Audio Twin:\n${u}/#/messages`],
     hello: ['Qualcuno ti ha salutato', (u) => `Su Wrapped Audio Twin ti ha salutato qualcuno che ha qualcosa in comune con la tua scheda.\n\nGuarda chi è e ricambia il saluto:\n${u}/#/people`],
     mutual: ['Vi siete salutati entrambi', (u) => `La persona che hai salutato su Wrapped Audio Twin ha ricambiato il saluto. La vostra chat privata è aperta:\n${u}/#/messages`],
+    weekly: ['La tua nota settimanale', weeklyBody('Schede nuove dal {date}: {n}.', 'Almeno {n} di queste nominano il paese in cui vive il tuo twin.', 'La tua ricerca è ancora aperta. Dai un’occhiata qui:')],
+    stopWeekly: stopWeeklyAt('Niente più note settimanali'),
     stop: (u, c) => `Niente più email: ${u}/#/mail?do=stop&c=${c}`,
-    cta: { confirm: 'Conferma l’indirizzo', match: 'Vedi la mia corrispondenza', early: 'Dai un’occhiata', yes: 'Dai un’occhiata', open: 'Apri la chat', message: 'Leggi il messaggio', hello: 'Dai un’occhiata', mutual: 'Apri la chat' },
+    cta: { confirm: 'Conferma l’indirizzo', match: 'Vedi la mia corrispondenza', early: 'Dai un’occhiata', yes: 'Dai un’occhiata', open: 'Apri la chat', message: 'Leggi il messaggio', hello: 'Dai un’occhiata', mutual: 'Apri la chat', weekly: 'Vedi la mia ricerca' },
     foot: ['Ricevi questa email perché l’hai richiesta su wrappedaudiotwin.com.', 'Niente più email', 'Note legali', 'Wrapped Audio Twin è un progetto indipendente di fan, non affiliato a Spotify.'],
   },
   nl: {
@@ -106,8 +133,10 @@ const TEXT: Record<Locale, Texts> = {
     message: ['Je hebt een nieuw bericht', (u) => `Er wacht een nieuw bericht op je op Wrapped Audio Twin:\n${u}/#/messages`],
     hello: ['Iemand zei hallo', (u) => `Iemand op Wrapped Audio Twin die iets met je kaart gemeen heeft, zei hallo.\n\nKijk wie het is en zeg hallo terug:\n${u}/#/people`],
     mutual: ['Jullie zeiden allebei hallo', (u) => `De persoon tegen wie je op Wrapped Audio Twin hallo zei, zei hallo terug. Jullie privéchat is nu open:\n${u}/#/messages`],
+    weekly: ['Je wekelijkse notitie', weeklyBody('Nieuwe kaarten sinds {date}: {n}.', 'Minstens {n} daarvan noemen het land waar je twin woont.', 'Je zoektocht staat nog open. Kijk hier:')],
+    stopWeekly: stopWeeklyAt('Geen wekelijkse notities meer'),
     stop: (u, c) => `Geen e-mails meer: ${u}/#/mail?do=stop&c=${c}`,
-    cta: { confirm: 'Adres bevestigen', match: 'Mijn match bekijken', early: 'Kijk maar', yes: 'Kijk maar', open: 'Chat openen', message: 'Bericht lezen', hello: 'Kijk maar', mutual: 'Chat openen' },
+    cta: { confirm: 'Adres bevestigen', match: 'Mijn match bekijken', early: 'Kijk maar', yes: 'Kijk maar', open: 'Chat openen', message: 'Bericht lezen', hello: 'Kijk maar', mutual: 'Chat openen', weekly: 'Mijn zoektocht bekijken' },
     foot: ['Je krijgt deze e-mail omdat je erom hebt gevraagd op wrappedaudiotwin.com.', 'Geen e-mails meer', 'Colofon', 'Wrapped Audio Twin is een onafhankelijk fanproject en heeft geen verband met Spotify.'],
   },
   pl: {
@@ -119,8 +148,10 @@ const TEXT: Record<Locale, Texts> = {
     message: ['Masz nową wiadomość', (u) => `Na Wrapped Audio Twin czeka na ciebie nowa wiadomość:\n${u}/#/messages`],
     hello: ['Ktoś powiedział „cześć”', (u) => `Ktoś na Wrapped Audio Twin, kto ma coś wspólnego z twoją kartą, powiedział „cześć”.\n\nZobacz, kto to, i odpowiedz:\n${u}/#/people`],
     mutual: ['Oboje powiedzieliście „cześć”', (u) => `Twoje „cześć” na Wrapped Audio Twin dostało odpowiedź. Wasz prywatny czat jest już otwarty:\n${u}/#/messages`],
+    weekly: ['Twoja cotygodniowa notatka', weeklyBody('Nowe karty od {date}: {n}.', 'Co najmniej {n} z nich wymienia kraj, w którym mieszka twój twin.', 'Twoje wyszukiwanie wciąż trwa. Zajrzyj tutaj:')],
+    stopWeekly: stopWeeklyAt('Koniec z cotygodniowymi notatkami'),
     stop: (u, c) => `Koniec z e-mailami: ${u}/#/mail?do=stop&c=${c}`,
-    cta: { confirm: 'Potwierdź adres', match: 'Zobacz moje dopasowanie', early: 'Zerknij', yes: 'Zerknij', open: 'Otwórz czat', message: 'Przeczytaj wiadomość', hello: 'Zerknij', mutual: 'Otwórz czat' },
+    cta: { confirm: 'Potwierdź adres', match: 'Zobacz moje dopasowanie', early: 'Zerknij', yes: 'Zerknij', open: 'Otwórz czat', message: 'Przeczytaj wiadomość', hello: 'Zerknij', mutual: 'Otwórz czat', weekly: 'Zobacz moje wyszukiwanie' },
     foot: ['Dostajesz tego e-maila, bo zamówiono go na wrappedaudiotwin.com.', 'Koniec z e-mailami', 'Nota prawna', 'Wrapped Audio Twin to niezależny projekt fanowski, niezwiązany ze Spotify.'],
   },
   tr: {
@@ -132,8 +163,10 @@ const TEXT: Record<Locale, Texts> = {
     message: ['Yeni bir mesajın var', (u) => `Wrapped Audio Twin’de seni yeni bir mesaj bekliyor:\n${u}/#/messages`],
     hello: ['Biri merhaba dedi', (u) => `Wrapped Audio Twin’de kartınla ortak bir noktası olan biri merhaba dedi.\n\nKim olduğuna bak ve sen de merhaba de:\n${u}/#/people`],
     mutual: ['İkiniz de merhaba dediniz', (u) => `Wrapped Audio Twin’de merhaba dediğin kişi sana karşılık verdi. Özel sohbetiniz artık açık:\n${u}/#/messages`],
+    weekly: ['Haftalık notun', weeklyBody('{date} tarihinden beri yeni kartlar: {n}.', 'Bunların en az {n} tanesi twin’inin yaşadığı ülkeyi yazıyor.', 'Araman hâlâ açık. Buradan bak:')],
+    stopWeekly: stopWeeklyAt('Haftalık not istemiyorum'),
     stop: (u, c) => `Artık e-posta istemiyorum: ${u}/#/mail?do=stop&c=${c}`,
-    cta: { confirm: 'Adresi onayla', match: 'Eşleşmemi gör', early: 'Bir göz at', yes: 'Bir göz at', open: 'Sohbeti aç', message: 'Mesajı oku', hello: 'Bir göz at', mutual: 'Sohbeti aç' },
+    cta: { confirm: 'Adresi onayla', match: 'Eşleşmemi gör', early: 'Bir göz at', yes: 'Bir göz at', open: 'Sohbeti aç', message: 'Mesajı oku', hello: 'Bir göz at', mutual: 'Sohbeti aç', weekly: 'Aramamı gör' },
     foot: ['Bu e-postayı wrappedaudiotwin.com üzerinden istediğin için alıyorsun.', 'Artık e-posta istemiyorum', 'Yasal bilgiler', 'Wrapped Audio Twin bağımsız bir hayran projesidir, Spotify ile bir bağı yoktur.'],
   },
 };
@@ -148,8 +181,20 @@ export function mailText(lang: Locale, kind: MailKind, url: string, code: string
   return { to, subject: `Wrapped Audio Twin: ${subject}`, text: kind === 'confirm' ? text : `${text}\n\n${t.stop(home, code)}`, html: mailHtml(known, kind, subject, text, t, url, home, code) };
 }
 
+/**
+ * The weekly note: how many cards were added since the last one and, from ten cards on, how many of them name the
+ * country the person's twin lives in. Totals only, so it carries no card detail, and it ends with its own unsubscribe.
+ */
+export function weeklyMail(lang: Locale, url: string, code: string, to: string, { added, inCountry, since }: { added: number; inCountry: number | null; since: number }): Mail & { html: string } {
+  const known = isLocale(lang) ? lang : DEFAULT_LOCALE, t = TEXT[known], [subject, body] = t.weekly;
+  const home = url + homePath(known).replace(/\/$/, '');
+  // The day the count begins, in the person's own language and in UTC like every other day this site counts.
+  const text = body(home, added, inCountry, new Intl.DateTimeFormat(known, { dateStyle: 'long', timeZone: 'UTC' }).format(since));
+  return { to, subject: `Wrapped Audio Twin: ${subject}`, text: `${text}\n\n${t.stopWeekly[1](home, code)}`, html: mailHtml(known, 'weekly', subject, text, t, url, home, code) };
+}
+
 // The colour each mail speaks in (brand book, chapter 07): lavender for proof, coral for the twin, ice for the match.
-const STORY: Record<MailKind, string> = { confirm: '#a1a2f7', match: '#f7948b', early: '#a1a2f7', yes: '#a1a2f7', open: '#ccfcfc', message: '#ccfcfc', hello: '#a1a2f7', mutual: '#ccfcfc' };
+const STORY: Record<AnyKind, string> = { confirm: '#a1a2f7', match: '#f7948b', early: '#a1a2f7', yes: '#a1a2f7', open: '#ccfcfc', message: '#ccfcfc', hello: '#a1a2f7', mutual: '#ccfcfc', weekly: '#a1a2f7' };
 const DISPLAY = "font-family:Anybody,'Arial Black',Arial,sans-serif;", PLAIN = "font-family:Figtree,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;";
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
@@ -157,7 +202,7 @@ const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
  * The designed mail. Tables and inline styles on purpose: Gmail, Outlook and Apple Mail ignore most of modern CSS.
  * It says the same as the plain text: the lines of the body become paragraphs, its link becomes the button.
  */
-function mailHtml(lang: Locale, kind: MailKind, subject: string, body: string, t: Texts, origin: string, home: string, code: string): string {
+function mailHtml(lang: Locale, kind: AnyKind, subject: string, body: string, t: Texts, origin: string, home: string, code: string): string {
   const lines = body.split('\n').map((line) => line.trim()).filter(Boolean);
   const link = lines.find((line) => /^https?:/.test(line)) ?? home;
   // A line that only led up to the link ("Confirm your address here:") ends in a full stop here: the button follows.
@@ -165,7 +210,8 @@ function mailHtml(lang: Locale, kind: MailKind, subject: string, body: string, t
   const [lead = '', ...rest] = paragraphs;
   const [why, stop, imprint, independent] = t.foot;
   const p = (line: string, color: string, size: number, margin: string): string => `<p style="margin:${margin}; ${PLAIN} font-size:${size}px; line-height:1.55; color:${color}; text-align:center;">${esc(line)}</p>`;
-  const foot = [esc(why), `${kind === 'confirm' ? '' : `<a href="${esc(`${home}/#/mail?do=stop&c=${code}`)}" style="color:#ffffff; text-decoration:underline;">${esc(stop)}</a> &nbsp;·&nbsp; `}<a href="${esc(`${home}/#/imprint`)}" style="color:#ffffff; text-decoration:underline;">${esc(imprint)}</a>`, esc(independent)].join('<br>');
+  // The weekly note stops only itself: its footer link is not the one that ends all mail.
+  const foot = [esc(why), `${kind === 'confirm' ? '' : `<a href="${esc(`${home}/#/mail?do=${kind === 'weekly' ? 'stopweekly' : 'stop'}&c=${code}`)}" style="color:#ffffff; text-decoration:underline;">${esc(kind === 'weekly' ? t.stopWeekly[0] : stop)}</a> &nbsp;·&nbsp; `}<a href="${esc(`${home}/#/imprint`)}" style="color:#ffffff; text-decoration:underline;">${esc(imprint)}</a>`, esc(independent)].join('<br>');
   return `<!DOCTYPE html>
 <html lang="${lang}" xmlns="http://www.w3.org/1999/xhtml">
 <head>

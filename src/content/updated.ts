@@ -29,5 +29,5 @@ export const UPDATED: Record<PageSlug, PageDates> = {
   'is-audio-twin-finder-safe': { published: '2026-12-05', modified: '2026-12-06', hash: 'f19ec7eebbae8715' },
   'audio-twin-finders-compared': { published: '2026-12-05', modified: '2026-12-06', hash: 'c45455807793822a' },
   imprint: { published: '2026-12-03', modified: '2026-12-05', hash: '7f9e5d574afde33b' },
-  privacy: { published: '2026-12-03', modified: '2026-12-05', hash: '242b15d87c57b70f' },
+  privacy: { published: '2026-12-03', modified: '2026-12-06', hash: '02fdac90e65c088c' },
 };

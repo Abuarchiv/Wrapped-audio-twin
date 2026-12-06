@@ -1,13 +1,10 @@
-import type { CSSProperties } from 'react';
 import { useApp } from './app-context.ts';
 import { Words } from './CountUp.tsx';
 import { Moment } from './Moment.tsx';
 import { ShareLinks } from './ShareLinks.tsx';
 import { liveLine } from '../client/proof.ts';
-import { regionName } from '../client/places.ts';
 import { storyScene } from '../client/scenes.ts';
 import { pagePath } from '../domain/locales.ts';
-import type { PulseResponse } from '../domain/types.ts';
 
 /** The honest line under the stress test's number and the guide's link; the same words as the match guide's own live line. */
 export function LiveLine() {
@@ -30,28 +27,6 @@ export function ProofMoment({ tries }: { tries: number }) {
       <p className="sub">{t.front.proof.sub}</p>
       <LiveLine />
       <a className="textlink" href={pagePath(locale, 'audio-twin-match')}>{t.front.proof.link}</a>
-    </Moment>
-  );
-}
-
-/**
- * Where twins are wanted: the countries that the twin cards of the last days name most, from totals only (a country
- * from ten cards on, see `standOf`). No ages, no card. Coral is the colour of the twin. Not shown while no country has a crowd.
- */
-export function WantedMoment() {
-  const { t, locale, pulse } = useApp();
-  const wanted = (pulse?.stand as PulseResponse['stand'] | undefined)?.wanted ?? []; // an answer cached before this existed has none
-  if (wanted.length === 0) return null;
-  const most = wanted[0]?.[1] ?? 1;
-  return (
-    <Moment story="twin" scene={(s) => storyScene(s, 'twin', 'small')} className="m-wanted" aria-labelledby="wanted-say">
-      <Words as="h2" className="say" id="wanted-say" text={t.front.wanted.say} />
-      <ol className="bars" data-wanted>
-        {wanted.map(([code, n], i) => (
-          <li key={code} style={{ '--share': n / most, '--i': i } as CSSProperties}><b>{regionName(code, locale)}</b><span>{t.state.cards(n)}</span><i aria-hidden="true" /></li>
-        ))}
-      </ol>
-      <p className="sub">{t.front.wanted.sub}</p>
     </Moment>
   );
 }

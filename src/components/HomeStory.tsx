@@ -5,7 +5,7 @@ import { FINALE_ONE, dropScene, finaleScene, homeScene, introScene } from '../cl
 import { useApp } from './app-context.ts';
 import { Words } from './CountUp.tsx';
 import { prefersReducedMotion } from './hooks.ts';
-import { HomeShare, ProofMoment, WantedMoment } from './HomeProof.tsx';
+import { HomeShare, ProofMoment } from './HomeProof.tsx';
 import { Moment, StageHeld } from './Moment.tsx';
 import { PeekMoment } from './Peek.tsx';
 import { StandMoments } from './Pulse.tsx';
@@ -102,9 +102,8 @@ export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
           </div>
         </Moment>
         <StandMoments />
-        {/* Why the numbers can be trusted, and where twins are wanted. */}
+        {/* Why the numbers can be trusted. */}
         <ProofMoment tries={tries} />
-        <WantedMoment />
         {/* Before the last screen asks for a card: is one already about the reader? */}
         <PeekMoment />
         <Finale>{action()}</Finale>
@@ -127,7 +126,10 @@ function Finale({ children }: { children: ReactNode }) {
     let raf = 0;
     const follow = (): void => {
       const box = ref.current?.getBoundingClientRect();
-      if (!box || box.top > innerHeight * 0.58 || box.bottom < 0) return;
+      if (!box || box.top > innerHeight * 0.58) return;
+      // Once the last screen stops standing still, the one body leaves with it: it stayed behind and lay under the buttons.
+      stage.field.offsetY = Math.max(0, innerHeight - box.bottom);
+      if (box.bottom < 0) return;
       const p = Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - innerHeight)));
       progress.current = p;
       setOne(p >= FINALE_ONE);
@@ -147,7 +149,6 @@ function Finale({ children }: { children: ReactNode }) {
       <Moment story={one ? 'match' : 'twin'} scene={(s) => finaleScene(s, progress.current)} className="frame">
         {/* Keyed, so the line arrives again when the two have become one. */}
         <div className="plate" key={String(one)}>
-          {one && <p className="ramp" aria-hidden="true"><span>{t.cheer[3]}</span></p>}
           <Words className="say" text={one ? t.r5 : t.r4} />
           {/* Before the two meet: what happens when nobody is one's twin. */}
           <p className="sub">{one ? t.r5s : t.dropNoTwin}</p>

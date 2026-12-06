@@ -12,7 +12,6 @@ for (const [width = 390, height = 844] of [[390, 844], [320, 568]]) {
     const foreign: string[] = [];
     page.on('request', (request) => { if (!request.url().startsWith('http://localhost') && !/^(data|blob):/.test(request.url())) foreign.push(request.url()); });
     await page.goto('/');
-    const t = MESSAGES.en;
     await expect(page.locator('.home-action .btn').first()).toBeVisible();
     // No boxed card with coral bars between the line and the buttons: the button and "stays on your device" say what to bring.
     await expect(page.locator('[data-bring], .bring')).toHaveCount(0);

@@ -8,7 +8,6 @@ export const de: Messages = {
   sourceLabel: 'Open Source auf GitHub',
   language: 'Sprache',
   guide: 'So geht’s',
-  guidesLabel: 'Ratgeber',
   guideNav: { 'what-is-audio-twin': 'Was ist Audio Twin?', 'audio-twin-match': 'Audio-Twin-Abgleich', 'audio-twin-card-checklist': 'Karten-Checkliste', 'audio-twin-not-showing': 'Twin fehlt?', 'contact-audio-twin': 'Twin kontaktieren', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Häufige Fragen', 'is-audio-twin-finder-safe': 'Ist das sicher?', 'audio-twin-finders-compared': 'Finder im Vergleich' },
   metaTitle: 'Spotify Wrapped Twin finden: Audio Twin Finder 2026',
   metaDesc: 'Suche deinen Audio-Zwilling aus Spotify Wrapped 2026 mit Screenshots oder Kartenhinweisen. Wenn ihr beide mitmacht, vergleicht der Finder eure Angaben.',
@@ -614,7 +613,6 @@ export const de: Messages = {
   dropType: 'Lieber abtippen',
   dropPromise: 'Wähl die Audio-Twin-Screenshots aus deinem Wrapped. Sie verlassen dein Gerät nie.',
   dropNoImage: 'Das war kein Bild. Wähl deine Wrapped-Screenshots.',
-  cheer: ['Nice', 'Stark', 'Bravo', 'Wow wow wow'],
   nowWaiting: 'warten',
   state: {
     title: 'So läuft die Suche',
@@ -669,7 +667,6 @@ export const de: Messages = {
       link: 'So funktioniert der Abgleich',
       sofar: 'Bisher',
     },
-    wanted: { say: 'Wo gerade Twins gesucht werden', sub: 'Die Länder, die Twin-Karten in den letzten 3 Tagen am häufigsten nennen. Nur Summen: Ein Land erscheint ab 10 Karten.' },
     share: { say: 'Dein Twin muss das auch erfahren.', sub: 'Ein Paar braucht euch beide hier. Schick die Einladung an jemanden, der eine Audio-Twin-Karte bekommen hat. Sie verrät nichts über dich.' },
   },
   savedCount: 'Karten sind jetzt dabei. Deine ist eine davon.',

@@ -12,7 +12,6 @@ export const tr: Messages = {
   qOpenWrapped: 'Henüz ekran görüntüsü yok mu? Wrapped’ı aç',
   language: 'Dil',
   guide: 'Nasıl çalışır?',
-  guidesLabel: 'Rehberler',
   guideNav: { 'what-is-audio-twin': 'Audio Twin nedir?', 'audio-twin-match': 'Audio Twin eşleşmesi', 'audio-twin-card-checklist': 'Kart kontrol listesi', 'audio-twin-not-showing': 'Audio Twin görünmüyor mu?', 'contact-audio-twin': 'İkizinle iletişim', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Sık sorulan sorular', 'is-audio-twin-finder-safe': 'Güvenli mi?', 'audio-twin-finders-compared': 'Siteler karşılaştırması' },
   metaTitle: 'Spotify ses ikizi (Audio Twin) bulma: Wrapped 2026',
   metaDesc: 'Spotify Wrapped 2026 Audio Twin kartındaki kişiyi, yani ses ikizini bul. İkiniz de katılırsanız ipuçlarını karşılaştırırız. Sohbet için ikinizin de onayı gerekir.',
@@ -609,7 +608,6 @@ export const tr: Messages = {
   dropType: 'Onun yerine yaz',
   dropPromise: 'Wrapped’ındaki Audio Twin ekran görüntülerini seç. Cihazından hiç çıkmazlar.',
   dropNoImage: 'Bu bir görsel değildi. Wrapped ekran görüntülerini seç.',
-  cheer: ['Güzel', 'Aferin', 'Bravo', 'Vay vay vay'],
   nowWaiting: 'bekliyor',
   state: {
     title: 'Arama nasıl gidiyor',
@@ -664,7 +662,6 @@ export const tr: Messages = {
       link: 'Eşleşme nasıl çalışır',
       sofar: 'Şimdiye kadar',
     },
-    wanted: { say: 'Şu an nerede ikiz aranıyor', sub: 'İkiz kartlarının son 3 günde en çok andığı ülkeler. Yalnızca toplamlar: Bir ülke 10 karttan itibaren görünür.' },
     share: { say: 'İkizin de bunu öğrenmeli.', sub: 'Bir çift için ikinizin de burada olması gerekir. Daveti Audio Twin kartı almış birine gönder. Senin hakkında hiçbir şey söylemez.' },
   },
   savedCount: 'kart şimdi burada. Seninki de bunlardan biri.',

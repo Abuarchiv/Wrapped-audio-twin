@@ -10,7 +10,6 @@ export const en = {
   sourceLabel: 'Open Source on GitHub',
   language: 'Language',
   guide: 'How it works',
-  guidesLabel: 'Guides',
   guideNav: { 'what-is-audio-twin': 'What is Audio Twin?', 'audio-twin-match': 'Audio Twin match', 'audio-twin-card-checklist': 'Card checklist', 'audio-twin-not-showing': 'Twin not showing?', 'contact-audio-twin': 'Contact your twin', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Audio Twin FAQ', 'is-audio-twin-finder-safe': 'Is it safe?', 'audio-twin-finders-compared': 'Finders compared' },
   metaTitle: 'Find My Wrapped Twin: Spotify Twin & Audio Twin Finder',
   metaDesc: 'Find the real person behind your Spotify Wrapped 2026 Audio Twin, your Spotify twin. Add your screenshots; a chat opens only when you both agree.',
@@ -617,7 +616,6 @@ export const en = {
   dropType: 'Type it in instead',
   dropPromise: 'Choose your Wrapped Audio Twin screenshots. They never leave your device.',
   dropNoImage: 'That wasn’t an image. Choose your Wrapped screenshots.',
-  cheer: ['Nice', 'Good job', 'Bravo', 'Wow wow wow'],
   nowWaiting: 'waiting',
   state: {
     title: 'How the search is going',
@@ -673,7 +671,6 @@ export const en = {
       link: 'How the match works',
       sofar: 'So far',
     },
-    wanted: { say: 'Where twins are wanted right now', sub: 'The countries that twin cards named most in the last 3 days. Totals only: a country shows from 10 cards on.' },
     share: { say: 'Your twin has to hear about this too.', sub: 'A pair needs both of you here. Send the invitation to someone who got an Audio Twin card. It says nothing about you.' },
   },
   savedCount: 'cards are in now. Yours is one of them.',

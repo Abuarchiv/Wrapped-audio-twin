@@ -20,7 +20,7 @@ const many = (n: number, make: (i: number) => StoredEntry): StoredEntry[] => Arr
 test('Stand: one card reveals nothing but that it exists', () => {
   const one = card('a', { country: 'DE', artists: ['Trueno'], genres: ['latin r&b'], sign: 'pisces', age: 29 });
   const stand = standOf([one], new Map([['a', NOW - HOUR]]), new Map(), NOW);
-  assert.deepEqual(stand, { day: 1, week: 1, latest: NOW - HOUR, twins: 0, countries: 1, places: [], wanted: [], artists: [], genres: [], sign: null, listen: null, age: null });
+  assert.deepEqual(stand, { day: 1, week: 1, latest: NOW - HOUR, twins: 0, countries: 1, places: [], artists: [], genres: [], sign: null, listen: null, age: null });
   assert.doesNotMatch(JSON.stringify(stand), /DE|Trueno|latin|pisces|29|name-a|@a/);
 });
 
@@ -125,30 +125,6 @@ test('Artist names: the list is short, so that it says little about the cards be
   assert.equal(artistNames(cards).length, 100, 'at most one hundred');
   assert.equal(artistNames(cards, 150).length, 150, 'the cut is the limit, not the floor');
 });
-
-test('Stand: where twins are wanted names a country only from ten twin cards of the last days, and never a card', () => {
-  const DAY = 24 * HOUR;
-  const fresh = (prefix: string, n: number, twin: string, own = 'DE'): [StoredEntry[], [string, number][]] => {
-    const cards = many(n, (i) => card(`${prefix}${i}`, { country: own, twin, age: 20 + i }));
-    return [cards, cards.map((c, i) => [c.id, NOW - HOUR * (i + 1)])];
-  };
-  const [us, usAt] = fresh('us', 12, 'US'), [br, brAt] = fresh('br', 9, 'BR'), [pl, plAt] = fresh('pl', 10, 'PL');
-  // Ten cards that name Spain, but from before the window: a wish of last month is not today's.
-  const old = many(10, (i) => card(`old${i}`, { twin: 'ES' }));
-  const oldAt: [string, number][] = old.map((c) => [c.id, NOW - 5 * DAY]);
-  const stand = standOf([...us, ...br, ...pl, ...old], new Map([...usAt, ...brAt, ...plAt, ...oldAt]), new Map(), NOW);
-  assert.deepEqual(stand.wanted, [['US', 12], ['PL', 10]], 'nine is no crowd; five days is not "the last days"');
-  assert.equal(standOf([...us, ...br], new Map(), new Map(), NOW).wanted.length, 0, 'a card whose age is unknown counts for nothing');
-  // The country the person lives in is not what is wanted: only the twin's side of the card counts.
-  const home = many(12, (i) => card(`h${i}`, { country: 'FR' }));
-  assert.deepEqual(standOf(home, new Map(home.map((c) => [c.id, NOW - HOUR])), new Map(), NOW).wanted, []);
-  // At most three countries, the most named first; nothing else about the cards comes with them.
-  const four = ['US', 'GB', 'MX', 'JP'].flatMap((cc, k) => { const [cards, at] = fresh(cc, 10 + k, cc); return cards.map((c, i) => [c, at[i]] as const); });
-  const top = standOf(four.map(([c]) => c), new Map(four.map(([c, at]) => [c.id, at?.[1] ?? 0])), new Map(), NOW);
-  assert.deepEqual(top.wanted, [['JP', 13], ['MX', 12], ['GB', 11]]);
-  assert.doesNotMatch(JSON.stringify(top.wanted), /name-|@|2\d{3}/);
-});
-
 // "Is a card already describing you?" ---------------------------------------------------------------------------
 
 /** A card whose twin is described as `claim` says. */

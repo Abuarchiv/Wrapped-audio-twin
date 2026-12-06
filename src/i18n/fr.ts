@@ -8,7 +8,6 @@ export const fr: Messages = {
   sourceLabel: 'Open Source sur GitHub',
   language: 'Langue',
   guide: 'Guide',
-  guidesLabel: 'Guides',
   guideNav: { 'what-is-audio-twin': 'C’est quoi l’Audio Twin\u00a0?', 'audio-twin-match': 'Match Audio Twin', 'audio-twin-card-checklist': 'Liste des cartes', 'audio-twin-not-showing': 'Twin absent\u00a0?', 'contact-audio-twin': 'Contacter ton twin', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Questions fréquentes', 'is-audio-twin-finder-safe': 'Est-ce sûr\u00a0?', 'audio-twin-finders-compared': 'Sites comparés' },
   metaTitle: 'Trouve ton jumeau musical Spotify (Audio Twin 2026)',
   metaDesc: 'Cherche ton jumeau musical\u00a0: la personne sur ta carte Audio Twin de Spotify Wrapped 2026. On compare vos indices si vous participez. Contact sur accord mutuel.',
@@ -609,7 +608,6 @@ export const fr: Messages = {
   dropType: 'Plutôt saisir à la main',
   dropPromise: 'Choisis les captures Audio Twin de ton Wrapped. Elles ne quittent jamais ton appareil.',
   dropNoImage: 'Ce n’était pas une image. Choisis tes captures Wrapped.',
-  cheer: ['Pas mal', 'Bien joué', 'Bravo', 'Waouh waouh waouh'],
   nowWaiting: 'en attente',
   state: {
     title: 'Où en est la recherche',
@@ -664,7 +662,6 @@ export const fr: Messages = {
       link: 'Comment fonctionne le match',
       sofar: 'Jusqu’ici',
     },
-    wanted: { say: 'Où l’on cherche un twin en ce moment', sub: 'Les pays que les cartes de twin ont le plus cités ces 3 derniers jours. Des totaux seulement : un pays apparaît à partir de 10 cartes.' },
     share: { say: 'Ton twin doit l’apprendre aussi.', sub: 'Un duo a besoin de vous deux ici. Envoie l’invitation à quelqu’un qui a reçu une carte Audio Twin. Elle ne dit rien de toi.' },
   },
   savedCount: 'cartes sont là. La tienne en fait partie.',

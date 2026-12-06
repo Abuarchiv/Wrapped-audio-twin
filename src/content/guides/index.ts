@@ -112,7 +112,9 @@ function matchPage(locale: Locale): GuidePage {
       + `<h2>${esc(t.front.proof.say(new Intl.NumberFormat(locale).format(STRANGER_TRIES)))}</h2><p>${esc(t.front.proof.sub)}</p><p class="live" data-live-line></p>`
       + `<p class="quiet">${esc(guide.caveat)}</p>`
       + `<p>${esc(t.builtBy)} <a class="textlink" href="${AUTHOR_URL}">Abuarchiv</a>. <a class="textlink" href="${MATCH_SOURCE}">${esc(guide.source)}</a></p>`
-      + `<div class="row"><a class="btn" href="${homePath(locale)}#/add">${esc(t.start)}</a><a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(guide.next)}</a></div>${shareEnd(locale)}`,
+      // Like every guide, it links the others in its text: the footer does not list them.
+      + searchResources(locale, 'audio-twin-match')
+      + `<div class="row"><a class="btn" href="${homePath(locale)}#/add">${esc(t.start)}</a><a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(guide.next)}</a><a class="textlink" href="${pagePath(locale, 'audio-twin-not-showing')}">${esc(NOT_SHOWING[locale].link)}</a></div>${shareEnd(locale)}`,
     jsonLd: article(guide.h1, guide.desc, locale, 'audio-twin-match'),
   };
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page, Route } from '@playwright/test';
-import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from '../src/domain/locales.ts';
+import { GUIDE_SLUGS, LEGAL_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
 const ORIGIN = 'https://twin.example'; // PUBLIC_URL of the test build, see playwright.config.ts
@@ -50,9 +50,9 @@ test('every page is complete HTML for search engines, in its own language', asyn
     expect(footer, path).toMatch(/<select id="lang" aria-label="[^"]+">/);
     expect(footer.match(/<option /g), `${path}: every language can be chosen`).toHaveLength(LOCALES.length);
     expect(footer, path).toContain(`<a id="guide" href="${pagePath(locale, 'audio-twin')}">`);
-    // Every page leads to every guide of its language: plain links, so search engines find them. The home page's footer stays one line, and its page holds them.
-    const linking = slug === '' ? html : footer;
-    for (const guide of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) if (guide !== 'audio-twin') expect(linking, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
+    // The home page and every guide lead to every guide of their language: plain links, so search engines find them. The footer stays one line;
+    // the legal texts lead to the guides through "How it works" above.
+    if (!(LEGAL_SLUGS as readonly string[]).includes(slug)) for (const guide of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) if (guide !== slug && guide !== 'audio-twin') expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
     const structured = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>(.+?)<\/script>/g)].map((m) => JSON.parse(m[1] ?? '') as Record<string, unknown>);
     expect(structured.every((d) => d['@context'] === 'https://schema.org' && typeof d['@type'] === 'string'), `${path}: valid structured data`).toBe(true);
     const crumbs = structured.find((d) => d['@type'] === 'BreadcrumbList');
@@ -1887,7 +1887,7 @@ test('the footer keeps to its links: no switch for the background, no guide list
   await page.goto('/');
   const footer = page.locator('footer.legal');
   await expect(footer.locator('button.calm')).toHaveCount(0);
-  await expect(footer.locator('.legal-guides'), 'the home page lists no guides in its footer').toHaveCount(0);
+  await expect(footer.locator('a'), 'the footer is one line of links').toHaveCount(4);
   await footer.locator('#guide').hover();
   await expect(footer.locator('nav'), 'hovering the footer opens nothing').toHaveCount(0);
   const faq = page.locator('[data-home-faq]');
@@ -1896,9 +1896,9 @@ test('the footer keeps to its links: no switch for the background, no guide list
   await faq.locator('summary').click();
   await expect(faq.locator('h3').first()).toBeVisible();
   await expect(faq.locator('.home-guides a'), 'the guides wait inside the folded questions').toHaveCount(9);
-  // Under a guide the guides are still listed, and the footer has no background switch there either.
+  // Under a guide the footer is the same line: the guide's own text links the other guides.
   await page.goto('/audio-twin/');
-  await expect(page.locator('footer .legal-guides a')).toHaveCount(9);
+  await expect(page.locator('footer a')).toHaveCount(4);
   await expect(page.locator('footer button.calm')).toHaveCount(0);
 });
 

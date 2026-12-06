@@ -12,7 +12,6 @@ export const it: Messages = {
   qOpenWrapped: 'Ancora niente screenshot? Apri Wrapped',
   language: 'Lingua',
   guide: 'Come funziona',
-  guidesLabel: 'Guide',
   guideNav: { 'what-is-audio-twin': 'Cos’è Audio Twin?', 'audio-twin-match': 'Confronto Audio Twin', 'audio-twin-card-checklist': 'Elenco delle schede', 'audio-twin-not-showing': 'Non compare?', 'contact-audio-twin': 'Contatta il tuo twin', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Domande frequenti', 'is-audio-twin-finder-safe': 'È sicuro?', 'audio-twin-finders-compared': 'Siti a confronto' },
   metaTitle: 'Trova il tuo gemello musicale Spotify (Audio Twin 2026)',
   metaDesc: 'Come trovare il tuo Audio Twin di Spotify Wrapped 2026: cerca il tuo gemello musicale con i tuoi screenshot. La chat si apre solo se siete d’accordo entrambi.',
@@ -612,7 +611,6 @@ export const it: Messages = {
   dropType: 'Scrivilo a mano',
   dropPromise: 'Scegli gli screenshot Audio Twin del tuo Wrapped. Non lasciano mai il tuo dispositivo.',
   dropNoImage: 'Questa non era un’immagine. Scegli i tuoi screenshot di Wrapped.',
-  cheer: ['Bene', 'Ottimo lavoro', 'Grande', 'Wow wow wow'],
   nowWaiting: 'in attesa',
   state: {
     title: 'Come va la ricerca',
@@ -667,7 +665,6 @@ export const it: Messages = {
       link: 'Come funziona la corrispondenza',
       sofar: 'Finora',
     },
-    wanted: { say: 'Dove si cerca un twin in questi giorni', sub: 'I paesi che le schede dei twin hanno nominato di più negli ultimi 3 giorni. Solo totali: un paese compare da 10 schede.' },
     share: { say: 'Anche il tuo twin deve saperlo.', sub: 'Una coppia ha bisogno di entrambi. Manda l’invito a chi ha ricevuto una scheda Audio Twin. Non dice nulla di te.' },
   },
   savedCount: 'schede sono già dentro. La tua è una di queste.',

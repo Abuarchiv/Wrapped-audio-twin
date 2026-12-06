@@ -237,12 +237,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
                             : <LegalPage page={view} />}
         </main>
         <footer className="legal">
-          {/* The guides are listed under a guide; the home page keeps its footer to one line, and "How it works" leads to them. */}
-          {shown === 'guide' && (
-            <nav className="legal-guides" aria-label={t.guidesLabel}>
-              {GUIDE_LINKS.map((guide) => <Link key={guide} href={`/${guide}/`} locale={locale}>{t.guideNav[guide]}</Link>)}
-            </nav>
-          )}
+          {/* One line on every page: the guides are linked from the guides' own text and from the home page's questions, so "How it works" leads to them. */}
           <Link href="/audio-twin/" locale={locale} id="guide">{t.guide}</Link>
           {/* On the home page the texts open in place, so a card being filled in stays as it is; elsewhere they are pages. */}
           {home ? <a href="#/imprint">{t.imprint}</a> : <Link href="/imprint/" locale={locale}>{t.imprint}</Link>}

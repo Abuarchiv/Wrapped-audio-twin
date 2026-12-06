@@ -15,9 +15,6 @@ export const MIN_PLACE = 3;
  */
 export const MIN_CROWD = 10;
 const DAY = 86_400_000, MIN_NAME = 5, TOP = 5, NAME_MAX = 40;
-/** "The last days" of where twins are wanted, and how many countries it names. */
-export const WANTED_DAYS = 3;
-const WANTED_TOP = 3;
 // The form's suggestions. A list this short says little about the cards: it answers "does another card name X" for the
 // popular artists only, not for a name somebody typed five times to look whether a stranger has typed it too.
 const SUGGEST_MAX = 100;
@@ -64,26 +61,16 @@ export function artistNames(entries: Iterable<StoredEntry>, limit = SUGGEST_MAX)
   return top(artists, MIN_NAME, limit).map(([name]) => name);
 }
 
-/**
- * The countries that the twin cards of the last days name most, each only from a crowd of ten (the floor of every
- * total about a kind of person, not the three of a country that lives on a card of its own): a visitor who looks at
- * the totals cannot tell one card from them. The country of the twin, not of the person who wrote the card.
- */
-const wantedTop = (tally: Map<string, number>): [string, number][] =>
-  [...tally].filter(([, n]) => n >= MIN_CROWD).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, WANTED_TOP);
-
 export function standOf(entries: Iterable<StoredEntry>, created: ReadonlyMap<string, number>, verdicts: Verdicts, now: number): Stand {
   const places: Tally = new Map(), artists: Tally = new Map(), genres: Tally = new Map();
   const signs = new Map<NonNullable<StoredEntry['self']['sign']>, number>(), listens = new Map<NonNullable<StoredEntry['self']['listen']>, number>();
   const ages: number[] = [];
-  const wanted = new Map<string, number>();
   let day = 0, week = 0, latest: number | null = null;
   for (const e of entries) {
     const at = created.get(e.id);
     if (at != null) {
       if (at > now - DAY) day++;
       if (at > now - 7 * DAY) week++;
-      if (at > now - WANTED_DAYS * DAY && e.claim.country) wanted.set(e.claim.country, (wanted.get(e.claim.country) ?? 0) + 1);
       if (latest == null || at > latest) latest = at;
     }
     if (e.self.country) vote(places, [e.self.country]);
@@ -101,7 +88,7 @@ export function standOf(entries: Iterable<StoredEntry>, created: ReadonlyMap<str
     day, week, latest,
     twins: [...yes.values()].filter((n) => n >= 2).length,
     countries: places.size,
-    places: top(places, MIN_PLACE), wanted: wantedTop(wanted), artists: top(artists, MIN_NAME), genres: top(genres, MIN_NAME),
+    places: top(places, MIN_PLACE), artists: top(artists, MIN_NAME), genres: top(genres, MIN_NAME),
     sign: favourite(signs), listen: favourite(listens),
     age: ages.length >= MIN_CROWD ? ages[Math.floor(ages.length / 2)] ?? null : null,
   };

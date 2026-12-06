@@ -455,7 +455,7 @@ export const en = {
   tasteBasis: 'Counted from the two lists alone: the artists you share, doubled, over both lists. It says nothing about Audio Twins.',
   tasteTwin: 'Looking for your Audio Twin too?',
   tasteCut: 'Only the first ten names go into the link. Very long names are shortened; lines that look like a link or a number are left out.',
-  weeklyOn: 'Also send me a short weekly update',
+  weeklyOn: 'Also send me a short weekly note',
   weeklyHint: 'At most one email a week, and only when something changed: how many cards were added and, from ten cards on, how many of them name your twin’s country. Numbers only, never a card. It has its own unsubscribe.',
   weeklyStopTitle: 'Stop the weekly note?',
   weeklyStopText: 'You keep the emails about your twin. Only the weekly note stops.',

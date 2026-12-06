@@ -248,9 +248,11 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
           </a>
           <InstallButton t={t} />
           {/* The name is drawn in the footer's small type; the select over it keeps the 16 px text iPhones need not to zoom.
-              The item is as wide as the chosen name only: room kept for the longest one pushed it onto a second line on phones. */}
+              The item is as wide as the chosen name only: room kept for the longest one pushed it onto a second line on phones.
+              On the narrowest phones the code stands in for the name ("FR"), so that Français and Português fit the line too;
+              a screen reader hears the select, which names the language in full. */}
           <span className="lang">
-            <span aria-hidden="true">{LOCALE_NAMES[isLocale(chosen) ? chosen : locale]}</span>
+            <span aria-hidden="true"><span className="lang-name">{LOCALE_NAMES[isLocale(chosen) ? chosen : locale]}</span><span className="lang-code">{isLocale(chosen) ? chosen : locale}</span></span>
             <select id="lang" aria-label={t.language} value={chosen} onChange={(e) => { setChosen(e.target.value); if (byArrow.current) waitingFor.current = e.target.value; else changeLanguage(e.target.value); }}
               onKeyDown={(e) => { if (e.key === 'Enter') settle(); else byArrow.current = e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' || e.key === 'PageUp' || e.key === 'PageDown'; }}
               onKeyUp={() => { byArrow.current = false; }} onBlur={settle}>

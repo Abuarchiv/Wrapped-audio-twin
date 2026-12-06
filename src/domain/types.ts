@@ -98,20 +98,22 @@ export interface Link {
 }
 /**
  * A card that might describe the viewer but is not shown as a connection. The viewer sees what that card says about
- * them (data about the viewer) and, for `ask: 'artist'`, the connection artist anyone may see; what is asked is the check question.
+ * them (data about the viewer) and, for `ask: 'artist'`, the connection artist their own card names too; what is asked is the
+ * check question.
  */
 export interface Candidate {
   /** Same pair id as for links. */
   pair: string;
   card: Pick<PublicCard, 'country' | 'place' | 'age' | 'sign' | 'listen' | 'joined'>;
   /**
-   * What the viewer has to name. `artist`: the hidden artist of the connection card (`pairSides`), which the viewer's own card shows
-   * when the two twins see one card. `song`: the song Wrapped gifted from the viewer's own top tracks, for a card whose
-   * connection card is not the viewer's own (twins are not necessarily mutual), where only the viewer's own listening
-   * can answer.
+   * What the viewer has to name. `artist`: the other artist of the connection card than `artist`, which the viewer's own
+   * card shows when the two twins see one card. `pair`: both artists, in any order, where the viewer's own card names
+   * neither, so the offer shows none (see `offeredArtist`). `song`: the song Wrapped gifted from the viewer's own top
+   * tracks, for a card whose connection card is not the viewer's own (twins are not necessarily mutual), where only the
+   * viewer's own listening can answer.
    */
-  ask: 'artist' | 'song';
-  /** The connection artist anyone may see (`pairSides`); empty for `ask: 'song'`, which shows nothing of the card's music. */
+  ask: 'artist' | 'pair' | 'song';
+  /** For `ask: 'artist'`, the artist of the connection card that the viewer's own card names too, in the viewer's spelling; empty otherwise. */
   artist: string;
   /** Only the basics, compared with the viewer's own card. */
   checks: Checks;
@@ -252,7 +254,7 @@ export interface PersonProfile extends Person {
   twinFits: boolean;
 }
 /**
- * "Who I'm looking for": of the twin card only the connection artist anyone may see (`pairSides`). The twin's facts and the rest of the connection
+ * "Who I'm looking for": of the twin card only its first connection artist. The twin's facts and the rest of the connection
  * card stay with the card: next to the person's own facts they would be both halves of a card that mirrors theirs.
  */
 export interface TwinSummary { artist: string }

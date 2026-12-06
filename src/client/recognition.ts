@@ -1,10 +1,9 @@
 // The recognition link: "Is this you?". What Wrapped told the sender about their twin (place, age, sign, listening
-// time, join date, the connection artist anyone may see) travels in the link's fragment, after the "#", which no browser sends
+// time, join date, the first connection artist) travels in the link's fragment, after the "#", which no browser sends
 // to a server. Nothing is stored and nothing is looked up: the page that opens reads the link and asks one person.
-// Only the twin's side of a card goes in, never the hidden connection artist (the proof that tells the real twin from
+// Only the twin's side of a card goes in, never the second connection artist (the proof that tells the real twin from
 // a guesser) and never anything about the sender.
 import { checkMessage } from '../domain/chat.ts';
-import { pairSides } from '../domain/match.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import type { ListenTime, Sign } from '../domain/types.ts';
 import type { Locale } from '../domain/locales.ts';
@@ -24,7 +23,7 @@ export interface Clues {
   sign: Sign | null;
   listen: ListenTime | null;
   joined: { y: number; m: number | null } | null;
-  /** The connection artist anyone may see (`pairSides`). */
+  /** The first connection artist. */
   artist: string | null;
 }
 
@@ -37,7 +36,7 @@ export function cluesOfClaim(claim: PosterClaim): Clues | null {
   const clues: Clues = {
     place: claim.place?.label?.trim() || null, country: claim.country ?? null, age: claim.age ?? null, sign: claim.sign ?? null, listen: claim.listen ?? null,
     joined: claim.joined ? { y: claim.joined.y, m: claim.joined.m ?? null } : null,
-    artist: artists.length >= 2 ? pairSides(artists).shown?.trim() || null : null,
+    artist: artists.length >= 2 ? artists[0]?.trim() || null : null,
   };
   return Object.values(clues).some((value) => value !== null) ? clues : null;
 }

@@ -154,13 +154,13 @@ test('distances are rounded so that no place can be worked out', () => {
 test('a profile has the distance and the first connection artist, never the twin\'s facts, the rest of the connection card or the gift', () => {
   const me = card('m', { place: { label: 'Offenburg', lat: 48.47, lon: 7.94 }, artists: ['Radiohead'] });
   const x = card('x', { place: { label: 'Kehl', lat: 48.57, lon: 7.82 }, artists: ['Radiohead'] }, {
-    claim: { country: 'BR', place: { label: 'São Paulo', lat: -23.55, lon: -46.63 }, age: 26, sign: 'gemini', listen: 'morning', joined: { y: 2018, m: 11 }, link: { artists: ['First Artist', 'A Secret Second'], shared: 7, genre: 'mpb', song: { title: 'Águas de Março', artist: 'Elis Regina' } }, gift: { title: 'Evidências', artist: 'Chitãozinho & Xororó', plays: 41 } },
+    claim: { country: 'BR', place: { label: 'São Paulo', lat: -23.55, lon: -46.63 }, age: 26, sign: 'gemini', listen: 'morning', joined: { y: 2018, m: 11 }, link: { artists: ['First Artist', 'Secret Second'], shared: 7, genre: 'mpb', song: { title: 'Águas de Março', artist: 'Elis Regina' } }, gift: { title: 'Evidências', artist: 'Chitãozinho & Xororó', plays: 41 } },
   });
   const p = profileFor(me, x, none, new Set());
   assert.equal(p?.distance, 10);
   assert.deepEqual(p?.twin, { artist: 'First Artist' });
   const text = JSON.stringify(p);
-  for (const hidden of ['A Secret Second', '"lat"', '"lon"', '-23.55', '48.57', 'BR', 'São Paulo', 'gemini', '2018', 'Águas de Março', 'Evidências']) assert.equal(text.includes(hidden), false, hidden);
+  for (const hidden of ['Secret Second', '"lat"', '"lon"', '-23.55', '48.57', 'BR', 'São Paulo', 'gemini', '2018', 'Águas de Março', 'Evidências']) assert.equal(text.includes(hidden), false, hidden);
   assert.equal(profileFor(card('n', { artists: ['Radiohead'] }), x, none, new Set())?.distance, null, 'no place, no distance');
   assert.equal(profileFor(x, x, none, new Set())?.distance, null, 'one\'s own: no distance');
   assert.equal(twinSummary(card('e', {}).claim), null, 'nothing about the twin: no section');
@@ -171,9 +171,9 @@ test('a card made from the twin screenshots alone still finds people: its first 
     const c = card(id, {});
     return { ...c, claim: { ...c.claim, link: { ...c.claim.link, artists, genre } } };
   };
-  const me = bare('m', ['Rosalía', 'A Secret Second'], 'flamenco pop');
-  const full = card('a', { artists: ['rosalia', 'A Secret Second'], genres: ['Flamenco Pop'] });
-  const other = bare('b', ['Rosalía', 'A Second Of Theirs'], null);
+  const me = bare('m', ['Rosalía', 'Secret Second'], 'flamenco pop');
+  const full = card('a', { artists: ['rosalia', 'Secret Second'], genres: ['Flamenco Pop'] });
+  const other = bare('b', ['Rosalía', 'Their Second'], null);
   const r = peopleFor(me, [me, full, other], none, new Set(), {});
   assert.deepEqual(r.people.map((p) => [p.pair, p.sharedArtists, p.sharedGenres]), [['a:m', ['Rosalía'], ['flamenco pop']], ['b:m', ['Rosalía'], []]]);
   assert.ok(!JSON.stringify(peopleFor(full, [me, full, other], none, new Set(), {})).includes('Second'));

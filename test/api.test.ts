@@ -388,18 +388,19 @@ async function candidateSetup() {
   return { s, tx, tu, me };
 }
 
-test('candidates: Una is offered Xavi\'s card with the first artist only, never his private data or the second artist', async () => {
+test('candidates: Una is offered Xavi\'s card with only the artist her own card names, never his private data or the other artist', async () => {
   const { s, tx, me } = await candidateSetup();
   try {
     assert.equal(me.status.links.length, 0);
     assert.equal(me.status.candidates.length, 1);
     const [c] = me.status.candidates;
-    assert.equal(c?.artist, 'Paper Orbit');
+    // Una typed Neon Heron first, Xavi Paper Orbit: the offer shows what she typed.
+    assert.equal(c?.artist, 'Neon Heron');
     // Xavi's card names Berlin too; Una typed no place, so only what she typed and his card says the same about shows.
     assert.deepEqual(c?.card, { country: 'DE', place: null, age: 29, sign: 'pisces', listen: null, joined: null });
     // Without the pair id: it is random hex, and now and then contains "321" by chance.
     const shown = JSON.stringify(me.status.candidates, (key, value: unknown) => (key === 'pair' ? undefined : value));
-    for (const secret of ['Neon Heron', 'Xavi', 'xavi', 'Lyon', 'Berlin', 'Genre', '321', '"shared"', 'example.org']) assert.ok(!shown.includes(secret), `no ${secret} in the candidate`);
+    for (const secret of ['Paper Orbit', 'Xavi', 'xavi', 'Lyon', 'Berlin', 'Genre', '321', '"shared"', 'example.org']) assert.ok(!shown.includes(secret), `no ${secret} in the candidate`);
     // The rest of the response has nothing of Xavi either (Una's own card naturally names her own artists).
     assert.equal(JSON.stringify({ ...me.status, candidates: [] }).includes('Xavi'), false);
     // Xavi sees nothing of Una before she answers.
@@ -417,12 +418,12 @@ test('candidates: the right second artist confirms for Una, Xavi then sees her a
     assert.equal((await s.call('POST', '/api/me/candidate', { answer: 'Neon Heron' }, tu)).code, 400);
     assert.equal((await s.call('POST', '/api/me/candidate', { pair, answer: 'Neon Heron' })).code, 401);
 
-    const wrong = await tryName(s, tu, pair, 'Paper Orbit');
+    const wrong = await tryName(s, tu, pair, 'Neon Heron');
     assert.equal(wrong.code, 200);
     assert.equal(wrong.json.correct, false);
     assert.equal(wrong.json.status.candidates.length, 1, 'a wrong answer changes nothing');
 
-    const right = await tryName(s, tu, pair, ' neon heron ');
+    const right = await tryName(s, tu, pair, ' paper orbit ');
     assert.equal(right.json.correct, true);
     assert.deepEqual(right.json.status.candidates, []);
     const link = right.json.status.links[0];
@@ -515,9 +516,9 @@ test('one-way: a twin who typed one artist of her own connection card is asked t
       await s.call('POST', '/api/entries', xavi);
       const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', una(artists))).json.token;
       const [c] = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.status.candidates;
-      assert.deepEqual([c?.ask, c?.artist], ['artist', 'Paper Orbit'], `her own card (${artists.join(', ')}) holds the answer`);
+      assert.deepEqual([c?.ask, c?.artist], ['artist', 'Neon Heron'], `her own card (${artists.join(', ')}) holds the answer`);
       assert.equal((await tryName(s, token, c?.pair ?? '', 'Xavi Gift')).json.correct, false, 'the gifted song is not what is asked');
-      assert.equal((await tryName(s, token, c?.pair ?? '', 'neon heron')).json.correct, true);
+      assert.equal((await tryName(s, token, c?.pair ?? '', 'paper orbit')).json.correct, true);
     } finally {
       await s.close();
     }
@@ -862,9 +863,8 @@ test('people: a profile shows more of the card under the same rules, and one\'s 
     assert.deepEqual([p.json.alias, p.json.bio, p.json.genres, p.json.joined, p.json.artistsShared], ['Kira', 'Night bus playlists', ['dream pop', 'shoegaze'], { y: 2015, m: 4 }, 2]);
     assert.deepEqual(p.json.artists.slice(0, 2), ['Shared Star', 'Common Band']);
     const text = JSON.stringify(p.json);
-    // Of "Kira Twin One" and "Kira Twin Two" the one later in the alphabet is the one anyone may see (`pairSides`).
-    for (const hidden of ['@kira', 'kira@example.org', '"lat"', '"lon"', 'Kira Twin One', '174.76']) assert.equal(text.includes(hidden), false, hidden);
-    assert.deepEqual(p.json.twin, { artist: 'Kira Twin Two' }, 'who Kira is looking for: the artist anyone may see, never the twin\'s facts beside her own');
+    for (const hidden of ['@kira', 'kira@example.org', '"lat"', '"lon"', 'Kira Twin Two', '174.76']) assert.equal(text.includes(hidden), false, hidden);
+    assert.deepEqual(p.json.twin, { artist: 'Kira Twin One' }, 'who Kira is looking for: the first connection artist, never the twin\'s facts beside her own');
     for (const hidden of ['NZ', 'Auckland']) assert.equal(text.includes(hidden), false, hidden);
     // Own profile: exactly what others see, nothing "in common".
     const own = await s.call<PersonProfile>('POST', '/api/me/profile', {}, tk);

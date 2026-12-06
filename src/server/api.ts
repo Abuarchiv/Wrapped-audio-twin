@@ -577,7 +577,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (route === 'POST /api/me/candidate') {
       const b = isRecord(req.body) ? req.body : {};
       const { pair, answer, notMe } = b;
-      if (typeof pair !== 'string' || (notMe !== true && (typeof answer !== 'string' || answer.length > 120))) return error(400, 'invalid', 'pair and answer (or notMe) expected');
+      // An answer is one name of up to 120 characters, or for the question about both artists two on two lines.
+      if (typeof pair !== 'string' || (notMe !== true && (typeof answer !== 'string' || answer.length > 241))) return error(400, 'invalid', 'pair and answer (or notMe) expected');
       const offer = status(u).candidates.find((c) => c.pair === pair);
       if (!offer) return error(404, 'link_gone', 'This card is not offered (any more).');
       if (notMe === true) return reply(200, { correct: false, status: await decide(u, pair, false, false) } satisfies CandidateResponse);
@@ -585,7 +586,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       if (!(await store.allowCandidateAnswer(u.id, ANSWER_TRIES, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
       const x = db.entries.get(other(pair, u.id) ?? '');
       if (x && !(await store.allow(`cand:${x.id}`, ANSWER_TRIES_PER_CARD_DAY, DAY_MS, now))) return error(429, 'rate_limited', 'Too many tries. Try again later.');
-      if (!x || !answers(x, offer.ask, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
+      if (!x || !answers(x, offer, String(answer))) return reply(200, { correct: false, status: status(u) } satisfies CandidateResponse);
       return reply(200, { correct: true, status: await decide(u, pair, true, false) } satisfies CandidateResponse);
     }
     // People like you: the list, filtered or searched. Someone who is not listed gets only a count.

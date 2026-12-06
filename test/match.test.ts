@@ -267,18 +267,20 @@ test('candidates: loosely fitting cards with an artist pair are offered with a c
   assert.equal(s.candidates.length, 1, 'the card without a pair is never offered');
   const [c] = s.candidates;
   assert.equal(c?.pair, pairKey('U', 'X'));
-  assert.equal(c?.artist, 'Paper Orbit', 'the first artist is shown');
+  assert.equal(c?.artist, 'Neon Heron', 'the artist U\'s own card names is shown, in U\'s typed order');
   // The card also names a place and a join date; U typed neither, so the offer shows neither.
   assert.deepEqual(c?.card, { country: 'DE', place: null, age: 29, sign: 'pisces', listen: null, joined: null }, 'only U\'s own facts that the card says the same about');
   assert.deepEqual(c?.checks, { country: 'agree', age: 'agree', sign: 'agree' });
   const shown = JSON.stringify(s.candidates);
-  for (const secret of ['Neon Heron', 'Secret', 'Xaver', 'xaver', 'Own Secret', 'Private Song', 'Paris', '"shared"', '99']) assert.ok(!shown.includes(secret), `candidate must not contain ${secret}`);
+  for (const secret of ['Paper Orbit', 'Secret', 'Xaver', 'xaver', 'Own Secret', 'Private Song', 'Paris', '"shared"', '99']) assert.ok(!shown.includes(secret), `candidate must not contain ${secret}`);
   assert.equal(Object.keys(c?.checks ?? {}).some((k) => k.startsWith('card') || k.startsWith('link')), false, 'no check may reveal anything about the hidden artist');
 
-  assert.equal(answersCandidate(X, 'neon heron'), true);
-  assert.equal(answersCandidate(X, 'Paper Orbit'), false, 'the first artist is not the answer');
-  assert.equal(answersCandidate(X, 'Neon Heron X'), false);
-  assert.equal(answersCandidate(noPair, 'Neon Heron'), false);
+  assert.equal(answersCandidate(X, 'Paper Orbit', 'neon heron'), true);
+  assert.equal(answersCandidate(X, 'Paper Orbit', 'Paper Orbit'), false, 'the artist shown is not the answer');
+  assert.equal(answersCandidate(X, 'Neon Heron', 'Paper Orbit'), true, 'the answer is the other artist than the one shown, whichever that is');
+  assert.equal(answersCandidate(X, 'Paper Orbit', 'Neon Heron X'), false);
+  assert.equal(answersCandidate(X, '', 'Neon Heron'), false, 'with no artist shown there is no artist question');
+  assert.equal(answersCandidate(noPair, 'Paper Orbit', 'Neon Heron'), false);
 
   // After "not me" the card is gone for good, from both sides.
   const blocked = new Map<string, Verdict>([[`${pairKey('U', 'X')}|U`, { confirm: 0, share: 0 }]]);
@@ -335,10 +337,11 @@ test('one-way: the check is the gifted song, by title or as "Title – Artist", 
   for (const wrong of ['', 'Neon Heron', 'Paper Orbit', 'Shared Song', 'Afterlight – Paper Orbit', 'Afterlight - Neon Heron - Live', 'Light', 'After']) assert.equal(answersGift(OA, wrong), false, wrong);
   assert.equal(answersGift(oneWayA('NG', { gift: { title: null, artist: 'Neon Heron' } }), 'Neon Heron'), false, 'a card without a gifted song has no such question');
   assert.equal(answersGift(oneWayA('TA', { gift: { title: 'Afterlight', artist: null } }), 'Afterlight - Anyone'), true, 'without an artist on the card the title decides');
-  assert.equal(answers(OA, 'song', 'Afterlight'), true);
-  assert.equal(answers(OA, 'song', 'Paper Orbit'), false);
-  assert.equal(answers(OA, 'artist', 'Neon Heron'), true, 'the artist question stays the artist question');
-  assert.equal(answers(OA, 'artist', 'Afterlight'), false);
+  const song = { ask: 'song', artist: '' } as const;
+  assert.equal(answers(OA, song, 'Afterlight'), true);
+  assert.equal(answers(OA, song, 'Paper Orbit'), false);
+  assert.equal(answers(OA, { ask: 'artist', artist: 'Neon Heron' }, 'Paper Orbit'), true, 'the artist question stays the artist question');
+  assert.equal(answers(OA, { ask: 'artist', artist: 'Neon Heron' }, 'Afterlight'), false);
 });
 
 test('one-way: no gifted song, no offer; a card that fits too loosely, or fits two people alike, is not offered', () => {
@@ -373,15 +376,15 @@ test('one-way: a twin who typed only part of her own connection card keeps the a
   const viewer = (artists: string[], more: object = {}): StoredEntry => make('U', { self: { country: 'DE', age: 29, sign: 'pisces', ...more }, claim: { ...PARIS, age: 50, link: card(artists) } });
   const asked = (artists: string[], more: object = {}): unknown[] => { const u = viewer(artists, more); return st(u, [...crowd, u, X]).candidates.map((c) => [c.ask, c.artist]); };
   // Her card is X's card whether she typed both artists, both with a typo, or only one of them: the answer is on it.
-  assert.deepEqual(asked(['Neon Heron', 'Paper Orbit']), [['artist', 'Paper Orbit']]);
-  assert.deepEqual(asked(['Neon Heron', 'Papr Orbt']), [['artist', 'Paper Orbit']]);
-  assert.deepEqual(asked(['Neon Heron']), [['artist', 'Paper Orbit']], 'one artist that fits is the same card: no song to guess');
+  assert.deepEqual(asked(['Neon Heron', 'Paper Orbit']), [['artist', 'Neon Heron']]);
+  assert.deepEqual(asked(['Neon Heron', 'Papr Orbt']), [['artist', 'Neon Heron']]);
+  assert.deepEqual(asked(['Neon Heron']), [['artist', 'Neon Heron']], 'one artist that fits is the same card: no song to guess');
   // Her card is another card (the second artist differs, or the one she typed is not on it), and the song is what only she can name.
   const more = { listen: 'evening', joined: { y: 2016, m: 4 } };
   assert.deepEqual(asked(['Neon Heron', 'Zeta Moon'], more), [['song', '']]);
   assert.deepEqual(asked(['Zeta Moon'], more), [['song', '']]);
-  // No card typed at all: she may have it in Wrapped without having typed it, so the artist question stays as it was.
-  assert.deepEqual(asked([], more), [['artist', 'Paper Orbit']]);
+  // No card typed at all: she may have it in Wrapped without having typed it, so she is asked for both artists, and shown neither.
+  assert.deepEqual(asked([], more), [['pair', '']]);
 });
 
 test('one-way: somebody who typed no connection card is offered a one-way card behind the song, never behind an artist nobody could name', () => {
@@ -390,8 +393,9 @@ test('one-way: somebody who typed no connection card is offered a one-way card b
   const A1 = oneWayA('OA', { link: { artists: ['Neon Heron'], shared: 7, genre: 'Indie' } });
   const s = st(noCard, [...crowd, noCard, A1]);
   assert.deepEqual(s.candidates.map((c) => [c.ask, c.artist]), [['song', '']], 'the first artist of the card is not shown either');
-  assert.equal(answers(A1, 'song', 'afterlight'), true);
-  assert.equal(answers(A1, 'artist', 'Neon Heron'), false, 'no artist answer is ever right for a card without a pair');
+  assert.equal(answers(A1, { ask: 'song', artist: '' }, 'afterlight'), true);
+  assert.equal(answers(A1, { ask: 'artist', artist: 'Neon Heron' }, 'Neon Heron'), false, 'no artist answer is ever right for a card without a pair');
+  assert.equal(answers(A1, { ask: 'pair', artist: '' }, 'Neon Heron\nNeon Heron'), false);
   // A person who typed a card is asked the same.
   const own = oneWayB();
   assert.deepEqual(st(own, [...crowd, own, A1]).candidates.map((c) => [c.ask, c.artist]), [['song', '']]);
@@ -406,5 +410,5 @@ test('a short artist name read with one wrong letter still agrees between the tw
   const [P2, Q2] = sparsePair(['Drake', 'SZA'], ['Drake', 'Feid']);
   assert.deepEqual(st(P2, [...crowd, P2, Q2]).links.filter((l) => l.kind !== 'inbound'), [], 'one artist alone is not a pair');
   // The check question keeps its strict rule: what a person types is not a reading of the same text.
-  assert.equal(answersCandidate(make('X', { self: PARIS, claim: { ...BERLIN, link: card(['Drake', 'SZA']) } }), 'SZ4'), false);
+  assert.equal(answersCandidate(make('X', { self: PARIS, claim: { ...BERLIN, link: card(['Drake', 'SZA']) } }), 'Drake', 'SZ4'), false);
 });

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { CandidateResponse, CreateEntryResponse, ErrorResponse, MailActionResponse, MeResponse, PeopleResponse, Person, PersonProfile, StoredEntry } from '../src/domain/types.ts';
-import { answers, buildStats, norm, pairKey, pairSides, prepare, sameOnCard, score, statusFor, threshold } from '../src/domain/match.ts';
+import { answers, buildStats, norm, pairKey, prepare, sameOnCard, score, statusFor, threshold } from '../src/domain/match.ts';
 import { profileFor } from '../src/domain/people.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 import type { Mail } from '../src/server/mail.ts';
@@ -492,9 +492,11 @@ test('the check question of a possible twin cannot be answered with anything a s
     const pair = (await s.call<PeopleResponse>('POST', '/api/me/people', {}, scout)).json.people.find((p) => p.alias === 'Ana')?.pair;
     const profile = (await s.call<PersonProfile>('POST', '/api/me/profile', { pair }, scout)).json;
     const readable = [...new Set([...textsOf(profile), ...profile.songs.map((x) => `${x.title} - ${x.artist ?? ''}`)])];
-    // Both questions a card can ask, the artist and the gifted song, against everything the profile shows.
+    // Every question a card can ask, against everything the profile shows: the other artist than any one shown, both
+    // artists, and the gifted song.
     const ana = stored('ana', OPEN_BOOK);
-    const right = readable.filter((guess) => answers(ana, 'artist', guess) || answers(ana, 'song', guess));
+    const right = readable.filter((guess) => readable.some((shown) => answers(ana, { ask: 'artist', artist: shown }, guess) || answers(ana, { ask: 'pair', artist: '' }, `${shown}\n${guess}`))
+      || answers(ana, { ask: 'song', artist: '' }, guess));
     assert.deepEqual(right, []);
   } finally {
     await s.close();
@@ -598,44 +600,64 @@ test('an offer shows a stranger nothing about the card they did not type themsel
 const offerFacts = (c: { card: { country: string | null; place: string | null; age: number | null; sign: string | null; listen: string | null; joined: object | null } }): object =>
   Object.fromEntries(Object.entries({ ...c.card, place: c.card.place ? { label: c.card.place, lat: 41.39, lon: 2.17 } : null }).filter(([, v]) => v != null));
 
-// An offer used to name the first artist its card typed. A real twin who typed the pair the other way round than the
-// listed person was offered to a card that copied only her public facts, and that offer named the very artist her profile hides.
+// An offer used to name the first artist the offered card typed. A real twin who typed the pair the other way round than the
+// listed person was offered to a card that copied only her public facts and her public artist (the one she typed first),
+// and that offer named the very artist her profile hides. An offer now names an artist only where the viewer's own card
+// names it, and otherwise asks for both.
 for (const n of [2000, 5000]) {
-  test(`a card built from everything a stranger can read, offers included, never sees a listed person's hidden artist nor becomes her twin, whichever order either twin typed, with ${n.toLocaleString('en')} other cards`, () => {
+  test(`a card built from everything a stranger can read, offers included, never sees a listed person's hidden artist, cannot answer a check from it, nor becomes her twin, whichever order either twin typed, with ${n.toLocaleString('en')} other cards`, () => {
     const crowd = crowdOf(n);
     const scout = stored('scout', person('Scout', { self: { country: 'FR', age: 40, artists: ['Trueno'] } }));
     const pairs = [['Trueno', 'Kacey Musgraves'], ['Kacey Musgraves', 'Trueno']];
+    let offers = 0;
     for (const mine of pairs) for (const theirs of pairs) {
       // Listed, as the API stores a card that is or was listed; her real twin is not.
       const ana: StoredEntry = { ...stored('ana', { ...OPEN_BOOK, claim: { ...OPEN_BOOK.claim, link: { ...OPEN_BOOK.claim.link, artists: mine } } }), listedOnce: true };
       const bea = stored('bea', { ...BEA, claim: { ...BEA.claim, link: { ...BEA.claim.link, artists: theirs, song: { title: 'Mamichula', artist: 'Trueno' } } } });
       const p = profileFor(scout, ana, new Map(), new Set());
       assert.ok(p);
-      const hidden = pairSides(mine).hidden ?? '';
-      assert.equal(JSON.stringify(p).includes(hidden), false, `${mine.join(' + ')}: the profile names ${hidden}`);
+      const [shown = '', hidden = ''] = mine, order = `hers ${mine.join(' + ')}, the twin's ${theirs.join(' + ')}`;
+      assert.deepEqual(p.twin, { artist: shown }, `${order}: the profile shows the artist she typed first`);
+      assert.equal(JSON.stringify(p).includes(hidden), false, `${order}: the profile names ${hidden}`);
+      const readable = [...new Set(textsOf(p))];
       for (const twin of [false, true]) {
-        const cards = [...crowd, ana, scout, ...(twin ? [bea] : [])];
+        const cards = [...crowd, ana, scout, ...(twin ? [bea] : [])], byId = new Map(cards.map((c) => [c.id, c]));
+        // What the copy is shown of the two of them, and whether anything it can read answers the check of an offer.
+        const seen = (name: string, fake: StoredEntry, all: StoredEntry[], st = buildStats(all)) => {
+          const s = statusFor(fake, all, new Map(), st), theirs = { links: s.links.filter((l) => /ana|bea/.test(l.pair)), candidates: s.candidates.filter((c) => /ana|bea/.test(c.pair)) };
+          assert.equal(JSON.stringify(theirs).includes(hidden), false, `${order}, ${name}: its page names ${hidden}`);
+          for (const o of theirs.candidates) {
+            offers++;
+            const x = byId.get(o.pair.split(':').find((id) => id !== 'fake') ?? '') as StoredEntry, known = [...readable, o.artist].filter(Boolean);
+            const right = known.filter((g) => answers(x, o, g) || known.some((h) => answers(x, o, `${h}\n${g}`)));
+            assert.deepEqual(right, [], `${order}, ${name}: answers the ${o.ask} question of ${x.id}`);
+          }
+          return theirs.candidates;
+        };
         // The copies of the profile, then each card again with what its offers showed as its own: the facts as its own facts,
         // the artist as the second one of its pair.
         const first = copies(p);
         const second = first.flatMap(({ name, card }) => {
-          const fake = stored('fake', card), all = [...cards, fake];
-          const c = card as { self: object; claim: { link: { artists: string[] } } };
-          return statusFor(fake, all, new Map(), buildStats(all)).candidates.map((o) => {
-            assert.equal(o.artist === hidden, false, `${name}: an offer names ${hidden}`);
+          const fake = stored('fake', card), c = card as { self: object; claim: { link: { artists: string[] } } };
+          return seen(name, fake, [...cards, fake]).map((o) => {
             const one = c.claim.link.artists[0] ?? '';
             return { name: `${name}, with what its offer showed`, card: { ...c, self: { ...c.self, ...offerFacts(o) }, claim: { ...c.claim, link: { ...c.claim.link, artists: o.artist && o.artist !== one ? [one, o.artist] : c.claim.link.artists } } } };
           });
         });
+        for (const { name, card } of second) {
+          const fake = stored('fake', card), all = [...cards, fake];
+          seen(name, fake, all);
+        }
         for (const { name, card } of [...first, ...second]) {
           const fake = stored('fake', card), all = [...cards, fake], st = buildStats(all);
-          assert.equal(JSON.stringify(statusFor(fake, all, new Map(), st)).includes(hidden), false, `${name}: its page names ${hidden}`);
           const l = statusFor(ana, all, new Map(), st).links.find((x) => x.pair === pairKey('ana', 'fake'));
-          assert.ok(!l || (l.kind === 'inbound' && !l.sure), `${name}: ${l?.kind}${l?.sure ? ', sure' : ''}`);
-          assert.equal(statusFor(fake, all, new Map(), st).links.some((x) => x.pair === pairKey('ana', 'fake')), false, `${name}: the copy sees her`);
+          assert.ok(!l || (l.kind === 'inbound' && !l.sure), `${order}, ${name}: ${l?.kind}${l?.sure ? ', sure' : ''}`);
+          assert.equal(statusFor(fake, all, new Map(), st).links.some((x) => x.pair === pairKey('ana', 'fake')), false, `${order}, ${name}: the copy sees her`);
         }
       }
     }
+    assert.ok(offers > 0, 'the copies are offered the twin\'s card at all');
+    console.log(`  ${n} cards: ${offers} offers to copies, none naming or answerable with the hidden artist`);
   });
 }
 

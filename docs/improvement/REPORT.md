@@ -8,8 +8,8 @@ den sieben `audit-*.md`.
 
 - **Nichts ist gemergt und nichts ist deployt.** Alles liegt als Pull Request gegen `main` vor. `main` ist unverändert.
 - Aus 64 Befunden der sieben Audits (3 kritisch, 10 hoch, 20 mittel, 31 niedrig) und der Konkurrenzanalyse wurden 42
-  Backlog-Punkte. 22 davon sind in Pull Requests umgesetzt (B-020 nur zu einem Drittel): 19 unabhängig geprüft und
-  freigegeben, 2 vom Orchestrator gelesen, 1 (B-042, #154) nach dem Review in Nacharbeit.
+  Backlog-Punkte. 22 davon sind in Pull Requests umgesetzt (B-020 nur zu einem Drittel): 20 unabhängig geprüft und
+  freigegeben, 2 vom Orchestrator gelesen.
 - Alle 3 kritischen und 7 der 10 hohen Befunde sind in freigegebenen Pull Requests behoben. 2 hohe liegen bei der
   parallelen Session `team/*`, 1 hoher ist offen (QA-03: die echte Texterkennung läuft in keinem Test).
 - Der Entwurfs-PR #158 führt dreizehn freigegebene Branches zusammen. Auf diesem Stand: 421 Unit- und API-Tests (419 grün,
@@ -38,7 +38,7 @@ und Mutationen (der Fix wird testweise zurückgenommen, ein Test muss rot werden
 | #150 | B-012 (UX-02) | Ein Link in die App zeigt drei Balken statt einer dunklen Seite. | vom Orchestrator gelesen (11 Zeilen CSS), CI grün | bereit |
 | #155 | B-025 (Konkurrenzanalyse) | Ein Knopf kopiert die Hinweise der Twin-Karte als Klartext für andere Finder. Nichts geht an den Server. | 1 Runde, 1.152 Texte geprüft; drei kleine Punkte danach behoben | freigegeben |
 | #157 | B-040 (Konkurrenzanalyse) | Der Sicherheits-Ratgeber endet in neun Sprachen mit „Selbst prüfen“; ein Test bindet jede Zahl und Datei an den Code. | 2 Runden; der letzte Halbsatz vom Orchestrator gegengelesen | freigegeben, nach oder mit #143 mergen |
-| #154 | B-042 | Ein Angebot „möglicher Twin“ zeigt nur, was die lesende Person selbst getippt hat. | Review: Änderungen nötig, in Nacharbeit | nicht mergen |
+| #154 | B-042 | Ein Angebot „möglicher Twin“ zeigt nur, was die lesende Person selbst getippt hat, auch beim Artist; nennt die eigene Karte keinen, wird nach beiden gefragt. Ein Hallo kommt immer an. | 3 Runden, 0 von 219 echten Paaren verändert, CI grün | freigegeben, baut auf #139 |
 | #158 | – | Entwurf: #135, #147, #141, #146, #149, #150, #138, #137, #139, #152, #156, #155, #157 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Alternative zum Einzel-Merge |
 
 ### Was #138 am Datenschutz ändert
@@ -94,13 +94,6 @@ zu nehmen.
 
 ## Offen
 
-### Gebaut, aber nicht freigegeben
-
-- **#154 (B-042):** Der Review fand vier Punkte. Der wichtigste: Die Regel, die das Erraten des versteckten Artists
-  erschwert, kostet auf einer realistischen Testpopulation 8 von 80 echten Paaren ihren Treffer. Vorgabe für die
-  Nacharbeit: Echte Paare verlieren nichts; was sich zu diesem Preis nicht schließen lässt, bleibt offen und wird
-  dokumentiert.
-
 ### Was die Reviews als Rest benannt haben
 
 - Profil (#139): Initialen, andere Schrift und gesperrte Buchstaben erkennt der Filter nicht (steht so in
@@ -108,6 +101,10 @@ zu nehmen.
 - Chat-Filter (#137): Zwei Schreibweisen einer Telefonnummer gehen weiter durch, wie auf `main`; Zahlen mit
   Tausender-Komma gehen bewusst durch. Die genauen Formen stehen außerhalb des Repos in
   `~/Spotify/research/improve-residual-gaps.md`, weil das Repo öffentlich ist.
+- Angebot (#154): Drei Wege bleiben offen und stehen in `docs/architecture.md` des PRs. Das Echo bestätigt je Karte
+  einen geratenen Wert; den versteckten Artist zu erraten kostet eine Karte je Versuch; mit dem richtigen Artist und
+  abwesendem echtem Twin wird eine Kopie zur bestätigten Verbindung. Zwei Review-Runden haben gezeigt, dass jede Regel,
+  die das schließt, echte Paare kostet (8 von 80 in der ersten Fassung). Entscheidung: echte Paare gehen vor.
 - Speichern (#138): Wer nach einer verlorenen Antwort den Entwurf ändert und neu speichert, hat zwei Karten (deckt
   B-004 der Session `team/*` ab).
 - Löschung (#147): Das Zeitlimit der Funktion auf Vercel und die Art, wie Vercel den Cron aufruft, stehen nicht im
@@ -163,7 +160,6 @@ aus B-027.
 
 ## Nächste Schritte
 
-1. #154 nachbessern und erneut prüfen.
 2. Nach dem Merge von #139 und #135: `improve/setup` pushen und als PR stellen, Worktrees und Branches aufräumen.
 3. Die offenen Punkte nach Rang: B-022 (echte Texterkennung im Test, der letzte hohe Befund), B-023 (gleichzeitige
    Änderungen einer Karte), B-036 (Index für Paar-Abfragen), B-037 (alle neun Sprachen interaktiv prüfen).

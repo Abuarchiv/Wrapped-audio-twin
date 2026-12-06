@@ -13,9 +13,9 @@ den sieben `audit-*.md`.
   freigegeben, 2 vom Orchestrator gelesen.
 - Alle 3 kritischen und 7 der 10 hohen Befunde sind in freigegebenen Pull Requests behoben. 2 hohe liegen bei der
   parallelen Session `team/*`, 1 hoher ist offen (QA-03: die echte Texterkennung läuft in keinem Test).
-- PR #158 führt alle vierzehn freigegebenen Branches zusammen und sitzt auf dem aktuellen `main` (mit #160). Auf diesem
-  Stand (26bfc0e): 534 Unit- und API-Tests (531 grün, 0 rot, 3 nur auf Postgres), 216 von 216 auf Postgres 17, 211 von 211
-  E2E-Tests, alles in der CI grün. Die Zahlen enthalten die Tests des Zugs. Vor dem Zug (2ade8f4) waren es 429, 169 und 152.
+- PR #158 führt alle vierzehn freigegebenen Branches zusammen und sitzt auf dem aktuellen `main` (mit #160 und #161). Auf
+  diesem Stand (c049931): 535 Unit- und API-Tests (532 grün, 0 rot, 3 nur auf Postgres), 216 von 216 auf Postgres 17, 225 von
+  225 E2E-Tests, alles in der CI grün. Die Zahlen enthalten die Tests von `team/*`. Vor dem Zug (2ade8f4) waren es 429, 169 und 152.
 - Kein neues Audit ist gelaufen. „Behoben“ heißt hier: Der Befund wurde nachgestellt, der Fix hat einen Test, der ohne
   ihn rot ist, und ein unabhängiger Review hat das mit eigenen Proben bestätigt. Es heißt nicht: Ein zweites Audit hat
   nichts mehr gefunden.
@@ -54,7 +54,7 @@ bindet den Satz an den Code. Diese Änderung sollte der Betreiber beim Mergen be
 
 „Nachher“ ist auf #158 vor dem Zug #160 gemessen (2ade8f4), also nur mit den vierzehn `improve/*`-Branches, nicht auf
 `main`. So bleibt der Vergleich mit „Vorher“ sauber: Seit #158 auf dem neuen `main` sitzt, zählen die Tests des Zugs mit
-(534 Unit, 216 Postgres, 211 E2E, längster Shard 631 s). Alle Zeilen mit Messweise stehen in `scorecard.md`.
+(535 Unit, 216 Postgres, 225 E2E, längster Shard 703 s). Alle Zeilen mit Messweise stehen in `scorecard.md`.
 
 | Messgröße | Vorher (2026-12-05, `0132d91`) | Nachher (2026-12-06, #158) |
 |---|---|---|

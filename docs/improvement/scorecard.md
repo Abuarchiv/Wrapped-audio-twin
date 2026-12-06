@@ -75,9 +75,9 @@ dieselbe Weise gemessen wurden; was das je Zeile heißt, steht in der vorletzten
 ist am 2026-12-06 gefüllt: gemessen auf dem Entwurfs-PR #158, der vierzehn geprüfte `improve/*`-Branches zusammenführt. Nichts
 davon ist gemergt; „nicht neu gemessen“ heißt genau das.
 
-Nachtrag 2026-12-06: Die Session `team/*` hat ihren Zug #160 auf `main` gebracht, und #158 sitzt jetzt darauf (26bfc0e).
-Auf diesem Stand in der CI: 531 / 0 / 3 von 534 Unit- und API-Tests, 216 von 216 auf Postgres 17, 211 von 211 E2E-Tests
-ohne „flaky“, vier Shards mit 417, 270, 490 und 631 s. Diese Zahlen enthalten die Tests des Zugs und stehen deshalb nicht
+Nachtrag 2026-12-06: Die Session `team/*` hat ihren Zug #160 auf `main` gebracht, danach den PR #161, und #158 sitzt auf beiden
+(c049931). Auf diesem Stand in der CI: 532 / 0 / 3 von 535 Unit- und API-Tests, 216 von 216 auf Postgres 17, 225 von 225
+E2E-Tests ohne „flaky“, vier Shards mit 484, 385, 432 und 703 s. Diese Zahlen enthalten die Tests von `team/*` und stehen deshalb nicht
 in der Spalte: Die Spalte bleibt beim Stand 2ade8f4, der nur die `improve/*`-Branches misst.
 
 ### Befunde, Tests, Abdeckung

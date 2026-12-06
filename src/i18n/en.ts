@@ -483,6 +483,7 @@ export const en = {
   pplSwitchHint: 'They see your profile: name, age, city, country, star sign, listening time, join date, bio, photo, top artists, genres and songs, what Wrapped showed about your twin, and roughly how far away you are. Never your email. Someone who is not listed yet sees only your name, photo and the artists you share.',
   advanceSwitch: 'If a card mirrors mine without doubt, say yes for me and open the chat.',
   advanceHint: 'Only when your twin card and the other one name the same two artists, each describes the other and nothing contradicts. That includes pairs that already wait for you, and your yes counts only as long as the cards still fit like this. The chat still opens only when the other person has said yes too, and you hear about it (by email, if you confirmed an address). You can take your yes back at any time and turn this off whenever you like.',
+  advanceMore: 'What this means',
   advanceEarly: 'You said yes to this one in advance, as you asked. The chat opens as soon as your twin says yes too.',
   advanceBack: 'Take my yes back',
   advanceFound: 'Your yes was given in advance, as you asked.',

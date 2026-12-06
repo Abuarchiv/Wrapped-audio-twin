@@ -82,7 +82,11 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
         <input type="checkbox" data-advance checked={advance} disabled={busy} onChange={(e) => toggleAdvance(e.target.checked)} />
         <span>{t.advanceSwitch}</span>
       </label>
-      <p className="hint" data-advance-hint>{t.advanceHint}</p>
+      {/* The fine print folds away as the one of the first switch does: a consent is a line of its own, and what it covers is one tap behind it. */}
+      <details className="more" data-advance-hint>
+        <summary>{t.advanceMore}</summary>
+        <p className="hint">{t.advanceHint}</p>
+      </details>
       {profile?.photoHidden && <p className="callout" data-photo-hidden>{t.profPhotoHidden}</p>}
       {visible && profile && <ProfileView profile={profile} own />}
       <form className="bio-form" noValidate onSubmit={(e) => { e.preventDefault(); if (pointsElsewhere(bio)) { setStatus(t.chat.refused); return; } run(() => api.setBio(bio.trim() || null), t.bioSaved); }}>

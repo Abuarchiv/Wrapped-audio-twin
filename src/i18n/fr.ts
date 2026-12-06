@@ -478,6 +478,7 @@ export const fr: Messages = {
   pplSwitchHint: 'Ils voient ton profil : nom, âge, ville, pays, signe, heure d’écoute, date d’arrivée sur Spotify, bio, photo, artistes, genres et titres préférés, ce que Wrapped a montré de ton twin, et à peu près à quelle distance tu es. Jamais ton e-mail. Qui n’est pas encore listé voit seulement ton nom, ta photo et les artistes que vous partagez.',
   advanceSwitch: 'Si une carte reflète la mienne sans aucun doute, dis oui à ma place et ouvre le chat.',
   advanceHint: 'Seulement si ta carte twin et l’autre citent les deux mêmes artistes, que chacune décrit l’autre et que rien ne se contredit. Cela vaut aussi pour les paires qui attendent déjà, et ton oui ne compte que tant que les cartes concordent ainsi. Le chat ne s’ouvre que lorsque l’autre personne a dit oui aussi, et tu es prévenu (par e-mail, si tu as confirmé une adresse). Tu peux retirer ton oui à tout moment et désactiver cette option quand tu veux.',
+  advanceMore: 'Ce que cela veut dire',
   advanceEarly: 'Tu as dit oui d’avance à cette connexion, comme tu l’avais demandé. Le chat s’ouvre dès que ton twin dit oui aussi.',
   advanceBack: 'Retirer mon oui',
   advanceFound: 'Ton oui a été donné d’avance, comme tu l’avais demandé.',

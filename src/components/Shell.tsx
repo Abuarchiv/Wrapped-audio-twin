@@ -171,6 +171,12 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     location.assign(pagePath(value, slug) + location.hash);
   };
 
+  // Chromium on Windows and Linux and Firefox change the value of a closed list at every arrow key, and with it the page: reaching the ninth
+  // language takes eight reloads, each one sending the keyboard back to the top. A choice made with the arrows waits for Enter or for leaving the list.
+  const [chosen, setChosen] = useState<string>(locale);
+  const byArrow = useRef(false), waitingFor = useRef<string | null>(null);
+  const settle = (): void => { const value = waitingFor.current; waitingFor.current = null; if (value) changeLanguage(value); };
+
   return (
     <SiteContext value={site}>
       <AppContext value={app}>
@@ -242,7 +248,9 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
           </a>
           <InstallButton t={t} />
           <button type="button" className="calm" aria-pressed={calm} onClick={() => calmStore.set(!calm)}>{t.calm}</button>
-          <select id="lang" aria-label={t.language} value={locale} onChange={(e) => changeLanguage(e.target.value)}>
+          <select id="lang" aria-label={t.language} value={chosen} onChange={(e) => { setChosen(e.target.value); if (byArrow.current) waitingFor.current = e.target.value; else changeLanguage(e.target.value); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') settle(); else byArrow.current = e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' || e.key === 'PageUp' || e.key === 'PageDown'; }}
+            onKeyUp={() => { byArrow.current = false; }} onBlur={settle}>
             {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
           </select>
         </footer>

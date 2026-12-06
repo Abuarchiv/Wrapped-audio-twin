@@ -288,7 +288,7 @@ async function drawCard(seed: string, cells: Pick<FieldTarget, 'cells' | 'hole' 
   return { out, g, fit, paint, setFont, measure, color };
 }
 
-interface Painter {
+export interface Painter {
   g: CanvasRenderingContext2D;
   fit(str: string, style: Style, maxWidth: number, maxSize: number, minSize: number, maxLines: number): Fitted;
   paint(fitted: Fitted, style: Style, color: string, x: number, y: number, lineHeight?: number): number;
@@ -302,7 +302,7 @@ interface Painter {
  * The card with the twin's clues: what it is at the top, the first fact in tall type as an artist's name stands on a
  * card of Wrapped, the other facts as a row of figures under a line, the hop with its blank, the call.
  */
-function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setFont, measure, color }: Painter): void {
+export function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setFont, measure, color }: Painter): void {
   paint(fit(t.storyTitle, DISPLAY, BODY, 44, 30, 2), DISPLAY, INK, M, 150, 1.1);
 
   const [lead, ...rest] = clues.rows;
@@ -310,13 +310,14 @@ function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setF
   for (let i = 0; i < rest.length; i += 2) lines.push(rest.slice(i, i + 2));
 
   // Everything is laid out first; when it does not fit between the disc and the call, all sizes shrink together.
-  interface Slot { label: string; value: Fitted; x: number }
+  interface Slot { label: Fitted; value: Fitted; x: number }
   const layout = (scale: number) => {
     const labelSize = Math.round(26 * scale), half = (BODY - GAP) / 2;
     const head = lead ? fit(lead.value, TALL, BODY, Math.round(184 * scale), Math.round(84 * scale), 2) : null;
     const headHeight = head ? 34 * scale * 1.7 + head.lines.length * head.size * 0.9 + 26 * scale : 0;
     const rows = lines.map((line) => {
-      const slots: Slot[] = line.map((row, i) => ({ label: row.label, x: M + i * (half + GAP), value: fit(row.value, TALL, half, Math.round(88 * scale), Math.round(44 * scale), 1) }));
+      const slots: Slot[] = line.map((row, i) => ({ // a label longer than its half of the row (Turkish "Genelde dinleme zamanı") shrinks to fit, or it ran into the label beside it
+        label: fit(row.label, CAPS, half, labelSize, Math.round(labelSize * 0.6), 1), x: M + i * (half + GAP), value: fit(row.value, TALL, half, Math.round(88 * scale), Math.round(44 * scale), 1) }));
       return { slots, height: labelSize * 1.9 + Math.max(...slots.map((slot) => slot.value.size)) * 0.92 + 30 * scale };
     });
     const hop = clues.hop ? fit(clues.hop, PLAIN, BODY, Math.round(42 * scale), Math.round(28 * scale), 2) : null;
@@ -344,7 +345,7 @@ function paintStory(t: PosterMessages, clues: PosterClues, { g, fit, paint, setF
   }
   for (const row of laid.rows) {
     for (const slot of row.slots) {
-      paint({ size: laid.labelSize, lines: [slot.label] }, CAPS, DIM, slot.x, y + laid.labelSize);
+      paint(slot.label, CAPS, DIM, slot.x, y + laid.labelSize);
       paint(slot.value, TALL, INK, slot.x, y + laid.labelSize * 1.9 + slot.value.size * 0.78);
     }
     y += row.height;

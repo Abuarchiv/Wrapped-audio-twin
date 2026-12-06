@@ -478,6 +478,7 @@ export const tr: Messages = {
   pplSwitchHint: 'Profilini görürler: ad, yaş, şehir, ülke, burç, dinleme zamanı, katılım tarihi, biyografi, fotoğraf, en çok dinlenen sanatçılar, türler ve şarkılar, Wrapped’ın ikizin hakkında gösterdikleri ve yaklaşık ne kadar uzakta olduğun. E-postanı asla. Henüz listede olmayan biri yalnızca adını, fotoğrafını ve ortak sanatçılarınızı görür.',
   advanceSwitch: 'Bir kart benimkini hiç şüphe bırakmayacak şekilde yansıtıyorsa, benim yerime evet de ve sohbeti aç.',
   advanceHint: 'Yalnızca ikiz kartın ile diğer kart aynı iki sanatçıyı veriyorsa, her biri ötekini tarif ediyorsa ve hiçbir şey çelişmiyorsa. Bu, zaten bekleyen eşleşmeleri de kapsar; evetin yalnızca kartlar böyle uyumlu kaldığı sürece geçerlidir. Sohbet yine de ancak diğer kişi de evet dediğinde açılır ve sen bunu öğrenirsin (bir adresi onayladıysan e-postayla). Evetini istediğin zaman geri alabilir, bu seçeneği istediğin zaman kapatabilirsin.',
+  advanceMore: 'Bunun anlamı',
   advanceEarly: 'İstediğin gibi bu bağlantı için önceden evet dedin. İkizin de evet dediği anda sohbet açılır.',
   advanceBack: 'Evetimi geri al',
   advanceFound: 'İstediğin gibi evetin önceden verildi.',

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
+import { findersText } from '../src/client/share-kit.ts';
+import type { PosterClaim } from '../src/client/poster-text.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
 const PORT = process.env.E2E_PORT ?? 4391;
@@ -353,4 +355,53 @@ test('someone who already has a card here is told that "That\'s me" starts a sec
   await returning.page.goto('/#/you?p=Berlin&c=DE&a=28');
   await expect(returning.page.locator('[data-rec-have]')).toHaveText(MESSAGES.en.recHaveCard(MESSAGES.en.mine));
   await returning.context.close();
+});
+
+test('copying for other finders sends no request', async ({ browser, request }) => {
+  const tag = `F${Date.now().toString(36)}`;
+  const claim = berlinTwin(tag);
+  const key = await senderCard(request, tag, claim);
+  const expected = findersText(MESSAGES.en, 'en', claim as unknown as PosterClaim) ?? '';
+  expect(expected).toContain('Berlin');
+
+  const sender = await visit(browser, 'en-US', key);
+  const problems = watch(sender.page);
+  await sender.context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await sender.page.goto('/#/me');
+  const button = sender.page.locator('[data-nets] [data-finders-copy]');
+  await expect(button).toHaveText(MESSAGES.en.findersCopy);
+  await expect(sender.page.locator('[data-finders-note] a')).toHaveAttribute('href', '/audio-twin-finders-compared/');
+  // With the keyboard: focus the button, as a person without a mouse would. Focus scrolls the page, and links that come
+  // into view (the footer's guides) are prefetched by Next: that settles first, so any request after it is the copy's.
+  await button.focus();
+  let seen = -1;
+  await expect.poll(() => { const now = sender.toServer.length + sender.elsewhere.length, quiet = now === seen; seen = now; return quiet; }, { intervals: [1500] }).toBe(true);
+  const before = { toServer: sender.toServer.length, elsewhere: sender.elsewhere.length };
+  await sender.page.keyboard.press('Enter');
+  await expect(sender.page.locator('.invite .status-live')).toHaveText(MESSAGES.en.findersCopied);
+  expect(await sender.page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
+  expect(sender.toServer.slice(before.toServer), 'nothing goes to this site').toEqual([]);
+  expect(sender.elsewhere.slice(before.elsewhere), 'nothing goes anywhere else').toEqual([]);
+  expect(expected).not.toContain(`${tag} Secret`);
+  expect(problems).toEqual([]);
+  await sender.context.close();
+
+  // Without the Clipboard API the text is shown to copy by hand, as with the other copy buttons.
+  const bare = await visit(browser, 'en-US', key);
+  await bare.context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined }));
+  await bare.page.goto('/#/me');
+  await bare.page.locator('[data-finders-copy]').click();
+  // Its lines stay lines, so what is copied by hand pastes as it was written, not as one run-on line.
+  const shown = bare.page.locator('.invite .status-live');
+  await expect(shown).toHaveText(expected.replace(/\s+/g, ' '));
+  expect((await shown.innerText()).split('\n')).toEqual(expected.split('\n'));
+  await bare.context.close();
+
+  // With the clue side turned off, nothing about the twin is offered here either.
+  const off = await visit(browser, 'en-US', key);
+  await off.context.addInitScript(() => localStorage.setItem('wat.posterClues', 'off'));
+  await off.page.goto('/#/me');
+  await expect(off.page.locator('[data-nets] [data-copy]')).toBeVisible();
+  await expect(off.page.locator('[data-finders-copy]')).toHaveCount(0);
+  await off.context.close();
 });

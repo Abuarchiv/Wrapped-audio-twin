@@ -449,7 +449,7 @@ export const it: Messages = {
   tasteBasis: 'Calcolato solo dalle due liste: gli artisti in comune, contati due volte, sul totale delle due liste. Non dice nulla sugli Audio Twin.',
   tasteTwin: 'Cerchi anche il tuo Audio Twin?',
   tasteCut: 'Nel link vanno solo i primi dieci nomi. I nomi molto lunghi vengono accorciati; le righe che sembrano un link o un numero restano fuori.',
-  weeklyOn: 'Mandami anche un breve aggiornamento settimanale',
+  weeklyOn: 'Mandami anche una breve nota settimanale',
   weeklyHint: 'Al massimo un’email a settimana e solo se è cambiato qualcosa: quante schede sono arrivate e, da dieci schede in su, quante nominano il paese del tuo twin. Solo numeri, mai una scheda. Ha una disiscrizione tutta sua.',
   weeklyStopTitle: 'Fermare la nota settimanale?',
   weeklyStopText: 'Le email sul tuo twin restano. Si ferma solo la nota settimanale.',

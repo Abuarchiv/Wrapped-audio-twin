@@ -102,7 +102,8 @@ Selektor. Erzwungen scheitert der alte Selektor jedes Mal, der neue besteht. Beh
 #158 ohne „flaky“ durch. Die Seite selbst hat keinen Fehler.
 
 Die parallele Session `team/*` hat ihre Pakete (#140, #142, #143, #144, #148, #151, #153, #159) am 2026-12-06 als Zug
-#160 auf `main` gebracht. Sie kündigt noch einen kleinen PR `team/polish-4` an (nur CSS und Layout-Tests).
+#160 auf `main` gebracht. Ihr letzter PR #161 (zehn Korrekturen am Aussehen, CSS und Layout-Tests) ist
+ebenfalls auf `main`; von ihr ist nichts mehr offen.
 
 ## Offen
 

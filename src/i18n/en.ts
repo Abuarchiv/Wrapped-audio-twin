@@ -303,7 +303,7 @@ export const en = {
   storyAlt: 'Story poster describing the twin: close to a city, age, star sign and the first connection artist, with the second left blank',
   posterClues: 'Show my twin’s clues on the poster',
   draftPoster: 'Make a shareable search poster',
-  draftPosterHint: 'Make a story poster on your device from the clues about your Twin. Your search stays a draft until you save it.',
+  draftPosterHint: 'Make a story poster on your device from the clues about your twin. Your search stays a draft until you save it.',
   posterCluesHint: 'Only what Wrapped showed about your twin appears, never anything about you. The second artist always stays blank.',
   manage: 'Your card',
   edit: 'Edit card',
@@ -677,9 +677,9 @@ export const en = {
   // Connecting with the twin, and the chat.
   cn: {
     title: 'Your twin is up for a chat',
-    text: 'Your twin already said yes and is open to be contacted. Want to connect too?',
+    text: 'Your twin already said yes and is open to being contacted. Want to connect too?',
     first: 'Say yes and you are open to a chat. Nothing happens until your twin says yes too.',
-    open: 'Open to be contacted',
+    open: 'Open to being contacted',
     notYet: 'Not yet',
     yes: 'Yes, connect us',
     not: 'Not now',

@@ -37,7 +37,7 @@ und Mutationen (der Fix wird testweise zurückgenommen, ein Test muss rot werden
 | #149 | B-009 (FE-01) | Wer tippt, lädt keine Texterkennung. | vom Orchestrator gelesen (3 Zeilen), CI grün | bereit |
 | #150 | B-012 (UX-02) | Ein Link in die App zeigt drei Balken statt einer dunklen Seite. | vom Orchestrator gelesen (11 Zeilen CSS), CI grün | bereit |
 | #155 | B-025 (Konkurrenzanalyse) | Ein Knopf kopiert die Hinweise der Twin-Karte als Klartext für andere Finder. Nichts geht an den Server. | 1 Runde, 1.152 Texte geprüft; drei kleine Punkte danach behoben | freigegeben |
-| #157 | B-040 (Konkurrenzanalyse) | Der Sicherheits-Ratgeber endet in neun Sprachen mit „Selbst prüfen“; ein Test bindet jede Zahl und Datei an den Code. | Review: zwei Sätze falsch, in Nacharbeit | nicht mergen |
+| #157 | B-040 (Konkurrenzanalyse) | Der Sicherheits-Ratgeber endet in neun Sprachen mit „Selbst prüfen“; ein Test bindet jede Zahl und Datei an den Code. | 2 Runden; der letzte Halbsatz vom Orchestrator gegengelesen | freigegeben, nach oder mit #143 mergen |
 | #154 | B-042 | Ein Angebot „möglicher Twin“ zeigt nur, was die lesende Person selbst getippt hat. | Review: Änderungen nötig, in Nacharbeit | nicht mergen |
 | #158 | – | Entwurf: #135, #147, #141, #146, #149, #150, #138, #137, #139, #152 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Alternative zum Einzel-Merge |
 
@@ -93,9 +93,6 @@ zu nehmen.
   erschwert, kostet auf einer realistischen Testpopulation 8 von 80 echten Paaren ihren Treffer. Vorgabe für die
   Nacharbeit: Echte Paare verlieren nichts; was sich zu diesem Preis nicht schließen lässt, bleibt offen und wird
   dokumentiert.
-- **#157 (B-040):** Der Review fand zwei Sätze, die nicht stimmen (der Flugmodus-Versuch gilt nur beim ersten Besuch
-  eines Geräts; die Liste der Requests nennt vier eigene Seitendateien nicht). Die Datenschutz-Aussagen selbst hielten.
-  In Nacharbeit.
 
 ### Was die Reviews als Rest benannt haben
 
@@ -153,7 +150,7 @@ aus B-027.
 
 ## Nächste Schritte
 
-1. #154 nachbessern und erneut prüfen; #155 und #157 fertig prüfen.
+1. #154 nachbessern und erneut prüfen.
 2. Nach dem Merge von #139 und #135: `improve/setup` pushen und als PR stellen, Worktrees und Branches aufräumen.
 3. Die offenen Punkte nach Rang: B-022 (echte Texterkennung im Test, der letzte hohe Befund), B-023 (gleichzeitige
    Änderungen einer Karte), B-036 (Index für Paar-Abfragen), B-037 (alle neun Sprachen interaktiv prüfen).

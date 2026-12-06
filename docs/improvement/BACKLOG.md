@@ -205,7 +205,7 @@ gewichtet.
 - Files: `src/styles/globals.css`, `e2e/layout.spec.ts`, `e2e/a11y.spec.ts`
 - Erledigt 2026-12-05: PR #146 (`improve/ux-small`). Alle Felder und die Sprachwahl im Fuß haben 16 px Schrift; der neue Test `e2e/layout.spec.ts` „every field to type or pick…“ fand vorher 18 Felder unter 16 px. Die Sprachwahl bleibt 72 x 44 px groß und sieht gleich aus. UX-04 (dunkler Kasten um die Überschrift) ist aus dem Branch genommen: Die Session team/* behebt es im Paket layout. Nicht geprüft: echtes iOS-Safari, nur berechnete Schriftgrößen in Chromium. Verifiziert: `npm run check` 366 von 367 grün (1 übersprungen), CI des PR grün (e2e, postgres, test), unabhängiger Review freigegeben, jede Rücknahme des Fixes lässt den genannten Test rot werden. Wartet auf den Merge.
 
-### B-014 Der Kontaktfilter erkennt Telefonnummern mit Komma, Schrägstrich, Stern, Unterstrich und Doppelpunkt    [~] in Arbeit
+### B-014 Der Kontaktfilter erkennt Telefonnummern mit Komma, Schrägstrich, Stern, Unterstrich und Doppelpunkt    [x] done
 - Sources: SEC-04
 - Problem: `NUMBER_RUN` in `src/domain/chat.ts:28` kennt nur Leerraum, `-`, `(`, `)` und `.` als Trenner; „0151/2345/6789“ geht deshalb durch, auch in Name und Bio, die Fremde vor jedem Hallo lesen.
 - Change: `NUMBER_RUN` nimmt `,/*_:` als Trenner auf: `[\p{Nd}\s\-().,/*_:]`.
@@ -215,8 +215,9 @@ gewichtet.
 - Depends on: –
 - Files: `src/domain/chat.ts`, `test/chat.test.ts`
 - Stand 2026-12-05: PR #137 nach drei Review-Runden. Runde 3 fand eine Lücke (4 oder mehr Leerzeichen zwischen Zifferngruppen); behoben in c88d773 durch den Orchestrator nach Vorgabe des Reviewers, dessen 90 Leerzeichen-Varianten danach gleich antworten wie vor dem Tempo-Fix, 30 ungesehene Nummern 0 durchgelassen, 30 gewöhnliche Sätze 0 abgelehnt, Median unter 0,1 ms bei 2.000 Zeichen. `npm run check` 368 von 369 grün. Der letzte Commit hat keine vierte Review-Runde und die CI lief beim letzten Blick noch: vor dem Merge `gh pr checks 137` ansehen.
+- Erledigt 2026-12-06: PR #137 nach vier Review-Runden freigegeben, CI grün (e2e, postgres, test). Der Filter lehnt jetzt Nummern mit Komma, Schrägstrich, Stern, Unterstrich, Doppelpunkt und beliebig vielen Leerzeichen oder Zeilenumbrüchen ab; 30 ungesehene Nummern in 12 Ländern: 0 durchgelassen (main: 26), 30 gewöhnliche Sätze in neun Sprachen: 0 abgelehnt; Median 0,01 ms bei 2.000 Zeichen. Die öffentliche Karte zeigt eine Zelle erst ab drei Karten, die Zellen stehen von West nach Ost. Bleibt offen, wie auf main (Hinweis des Reviewers): französische Zweierpaare als zwei kurze „Ergebnisse“ („06/12 34/56 78“) und ein Zeichen am Zeilenende („0151.\n2345.\n6789“) gehen durch. Wartet auf den Merge.
 
-### B-015 Die öffentliche Karte zeigt einen Punkt erst ab drei Karten    [~] in Arbeit
+### B-015 Die öffentliche Karte zeigt einen Punkt erst ab drei Karten    [x] done
 - Sources: SEC-05
 - Problem: `pulseOf` (`src/server/api.ts:562-575`) gibt eine 5°-Zelle schon ab einer Karte aus, und die Helligkeit verrät die Zahl 1, 2 oder 3; ein Land mit einer Zelle ist so genauer lesbar als die Länderliste, die erst ab drei Karten etwas zeigt.
 - Change: Nur Zellen mit `n >= MIN_PLACE` werden ausgegeben; `docs/architecture.md` nennt die Schwelle auch für die Zellen.
@@ -226,6 +227,7 @@ gewichtet.
 - Depends on: –
 - Files: `src/server/api.ts`, `test/api.test.ts`, `docs/architecture.md`
 - Stand 2026-12-05: PR #137 nach drei Review-Runden. Runde 3 fand eine Lücke (4 oder mehr Leerzeichen zwischen Zifferngruppen); behoben in c88d773 durch den Orchestrator nach Vorgabe des Reviewers, dessen 90 Leerzeichen-Varianten danach gleich antworten wie vor dem Tempo-Fix, 30 ungesehene Nummern 0 durchgelassen, 30 gewöhnliche Sätze 0 abgelehnt, Median unter 0,1 ms bei 2.000 Zeichen. `npm run check` 368 von 369 grün. Der letzte Commit hat keine vierte Review-Runde und die CI lief beim letzten Blick noch: vor dem Merge `gh pr checks 137` ansehen.
+- Erledigt 2026-12-06: PR #137 nach vier Review-Runden freigegeben, CI grün (e2e, postgres, test). Der Filter lehnt jetzt Nummern mit Komma, Schrägstrich, Stern, Unterstrich, Doppelpunkt und beliebig vielen Leerzeichen oder Zeilenumbrüchen ab; 30 ungesehene Nummern in 12 Ländern: 0 durchgelassen (main: 26), 30 gewöhnliche Sätze in neun Sprachen: 0 abgelehnt; Median 0,01 ms bei 2.000 Zeichen. Die öffentliche Karte zeigt eine Zelle erst ab drei Karten, die Zellen stehen von West nach Ost. Bleibt offen, wie auf main (Hinweis des Reviewers): französische Zweierpaare als zwei kurze „Ergebnisse“ („06/12 34/56 78“) und ein Zeichen am Zeilenende („0151.\n2345.\n6789“) gehen durch. Wartet auf den Merge.
 
 ### B-016 Kartenschalter haben ein Limit    [>] übernimmt Session team/* (PR #144)
 - Sources: BE-08

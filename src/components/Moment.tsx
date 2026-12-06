@@ -48,7 +48,13 @@ export function Moment({ story, scene, className = '', carry = false, children, 
   useEffect(() => {
     if (!carry || !here || held) return;
     let raf = 0;
-    const follow = (): void => { const box = ref.current?.getBoundingClientRect(); if (box) stage.field.offsetY = -box.top; };
+    // Where the screen stands in the layout, not on screen: the page comes in from below for 0.7 s, and a position read during that
+    // put the first screen's mark down on its headline until the first scroll.
+    const follow = (): void => {
+      let top = 0;
+      for (let n: HTMLElement | null = ref.current; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+      if (ref.current) stage.field.offsetY = scrollY - top;
+    };
     const onScroll = (): void => { cancelAnimationFrame(raf); raf = requestAnimationFrame(follow); };
     raf = requestAnimationFrame(follow);
     addEventListener('scroll', onScroll, { passive: true });

@@ -173,10 +173,11 @@ export function forgetCarried(): void {
 }
 
 /** What was carried over, as one line, for the note that tells the person who said "That's me" which details came from the link. */
-export function ownFacts(carried: Carried, t: Pick<Messages, 'signs' | 'listens'>, locale: Locale): string {
+export function ownFacts(carried: Carried, t: Pick<Messages, 'signs' | 'listens' | 'f'>, locale: Locale): string {
   const sign = SIGNS.indexOf(carried.sign as Sign), listen = LISTEN_TIMES.indexOf(carried.listen as ListenTime);
   return [
-    placeText(carried.place, carried.country, locale), carried.age,
-    sign >= 0 ? t.signs[sign] : '', listen >= 0 ? t.listens[listen] : '', carried.jy,
+    // A bare "33" or "2020" says nothing on its own: the two numbers carry their field's name.
+    placeText(carried.place, carried.country, locale), carried.age ? `${t.f.age} ${carried.age}` : '',
+    sign >= 0 ? t.signs[sign] : '', listen >= 0 ? t.listens[listen] : '', carried.jy ? `${t.f.joined} ${carried.jy}` : '',
   ].filter(Boolean).join(', ');
 }

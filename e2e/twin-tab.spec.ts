@@ -23,12 +23,12 @@ const call = async (request: APIRequestContext, key: string, path: string, body?
 };
 
 /** Ana and Bea with artists and ages of their own, so that no card of another test resembles them. */
-async function twins(request: APIRequestContext): Promise<{ ana: string; bea: string; pair: string }> {
+async function twins(request: APIRequestContext): Promise<{ ana: string; bea: string; pair: string; tag: string; age: number }> {
   const tag = `Tab${serial}x${Date.now() % 1e6}`, [x, y] = [40 + serial, 60 + serial++];
   const named = <T,>(card: T): T => JSON.parse(JSON.stringify(card).replaceAll('Trueno', `${tag} Trueno`).replaceAll('Kacey Musgraves', `${tag} Kacey`).replaceAll('"age":29', `"age":${x}`).replaceAll('"age":33', `"age":${y}`)) as T;
   const ana = await post(request, { ...named(ANA), contact: '' }), bea = await post(request, { ...named(BEA), contact: '' });
   const me = await call(request, ana, '');
-  return { ana, bea, pair: me.status.links[0].pair as string };
+  return { ana, bea, pair: me.status.links[0].pair as string, tag, age: x };
 }
 
 test.afterAll(async ({ playwright }) => {
@@ -83,6 +83,19 @@ test('a twin found: "Yes, connect us" is on the first screen of a phone, also wh
       await context.close();
     }
   }
+});
+
+test('a twin found comes before a possible twin: its yes and no are not pushed down by a card that only might be the person', async ({ browser, request }) => {
+  const { ana, tag, age } = await twins(request);
+  // A card that describes Ana one way: its owner is nothing like the card Ana entered, so it is only a possible twin.
+  await post(request, { lang: 'de', self: { country: 'FR', age: 61 }, claim: { country: 'DE', place: { label: 'Berlin', lat: 52.52, lon: 13.4 }, age, sign: 'pisces', link: { artists: [`${tag} Trueno`, `${tag} Kacey`] } } });
+  const context = await phone(browser, 390, 844), page = await context.newPage();
+  await openTwinTab(page, ana);
+  await expect(page.locator('[data-cand-yes]').first()).toBeVisible();
+  const [yes, cand] = await Promise.all([page.locator('[data-yes]').boundingBox(), page.locator('[data-cand-yes]').first().boundingBox()]);
+  expect(yes!.y, 'the found twin first').toBeLessThan(cand!.y);
+  expect(await aboveBar(page, '[data-yes]')).toBeGreaterThanOrEqual(0);
+  await context.close();
 });
 
 test('a possible twin that one tap claims: "That\'s me" is on the first screen of the smallest phone', async ({ browser, request }) => {

@@ -347,6 +347,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onWeekly, onRefre
   // describes them but is not their twin's own (twins are not always mutual) can only find a person who says enough about
   // themselves, and that is lost by design when they say nothing: the line says so instead of "Your search is running" alone.
   const add = !first && !asking && searchStage === 0 && (away || !nextPiece(entry)) ? whatToAdd(entry) : null;
+  const candidates = searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} own={entry.claim.link.artists} titled={!asking} />;
   const waiting = <>{hello}{ask}</>;
   // What a mail can tell next: a twin showing up, the found twin's answer, or (once the twin said yes, the chat being one yes
   // away, or open) a message. A found twin who already said yes waits for the person: their answer is the next step, not a mail.
@@ -369,8 +370,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onWeekly, onRefre
         <p className="lede" role="status" data-lede>{lede}</p>
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
-      {/* Someone who might be the twin comes before everything else: one tap claims it. */}
-      {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} own={entry.claim.link.artists} titled={!asking} />}
+      {/* Someone who might be the twin comes before everything else: one tap claims it. A found twin's yes and no come first, though. */}
+      {!first && candidates}
       {!first && waiting}
       {add && (
         <p className="quiet way" data-add={add}>{t.honest[add]} <a className="textlink" href="#/edit">{t.honest.add}</a></p>
@@ -382,6 +383,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onWeekly, onRefre
       {links.map((l, i) => l.connected
         ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
+      {first && candidates}
       {first && waiting}
       {/* While nobody is found there is something to read: how the search stands, and what to do about the odds. */}
       {alone && <PulseGlance />}

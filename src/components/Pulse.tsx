@@ -100,7 +100,7 @@ export function StandMoments() {
   const vars = (values: Record<string, number>): CSSProperties => values as CSSProperties;
   return (
     <>
-      <Moment story="proof" scene={(s) => momentScene(s, 'count')} className="m-count" id="stand">
+      <Moment story="proof" scene={(s) => momentScene(s, 'count')} carry className="m-count" id="stand">
         {(seen) => (
           <>
             <CountUp to={pulse.entries} locale={locale} cheers={['', '', '', '']} run={seen} onDone={() => stage.field.beat(1.1)} />
@@ -120,7 +120,7 @@ export function StandMoments() {
         </Moment>
       )}
       {stand.places.length >= 2 && (
-        <Moment story="you" scene={(s) => momentScene(s, 'places')} className="m-places" aria-labelledby="pulse-where-n pulse-where">
+        <Moment story="you" scene={(s) => momentScene(s, 'places')} carry className="m-places" aria-labelledby="pulse-where-n pulse-where">
           {(seen) => (
             <>
               {/* The region is named with its number: "countries are in." alone says nothing. */}
@@ -144,7 +144,7 @@ export function StandMoments() {
         </Moment>
       )}
       {stand.genres.length >= 3 && (
-        <Moment story="proof" scene={(s) => momentScene(s, 'genres')} className="m-genres" aria-labelledby="pulse-genres">
+        <Moment story="proof" scene={(s) => momentScene(s, 'genres')} carry className="m-genres" aria-labelledby="pulse-genres">
           <h2 className="title" id="pulse-genres">{t.state.genres}</h2>
           {/* A wall of type: the genre on the most cards is the largest, and each line is sized to fit the screen. */}
           <ol className="wall">

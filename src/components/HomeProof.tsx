@@ -14,7 +14,7 @@ import { pagePath } from '../domain/locales.ts';
 export function ProofMoment({ tries }: { tries: number }) {
   const { t, locale } = useApp();
   return (
-    <Moment story="proof" scene={(s) => storyScene(s, 'proof', 'swarm')} className="m-proof" aria-labelledby="proof-say">
+    <Moment story="proof" scene={(s) => storyScene(s, 'proof', 'swarm')} className="m-proof" carry aria-labelledby="proof-say">
       <Words as="h2" className="say" id="proof-say" text={t.front.proof.say(new Intl.NumberFormat(locale).format(tries))} />
       <p className="sub">{t.front.proof.sub}</p>
       <a className="textlink" href={pagePath(locale, 'audio-twin-match')}>{t.front.proof.link}</a>

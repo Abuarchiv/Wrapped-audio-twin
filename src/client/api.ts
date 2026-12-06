@@ -21,7 +21,7 @@ export function errorText(error: unknown, t: Messages): string {
   if (!(error instanceof ApiError)) return t.errors.generic;
   switch (error.code) {
     case 'network': return t.netError;
-    case 'rate_limited': case 'unauthorized': case 'mail_link_invalid': case 'link_gone': case 'unavailable': case 'invalid': return t.errors[error.code];
+    case 'rate_limited': case 'rate_limited_day': case 'unauthorized': case 'mail_link_invalid': case 'link_gone': case 'unavailable': case 'invalid': return t.errors[error.code];
     default: return t.errors.generic;
   }
 }

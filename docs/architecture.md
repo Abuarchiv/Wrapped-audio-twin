@@ -215,7 +215,7 @@ All routes are JSON. A card is addressed by its key: `Authorization: Bearer <key
 | `POST /api/me/people` | People like you: filtered (`by`), searched (`q`, `country`), 20 at a time (`offset`) |
 | `PUT /api/me/visible` | Switch “Show me to people like me” on or off |
 | `PUT /api/me/advance` | Switch “say yes for me when a card mirrors mine without doubt” on or off. On also covers pairs that wait now; off takes back nothing |
-| `POST /api/me/hello` | Say hi to someone in the list, hide them for good (`hide: true`), or report them (`report: 'photo' \| 'profile'`: hides like `hide` and stores a row in `flags` for review) |
+| `POST /api/me/hello` | Say hi to someone in the list, hide them for good (`hide: true`), or report them (`report: 'photo' \| 'profile'`: hides like `hide` and stores a row in `flags` for review; ten reports a day per card, then 429 `rate_limited_day`, so the page can say “tomorrow”) |
 | `POST /api/me/profile` | One person's profile (`pair`), or one's own as others see it (no `pair`): the list entry plus bio, genres, top songs, join date, a rounded distance and the twin card without the second connection artist |
 | `PUT /api/me/photo` / `DELETE /api/me/photo` | Profile photo: a WebP or JPEG data URL, cropped and re-encoded in the browser (no EXIF), checked to be a whole JPEG or WebP of limited length, every segment but the picture itself and two small colour headers (JFIF, Adobe) cut out of a JPEG, EXIF and XMP out of a WebP; kept in `photos`, outside the card and the snapshot |
 | `POST /api/mail` | Confirm an email address or unsubscribe |

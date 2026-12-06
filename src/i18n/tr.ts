@@ -435,6 +435,9 @@ export const tr: Messages = {
   mailStopText: 'Tek tıkla adresin silinir. Kartın olduğu gibi kalır.',
   mailStopBtn: 'Abonelikten çık',
   mailStopped: 'Tamam. Adresin silindi.',
+  mailGoneTitle: 'Bu bağlantı artık çalışmıyor',
+  mailGoneOk: 'Daha yeni bir e-posta onun yerini almış olabilir. Aramanı aç ve orada “E-postayı yeniden gönder”e dokun.',
+  mailGoneStop: 'Adresin zaten silinmiş olabilir ya da daha yeni bir e-posta bu bağlantının yerini almış olabilir. Hâlâ e-posta geliyorsa en yenisindeki bağlantıyı kullan.',
   yRole: 'hikâye',
   yOf: (i: number, n: number): string => `Eşleşmen, slayt ${i} / ${n}`,
   ySkip: 'Atla',
@@ -534,6 +537,7 @@ export const tr: Messages = {
   pplReportSure: 'Şikâyet edilip kalıcı olarak gizlensin mi?',
   errors: {
     rate_limited: 'Bu bağlantıdan kısa sürede çok fazla istek geldi. Bir saat sonra tekrar dene.',
+    rate_limited_day: 'Bugünlük sınıra ulaştın. Yarın tekrar dene.',
     unauthorized: 'Bu bağlantı geçersiz ya da kart silinmiş.',
     mail_link_invalid: 'Bu bağlantı artık geçerli değil.',
     link_gone: 'Bu bağlantı artık görünmüyor.',

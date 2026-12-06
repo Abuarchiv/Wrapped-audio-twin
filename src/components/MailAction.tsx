@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, errorText } from '../client/api.ts';
+import { ApiError, api, errorText } from '../client/api.ts';
 import { useApp } from './app-context.ts';
 import { Emblem } from './Emblem.tsx';
 import { useTitleFocus } from './hooks.ts';
@@ -10,7 +10,7 @@ import { useTitleFocus } from './hooks.ts';
  */
 export function MailAction({ stop, code }: { stop: boolean; code: string }) {
   const { t, stage, sessionKey } = useApp();
-  const [done, setDone] = useState<'ok' | 'stopped' | null>(null);
+  const [done, setDone] = useState<'ok' | 'stopped' | 'gone' | null>(null);
   const [status, setStatus] = useState('');
   const titleRef = useTitleFocus(done);
 
@@ -19,8 +19,24 @@ export function MailAction({ stop, code }: { stop: boolean; code: string }) {
       // The answer is a picture: the colour swells in, and the beads have become the mark (or have flown apart).
       stage.field.flood(1000, 0.7); stage.field.beat(1);
       setDone(state);
-    }, (err: unknown) => setStatus(errorText(err, t)));
+    }, (err: unknown) => {
+      // An old or used link will not work on a second try either: the page says so and shows the way on, instead of
+      // the same button. Anything else (offline, a busy server) may pass, so the button stays.
+      if (err instanceof ApiError && err.code === 'mail_link_invalid') setDone('gone');
+      else setStatus(errorText(err, t));
+    });
   };
+  if (done === 'gone') {
+    const [href, label] = sessionKey ? ['#/me', t.toMine] : stop ? ['#/', t.back] : ['#/key', t.keyTitle];
+    return (
+      <section className="flow solo" data-mail-gone>
+        <Emblem shape="lost" />
+        <h1 className="title" tabIndex={-1} ref={titleRef}>{t.mailGoneTitle}</h1>
+        <p className="quiet">{stop ? t.mailGoneStop : t.mailGoneOk}</p>
+        <div className="row"><a className="btn" href={href}>{label}</a></div>
+      </section>
+    );
+  }
   if (done) {
     return (
       <section className="flow solo">

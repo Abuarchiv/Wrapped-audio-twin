@@ -435,6 +435,9 @@ export const nl: Messages = {
   mailStopText: 'Eén klik verwijdert je adres. Je kaart blijft zoals hij is.',
   mailStopBtn: 'Uitschrijven',
   mailStopped: 'Klaar. Je adres is verwijderd.',
+  mailGoneTitle: 'Deze link werkt niet meer',
+  mailGoneOk: 'Misschien is hij vervangen door een nieuwere e-mail. Open je zoektocht en tik daar op ‘Stuur de e-mail opnieuw’.',
+  mailGoneStop: 'Misschien is je adres al verwijderd, of heeft een nieuwere e-mail deze link vervangen. Krijg je nog e-mails, gebruik dan de link uit de nieuwste.',
   yRole: 'story',
   yOf: (i, n) => `Jouw match, dia ${i} van ${n}`,
   ySkip: 'Overslaan',
@@ -534,6 +537,7 @@ export const nl: Messages = {
   pplReportSure: 'Melden en voorgoed verbergen?',
   errors: {
     rate_limited: 'Te veel verzoeken vanaf deze verbinding in korte tijd. Probeer het over een uur opnieuw.',
+    rate_limited_day: 'Dat is de limiet voor vandaag. Probeer het morgen opnieuw.',
     unauthorized: 'Deze link is ongeldig of de kaart is verwijderd.',
     mail_link_invalid: 'Deze link is niet meer geldig.',
     link_gone: 'Deze verbinding is niet meer zichtbaar.',

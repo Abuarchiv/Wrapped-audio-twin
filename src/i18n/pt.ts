@@ -435,6 +435,9 @@ export const pt: Messages = {
   mailStopText: 'Um clique apaga seu endereço. Seu cartão fica como está.',
   mailStopBtn: 'Cancelar inscrição',
   mailStopped: 'Pronto. Seu endereço foi apagado.',
+  mailGoneTitle: 'Este link não funciona mais',
+  mailGoneOk: 'Talvez um e-mail mais recente o tenha substituído. Abra sua busca e toque em “Enviar o e-mail de novo”.',
+  mailGoneStop: 'Talvez seu endereço já tenha sido apagado, ou um e-mail mais recente substituiu este link. Se ainda chegarem e-mails, use o link do mais recente.',
   yRole: 'história',
   yOf: (i, n) => `Seu match, imagem ${i} de ${n}`,
   ySkip: 'Pular',
@@ -534,6 +537,7 @@ export const pt: Messages = {
   pplReportSure: 'Denunciar e ocultar para sempre?',
   errors: {
     rate_limited: 'Muitas solicitações desta conexão em pouco tempo. Tente de novo em uma hora.',
+    rate_limited_day: 'Você chegou ao limite de hoje. Tente de novo amanhã.',
     unauthorized: 'Este link é inválido ou o cartão foi excluído.',
     mail_link_invalid: 'Este link não é mais válido.',
     link_gone: 'Esta conexão não está mais visível.',

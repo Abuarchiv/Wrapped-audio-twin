@@ -63,6 +63,14 @@ const DAY_MS = 86_400_000;
 const PRUNE_MS = 60_000;
 /** Cards deleted per statement, and the most cards one purge run takes on. */
 const BATCH = 100, PURGE_SLICE = 2000;
+/**
+ * The other half of `pair`, for a row whose column `half` names one half. Ids hold no ':', so the pair is `half:other`
+ * or `other:half`. Only substr, length and || : the same on SQLite and Postgres.
+ */
+const partner = (half: string): string =>
+  `(CASE WHEN substr(pair, 1, length(${half}) + 1) = ${half} || ':' THEN substr(pair, length(${half}) + 2) ELSE substr(pair, 1, length(pair) - length(${half}) - 1) END)`;
+/** Rows of a pair table whose either half has no card any more (`half` is the column that names one half). */
+const orphaned = (half: string): string => `${half} NOT IN (SELECT id FROM entries) OR ${partner(half)} NOT IN (SELECT id FROM entries)`;
 
 export async function sqliteDriver(file: string): Promise<Driver> {
   const { DatabaseSync } = await import('node:sqlite');
@@ -182,8 +190,25 @@ export interface Store {
   /** Keeps a copy of a chat for review. */
   report(pair: string, reporter: string, copy: string, now: number): Promise<void>;
   mailByCode(code: string): Promise<MailRow | null>;
-  setMail(row: MailRow): Promise<void>;
+  /**
+   * Sets the address of a card that exists, and returns the row as stored. The same address keeps its code, its
+   * confirmation and its marks; another address gets `code`, unconfirmed and without marks. A card deleted meanwhile
+   * gets no row: a request that is still running must not bring an address back.
+   */
+  askMail(id: string, email: string, code: string): Promise<MailRow | null>;
+  /** Notes that the confirmation mail went out, if the row still has this code (another address has another one). */
+  markAsked(id: string, code: string, now: number): Promise<void>;
+  /** Confirms the address that has this code. Returns its card id, or null if there is no such row (any more). */
+  confirmMail(code: string): Promise<string | null>;
+  /**
+   * Replaces the marks of what was told, only if the address is still `email`, still confirmed and the marks are still
+   * `before`: one statement, so that of two requests telling at once only one gets it, and an address that was
+   * unsubscribed, deleted or changed meanwhile is never written back. Returns whether it was replaced.
+   */
+  markTold(id: string, email: string, before: string, after: string): Promise<boolean>;
   delMail(id: string): Promise<void>;
+  /** Unsubscribes the address that has this code, and only that one. Returns whether there was such a row. */
+  stopMail(code: string): Promise<boolean>;
   close(): Promise<void>;
 }
 
@@ -312,6 +337,17 @@ export async function openStore(db: Driver): Promise<Store> {
       // A backlog is worked off in slices, so that no single run takes long; the next run takes the next slice.
       const old = await db.all<{ id: string }>('SELECT id FROM entries WHERE updated < ? ORDER BY updated LIMIT ?', [cutoff, PURGE_SLICE]);
       await removeMany(old.map((r) => r.id));
+      // Rows whose card is gone. Deleting a card takes everything with it, but a request that was still running could write
+      // after that (an address written back after a mail, a message sent while the twin deleted). Every pair table names
+      // one half in a column of its own.
+      await db.all('DELETE FROM mail WHERE id NOT IN (SELECT id FROM entries)');
+      await db.all('DELETE FROM photos WHERE id NOT IN (SELECT id FROM entries)');
+      for (const [table, half] of [['messages', 'sender'], ['flags', 'reporter'], ['hellos', 'person'], ['advances', 'person']] as const) await db.all(`DELETE FROM ${table} WHERE ${orphaned(half)}`);
+      const gone = await db.all<{ pair: string; person: string }>(`DELETE FROM verdicts WHERE ${orphaned('person')} RETURNING pair, person`);
+      if (gone.length) {
+        change((into) => { for (const v of gone) into.verdicts.delete(`${v.pair}|${v.person}`); });
+        await bump();
+      }
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
       return old.length;
@@ -399,7 +435,9 @@ export async function openStore(db: Driver): Promise<Store> {
     mail: (id) => mailRow('id', id),
     messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),
     async addMessage(m) {
-      await db.all('INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)', [m.id, m.pair, m.sender, m.body, m.at, m.seen]);
+      // Only while both cards exist: a message sent while the twin deletes their card must not stay behind them.
+      const [a = '', b = ''] = m.pair.split(':');
+      await db.all('INSERT INTO messages SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?) AND EXISTS (SELECT 1 FROM entries WHERE id = ?)', [m.id, m.pair, m.sender, m.body, m.at, m.seen, a, b]);
       // Only the newest messages of a chat are kept, in storage as well as on screen.
       await db.all('DELETE FROM messages WHERE pair = ? AND id NOT IN (SELECT id FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?)', [m.pair, m.pair, CHAT_KEEP]);
     },
@@ -417,10 +455,27 @@ export async function openStore(db: Driver): Promise<Store> {
     async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
     async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },
     mailByCode: (code) => mailRow('code', code),
-    async setMail(m) {
-      await db.all('INSERT INTO mail VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET email = excluded.email, code = excluded.code, ok = excluded.ok, asked = excluded.asked, told = excluded.told', [m.id, m.email, m.code, m.ok, m.asked, m.told]);
+    async askMail(id, email, code) {
+      // One statement that never reads first: a confirmation or a mark written meanwhile for the same address stays. The
+      // right-hand sides of SET read the stored row (`mail.`), on both databases, whatever the order. `asked` starts over:
+      // it is set again once the mail has gone out (markAsked).
+      const same = 'mail.email = excluded.email';
+      const rows = await db.all<MailRow & Row>(
+        `INSERT INTO mail SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), 0, 0, '' WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?)
+         ON CONFLICT(id) DO UPDATE SET code = CASE WHEN ${same} THEN mail.code ELSE excluded.code END, ok = CASE WHEN ${same} THEN mail.ok ELSE 0 END,
+         told = CASE WHEN ${same} THEN mail.told ELSE '' END, asked = 0, email = excluded.email
+         RETURNING *`,
+        [id, email, code, id],
+      );
+      const r = rows[0];
+      return r ? { id: r.id, email: r.email, code: r.code, ok: Number(r.ok), asked: Number(r.asked), told: r.told } : null;
     },
+    async markAsked(id, code, now) { await db.all('UPDATE mail SET asked = ? WHERE id = ? AND code = ?', [now, id, code]); },
+    confirmMail: async (code) => (await db.all<{ id: string }>('UPDATE mail SET ok = 1 WHERE code = ? RETURNING id', [code]))[0]?.id ?? null,
+    markTold: async (id, email, before, after) =>
+      (await db.all('UPDATE mail SET told = ? WHERE id = ? AND email = ? AND ok = 1 AND told = ? RETURNING id', [after, id, email, before])).length > 0,
     async delMail(id) { await db.all('DELETE FROM mail WHERE id = ?', [id]); },
+    stopMail: async (code) => (await db.all('DELETE FROM mail WHERE code = ? RETURNING id', [code])).length > 0,
     close: () => db.close(),
   };
 }

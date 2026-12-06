@@ -17,6 +17,8 @@ export interface TestServer {
   close(): Promise<void>;
   /** The database behind it, for what no route shows (such as flags kept for review). */
   store: Store;
+  /** Waits until the mails that went out behind the answers so far are all done (with `answerFirst`; otherwise they are done when the answer arrives). */
+  settled(): Promise<void>;
 }
 
 /** An empty store. On Postgres every call gets a schema of its own, so tests do not see each other's cards. */
@@ -27,24 +29,30 @@ async function emptyStore(): Promise<{ store: Store; dispose(): Promise<void> }>
   return { store, dispose: async () => { await store.close(); await own.drop(); } };
 }
 
-export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { send?: (mail: Mail) => Promise<void>; publicUrl?: string } = {}): Promise<TestServer> {
+/**
+ * `answerFirst`: the answer goes out as the API hands it over, with the mails still on their way, as on the real host. By
+ * default the answer waits for them, so that a test can count the mails right after the call.
+ */
+export async function startApi({ send, publicUrl = 'http://localhost:4173', answerFirst = false, salt }: { send?: (mail: Mail) => Promise<void>; publicUrl?: string; answerFirst?: boolean; salt?: string } = {}): Promise<TestServer> {
   const { store, dispose } = await emptyStore();
   const delivery: Mailer = send ? Object.assign(send, { ready: true }) : mailer();
-  const api = createApi({ store, send: delivery, publicUrl });
+  const api = createApi({ store, send: delivery, publicUrl, ...(salt === undefined ? {} : { salt }) });
+  const pending = new Set<Promise<void>>();
   const server = http.createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);
     const text = Buffer.concat(chunks).toString('utf8');
-    const { status, body, headers } = await api({
+    const { status, body, headers, after } = await api({
       method: req.method ?? 'GET',
       path: new URL(req.url ?? '/', 'http://localhost').pathname,
-      query: { rev: new URL(req.url ?? '/', 'http://localhost').searchParams.get('rev') ?? undefined },
+      query: Object.fromEntries(new URL(req.url ?? '/', 'http://localhost').searchParams),
       authorization: req.headers.authorization,
       ip: req.socket.remoteAddress ?? '',
       // As on Vercel: the host names the connection's country in a header.
       country: typeof req.headers['x-vercel-ip-country'] === 'string' ? req.headers['x-vercel-ip-country'] : undefined,
       body: text ? (JSON.parse(text) as unknown) : undefined,
     });
+    if (after) { pending.add(after); void after.finally(() => pending.delete(after)); if (!answerFirst) await after; }
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...headers });
     res.end(JSON.stringify(body));
   });
@@ -52,6 +60,7 @@ export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { 
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return {
     base, store,
+    async settled() { while (pending.size) await Promise.all([...pending]); },
     async call<T>(method: string, path: string, body?: unknown, token?: string) {
       const res = await fetch(base + path, {
         method,
@@ -61,6 +70,7 @@ export async function startApi({ send, publicUrl = 'http://localhost:4173' }: { 
       return { code: res.status, json: (await res.json()) as T, headers: res.headers };
     },
     async close() {
+      await Promise.all([...pending]);
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await dispose();
     },

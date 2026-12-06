@@ -187,10 +187,12 @@ test('every view has a title of its own, and something that waits is said aloud 
     await page.evaluate((h) => { location.hash = h; }, hash);
     await expect(page, hash).toHaveTitle(`${waits ? '(1) ' : ''}${title} · Wrapped Audio Twin`);
   };
-  await open('#/people', `${en.tabPeople} · ${en.mine}`, true);
-  await open('#/messages', `${en.tabMessages} · ${en.mine}`, true);
+  // Each tab is named as the tab bar names it: one view, one name.
+  await open('#/people', en.tabPeople, true);
+  await open('#/messages', en.tabMessages, true);
+  await open('#/me', en.tabTwin, true);
   await open('#/card', en.manage, true);
-  await open('#/people', `${en.tabPeople} · ${en.mine}`, true); // switching back and forth does not lose the count
+  await open('#/people', en.tabPeople, true); // switching back and forth does not lose the count
   await open('#/add', en.qPick);
   await open('#/key', en.keyTitle);
   await open('#/compare', en.cmpTitle);

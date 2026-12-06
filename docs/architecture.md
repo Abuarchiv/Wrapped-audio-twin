@@ -229,7 +229,9 @@ Open, as classes:
   from one connection under the limits above. (Before, one offer showed all of them at once.)
 - **The second artist, one card per guess.** A card that names the public artist with a guess, and says nothing about
   itself that her card contradicts, is treated as her card treats a real twin who typed as little: with the right guess
-  it is offered her card or connected, with a wrong one not. With the right artist and her real twin away, such a copy
+  it is offered her card or connected, with a wrong one not. With her real twin's card on the site, an offer of that card
+  answers a guess too, without a try of the check question: what it shows and asks for changes with whether the artist
+  the guessing card names is in the pair. With the right artist and her real twin away, such a copy
   becomes a mutual, sure connection and then sees her full twin card, as before this change. A rule that held such cards
   back from listed people cost real pairs their link or offer on the realistic crowd of `test/stress.test.ts`, so there
   is none; that test fails on a bar of two basics (a bar of one basic happens to stay green on its seeds).

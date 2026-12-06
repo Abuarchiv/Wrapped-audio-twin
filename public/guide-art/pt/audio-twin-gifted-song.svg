@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="244" viewBox="0 0 640 244">
+  <rect width="640" height="244" rx="20" fill="#ffddd0"/>
+  <path d="M32 64h576" stroke="#922d18" stroke-width="2"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="32" y="46" font-size="21" font-weight="700" fill="#922d18">03 / MÚSICA PRESENTEADA</text>
+    <text x="608" y="46" text-anchor="end" font-size="17" font-weight="700" fill="#922d18">EXEMPLO FICTÍCIO</text>
+    <text x="32" y="122" font-size="46" font-weight="750" fill="#181426">Afterlight</text>
+    <text x="34" y="165" font-size="32" font-weight="600" fill="#181426">De Neon Heron</text>
+    <text x="34" y="206" font-size="30" fill="#181426">Das mais ouvidas do seu Twin</text>
+  </g>
+  <g stroke="#211733" stroke-width="3" fill="none"><circle cx="538" cy="150" r="56"/><circle cx="538" cy="150" r="39" stroke-dasharray="55 15"/><circle cx="538" cy="150" r="10" fill="#211733"/></g>
+</svg>

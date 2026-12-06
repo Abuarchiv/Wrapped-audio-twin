@@ -101,7 +101,7 @@ test('my search: how long the card lives, a picture of the distance that names n
   expect(problems).toEqual([]);
 });
 
-test('the weekly note is its own tick next to the address, off until ticked, and it can be switched in the settings', async ({ page, request }) => {
+test('the weekly note is its own tick next to the address, off until ticked, and it can be switched next to the address afterwards', async ({ page, request }) => {
   const { problems } = watch(page);
   const mine = await farCard(request, 'Weekly');
   await page.goto(`/#/me?k=${mine}`);
@@ -114,18 +114,18 @@ test('the weekly note is its own tick next to the address, off until ticked, and
   await page.click('.panel[aria-labelledby=ntf] button[type=submit]');
   await expect(page.locator('.panel[aria-labelledby=ntf]')).toContainText('@example.org first');
 
-  // The server kept the yes next to the address; the settings show it and take it back.
+  // The server kept the yes next to the address; the switch beside the address shows it and takes it back.
   const me = await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } });
   expect(((await me.json()) as { weekly: boolean }).weekly).toBe(true);
-  await page.click('#mine');
-  const setting = page.locator('input[data-weekly]');
+  const setting = page.locator('.me input[data-weekly]');
+  await expect(setting).toHaveCount(1);
   await expect(setting).toBeChecked();
   await setting.uncheck();
   await expect.poll(async () => ((await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { weekly: boolean }).weekly).toBe(false);
   expect(problems).toEqual([]);
 });
 
-test('a changed address starts from the weekly yes it replaces, and the tick in the settings always shows what the server holds', async ({ page, request }) => {
+test('a changed address starts from the weekly yes it replaces, and the tick beside the address always shows what the server holds', async ({ page, request }) => {
   const { problems } = watch(page);
   const mine = await farCard(request, 'Stale');
   const held = async (): Promise<boolean> => ((await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { weekly: boolean }).weekly;
@@ -145,18 +145,17 @@ test('a changed address starts from the weekly yes it replaces, and the tick in 
   await form.locator('button[type=submit]').click();
   await expect(form).toContainText(`stale2${stamp}@example.org`);
   expect(await held()).toBe(true);
-  await page.click('#mine');
-  await expect(page.locator('input[data-weekly]')).toBeChecked();
+  await expect(page.locator('.me input[data-weekly]')).toBeChecked();
 
-  // Taking the yes back while changing the address again: the settings show the no, not the tick they once had.
-  await page.goBack();
+  // Taking the yes back while changing the address again: the switch shows the no, not the tick it once had.
   await form.locator('[data-mail-change]').click();
   await form.locator('[data-weekly]').uncheck();
   await form.locator('input[type=email]').fill(`stale3${stamp}@example.org`);
   await form.locator('button[type=submit]').click();
   await expect(form).toContainText(`stale3${stamp}@example.org`);
   expect(await held()).toBe(false);
+  await expect(page.locator('.me input[data-weekly]')).not.toBeChecked();
   await page.click('#mine');
-  await expect(page.locator('input[data-weekly]')).not.toBeChecked();
+  await expect(page.locator('.card-admin [data-weekly]'), 'the card tab has no second switch').toHaveCount(0);
   expect(problems).toEqual([]);
 });

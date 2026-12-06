@@ -16,7 +16,7 @@ export function KeyLink() {
   const link = keyLink(location.origin, locale, sessionKey);
   return (
     <section className="panel keybox" data-keylink aria-labelledby={title}>
-      <h2 id={title}>{t.linkTitle}</h2>
+      <h2 className="say part-title" id={title}>{t.linkTitle}</h2>
       <p className="quiet">{t.linkText}</p>
       <code data-link>{link}</code>
       <div className="row">

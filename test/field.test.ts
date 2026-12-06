@@ -126,16 +126,3 @@ test('scene: a device at 60 pictures a second keeps the scene', () => {
   assert.equal(r.waiting(), 1);
 });
 
-test('scene: held still, it settles and draws nothing more until something changes', () => {
-  const r = rig();
-  const field = createField(r.canvas);
-  r.run(20);
-  field.hold(true);
-  r.run(60);
-  const drawn = r.counts.draws;
-  r.run(60);
-  assert.equal(r.counts.draws, drawn, 'calm costs no rendering');
-  field.hold(false);
-  r.run(10);
-  assert.ok(r.counts.draws > drawn, 'released, it moves again');
-});

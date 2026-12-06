@@ -5,7 +5,7 @@ import { MESSAGES } from '../src/i18n/index.ts';
 const tries = (locale: 'en' | 'de'): string => new Intl.NumberFormat(locale).format(STRANGER_TRIES);
 
 for (const [width = 390, height = 844] of [[390, 844], [320, 568]]) {
-  test(`the first screen at ${width} x ${height} draws what to bring and what comes out, and both buttons stay in view`, async ({ browser }) => {
+  test(`the first screen at ${width} x ${height} is the line and the buttons, with no drawn card, and both buttons stay in view`, async ({ browser }) => {
     // The positions are measured, not the entrance: the screen rises into place for about a second, and a measurement taken at the start sees it a hundred pixels low.
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     const page = await context.newPage();
@@ -13,9 +13,9 @@ for (const [width = 390, height = 844] of [[390, 844], [320, 568]]) {
     page.on('request', (request) => { if (!request.url().startsWith('http://localhost') && !/^(data|blob):/.test(request.url())) foreign.push(request.url()); });
     await page.goto('/');
     const t = MESSAGES.en;
-    await expect(page.locator('[data-bring]')).toBeVisible();
-    await expect(page.locator('[data-bring]')).toContainText(t.front.out);
-    for (const label of [t.twinPlace, t.age, t.sign, t.listen, t.joined]) await expect(page.locator('[data-bring] .bring-cell')).toContainText(label, { ignoreCase: true });
+    await expect(page.locator('.home-action .btn').first()).toBeVisible();
+    // No boxed card with coral bars between the line and the buttons: the button and "stays on your device" say what to bring.
+    await expect(page.locator('[data-bring], .bring')).toHaveCount(0);
     // "Stays on your device" stands beside the button that opens the gallery, on one line with it.
     const button = await page.locator('.home-action .btn').first().boundingBox();
     const stays = await page.locator('[data-stays]').first().boundingBox();
@@ -57,11 +57,12 @@ test('the match guide says how many pairs of strangers the test tried and the li
   await expect(page.locator('[data-share-end] a[data-net="whatsapp"]')).toHaveAttribute('href', /wa\.me/);
 });
 
-test('without scripts the first screen still draws the card and offers the invitation', async ({ browser }) => {
+test('without scripts the first screen has no drawn card and still offers the invitation', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/de/');
-  await expect(page.locator('[data-bring]')).toContainText(MESSAGES.de.front.out);
+  await expect(page.locator('.static h1')).toContainText(MESSAGES.de.dropTitle);
+  await expect(page.locator('[data-bring], .bring')).toHaveCount(0);
   await expect(page.locator('.static a[data-net]')).toHaveCount(4);
   await context.close();
 });

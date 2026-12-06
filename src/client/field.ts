@@ -56,8 +56,6 @@ export interface Field {
   readonly ok: boolean;
   /** The values currently on screen, on their way to the targets. */
   readonly cur: FieldValues;
-  /** Holds the scene still (as reduced motion does), for people who want a calm page and have not set it in their system. */
-  hold(on: boolean): void;
   /** How far the page is scrolled while the scene scrolls along with it. */
   offsetY: number;
   set(target?: FieldTarget): void;
@@ -111,7 +109,7 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
     if (o.wrap) wrapNext = o.wrap;
     if (o.snap || first) { Object.assign(cur, tgt); first = false; snapCells = true; wrapNow = wrapNext; heatOn = tgt.heat; }
   };
-  const inert: Field = { ok: false, cur, offsetY: 0, set: setTargets, hold() {}, frame() {}, destroy() {}, pointer() {}, flood() {}, beat() {}, shift() {} };
+  const inert: Field = { ok: false, cur, offsetY: 0, set: setTargets, frame() {}, destroy() {}, pointer() {}, flood() {}, beat() {}, shift() {} };
 
   // The page's scene (not the poster, which is drawn once and must come out on any device) asks the browser to refuse
   // a context that would be drawn in software: there the page stays dark instead of freezing for seconds.
@@ -162,7 +160,7 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
     else gl.uniform4fv(to, v);
   };
 
-  let px = 1, destroyed = false, lost = false, gaveUp = false, held = false;
+  let px = 1, destroyed = false, lost = false, gaveUp = false;
   // A device that cannot keep up draws fewer pixels instead of fewer pictures: three quarters of them, then half.
   // At half it gives up (see field-pace.ts).
   const pace = createPace();
@@ -185,7 +183,7 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
     const gap = last ? now - last : 0, dt = Math.min(0.05, gap / 1000 || 0);
     last = now;
     if (!still && gap && pace.frame(gap) === 'quit') { giveUp(); return; }
-    const calm = still || held || Boolean(reducedMotion?.matches);
+    const calm = still || Boolean(reducedMotion?.matches);
     if (!calm) time += dt;
     const k = calm ? 1 : 1 - Math.exp(-dt * 4.2);
     for (const key of FIELD_KEYS) cur[key] += (tgt[key] - cur[key]) * k;
@@ -295,7 +293,6 @@ export function createField(canvas: HTMLCanvasElement, { still = false }: { stil
 
   const field: Field = {
     get ok() { return !gaveUp; }, cur, set: setTargets, frame,
-    hold(on) { held = on; },
     get offsetY() { return offsetY; },
     set offsetY(value: number) { offsetY = value; },
     destroy() {

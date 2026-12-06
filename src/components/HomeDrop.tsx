@@ -67,7 +67,7 @@ export function HomeDrop({ tries }: { tries: number }) {
       <HomeStory over={over} note={note} tries={tries} pick={() => { warmScan(locale); picker.current?.click(); }} />
       <input ref={picker} className="sr" type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" onChange={picked} />
     </section>
-    <HomeFaq />
+    <HomeFaq folded />
     </>
   );
 }

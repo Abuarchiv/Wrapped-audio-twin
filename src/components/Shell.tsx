@@ -1,10 +1,9 @@
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, ApiError } from '../client/api.ts';
-import { calmStore } from '../client/calm.ts';
 import { attention } from '../client/cards.ts';
 import { hashStore, isHomeView } from '../client/hash-route.ts';
 import type { View } from '../client/hash-route.ts';
@@ -55,7 +54,7 @@ export interface ShellProps {
 const PULSE_SEEN = 'wat.pulse';
 const AWAY_MS = 60_000;
 // The footer leads to every guide, on every page: this is how search engines reach them from the home page.
-const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026', 'audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
+export const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026', 'audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
 
 /** A card with no name and no artists of its own has no initial: a "?" reads as help, a person reads as "mine". */
 function Person() {
@@ -73,7 +72,6 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   // The question is a dialog: focus goes to the safe answer, and the page under it waits (see `inert` on main).
   useEffect(() => { if (offered) keepRef.current?.focus(); }, [offered]);
   const [stage, setStage] = useState<Stage | null>(null);
-  const calm = useSyncExternalStore(calmStore.subscribe, calmStore.get, () => false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [pulse, setPulse] = useState<{ data: PulseResponse | null; fresh: number; failed: boolean }>({ data: null, fresh: 0, failed: false });
   const layout = useLayoutTick();
@@ -96,12 +94,6 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   useLayoutEffect(() => {
     if (stage && (view !== null || !sessionKey || !home)) document.documentElement.removeAttribute('data-app');
   }, [stage, view, sessionKey, home]);
-
-  // The scene holds still on request, and so does the arrow that nudges (the stylesheet reads the attribute).
-  useEffect(() => {
-    stage?.field.hold(calm);
-    document.documentElement.toggleAttribute('data-calm', calm);
-  }, [stage, calm]);
 
   // A link that carries the key ("#/me?k=…") signs this device in. The key then leaves the address bar.
   useEffect(() => {
@@ -245,9 +237,12 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
                             : <LegalPage page={view} />}
         </main>
         <footer className="legal">
-          <nav className="legal-guides" aria-label={t.guidesLabel}>
-            {GUIDE_LINKS.map((guide) => <Link key={guide} href={`/${guide}/`} locale={locale}>{t.guideNav[guide]}</Link>)}
-          </nav>
+          {/* The guides are listed under a guide; the home page keeps its footer to one line, and "How it works" leads to them. */}
+          {shown === 'guide' && (
+            <nav className="legal-guides" aria-label={t.guidesLabel}>
+              {GUIDE_LINKS.map((guide) => <Link key={guide} href={`/${guide}/`} locale={locale}>{t.guideNav[guide]}</Link>)}
+            </nav>
+          )}
           <Link href="/audio-twin/" locale={locale} id="guide">{t.guide}</Link>
           {/* On the home page the texts open in place, so a card being filled in stays as it is; elsewhere they are pages. */}
           {home ? <a href="#/imprint">{t.imprint}</a> : <Link href="/imprint/" locale={locale}>{t.imprint}</Link>}
@@ -257,7 +252,6 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
             <span className="source-text">Open Source</span>
           </a>
           <InstallButton t={t} />
-          <button type="button" className="calm" aria-pressed={calm} onClick={() => calmStore.set(!calm)}>{t.calm}</button>
           {/* The name is drawn in the footer's small type; the select over it keeps the 16 px text iPhones need not to zoom.
               All names lie on one spot, so the item is as wide as the longest, as the select itself was. */}
           <span className="lang">

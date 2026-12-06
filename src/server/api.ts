@@ -6,7 +6,7 @@ import type { AdvanceResponse, CandidateResponse, ChatSummary, EmailResponse, Er
 import { checkMessage } from '../domain/chat.ts';
 import { MIN_CROWD } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
-import { email as normalizeEmail, normalizeEntry, plain, ValidationError } from './entry.ts';
+import { email as normalizeEmail, normalizeEntry, onlyFills, plain, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
 import type { Mailer, MailKind } from './mail.ts';
 import { FULL_MAX, photoData, THUMB_MAX } from './photo.ts';
@@ -46,6 +46,11 @@ const CONFIRM_MAILS_PER_ADDRESS_DAY = 3, HELLO_MAILS_PER_ADDRESS_DAY = 3, MAILS_
 const ANSWER_TRIES_PER_CARD_DAY = 10;
 /** Saves of the whole card per card and hour. Anyone who changes their own facts and reads back what that shows is probing other people's cards. */
 const SAVES_PER_HOUR = 10;
+/**
+ * Saves that only add what was missing ("make the match surer": nine pieces, one save each) count apart and may be more.
+ * Adding to an empty place takes no change of a fact that is there, so this budget cannot be used to probe one value after another.
+ */
+const FILLS_PER_HOUR = 30;
 /** Looks at "what is new" per card and hour: the page asks once when it opens. */
 const NEWS_PER_HOUR = 60;
 /** The artist list is fetched once per visit to the form and cached by the CDN; this only stops a script that asks over and over. */
@@ -578,7 +583,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it
       // loaded earlier, so an edit tab that stayed open would list again someone who switched it off in the meantime.
       const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio, advance: u.advance };
-      if (!(await store.allow(`put:${u.id}`, SAVES_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
+      const [key, max] = onlyFills(u, entry) ? [`fill:${u.id}`, FILLS_PER_HOUR] as const : [`put:${u.id}`, SAVES_PER_HOUR] as const;
+      if (!(await store.allow(key, max, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
       await store.update(u.id, entry, now);
       const fresh: StoredEntry = { ...entry, id: u.id }, mail = await syncMail(fresh);

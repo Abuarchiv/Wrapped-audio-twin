@@ -13,6 +13,7 @@ import { Invitation } from './Invitation.tsx';
 import { KeyLink } from './KeyLink.tsx';
 import { Notify } from './Notify.tsx';
 import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
+import { useTitleFocus } from './hooks.ts';
 import { Reveal } from './Reveal.tsx';
 import { auraStyle, PeopleFeed } from './PeopleFeed.tsx';
 import { Story } from './Story.tsx';
@@ -118,6 +119,8 @@ interface NoTwinYetProps {
 function NoTwinYet({ claim, people, mailStored, mailPending, onPeople, candidates, onStatus, extra }: NoTwinYetProps) {
   const { t } = useApp();
   const offer = usePosterOffer(claim);
+  // The count before the answer ends by itself, with the button that was pressed gone: the screen that follows takes the cursor.
+  const titleRef = useTitleFocus();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const yes = (): void => {
@@ -126,17 +129,18 @@ function NoTwinYet({ claim, people, mailStored, mailPending, onPeople, candidate
   };
   return (
     <section className="flow solo notwin" data-twin-none>
-      <h1 className="say big">{candidates.length ? candidatesTitle(candidates, t) : t.revTwinNone}</h1>
+      <h1 className="say big" tabIndex={-1} ref={titleRef}>{candidates.length ? candidatesTitle(candidates, t) : t.revTwinNone}</h1>
       {/* "Not here yet" would be wrong while a card here might be the twin's: claiming it is the one thing to do. */}
       <Candidates candidates={candidates} busy={busy} setBusy={setBusy} onStatus={onStatus} onGone={() => go('#/me')} own={claim.link.artists} titled={false} />
       {!candidates.length && <p className="quiet need-both" data-need-both>{t.revTwinNoneText}</p>}
+      {/* The only way back from another browser, so it comes right after what the page is about and not after the card to post:
+          a person who reads one screen and closes the tab would never have seen that nobody can restore it. */}
+      <KeyLink />
       {/* Before the card to post: a card that was typed names nothing about the person, and for popular artists the twin's card can
           only find it with their country and age. A question that takes one tap comes first. */}
       {!candidates.length && extra}
       <PosterCard offer={offer} bare />
       <Invitation poster={offer.poster} bare claim={claim} />
-      {/* The only way back from another browser: shown now, not after a screen of people. */}
-      <KeyLink />
       {people > 0 ? (
         <div className="ask" data-ask-people>
           <h2 className="say">{t.askPeople}</h2>

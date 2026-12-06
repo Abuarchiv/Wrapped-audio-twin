@@ -1,5 +1,6 @@
 import { coincidence, oddsText, sharedMusic } from '../client/cards.ts';
 import { icebreakers } from '../client/icebreakers.ts';
+import { placeText } from '../client/places.ts';
 import type { MeResponse, Status } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { Chat } from './Chat.tsx';
@@ -20,7 +21,7 @@ export function ChatHost({ pair, data, onClose, onEnded }: ChatHostProps) {
     const odds = oddsText(coincidence(link.bits, data.status.search.entries), locale);
     return (
       <Chat
-        pair={pair} name={link.alias || t.twin} sub={t.chat.sub(data.entry.claim.place?.label ?? null)}
+        pair={pair} name={link.alias || t.twin} sub={t.chat.sub(placeText(data.entry.claim.place?.label, data.entry.claim.country, locale))}
         odds={{ short: t.cn.oddsShort(odds), long: t.cn.odds(odds) }} ice={icebreakers(sharedMusic(data.entry, link), t)}
         onClose={onClose} onEnded={onEnded}
       />

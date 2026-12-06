@@ -913,6 +913,7 @@ test('the footer is one line on a 390 and a 320 px phone in every language: home
         const tops = await page.locator('footer.legal > :is(a, .lang)').evaluateAll((items) => items.map((el) => `${el.id || el.className || el.textContent}@${Math.round(el.getBoundingClientRect().top)}`));
         expect(tops.length, `${width} ${path}: the footer is there`).toBe(5);
         expect(new Set(tops.map((item) => item.split('@')[1])).size, `${width} ${path}: ${tops.join(', ')}`).toBe(1);
+        expect((await page.locator('footer .source').boundingBox())?.width, `${width} ${path}: the GitHub mark is a 24 px target`).toBeGreaterThanOrEqual(24);
       }
     }
     // The select still names the language in full, for a screen reader, where the line shows only its code.

@@ -472,7 +472,7 @@ main[data-view='story'] { min-height: 100svh; }
 /* Every footer link is a 44 px target. On the home page the pill stays as low as before: the targets reach out of it. */
 .legal a, .legal .lang { min-height: 2.75rem; }
 .legal a:hover, .legal .lang:hover, .legal button:hover { color: var(--story); }
-.legal .source { display: inline-flex; align-items: center; gap: 0.35em; }
+.legal .source { display: inline-flex; align-items: center; gap: 0.35em; padding-inline: 0.3rem; margin-inline: -0.3rem; } /* the mark alone on a phone is still a 24 px target (WCAG 2.5.8), taking no room from the line */
 .legal .source svg { flex: none; }
 @media (max-width: 30rem) { .legal .source-text { display: none; } } /* on phones the mark alone keeps the footer on one line */
 /* "Install app" and its hint (the one-line hint is shown on iPhone and iPad): one labelled pill, the same on every page, just above the footer. */

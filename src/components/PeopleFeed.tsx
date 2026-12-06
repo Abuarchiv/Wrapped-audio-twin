@@ -17,10 +17,14 @@ import { MoreMenu, twinRows } from './Profile.tsx';
 /** The first word of a name: how people are greeted. */
 export const firstName = (alias: string | null, fallback: string): string => (alias ?? '').trim().split(/\s+/)[0] || fallback;
 
-/** Why this person is on the screen, in one line: the strongest thing you share (that they said hi has its own note). */
+/**
+ * Why this person is on the screen, in one line: how much music you share, else the strongest other thing (that they
+ * said hi has its own note). A count, not a name: their screen lists the names right below, and the rows of the top
+ * list would all read the same where everybody shares the same first artist.
+ */
 export function reasonLine(p: Person, t: Messages): string {
-  const first = p.sharedArtists[0] ?? p.sharedGenres[0];
-  if (first) return t.pplRowArtist(first);
+  if (p.sharedArtists.length) return t.pplWhy.artists(p.sharedArtists.length);
+  if (p.sharedGenres.length) return t.pplWhy.genres(p.sharedGenres.length);
   switch (p.reasons[0]) {
     case 'city': return t.pplRowCity;
     case 'country': return t.pplRowCountry;
@@ -32,8 +36,15 @@ export function reasonLine(p: Person, t: Messages): string {
   }
 }
 
-/** People who said hi to you come first, then by how much you share (the server's order). */
-const sayers = (people: readonly Person[]): Person[] => [...people.filter((p) => p.hi.them && !p.hi.me), ...people.filter((p) => !(p.hi.them && !p.hi.me))];
+/**
+ * People who said hi to you come first, then by how much you share (the server's order). Whoever you answered (`held`)
+ * keeps that place while the feed is open: the list loads again after a hi, and without this their screen, with
+ * "You both said hi" on it, would jump far down while another person took its place on the screen.
+ */
+const sayers = (people: readonly Person[], held: ReadonlySet<string>): Person[] => {
+  const first = (p: Person): boolean => (p.hi.them && !p.hi.me) || held.has(p.pair);
+  return [...people.filter(first), ...people.filter((p) => !first(p))];
+};
 /** The ranking: who shares most with you, as the server orders them. A list needs three people to be one. */
 const TOP = 5, TOP_FROM = 3;
 /** The furthest offset the server answers (`MAX_OFFSET` in domain/people.ts). */
@@ -88,6 +99,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [moment, setMoment] = useState<Moment | null>(null);
+  const [held, setHeld] = useState<ReadonlySet<string>>(() => new Set());
   const [copied, setCopied] = useState('');
   const feed = useRef<HTMLDivElement>(null);
 
@@ -113,7 +125,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   useEffect(() => { feed.current?.focus({ preventScroll: true }); }, []);
 
   const listed = data?.visible === true;
-  const people = useMemo(() => (data ? (listed ? [...sayers(data.people), ...more] : (data.teaser ?? [])) : []), [data, listed, more]);
+  const people = useMemo(() => (data ? (listed ? [...sayers(data.people, held), ...more] : (data.teaser ?? [])) : []), [data, listed, more, held]);
   // The top of the list, in the server's order (most shared first), whatever order the screens come in.
   const top = useMemo(() => (listed && !q && data ? data.people.filter((p) => p.score > 0).slice(0, TOP) : []), [data, listed, q]);
   const ranked = top.length >= TOP_FROM ? top : [];
@@ -154,6 +166,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   };
   const hi = (p: Person): void => {
     if (!listed) { screenOf('[data-ask]'); return; }
+    if (p.hi.them) setHeld((h) => new Set(h).add(p.pair));
     void act(() => api.sayHi(p.pair)).then((next) => {
       if (!next) return;
       const mutual = next.people.find((x) => x.pair === p.pair)?.hi.them === true;
@@ -206,10 +219,14 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   people.forEach((p, i) => {
     if (gate && i === gateAt) screens.push(<GateScreen key="gate" listed={listed} busy={busy} people={people} onShow={show} />);
     screens.push(person(p, i));
-    if (listed && p.hi.them && !p.hi.me) pinned = screens.length;
+    if (listed && ((p.hi.them && !p.hi.me) || held.has(p.pair))) pinned = screens.length;
   });
   if (gate && gateAt >= people.length) screens.push(<GateScreen key="gate" listed={listed} busy={busy} people={people} onShow={show} />);
   return (
+    <>
+    {/* The People tab and the people after saving a card both open here. The feed takes the keyboard (the arrow keys
+        move it), so the heading is there to be found, not focused. */}
+    <h1 className="sr">{t.tabPeople}</h1>
     <div className={tabs ? 'feed with-tabs' : 'feed'} ref={feed} tabIndex={0} role="region" aria-label={t.tabPeople} data-people data-feed onKeyDown={onKey}>
       {lead?.(people)}
       {data !== null && people.length === 0 && !listed && !q && <GateScreen listed={false} busy={busy} people={people} title={t.gateEmptyTitle} onShow={show} />}
@@ -236,6 +253,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
       {(data !== null || status !== '') && tail}
       <p className="status-live feed-status" aria-live="polite">{status}</p>
     </div>
+    </>
   );
 }
 
@@ -330,17 +348,20 @@ function PersonScreen({ person: p, rank, listed, locked, busy, moment, onHi, onC
   return (
     <section className={waved ? 'screen waved' : 'screen'} data-person={p.pair} style={auraStyle(p.pair)}>
       <div className="aura" />
-      {waved && <p className="waved-note" data-waved>{t.pplHiThem}</p>}
       <div className="person">
         <div className="hero">
           {rank > 0 && <p className="rank" data-rank aria-label={t.topPlace(rank)}>#{rank}</p>}
           <Cell letter={[...name][0]?.toLocaleUpperCase() ?? '?'} photo={p.photo} size={170} a={a} />
         </div>
         <div className="who">
-          <p className="reason" data-reason>{reasonLine(p, t)}</p>
+          {/* With the name, not over the picture: there it ran into the rank and, on a short screen, into the ring. */}
+          {waved && <p className="waved-note" data-waved>{t.pplHiThem}</p>}
+          {/* The names you share follow below; the line would only say the first of them again. */}
+          {both.length === 0 && <p className="reason" data-reason>{reasonLine(p, t)}</p>}
           <h2 className="name">
             {listed ? <a href={`#/p/${p.pair}`} data-open>{name}</a> : <span>{name}</span>}
-            {p.age != null && <small>{p.age}</small>}
+            {/* A space, so that a long name can leave the age to the next line instead of widening the screen. */}
+            {p.age != null && <>{' '}<small>{p.age}</small></>}
           </h2>
           {place && <p className="place">{place}</p>}
           {both.length > 0 && (

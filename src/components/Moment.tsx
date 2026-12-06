@@ -15,6 +15,8 @@ interface MomentProps {
   className?: string;
   id?: string;
   'aria-labelledby'?: string;
+  /** The figures belong to this screen: they scroll with it instead of standing in the window, so its text never runs under them. */
+  carry?: boolean;
   /** Content, or a function of "has reached the reader": numbers start counting then. */
   children: ReactNode | ((seen: boolean) => ReactNode);
 }
@@ -23,7 +25,7 @@ interface MomentProps {
  * One screen of a page that is told by scrolling. When it reaches the reader, the stage changes to its scene and its
  * colour, and its content arrives (the stylesheet holds every animation inside until the class `in` is set).
  */
-export function Moment({ story, scene, className = '', children, ...rest }: MomentProps) {
+export function Moment({ story, scene, className = '', carry = false, children, ...rest }: MomentProps) {
   const { stage, layout } = useApp();
   const held = use(StageHeld);
   const ref = useRef<HTMLElement>(null);
@@ -42,6 +44,16 @@ export function Moment({ story, scene, className = '', children, ...rest }: Mome
   }, []);
   const show = useEffectEvent(() => { stage.story(story); stage.show(scene(stage.shots())); });
   useEffect(() => { if (here && !held) show(); }, [here, held, layout, story]);
+  // Showing a scene puts the picture back on the window; a carried one is moved to where the screen is, from the next frame on.
+  useEffect(() => {
+    if (!carry || !here || held) return;
+    let raf = 0;
+    const follow = (): void => { const box = ref.current?.getBoundingClientRect(); if (box) stage.field.offsetY = -box.top; };
+    const onScroll = (): void => { cancelAnimationFrame(raf); raf = requestAnimationFrame(follow); };
+    raf = requestAnimationFrame(follow);
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => { cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); };
+  }, [carry, here, held, layout, stage]);
   // The colour swells in at the edges when a moment takes over (not when the window changes its size). It stays at
   // the edges: the moment's content is already arriving in the middle.
   useEffect(() => {

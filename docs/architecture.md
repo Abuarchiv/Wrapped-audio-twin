@@ -232,8 +232,9 @@ flowchart LR
   the person ticks it. The text is laid out by `layoutFar` (`src/client/poster-far.ts`): the sentence gets smaller until
   the question under it ends above the bottom row, in every language; there is no second line at the foot.
 - **Weekly note.** A person who gives an address can also ask for a weekly note (its own tick next to the address, kept
-  when the address is changed, and in the card's settings, which always show what the server holds; off by default, a row
-  in `weekly`). A new address loses the yes: it belongs to one address. It is sent only to a confirmed address, at most once
+  when the address is changed, and afterwards a switch beside the stored address on "my search", the one place that manages
+  the address, which always shows what the server holds; off by default, a row in `weekly`). Once a twin is connected the
+  switch shows only while the note is on, so it can still be switched off. A new address loses the yes: it belongs to one address. It is sent only to a confirmed address, at most once
   in seven days, only when cards were added since the day it counts from (the yes, then the last note: the mail names that
   day), and only while the search is open: someone whose twin is connected gets nothing. It says two numbers over the same
   cards: the cards added since then and, from ten of them on, at least how many name the country of the twin, in steps of
@@ -263,11 +264,11 @@ flowchart LR
   the post to WhatsApp, Telegram, Reddit and X as plain links, written in the language of the twin's country
   (`twinLocale`), English where it is none of ours. It follows the poster's clue switch (`src/client/poster-pref.ts`):
   with the clues off, text, links, copy and picture carry nothing about the twin, not even its language.
-  On "my search", while no twin is connected, "Copy for other finders" (`findersText`) puts the same clues on the
+  On "my search", while nobody is found, "Copy for other finders" (`findersText`) puts the same clues on the
   clipboard as plain text in the person's own language, ending in the recognition link, to paste into another finder
   or a post. It is built from `cluesOfClaim` like the link, so it never carries more (never the second artist, which is
   the check question's answer, nor the song or anything about the owner). It is made in the browser; nothing is sent.
-- **Where else your twin may have posted.** The saved screen and "my search" offer ordinary searches on Reddit, X, Bluesky
+- **Where else your twin may have posted.** The saved screen and "my search" (while nobody is found) offer ordinary searches on Reddit, X, Bluesky
   and Threads for the card's two connection artists and "audio twin", and a search for the communities of the twin's
   city (`src/client/elsewhere.ts`, `Elsewhere`). They are plain links built in the browser from a card that is already
   on the device: nothing is sent to us, no request goes to any of those sites before a tap, and they open in a new tab

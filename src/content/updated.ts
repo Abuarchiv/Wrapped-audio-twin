@@ -18,16 +18,16 @@ export interface PageDates {
 
 export const UPDATED: Record<PageSlug, PageDates> = {
   '': { published: '2026-12-03', modified: '2026-12-06', hash: '875513dc97c572a8' },
-  'audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: 'b905e4febbb9a489' },
+  'audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: '0587ee5a39af7df5' },
   'audio-twin-not-showing': { published: '2026-12-03', modified: '2026-12-06', hash: 'f232dae99b013637' },
   'audio-twin-match': { published: '2026-12-03', modified: '2026-12-06', hash: '7b0e483e1028f789' },
-  'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: 'f389762809932a38' },
-  'contact-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: 'ee18836d9b20bfde' },
-  'audio-twin-card-checklist': { published: '2026-12-03', modified: '2026-12-06', hash: '9c8273610eb8cfa0' },
-  'spotify-wrapped-2026': { published: '2026-12-03', modified: '2026-12-06', hash: 'f12511d0ab9e4c93' },
+  'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: '62f69bbba53564f5' },
+  'contact-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: 'bb7b17c1b534ab84' },
+  'audio-twin-card-checklist': { published: '2026-12-03', modified: '2026-12-06', hash: '9e4330c924c5c0c5' },
+  'spotify-wrapped-2026': { published: '2026-12-03', modified: '2026-12-06', hash: '93d4ac5aa973b005' },
   'audio-twin-faq': { published: '2026-12-05', modified: '2026-12-06', hash: 'e0df781d44e6f028' },
-  'is-audio-twin-finder-safe': { published: '2026-12-05', modified: '2026-12-06', hash: '6ca06d7db978ca3b' },
+  'is-audio-twin-finder-safe': { published: '2026-12-05', modified: '2026-12-06', hash: '03669297c1590cdd' },
   'audio-twin-finders-compared': { published: '2026-12-05', modified: '2026-12-06', hash: 'b365700f33b0d088' },
   imprint: { published: '2026-12-03', modified: '2026-12-06', hash: 'c1cf4e8dcc3d5545' },
-  privacy: { published: '2026-12-03', modified: '2026-12-06', hash: '4b4a891d78bac677' },
+  privacy: { published: '2026-12-03', modified: '2026-12-06', hash: 'bb6b8f9e0f840221' },
 };

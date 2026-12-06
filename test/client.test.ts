@@ -7,7 +7,7 @@ import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { canonicalArtist, didYouMean, suggestArtists } from '../src/client/artists.ts';
 import { limitProblem } from '../src/client/limits.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, clearDraft, draftCity, draftRequest, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, typedProblem, withOwnFacts } from '../src/client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, clearDraft, draftCity, draftRequest, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, quickSaveProblem, replaceScan, sameCountry, stepError, stepIsEmpty, stepProblem, toPayload, typedProblem, withOwnFacts } from '../src/client/draft.ts';
 import { hasTwinClue } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
@@ -110,6 +110,11 @@ test('each step of the form names what is missing before it lets you on', () => 
     assert.equal(stepError(3, blank, t), null, `${locale}: nothing about yourself is required`);
     assert.equal(stepIsEmpty(3, blank), true, `${locale}: so the step can be skipped`);
     assert.equal(stepError(3, { ...blank, self: { ...blank.self, age: '17' } }, t), t.errRange(t.myAge, 18, 110), `${locale}: but an age that is given must be valid`);
+    // The form marks the field a step names and puts the cursor there; a reason of no one field names none.
+    assert.deepEqual(stepProblem(3, { ...blank, self: { ...blank.self, age: '17' } }, t), { path: 'self.age', text: t.errRange(t.myAge, 18, 110) }, `${locale}: the age is named`);
+    assert.deepEqual(stepProblem(2, blank, t), { path: null, text: t.errWhere }, `${locale}: no clue is no one field`);
+    assert.deepEqual(stepProblem(5, { ...blank, adult: true, store: true, email: 'not an address' }, t), { path: 'email', text: t.errEmail }, `${locale}: the address is named`);
+    assert.deepEqual(stepProblem(5, blank, t), { path: null, text: t.errConsentOne }, `${locale}: the consent is no text field`);
     assert.equal(stepError(5, blank, t), t.errConsentOne, `${locale}: only the one consent is required at the end`);
     assert.equal(stepError(5, { ...blank, adult: true, store: true }, t), null, `${locale}: no contact needed to save`);
     for (let step = 0; step < STEP_COUNT; step++) assert.equal(stepError(step, full, t), null, `${locale}: step ${step + 1} of a complete draft`);
@@ -446,6 +451,7 @@ test('a field the server would refuse is named by what the form calls it, so the
     assert.equal(stepError(2, withClaim({ place: 'Lisbon', plays: '100001' }), t), t.errRange(t.plays, 0, 100_000), `${locale}: step three`);
     assert.equal(quickSaveError(withClaim({ place: 'Lisbon', shared: '99' }), t), t.errRange(t.linkShared, 0, 50), `${locale}: saving from step one passes the step it skipped`);
     assert.equal(quickSaveError(withClaim({ place: 'Lisbon' }, { age: '17' }), t), t.errRange(t.myAge, 18, 110), `${locale}: the one-screen way asks for one's own age`);
+    assert.equal(quickSaveProblem(withClaim({ place: 'Lisbon' }, { age: '17' }), t)?.path, 'self.age', `${locale}: and names the field, so the screen can mark it`);
   }
 });
 

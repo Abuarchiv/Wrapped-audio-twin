@@ -27,7 +27,8 @@ export function MailAction({ stop, weekly = false, code }: { stop: boolean; /** 
     });
   };
   if (done === 'gone') {
-    const [href, label] = sessionKey ? ['#/me', t.toMine] : stop ? ['#/', t.back] : ['#/key', t.keyTitle];
+    // A button says what it does: the key page is where the private link opens one's search (its title is no action).
+    const [href, label] = sessionKey ? ['#/me', t.toMine] : stop ? ['#/', t.back] : ['#/key', t.keyOpen];
     return (
       <section className="flow solo" data-mail-gone>
         <Emblem shape="lost" />

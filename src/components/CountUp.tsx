@@ -1,12 +1,15 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { Fragment, useEffect, useEffectEvent, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { prefersReducedMotion } from './hooks.ts';
 
-/** A sentence whose words arrive one after the other. */
+/**
+ * A sentence whose words arrive one after the other. The space stands between the words, not inside them: inside, each word
+ * was a box that ended in a space, and the balancing of the lines could not see where a line may break ("Wrapped" stood alone).
+ */
 export function Words({ text, className, as: Tag = 'p', id }: { text: string; className: string; as?: 'p' | 'h2'; id?: string }) {
   return (
     <Tag className={className} id={id}>
-      {text.split(' ').map((word, i) => <span className="w" key={i} style={{ '--i': i } as CSSProperties}>{word}{' '}</span>)}
+      {text.split(' ').map((word, i) => <Fragment key={i}>{i > 0 && ' '}<span className="w" style={{ '--i': i } as CSSProperties}>{word}</span></Fragment>)}
     </Tag>
   );
 }

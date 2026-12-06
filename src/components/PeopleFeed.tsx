@@ -32,8 +32,15 @@ export function reasonLine(p: Person, t: Messages): string {
   }
 }
 
-/** People who said hi to you come first, then by how much you share (the server's order). */
-const sayers = (people: readonly Person[]): Person[] => [...people.filter((p) => p.hi.them && !p.hi.me), ...people.filter((p) => !(p.hi.them && !p.hi.me))];
+/**
+ * People who said hi to you come first, then by how much you share (the server's order). Whoever you answered (`held`)
+ * keeps that place while the feed is open: the list loads again after a hi, and without this their screen, with
+ * "You both said hi" on it, would jump far down while another person took its place on the screen.
+ */
+const sayers = (people: readonly Person[], held: ReadonlySet<string>): Person[] => {
+  const first = (p: Person): boolean => (p.hi.them && !p.hi.me) || held.has(p.pair);
+  return [...people.filter(first), ...people.filter((p) => !first(p))];
+};
 /** The ranking: who shares most with you, as the server orders them. A list needs three people to be one. */
 const TOP = 5, TOP_FROM = 3;
 /** The furthest offset the server answers (`MAX_OFFSET` in domain/people.ts). */
@@ -88,6 +95,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [moment, setMoment] = useState<Moment | null>(null);
+  const [held, setHeld] = useState<ReadonlySet<string>>(() => new Set());
   const [copied, setCopied] = useState('');
   const feed = useRef<HTMLDivElement>(null);
 
@@ -113,7 +121,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   useEffect(() => { feed.current?.focus({ preventScroll: true }); }, []);
 
   const listed = data?.visible === true;
-  const people = useMemo(() => (data ? (listed ? [...sayers(data.people), ...more] : (data.teaser ?? [])) : []), [data, listed, more]);
+  const people = useMemo(() => (data ? (listed ? [...sayers(data.people, held), ...more] : (data.teaser ?? [])) : []), [data, listed, more, held]);
   // The top of the list, in the server's order (most shared first), whatever order the screens come in.
   const top = useMemo(() => (listed && !q && data ? data.people.filter((p) => p.score > 0).slice(0, TOP) : []), [data, listed, q]);
   const ranked = top.length >= TOP_FROM ? top : [];
@@ -154,6 +162,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   };
   const hi = (p: Person): void => {
     if (!listed) { screenOf('[data-ask]'); return; }
+    if (p.hi.them) setHeld((h) => new Set(h).add(p.pair));
     void act(() => api.sayHi(p.pair)).then((next) => {
       if (!next) return;
       const mutual = next.people.find((x) => x.pair === p.pair)?.hi.them === true;
@@ -206,7 +215,7 @@ export function PeopleFeed({ q = '', lead, tail, escapeToEnd = false, tabs = fal
   people.forEach((p, i) => {
     if (gate && i === gateAt) screens.push(<GateScreen key="gate" listed={listed} busy={busy} people={people} onShow={show} />);
     screens.push(person(p, i));
-    if (listed && p.hi.them && !p.hi.me) pinned = screens.length;
+    if (listed && ((p.hi.them && !p.hi.me) || held.has(p.pair))) pinned = screens.length;
   });
   if (gate && gateAt >= people.length) screens.push(<GateScreen key="gate" listed={listed} busy={busy} people={people} onShow={show} />);
   return (

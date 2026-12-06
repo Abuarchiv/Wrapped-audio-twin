@@ -1116,6 +1116,50 @@ test('a guide ends calmly: the other guides as one list without loose dots, one 
 
 // ---------- People: the feed, a profile, the chat header ----------
 
+/** A viewer and four listed people who share their artists, the long name among them; Wanda shares least and said hi to the viewer. */
+async function peopleAround(request: APIRequestContext): Promise<{ key: string }> {
+  serial += 1;
+  const tag = `Feed${serial}x${Date.now() % 100_000}`;
+  const shared = [`${tag} Arcade`, `${tag} Radio`, `${tag} Garden`];
+  const card = (alias: string, artists: string[]) => ({
+    alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
+    self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 25 + Math.floor(Math.random() * 20), artists, genres: [`${tag} dream pop`] },
+    claim: { country: 'JP', age: 70, link: { artists: [`${alias} ${tag} One`, `${alias} ${tag} Two`] } },
+  });
+  const viewer = await keep(await request.post('/api/entries/', { data: card('Viewer', [...shared, `${tag} Own`]) }));
+  const people: [string, string[]][] = [['Leonhard Maximilian', shared], ['Mira', shared], ['Noah', shared.slice(0, 2)], ['Wanda', shared.slice(0, 1)]];
+  const keys: string[] = [];
+  for (const [alias, artists] of people) keys.push(await keep(await request.post('/api/entries/', { data: card(alias, artists) })));
+  const wanda = { authorization: `Bearer ${keys[3]}` };
+  const seen = (await (await request.post('/api/me/people', { data: {}, headers: wanda })).json()) as { people: { alias: string; pair: string }[] };
+  const pair = seen.people.find((p) => p.alias === 'Viewer')?.pair;
+  expect(pair, 'Wanda sees the viewer').toBeTruthy();
+  expect((await request.post('/api/me/hello', { data: { pair }, headers: wanda })).status()).toBe(200);
+  return { key: viewer };
+}
+
+test('saying hi back in People keeps the person where they were: "You both said hi" is on the screen and has the keyboard @phone', async ({ browser, request }) => {
+  const { key } = await peopleAround(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await page.click('.tabs [data-tab="people"]');
+  const first = page.locator('[data-person]').first();
+  await expect(first.locator('[data-waved]'), 'who said hi comes first').toHaveText(MESSAGES.en.pplHiThem);
+  await expect(first.locator('.name')).toContainText('Wanda');
+  // The list loads again after the hi; Wanda shares least and would go to the end of it.
+  const reloaded = page.waitForResponse((r) => r.url().includes('/api/me/people') && r.request().method() === 'POST');
+  await first.locator('[data-hi]').click();
+  await reloaded;
+  await page.waitForTimeout(500); // the new list is drawn
+  const moment = page.locator('[data-moment="mutual"]');
+  await expect(moment).toBeInViewport();
+  await expect(moment.locator('[data-moment-chat]'), 'the keyboard is on "Write", which is on the screen').toBeFocused();
+  await expect(page.locator('[data-person]').first().locator('.name'), 'the same person, in the same place').toContainText('Wanda');
+  await context.close();
+});
+
+
 test('the chat header names the twin\'s place in the reader\'s language', async ({ browser, request }) => {
   const { keyA } = await connectedPair(request);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });

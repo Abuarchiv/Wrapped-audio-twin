@@ -622,7 +622,7 @@ export const pl: Messages = {
     title: 'Jak idzie wyszukiwanie',
     all: 'Zobacz wszystko',
     waiting: (n) => (n === 1 ? 'karta szuka teraz swojego twina.' : plural(n, '', 'karty szukają teraz swoich twinów.', 'kart szuka teraz swoich twinów.')),
-    newDay: (n) => (n === 1 ? '1 nowa karta w ostatnich 24 godzinach.' : `${num(n)} ${plural(n, '', 'nowe karty', 'nowych kart')} w ostatnich 24 godzinach.`),
+    newDay: (n) => (n === 1 ? '1 nowa karta w ostatnich 24\u00a0godzinach.' : `${num(n)} ${plural(n, '', 'nowe karty', 'nowych kart')} w ostatnich 24\u00a0godzinach.`),
     latest: (when) => `Najnowsza karta przyszła ${when}.`,
     found: (n) => (n === 1 ? 'para się odnalazła.' : plural(n, '', 'pary się odnalazły.', 'par się odnalazło.')),
     where: (n) => n === 1 ? 'Karty z 1 kraju' : `Karty z ${n} krajów`,
@@ -666,7 +666,7 @@ export const pl: Messages = {
   front: {
     stays: 'Zostaje na twoim urządzeniu',
     proof: {
-      say: (n: string): string => `Ani jednego fałszywego dopasowania w ${n} próbach.`,
+      say: (n: string): string => `Ani jednego fałszywego dopasowania w\u00a0${n} próbach.`,
       sub: 'Jedna próba to para zmyślonych nieznajomych, którą nasz test obciążeniowy przepuszcza przez prawdziwe reguły wyszukiwania. Prawdziwe twiny mogą zachowywać się inaczej.',
       link: 'Jak działa dopasowanie',
       sofar: 'Na razie',

@@ -616,7 +616,7 @@ export const it: Messages = {
     title: 'Come va la ricerca',
     all: 'Vedi tutto',
     waiting: (n) => (n === 1 ? 'scheda sta cercando il suo twin in questo momento.' : 'schede stanno cercando il loro twin in questo momento.'),
-    newDay: (n) => (n === 1 ? '1 scheda nuova nelle ultime 24 ore.' : `${num(n)} schede nuove nelle ultime 24 ore.`),
+    newDay: (n) => (n === 1 ? '1 scheda nuova nelle ultime 24\u00a0ore.' : `${num(n)} schede nuove nelle ultime 24\u00a0ore.`),
     latest: (when) => `L’ultima è arrivata ${when}.`,
     found: (n) => (n === 1 ? 'coppia si è trovata.' : 'coppie si sono trovate.'),
     where: (n) => `Schede da ${n} paesi`,

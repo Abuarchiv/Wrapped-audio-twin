@@ -35,6 +35,8 @@ export const pt: Messages = {
   pulse: (n) => n === 0 ? 'Ninguém está esperando ainda. Seja o primeiro cartão.' : n === 1 ? 'cartão espera pelo seu twin agora.' : 'cartões esperam pelo seu twin agora.',
   exNear: 'Seu Audio Twin está perto de',
   builtBy: 'Criado por',
+  moreGuides: 'Mais guias',
+  newsroomSays: 'O anúncio do Spotify está no Spotify Newsroom.',
 
   stepOf: (i, n) => `Passo ${i} de ${n}`,
   back: 'Voltar',

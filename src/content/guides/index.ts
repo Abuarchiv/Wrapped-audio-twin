@@ -68,30 +68,35 @@ const localArt = (locale: Locale, text: string): string => (locale === DEFAULT_L
 /** The search guides as links: all of them, or all but the one being read. */
 const searchLinks = (locale: Locale, current?: string): { slug: SearchGuideSlug; text: string }[] =>
   SEARCH_GUIDE_SLUGS.filter((slug) => slug !== current).map((slug) => ({ slug, text: searchGuide(locale, slug).link }));
-const searchResources = (locale: Locale, current: string): string =>
-  `<p>${searchLinks(locale, current).map(({ slug, text }) => `<a class="textlink" href="${pagePath(locale, slug)}">${esc(text)}</a>`).join(' · ')}</p>`;
+/**
+ * The end of every guide: the other guides as one list, then the one action, then the invitation. A list and not a line
+ * with "·" between links, so a wrapped line never starts or ends with a lone dot. "How it works" is not in it: the footer
+ * right below carries it. `rename` gives a link the words that fit the page it ends.
+ */
+function guideEnd(locale: Locale, current: GuideSlug | SearchGuideSlug, action: string, rename: Partial<Record<SearchGuideSlug, string>> = {}): string {
+  const links = [
+    ...searchLinks(locale, current).map(({ slug, text }) => ({ href: pagePath(locale, slug), text: rename[slug] ?? text })),
+    ...(['audio-twin-not-showing', 'audio-twin-match'] as const).filter((slug) => slug !== current)
+      .map((slug) => ({ href: pagePath(locale, slug), text: slug === 'audio-twin-match' ? MATCH[locale].link : NOT_SHOWING[locale].link })),
+  ];
+  const list = links.map(({ href, text }) => `<li><a class="textlink" href="${href}">${esc(text)}</a></li>`).join('');
+  return `<nav class="more" aria-label="${esc(MESSAGES[locale].moreGuides)}"><ul>${list}</ul></nav>${action && `<div class="row">${action}</div>`}${shareEnd(locale)}`;
+}
 
 function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | SearchGuideSlug): GuidePage {
   const t = MESSAGES[locale], home = homePath(locale), notShowing = slug === 'audio-twin-not-showing';
   const search = isSearchGuideSlug(slug) ? searchGuide(locale, slug) : null;
   const guide = search ?? (notShowing ? NOT_SHOWING[locale] : HOW_TO[locale]);
-  // Every guide leads to the main guide and to the "not showing" guide (the "not showing" guide answers people who have
-  // no card yet: it points to the main guide instead of the form).
-  const related = [
-    slug !== 'audio-twin' && `<a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(t.guide)}</a>`,
-    !notShowing && `<a class="textlink" href="${pagePath(locale, 'audio-twin-not-showing')}">${esc(NOT_SHOWING[locale].link)}</a>`,
-  ].filter(Boolean).join(' · ');
-  const start = `<a class="btn" href="${home}#/add">${esc(t.start)}</a>`;
-  const cta = notShowing ? '' : `<div class="row">${start}</div>`;
+  // The "not showing" guide answers people who have no card yet: it has no button to the form.
+  const start = notShowing ? '' : `<a class="btn" href="${home}#/add">${esc(t.start)}</a>`;
   // Whoever reads about contacting a twin may already have someone in mind: the private comparison is one step away.
   const compare = slug === 'contact-audio-twin' ? `<a class="textlink" href="${home}#/compare">${esc(MATCH[locale].compareLink)}</a>` : '';
-  const posterSection = slug === 'contact-audio-twin' ? `<h2>${esc(t.draftPoster)}</h2><p>${esc(t.draftPosterHint)}</p>` : '';
-  const sections = guide.sections.map(([question, html], i) => `<h2>${esc(question)}</h2>${localArt(locale, html.replaceAll('{home}', home))}${i === 3 ? cta : ''}`);
+  // A button halfway down only where two more answers follow it: closer to the end it would stand a short scroll above the same button.
+  const midway = (i: number): string => (start && i === 3 && guide.sections.length - i > 2 ? `<div class="row">${start}</div>` : '');
+  const sections = guide.sections.map(([question, html], i) => `<h2>${esc(question)}</h2>${localArt(locale, html.replaceAll('{home}', home))}${midway(i)}`);
   return {
     title: guide.title, description: guide.desc, ogAlt: t.ogAlt, className: slug === 'audio-twin-finders-compared' ? 'finders' : '', crumb: guide.h1,
-    html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}`
-      + posterSection + searchResources(locale, slug)
-      + `<div class="row">${related} · <a class="textlink" href="${pagePath(locale, 'audio-twin-match')}">${esc(MATCH[locale].link)}</a></div>${notShowing ? '' : `<div class="row">${start}${compare}</div>`}${shareEnd(locale)}`,
+    html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}${guideEnd(locale, slug, start + compare)}`,
     jsonLd: slug === 'audio-twin' || slug === 'audio-twin-faq'
       ? {
         '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale, dateModified: UPDATED[slug].modified,
@@ -107,17 +112,17 @@ function matchPage(locale: Locale): GuidePage {
   const cases = guide.choices.map(([label, text], i) => `<details class="case"><summary>${esc(label)}</summary><p>${esc(text)}</p><p><strong>${esc(guide.results[i] ?? '')}</strong></p></details>`).join('');
   return {
     title: guide.title, description: guide.desc, ogAlt: t.ogAlt, className: 'match-demo', crumb: guide.h1,
-    html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)} <a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>.</p>`
+    html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)} ${esc(t.newsroomSays).replace('Spotify Newsroom', `<a class="textlink" href="${NEWSROOM}">Spotify Newsroom</a>`)}</p>`
       + `<h2>${esc(guide.compareTitle)}</h2><p>${esc(guide.compareIntro)}</p><ol>${guide.compareSteps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol>`
       + `<p>${esc(guide.comparePrivacy)}</p><p><a class="btn" href="${homePath(locale)}#/compare">${esc(guide.compareLink)}</a></p>`
       + `<h2>${esc(guide.demoTitle)}</h2><p>${esc(guide.demoIntro)}</p>${cases}`
       // What the stress test measures, with the number of tries taken from the test's own population: see src/domain/stress-figures.ts.
-      + `<h2>${esc(t.front.proof.say(new Intl.NumberFormat(locale).format(STRANGER_TRIES)))}</h2><p>${esc(t.front.proof.sub)}</p><p class="live" data-live-line></p>`
+      // The home page says it as a sentence; here it is a heading, and headings end without a period.
+      + `<h2>${esc(t.front.proof.say(new Intl.NumberFormat(locale).format(STRANGER_TRIES)).replace(/\.$/, ''))}</h2><p>${esc(t.front.proof.sub)}</p><p class="live" data-live-line></p>`
       + `<p class="quiet">${esc(guide.caveat)}</p>`
-      + `<p>${esc(t.builtBy)} <a class="textlink" href="${AUTHOR_URL}">Abuarchiv</a>. <a class="textlink" href="${MATCH_SOURCE}">${esc(guide.source)}</a></p>`
-      // Like every guide, it links the others in its text: the footer does not list them.
-      + searchResources(locale, 'audio-twin-match')
-      + `<div class="row"><a class="btn" href="${homePath(locale)}#/add">${esc(t.start)}</a><a class="textlink" href="${pagePath(locale, 'audio-twin')}">${esc(guide.next)}</a><a class="textlink" href="${pagePath(locale, 'audio-twin-not-showing')}">${esc(NOT_SHOWING[locale].link)}</a></div>${shareEnd(locale)}`,
+      + `<p>${esc(t.builtBy)} <a class="textlink" href="${AUTHOR_URL}">Abuarchiv</a>. <a class="textlink" href="${MATCH_SOURCE}">${esc(guide.source)}</a>.</p>`
+      // Like every guide, it links the others in its text: the footer does not list them. The checklist is named for what it answers here.
+      + guideEnd(locale, 'audio-twin-match', `<a class="btn" href="${homePath(locale)}#/add">${esc(t.start)}</a>`, { 'audio-twin-card-checklist': guide.next }),
     jsonLd: article(guide.h1, guide.desc, locale, 'audio-twin-match'),
   };
 }
@@ -128,7 +133,7 @@ function legalPage(locale: Locale, slug: LegalSlug): GuidePage {
   const html = body(legalOperator(locale));
   return {
     title: `${title} | Wrapped Audio Twin`, description: LEGAL_DESCRIPTIONS[locale][slug], ogAlt: MESSAGES[locale].ogAlt, className: '', crumb: title,
-    html: `<h1 class="title">${esc(title)}</h1>${html}<div class="row"><a class="textlink" href="${pagePath(locale, other)}">${esc(LEGAL[locale][other][0])}</a> · <a class="textlink" href="${homePath(locale)}">Wrapped Audio Twin</a></div>`,
+    html: `<h1 class="title">${esc(title)}</h1>${html}<div class="row"><a class="textlink" href="${pagePath(locale, other)}">${esc(LEGAL[locale][other][0])}</a><a class="textlink" href="${homePath(locale)}">Wrapped Audio Twin</a></div>`,
     jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: title, inLanguage: locale, dateModified: UPDATED[slug].modified },
   };
 }

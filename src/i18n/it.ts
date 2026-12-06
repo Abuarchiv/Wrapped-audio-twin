@@ -39,6 +39,8 @@ export const it: Messages = {
   pulse: (n) => n === 0 ? 'Per ora non aspetta nessuno. Sii la prima scheda.' : n === 1 ? 'scheda sta aspettando il suo twin in questo momento.' : 'schede stanno aspettando il loro twin in questo momento.',
   exNear: 'Il tuo Audio Twin è vicino a',
   builtBy: 'Creato da',
+  moreGuides: 'Altre guide',
+  newsroomSays: 'L’annuncio di Spotify si legge sullo Spotify Newsroom.',
 
   stepOf: (i, n) => `Passo ${i} di ${n}`,
   back: 'Indietro',

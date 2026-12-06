@@ -46,7 +46,7 @@ async function connected(request: APIRequestContext): Promise<{ ana: string; bea
 
 test.afterAll(async ({ playwright }) => {
   const request = await playwright.request.newContext({ baseURL: `http://localhost:${Number(process.env.E2E_PORT) || 4391}` });
-  for (const key of made) await request.delete('/api/me/', { headers: { authorization: `Bearer ${key}` } });
+  for (const key of made.splice(0)) await request.delete('/api/me/', { headers: { authorization: `Bearer ${key}` } });
   await request.dispose();
 });
 

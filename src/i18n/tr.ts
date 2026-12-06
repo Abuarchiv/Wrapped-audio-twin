@@ -252,7 +252,7 @@ export const tr: Messages = {
   shareAsk: 'Bu sen misin? Bağlantıya dokun.',
   shareOn: (n: string): string => `${n} üzerinde paylaş`,
   copyPost: 'Metni ve bağlantıyı kopyala',
-  findersOpen: 'Spotify Wrapped bana Audio Twin’im hakkında bunu gösterdi:',
+  findersOpen: 'Spotify Wrapped bana Audio Twin’im hakkında şunları gösterdi:',
   findersCopy: 'Diğer siteler için kopyala',
   findersCopied: 'Kopyalandı. Başka bir siteye ya da bir gönderiye yapıştır.',
   findersNote: 'İkizinin ipuçları metin olarak, başka sitelere yapıştırmak için. Kopyalamak hiçbir şey göndermez.',

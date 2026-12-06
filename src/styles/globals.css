@@ -230,8 +230,8 @@ label, legend { padding: 0; color: var(--dim); font-size: 0.86rem; font-weight: 
   transition: border-color 0.25s, box-shadow 0.25s;
 }
 .input:hover { border-bottom-color: var(--dim); }
-/* Focused, the line doubles and the field gets the dark halo the buttons have: a thin line in another colour was all there was (WCAG 2.4.7). */
-.input:focus-visible { outline: none; border-bottom-color: var(--who); box-shadow: 0 2px 0 var(--who), var(--focus-halo); }
+/* Focused, the line thickens, the field takes a tint of its colour and the dark halo the buttons have: a thin line in another colour was all there was (WCAG 2.4.7). */
+.input:focus-visible { outline: none; border-bottom-color: var(--who); border-radius: 0.4rem 0.4rem 0 0; background-color: color-mix(in srgb, var(--who) 9%, transparent); box-shadow: 0 2px 0 var(--who), var(--focus-halo); }
 .input::placeholder { color: var(--mute); font-family: var(--text); font-weight: 500; font-stretch: 100%; }
 /* An address is long and has to be read letter by letter: the wide display face cut it off on a 320 px phone. */
 .input[type='email'] { font-family: var(--text); font-weight: 600; font-stretch: 100%; font-size: 1.05rem; }

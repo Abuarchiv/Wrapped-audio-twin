@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from '../client/api.ts';
 import { factRows } from '../client/cards.ts';
-import { cleanCard, compareCards, compareLink, readCompareCode, theirCard } from '../client/compare.ts';
+import { cleanCard, compareCards, compareLink, readCompareCode, readTasteCode, theirCard, theirTaste } from '../client/compare.ts';
 import type { CompareCard, Direction } from '../client/compare.ts';
 import { hasOwnWords, loadDraft, toPayload } from '../client/draft.ts';
 import { hashStore } from '../client/hash-route.ts';
@@ -10,15 +10,42 @@ import type { ClaimCard } from '../domain/types.ts';
 import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
 import { Emblem } from './Emblem.tsx';
+import { TasteReply } from './Taste.tsx';
 import { useCopy, usePlaces, useTitleFocus } from './hooks.ts';
 
 interface Mine { card: CompareCard; from: 'draft' | 'saved' }
 
 /**
+ * The private comparison. A link that carries a friend's top artists ("How alike do we listen?", `?a=`) opens the short
+ * answer for them; everything else is the comparison of two cards. Either kind of link leaves the address bar at once and
+ * stays in this tab only, and a new link of one kind replaces what the other left behind.
+ */
+export function Compare({ code, taste }: { code: string | null; taste: string | null }) {
+  const [theirs, setTheirs] = useState<string[] | null>(() => theirTaste.get());
+  const [badLink, setBadLink] = useState(false);
+  const [seen, setSeen] = useState<string | null>(null);
+  if (taste && taste !== seen) {
+    const list = readTasteCode(taste);
+    setSeen(taste);
+    setBadLink(!list);
+    if (list) setTheirs(list);
+  }
+  if (code && theirs) { theirTaste.clear(); setTheirs(null); }
+  useEffect(() => {
+    if (!taste) return;
+    const list = readTasteCode(taste);
+    if (list) theirTaste.set(list);
+    hashStore.replace('#/compare');
+  }, [taste]);
+  if (theirs) return <TasteReply theirs={theirs} onClear={() => { theirTaste.clear(); setTheirs(null); }} />;
+  return <CardCompare code={code} badLink={badLink} onTaste={(list) => { theirTaste.set(list); setTheirs(list); }} />;
+}
+
+/**
  * Two cards, compared privately. A person's own card comes from the form (this tab) or from their saved search;
  * the other person's card arrives in a link and stays in this tab.
  */
-export function Compare({ code }: { code: string | null }) {
+function CardCompare({ code, badLink, onTaste }: { code: string | null; badLink: boolean; onTaste(artists: string[]): void }) {
   const { t, locale, stage, sessionKey } = useApp();
   const index = usePlaces();
   const [theirs, setTheirs] = useState<CompareCard | null>(() => theirCard.get());
@@ -71,6 +98,8 @@ export function Compare({ code }: { code: string | null }) {
   };
   const open = (e: FormEvent): void => {
     e.preventDefault();
+    const taste = readTasteCode(pasted); // a friend's list of artists, pasted here, opens the short answer instead
+    if (taste) { onTaste(taste); return; }
     const card = readCompareCode(pasted);
     if (!card) { setBad(true); return; }
     theirCard.set(card);
@@ -140,11 +169,12 @@ export function Compare({ code }: { code: string | null }) {
         ) : (
           <form className="form" noValidate data-cmpform onSubmit={open}>
             <div className="field wide"><label htmlFor="cmp-in">{t.cmpPaste}</label><input className="input" id="cmp-in" autoComplete="off" spellCheck={false} value={pasted} onChange={(e) => setPasted(e.target.value)} /></div>
-            <p className="error" role="alert">{bad ? t.cmpBad : ''}</p>
+            <p className="error" role="alert">{badLink ? t.tasteBad : bad ? t.cmpBad : ''}</p>
             <div className="flow-nav"><span /><button className="btn" type="submit">{t.cmpOpen}</button></div>
           </form>
         )}
       </section>
+      <p className="quiet way" data-taste-way>{t.tasteWay} <a className="textlink" href="#/compare/taste">{t.tasteNav}</a></p>
     </section>
   );
 }

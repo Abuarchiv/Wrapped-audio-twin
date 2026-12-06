@@ -205,3 +205,24 @@ export function peekAnswer(told: ReadonlyMap<string, number>, country: string, a
   const all = told.get(`C|${country}`);
   return all !== undefined ? { count: all, scope: 'country', ages: null } : { count: null };
 }
+
+/** The country in the weekly note is told in steps of this many cards. */
+const WEEKLY_ROUND = 10;
+/**
+ * What the weekly note says, from totals only: how many cards were added since `since` (all of them, the number is public
+ * anyway), and how many of those name the person's twin country. Both count the very same cards, those made after `since`,
+ * so the second can never exceed the first. The country is told only from `MIN_CROWD` cards on and rounded down to ten, like
+ * `newsSince` it never moves by one card: two people who ask a day apart cannot subtract one number from the other to find
+ * the cards of a day. Never a card, a place or a name: the mail built from it says nothing a total does not.
+ */
+export function weeklyTotals(entries: Iterable<StoredEntry>, created: ReadonlyMap<string, number>, viewer: StoredEntry, since: number, now: number): { added: number; inCountry: number | null } {
+  const country = viewer.claim.country;
+  let added = 0, inCountry = 0;
+  for (const e of entries) {
+    const at = created.get(e.id) ?? 0;
+    if (e.id === viewer.id || at <= since || at > now) continue;
+    added++;
+    if (country && e.self.country === country) inCountry++;
+  }
+  return { added, inCountry: country && inCountry >= MIN_CROWD ? Math.floor(inCountry / WEEKLY_ROUND) * WEEKLY_ROUND : null };
+}

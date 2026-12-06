@@ -12,6 +12,7 @@ import type { FieldTarget } from './field.ts';
 import { LIME, MARK, auraAt, discCells, inkOf, seedOf, textOf } from './scenes.ts';
 import { PUBLIC_HOST } from './invite.ts';
 import { fitText, wrap } from './poster-fit.ts';
+import { FAR_LINE, layoutFar } from './poster-far.ts';
 import type { Fitted } from './poster-fit.ts';
 import { hasClues, posterClues } from './poster-text.ts';
 import type { PosterClaim, PosterClues, PosterTexts } from './poster-text.ts';
@@ -396,5 +397,26 @@ export async function makeFoundPoster(t: FoundMessages, music: { artists: string
   }
   paint(fit(odds, PLAIN, BODY, 36, 24, 1), PLAIN, color, M, ODDS_Y);
   paint(fit(t.found.call, PLAIN, COLUMN, 42, 28, 1), PLAIN, INK, M, CALL_Y);
+  return new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
+}
+
+export const FAR_FILE = 'wrapped-audio-twin-distance.jpg';
+export type FarMessages = Pick<Messages, 'farPoster' | 'farCall'>;
+
+/**
+ * "My Audio Twin lives 4,300 km away. How far is yours?": a 9:16 picture built like the search poster, for someone whose
+ * twin has not been found. The one sentence in tall type, the question under it, and, only if the person chose to,
+ * the two places above. The distance is already rounded; nothing else about the card goes into the picture. The question
+ * is the call: there is no second line at the foot, which a place line and a long language used to run into.
+ */
+export async function makeFarPoster(t: FarMessages, far: { km: string; rough: boolean }, places: string | null, locale: Locale = 'en'): Promise<Blob | null> {
+  const card = await drawCard(`far|${far.km}|${far.rough}`, { cells: MARK }, locale, 'km', 0);
+  if (!card) return null;
+  const { out, fit, paint, color } = card;
+  const style = { places: PLAIN, title: TALL, call: DISPLAY } as const;
+  const laid = layoutFar((block, text, maxSize, minSize, maxLines) => fit(text, style[block], BODY, maxSize, minSize, maxLines), { title: t.farPoster(far.km, far.rough), call: t.farCall, places }, BODY_TOP, CLUES_BOTTOM);
+  if (laid.places) paint(laid.places.fitted, PLAIN, DIM, M, laid.places.y, FAR_LINE.places);
+  paint(laid.title.fitted, TALL, color, M, laid.title.y, FAR_LINE.title);
+  paint(laid.call.fitted, DISPLAY, INK, M, laid.call.y, FAR_LINE.call);
   return new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
 }

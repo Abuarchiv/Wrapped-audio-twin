@@ -56,6 +56,9 @@ const DDL = [
   // A copy of a chat, kept only when someone reported it, for review. Deleted with the retention period.
   'CREATE TABLE IF NOT EXISTS reports (pair TEXT NOT NULL, reporter TEXT NOT NULL, at BIGINT NOT NULL, copy TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS reports_at ON reports (at)',
+  // The weekly note: a row means "yes, send me the note". `since` is where the cards it counts begin (the yes, then the last note);
+  // `last` is when it was last tried, and moves on its own after a note that could not be sent. Goes with the address and the card.
+  'CREATE TABLE IF NOT EXISTS weekly (id TEXT PRIMARY KEY, last BIGINT NOT NULL, since BIGINT NOT NULL)',
 ];
 /** The key of the advisory lock that serialises the creation of the tables (any number, the same for every instance). */
 const SCHEMA_LOCK = 727_410_917;
@@ -64,6 +67,8 @@ const CHAT_KEEP = 200;
 // Timestamps come from the instances' clocks. This is how far they may drift apart without a reload missing a change.
 const OVERLAP_MS = 120_000;
 const DAY_MS = 86_400_000;
+/** The UTC date a time falls on, as the counters of the day are named. */
+const dayOf = (at: number): string => new Date(at).toISOString().slice(0, 10);
 /** How often an instance deletes expired rate-limit rows. */
 const PRUNE_MS = 60_000;
 /** Cards deleted per statement, and the most cards one purge run takes on. */
@@ -182,10 +187,14 @@ export interface Store {
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
   allowCandidateAnswer(person: string, max: number, windowMs: number, now: number): Promise<boolean>;
-  /** Adds one to a public counter (a funnel step). No person is attached. */
-  bump(event: string): Promise<void>;
+  /** Adds one to a public counter (a funnel step), in the total and in the count of the day `now` falls on. No person is attached. */
+  bump(event: string, now?: number): Promise<void>;
   /** The public counters, by event name. */
   events(): Promise<Record<string, number>>;
+  /** The same counters for each of the last `days` days up to `now` (UTC dates, days without an event left out): a trend without snapshots. */
+  eventDays(now: number, days: number): Promise<Record<string, Record<string, number>>>;
+  /** How many cards ask for the weekly note: a total, nobody. */
+  weeklyCount(): Promise<number>;
   mail(id: string): Promise<MailRow | null>;
   /** The newest messages of a pair, oldest first. */
   messages(pair: string): Promise<MessageRow[]>;
@@ -199,6 +208,15 @@ export interface Store {
   dropMessages(pair: string): Promise<void>;
   /** Keeps a copy of a chat for review. */
   report(pair: string, reporter: string, copy: string, now: number): Promise<void>;
+  /** When the weekly note of a card was last tried (or asked for), or null while it is off. */
+  weekly(id: string): Promise<number | null>;
+  /** Turns the weekly note on, counted from `now`. Does nothing for a card that has it on already. */
+  startWeekly(id: string, now: number): Promise<void>;
+  delWeekly(id: string): Promise<void>;
+  /** Cards that want the note and have a confirmed address, whose last try is no newer than `before`: the one with the oldest news first. */
+  weeklyDue(before: number, limit: number): Promise<{ id: string; last: number; since: number }[]>;
+  /** Moves the last try from `from` to `to.last` (and where the counting begins to `to.since`), only if nobody else did meanwhile: the one that gets true sends the note. */
+  moveWeekly(id: string, from: number, to: { last: number; since: number }): Promise<boolean>;
   mailByCode(code: string): Promise<MailRow | null>;
   setMail(row: MailRow): Promise<void>;
   /**
@@ -310,6 +328,7 @@ export async function openStore(db: Driver): Promise<Store> {
       const batch = ids.slice(i, i + BATCH), marks = batch.map(() => '?').join(', ');
       const pairs = batch.map(() => 'pair LIKE ? OR pair LIKE ?').join(' OR '), like = batch.flatMap((id) => [`${id}:%`, `%:${id}`]);
       await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
+      await db.all(`DELETE FROM weekly WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
       for (const table of ['messages', 'flags', 'hellos', 'verdicts', 'advances']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
       await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
@@ -348,6 +367,7 @@ export async function openStore(db: Driver): Promise<Store> {
       await removeMany(old.map((r) => r.id));
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
+      await db.all("DELETE FROM meta WHERE k LIKE 'evd:%' AND k < ?", [`evd:${dayOf(cutoff)}`]); // the counters of a day go with the cards of that age
       return old.length;
     },
     async setVerdict(pair, person, confirm, share, now, early = false) {
@@ -422,10 +442,20 @@ export async function openStore(db: Driver): Promise<Store> {
       }
       return false;
     },
-    async bump(event) {
+    async bump(event, now = Date.now()) {
       // `meta.v`, not `v`: Postgres refuses the bare name as ambiguous between the stored and the new row.
-      await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1', [`ev:${event}`]);
+      for (const k of [`ev:${event}`, `evd:${dayOf(now)}:${event}`]) await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1', [k]);
     },
+    async eventDays(now, days) {
+      const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'evd:%' AND k >= ? AND k < ? ORDER BY k", [`evd:${dayOf(now - (days - 1) * DAY_MS)}`, `evd:${dayOf(now + DAY_MS)}`]);
+      const out: Record<string, Record<string, number>> = {};
+      for (const r of rows) {
+        const [, day = '', ...name] = r.k.split(':');
+        (out[day] ??= {})[name.join(':')] = Number(r.v);
+      }
+      return out;
+    },
+    async weeklyCount() { return Number((await db.all<{ n: number }>('SELECT COUNT(*) AS n FROM weekly'))[0]?.n ?? 0); },
     async events() {
       const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'ev:%'");
       return Object.fromEntries(rows.map((r) => [r.k.slice('ev:'.length), Number(r.v)]));
@@ -450,6 +480,18 @@ export async function openStore(db: Driver): Promise<Store> {
     },
     async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
     async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },
+    async weekly(id) {
+      const row = (await db.all<{ last: number }>('SELECT last FROM weekly WHERE id = ?', [id]))[0];
+      return row ? Number(row.last) : null;
+    },
+    async startWeekly(id, now) { await db.all('INSERT INTO weekly (id, last, since) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING', [id, now, now]); },
+    async delWeekly(id) { await db.all('DELETE FROM weekly WHERE id = ?', [id]); },
+    async weeklyDue(before, limit) {
+      // By `since`, not `last`: whoever has news waits behind nobody who has none (their count begins later than the newest card).
+      const rows = await db.all<{ id: string; last: number; since: number }>('SELECT w.id, w.last, w.since FROM weekly w JOIN mail m ON m.id = w.id WHERE m.ok = 1 AND w.last <= ? ORDER BY w.since, w.id LIMIT ?', [before, limit]);
+      return rows.map((r) => ({ id: r.id, last: Number(r.last), since: Number(r.since) }));
+    },
+    async moveWeekly(id, from, to) { return (await db.all('UPDATE weekly SET last = ?, since = ? WHERE id = ? AND last = ? RETURNING id', [to.last, to.since, id, from])).length > 0; },
     mailByCode: (code) => mailRow('code', code),
     async setMail(m) {
       await db.all('INSERT INTO mail VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET email = excluded.email, code = excluded.code, ok = excluded.ok, asked = excluded.asked, told = excluded.told', [m.id, m.email, m.code, m.ok, m.asked, m.told]);

@@ -2,6 +2,7 @@
 // visitor's language. Each test makes its own cards, so the tests do not disturb each other or the other specs.
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
+import { tasteLink } from '../src/client/compare.ts';
 import { LOCALES, homePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
@@ -457,6 +458,28 @@ const pastRightEdge = (page: Page): Promise<string[]> => page.evaluate(() => {
   return [...out].slice(0, 6);
 });
 
+/** What a sheet or a card clips instead of showing: an element that sticks out of the nearest ancestor that hides its overflow is cut off, and the page itself is not wider for it. */
+const cutByParent = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const out = new Set<string>();
+  for (const el of document.querySelectorAll('main *')) {
+    const box = el.getBoundingClientRect();
+    if (!box.width || el.closest('.aura, .sr, canvas') || getComputedStyle(el).position === 'fixed') continue;
+    for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (!/hidden|clip/.test(getComputedStyle(up).overflowX)) continue;
+      const room = up.getBoundingClientRect();
+      if (room.width > 2 && (box.right > room.right + 1 || box.left < room.left - 1)) out.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} (${Math.round(box.left)}-${Math.round(box.right)}) is cut by ${up.tagName.toLowerCase()}.${String(up.className).split(' ')[0]} (${Math.round(room.left)}-${Math.round(room.right)})`);
+      break;
+    }
+  }
+  return [...out].slice(0, 6);
+});
+
+/** Two controls that are both on the screen and lie on top of each other: the story's "Pause" and "Skip". */
+const overlapping = (page: Page, a: string, b: string): Promise<boolean> => page.evaluate(([a, b]) => {
+  const one = document.querySelector(a as string)?.getBoundingClientRect(), two = document.querySelector(b as string)?.getBoundingClientRect();
+  return Boolean(one && two && one.left < two.right && two.left < one.right && one.top < two.bottom && two.top < one.bottom);
+}, [a, b]);
+
 /** A card nobody fits (countries and ages no other test uses): its owner's own search, with the tabs, and no story in front of it. */
 async function lonelyCard(request: APIRequestContext): Promise<string> {
   const tag = `Lay${Date.now()}x${Math.floor(Math.random() * 1000)}`;
@@ -500,6 +523,88 @@ for (const locale of LOCALES) {
     expect(crowded, `${locale}: the tab labels`).toEqual([]);
     await context.close();
   });
+}
+
+/** A card whose two places are known and that has no address yet: the saved screen and "my search" then show where else to look, the distance picture and the weekly note. */
+async function placedCard(request: APIRequestContext): Promise<string> {
+  const tag = `Lay${Date.now()}x${Math.floor(Math.random() * 1000)}`;
+  const response = await request.post('/api/entries/', { data: { alias: 'Placed', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'FJ', place: { label: 'Suva, Fiji', lat: -18.14, lon: 178.44 }, age: 80 + Math.floor(Math.random() * 25) }, claim: { country: 'SB', place: { label: 'Honiara, Solomon Islands', lat: -9.43, lon: 159.95 }, age: 70 + Math.floor(Math.random() * 25), link: { artists: [`${tag} One`, `${tag} Two`] } } } });
+  expect(response.status()).toBe(201);
+  return keep(response);
+}
+
+/** The button is on the screen after scrolling to it and nothing stands over its centre: a person can press it. */
+async function reachable(page: Page, selector: string): Promise<string[]> {
+  return page.evaluate((selector) => {
+    const el = document.querySelector<HTMLElement>(selector);
+    if (!el) return [`${selector} is not there`];
+    el.scrollIntoView({ block: 'center' });
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const problems: string[] = [];
+    if (box.left < 0 || box.right > innerWidth + 0.5 || box.top < -0.5 || box.bottom > innerHeight + 0.5) problems.push(`${selector} is at ${Math.round(box.left)}-${Math.round(box.right)} x ${Math.round(box.top)}-${Math.round(box.bottom)} of ${innerWidth} x ${innerHeight}`);
+    if (!(hit === el || el.contains(hit))) problems.push(`${selector} is covered by ${hit?.tagName.toLowerCase()}.${String(hit?.className).split(' ')[0]}`);
+    return problems;
+  }, selector);
+}
+
+// The blocks of the first screen, the share block, "where twins are wanted", the check with its widened answer, the comparison of tastes, the
+// saved screen (where else to look, the distance picture, the weekly note) and the guides came after #153 and were never measured at large text.
+const SCREENS: [string, number, number, boolean][] = [['a phone at 200 % text', 360, 640, true], ['a phone held sideways', 844, 390, false], ['the narrowest phone', 320, 568, false]];
+for (const [label, width, height, large] of SCREENS) {
+  for (const locale of ['en', 'de', 'tr'] as const) {
+    test(`on ${label} the first screen, the share block, the check, the taste link, the saved screen and the guides stay inside the screen and keep their main button in reach (${locale})`, async ({ browser, request }) => {
+      const key = await placedCard(request);
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      const home = homePath(locale);
+      const prefix = locale === 'en' ? '' : `/${locale}`;
+      // Where twins are wanted: only countries with ten twin cards in the last days, which this server's few cards never reach.
+      await page.route('**/api/pulse/', async (route) => {
+        const answer = await route.fetch();
+        const body = await answer.json() as { stand: object };
+        await route.fulfill({ response: answer, json: { ...body, stand: { ...body.stand, wanted: [['DE', 41], ['ES', 33], ['TR', 12]] } } });
+      });
+      // The check "Is a card already describing you?" with the answer of a widened crowd (the answer's own count is no business of this test).
+      await page.route('**/api/peek/', (route) => route.fulfill({ json: { count: 12, scope: 'country', ages: [25, 33] } }));
+      const look = async (url: string, ready: string, name: string, mainButton?: string): Promise<void> => {
+        await page.goto(url);
+        await expect(page.locator(ready).first(), `${name} is there`).toBeVisible();
+        if (large) await largeText(page);
+        await page.waitForTimeout(700); // the entrance of the view
+        expect(await pastRightEdge(page), `${label}, ${locale}: ${name}`).toEqual([]);
+        expect(await cutByParent(page), `${label}, ${locale}: ${name}: nothing is clipped by its own sheet`).toEqual([]);
+        expect(await overlapping(page, '.story-pause', '.story-skip'), `${label}, ${locale}: ${name}: Pause and Skip`).toBe(false);
+        if (mainButton) expect(await reachable(page, mainButton), `${label}, ${locale}: ${name}: the main button`).toEqual([]);
+      };
+      // The home page: the first screen with its card drawing and hook, the proof, where twins are wanted, the check and the share block.
+      await look(home, '.home-action .btn', 'the home page', '.home-action .btn');
+      await expect(page.locator('[data-home-share]')).toHaveCount(1);
+      await expect(page.locator('[data-wanted] li')).toHaveCount(3);
+      await look(`${home}#/peek`, '.peek-form', 'the check', '.peek-form button[type="submit"]');
+      await page.locator('#f-self-country').selectOption('DE');
+      await page.locator('#f-self-sign').selectOption('leo');
+      await page.locator('#f-self-age').fill('26');
+      await page.locator('.peek-form button[type="submit"]').click();
+      await expect(page.locator('[data-peek-answer]')).toBeVisible();
+      await page.waitForTimeout(700);
+      expect(await pastRightEdge(page), `${label}, ${locale}: the widened answer`).toEqual([]);
+      expect(await reachable(page, '[data-peek-answer] .btn'), `${label}, ${locale}: the widened answer: the main button`).toEqual([]);
+      // The comparison of tastes: the sender's side, and a friend who opened the link.
+      await look(`${home}#/compare/taste`, 'main h1', 'the taste link', 'main form button[type="submit"], main .btn');
+      await look(`${home}${tasteLink('', ['Radiohead', 'Björk', 'Beach House', 'Mitski']).slice(1)}`, 'main h1', 'the taste comparison a friend opened');
+      // The owner's own screens, one card kept in the browser.
+      await page.evaluate((k) => localStorage.setItem('wat.key', k), key);
+      await look(`${home}#/saved`, '[data-elsewhere]', 'the saved screen', '.invite .btn');
+      await expect(page.locator('[data-weekly]'), 'the weekly note can be asked for').toHaveCount(1);
+      await look(`${home}#/me`, '[data-elsewhere]', 'my search');
+      await expect(page.locator('[data-far]'), 'the distance picture').toHaveCount(1);
+      // The guides: the share block at their end and the comparison.
+      await page.evaluate(() => localStorage.removeItem('wat.key'));
+      for (const guide of ['audio-twin-finders-compared', 'audio-twin-faq']) await look(`${prefix}/${guide}/`, '[data-share-end]', `the guide ${guide}`);
+      await context.close();
+    });
+  }
 }
 
 /** Every button of the match story, one picture after the other: is it on the screen without scrolling? */

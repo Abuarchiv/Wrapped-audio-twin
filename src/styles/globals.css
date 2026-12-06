@@ -1307,15 +1307,18 @@ main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-c
   .flow.notwin .ask { justify-items: start; margin-top: 0.2rem; padding-top: 0.6rem; }
   .quick-form { justify-items: stretch; width: 100%; }
 }
-/* The footer's one line on a phone, in all nine languages: 44 px targets with tighter gaps, and below 26rem type that
-   shrinks with the screen (French and Turkish need 333 px at 12 px). Only on the narrowest phones does a long language
-   still break, and then it breaks centred, the pills rounded (see the 26rem rules above). */
+/* The footer's one line on a phone, in all nine languages: 44 px targets with tighter gaps, below 26rem type that
+   shrinks with the screen (French and Turkish need 333 px at 12 px), and below 22rem the language as its code: the
+   French and Portuguese pills still broke on 320 px. Should a line ever not fit, it breaks centred, the pills rounded
+   (see the 26rem rules above). */
 @media (max-width: 30rem) { .legal { column-gap: 0.5rem; padding-inline: 0.75rem; } }
 @media (max-width: 26rem) {
   .legal { justify-content: center; }
   .legal a, .legal .lang { font-size: min(0.75rem, 2.9vw); }
   main[data-view='home'] ~ .legal, main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { column-gap: 0.5rem; padding-inline: 0.6rem; }
 }
+.legal .lang-code { display: none; }
+@media (max-width: 22rem) { .legal .lang-name { display: none; } .legal .lang-code { display: inline; } .legal .lang { min-width: 1.5rem; justify-content: center; } } /* two letters are no 24 px target on their own */
 /* Between phone and desktop the tab bar in the middle of the top row would lie over the name next to the mark: the mark alone is enough there. */
 @media (max-width: 60rem) { body:has(.tabs) .mark { padding-left: 0.35rem; } body:has(.tabs) .mark span { display: none; } }
 

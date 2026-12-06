@@ -1891,9 +1891,19 @@ test('typing a card takes one screen: the place and two artists, spelled as othe
   expect(card.claim.place.lat, 'the city brought its coordinates').not.toBeNull();
   expect([card.self.country, card.self.age]).toEqual([null, null]);
 
-  // After saving: the rest of the card, one piece at a time, the most useful first. "Add it" saves that piece.
+  // After saving: the rest of the card, one piece at a time. The twin's age and star sign come first, and the page says why: a city and an
+  // artist fit thousands of people, and these two are what the link and the poster show for the twin to recognise themselves by.
   const surer = page.locator('[data-surer]');
-  await expect(surer).toHaveAttribute('data-surer', 'country', { timeout: 60_000 });
+  await expect(surer).toHaveAttribute('data-surer', 'twinAge', { timeout: 60_000 });
+  await expect(page.locator('#f-claim-age-h'), 'the age on the twin card, not the listening age').toHaveText(MESSAGES.en.claimAgeHint);
+  await expect(surer.locator('[data-surer-why]')).toHaveText(MESSAGES.en.sr.recognise);
+  await page.fill('#f-claim-age', '31');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(surer).toHaveAttribute('data-surer', 'twinSign');
+  await expect(surer.locator('[data-surer-why]')).toHaveText(MESSAGES.en.sr.recognise);
+  await page.selectOption('#f-claim-sign', 'virgo');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(surer).toHaveAttribute('data-surer', 'country');
   await page.selectOption('#f-self-country', 'DE');
   await page.click('[data-surer] button[type="submit"]');
   await expect(surer).toHaveAttribute('data-surer', 'age');
@@ -1902,14 +1912,13 @@ test('typing a card takes one screen: the place and two artists, spelled as othe
   await expect(surer.locator('.error'), 'the age is named, with its limits').toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
   await page.fill('#f-self-age', '33');
   await page.click('[data-surer] button[type="submit"]');
-  await expect(surer).toHaveAttribute('data-surer', 'twinAge');
-  await expect(page.locator('#f-claim-age-h'), 'the age on the twin card, not the listening age').toHaveText(MESSAGES.en.claimAgeHint);
+  await expect(surer).toHaveAttribute('data-surer', 'twinJoined');
   // "Not now" puts the block away for this visit.
   await page.click('[data-surer-skip]');
   await expect(surer).toHaveCount(0);
   const key = await page.evaluate(() => localStorage.getItem('wat.key'));
-  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { link: { artists: string[] }; place: { label: string; lat: number | null } } } };
-  expect([me.entry.self.country, me.entry.self.age]).toEqual(['DE', 33]);
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { age: number; sign: string; link: { artists: string[] }; place: { label: string; lat: number | null } } } };
+  expect([me.entry.self.country, me.entry.self.age, me.entry.claim.age, me.entry.claim.sign]).toEqual(['DE', 33, 31, 'virgo']);
   expect(me.entry.claim.link.artists, 'adding a piece leaves the card as it was').toEqual([one, two]);
   expect(me.entry.claim.place.lat, 'and its city keeps its coordinates').not.toBeNull();
 
@@ -1924,7 +1933,7 @@ test('answering a piece of "make the match surer" leaves the notification addres
   const problems = watch(page);
   const tag = `Su${Date.now().toString(36)}`;
   const made = await request.post('/api/entries/', {
-    data: { lang: 'de', consent: { adult: true, store: true }, self: { country: 'PT', age: 31, artists: [`${tag} Own`] }, claim: { country: 'JP', age: 70, link: { artists: [`${tag} One`, `${tag} Two`] } } },
+    data: { lang: 'de', consent: { adult: true, store: true }, self: { country: 'PT', age: 31, artists: [`${tag} Own`] }, claim: { country: 'JP', age: 70, sign: 'leo', link: { artists: [`${tag} One`, `${tag} Two`] } } },
   });
   expect(made.status()).toBe(201);
   const key = ((await made.json()) as { token: string }).token;
@@ -2002,6 +2011,8 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   const run = testInfo.retry ? ` R${testInfo.retry}` : '';
   // The shared server keeps the cards of a failed attempt: a retry asks about an age of its own (windows of three, six apart), so it starts from nothing.
   const age = 100 - 6 * testInfo.retry;
+  // The answer widens to the country, and the cards of a failed attempt stay on the shared server: a country of its own per attempt, which no other test describes.
+  const cc = ['SM', 'LI', 'AD'][testInfo.retry] ?? 'MC', country = new Intl.DisplayNames(['en'], { type: 'region' }).of(cc);
   const problems = watch(page);
   // Stub text recognition: this test is about what follows the check, not about the OCR model.
   await page.addInitScript((run) => {
@@ -2014,31 +2025,32 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   const asked: { url: string; body: string }[] = [];
   page.on('request', (r) => { if (r.method() === 'POST') asked.push({ url: new URL(r.url()).pathname, body: r.postData() ?? '' }); });
 
-  // Nobody is described as such an old Capricorn from New Zealand yet: "few or none" reads as an invitation, not as a dead end.
+  // Nobody is described as such an old Capricorn from that country yet: "few or none" reads as an invitation, not as a dead end.
   await page.goto('/');
   const peek = page.locator('.drop #peek');
   await peek.scrollIntoViewIfNeeded();
   await expect(peek.getByRole('heading', { name: MESSAGES.en.peek.title })).toBeVisible();
   await peek.locator('[data-peek] button[type="submit"]').click();
   await expect(peek.locator('[data-peek-error]'), 'all three facts are needed').toHaveText(MESSAGES.en.peek.need);
-  await page.selectOption('#f-self-country', 'NZ');
+  await page.selectOption('#f-self-country', cc);
   await page.selectOption('#f-self-sign', 'capricorn');
   await page.fill('#f-self-age', String(age));
   await peek.locator('[data-peek] button[type="submit"]').click();
   await expect(peek.locator('[data-peek-answer="few"]')).toBeVisible();
   await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.none);
   await expect(peek.locator('.sub')).toHaveText(MESSAGES.en.peek.noneSub);
+  await expect(peek.locator('[data-peek-crowd]'), 'no crowd to name').toHaveCount(0);
   await expect(peek.locator('.numeral'), 'few is no big number').toHaveCount(0);
   await expect(peek.getByRole('button', { name: MESSAGES.en.peek.add }), 'the button is where the keyboard lands').toBeFocused();
-  expect(asked.filter((r) => r.url.startsWith('/api/')), 'one question, which carries the three facts and nothing else').toEqual([{ url: '/api/peek/', body: JSON.stringify({ country: 'NZ', age, sign: 'capricorn' }) }]);
+  expect(asked.filter((r) => r.url.startsWith('/api/')), 'one question, which carries the three facts and nothing else').toEqual([{ url: '/api/peek/', body: JSON.stringify({ country: cc, age, sign: 'capricorn' }) }]);
   // wat.slow is the animated background's own note that this device was too slow (set on a runner without a graphics card); it has nothing to do with the question.
   expect(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k !== 'wat.pulse' && k !== 'wat.slow')), 'asking keeps nothing on the device').toEqual([]);
 
-  // Cards then describe such a person (a year either way counts). Up to nine say nothing: the answer is the same as for none, so no single card can be read, and the floor is the one of the public totals for an age or a star sign (ten).
+  // Cards then describe such a person (the ages fall into fixed bands, so the ten may be in no band and the answer is the country's). Up to nine say nothing: the answer is the same as for none, so no single card can be read, and the floor is the one of the public totals for an age or a star sign (ten).
   const describe = async (n: number, at: number): Promise<void> => {
     const saved = await request.post('/api/entries/', { data: {
       alias: '', contact: '', lang: 'en', consent: { adult: true, store: true },
-      self: { country: 'DE', age: 40, artists: [`Peek ${n}${run}`] }, claim: { country: 'NZ', age: at, sign: 'capricorn', link: { artists: [`Peek ${n}${run} A`, `Peek ${n}${run} B`] } },
+      self: { country: 'DE', age: 40, artists: [`Peek ${n}${run}`] }, claim: { country: cc, age: at, sign: 'capricorn', link: { artists: [`Peek ${n}${run} A`, `Peek ${n}${run} B`] } },
     } });
     expect(saved.status()).toBe(201);
   };
@@ -2056,7 +2068,9 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   await expect(peek.locator('[data-peek-answer="10"]')).toBeVisible();
   await expect(peek.locator('.numeral .sr')).toHaveText('10');
   await expect(peek.locator('.say')).toHaveText(MESSAGES.en.peek.some(10));
-  await expect(peek.locator('.sub')).toHaveText(MESSAGES.en.peek.someSub);
+  // Ten cards describe a Capricorn of about that age from that country, but no band of ages holds them all: the answer widens to the country and says so.
+  await expect(peek.locator('[data-peek-crowd]'), 'it says which crowd the number is').toHaveText(country ?? '');
+  await expect(peek.locator('.sub').last()).toHaveText(`${MESSAGES.en.peek.wider} ${MESSAGES.en.peek.someSub}`);
   await expect(peek, 'the number is part of the section\'s name').toHaveAccessibleName(/^10 .*fit this description/);
   expect(JSON.stringify(await page.evaluate(() => document.body.innerText)), 'no card, place or name is shown').not.toMatch(/Peek \d/);
 
@@ -2065,14 +2079,14 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   await expect(page).toHaveURL(/#\/add$/);
   await page.locator('.drop input[type="file"], input[type="file"]').first().setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
-  await expect(page.locator('#f-self-country'), 'nobody types the country twice').toHaveValue('NZ');
+  await expect(page.locator('#f-self-country'), 'nobody types the country twice').toHaveValue(cc);
   await expect(page.locator('#f-self-age'), 'nor the age').toHaveValue(String(age));
   await page.click('[data-quick-save]');
   await expect(page).toHaveURL(/#\/saved$/);
   const key = await page.evaluate(() => localStorage.getItem('wat.key'));
   const mine = await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } });
   const self = ((await mine.json()) as { entry: { self: { country: string; age: number; sign: string } } }).entry.self;
-  expect([self.country, self.age, self.sign], 'the saved card says the same about its owner, the star sign included').toEqual(['NZ', age, 'capricorn']);
+  expect([self.country, self.age, self.sign], 'the saved card says the same about its owner, the star sign included').toEqual([cc, age, 'capricorn']);
 
   // The same question is a view of its own behind the #.
   await page.evaluate(() => localStorage.clear());

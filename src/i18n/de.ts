@@ -260,6 +260,9 @@ export const de: Messages = {
   shareCluesOff: 'Die Hinweise sind aus: Dieser Beitrag nennt nichts über deinen Twin, und sein Link öffnet den normalen Finder. Tipp auf das Plakat, um sie einzuschalten.',
   recTitle: 'Bist du das?',
   recLede: 'Eine Person sucht ihren Audio Twin. Das hat Wrapped ihr gezeigt:',
+  // What a chat shows of a recognition link, which the server answers with the page of the twin's language: the title is `recTitle` and the line.
+  youLine: 'In jemandes Spotify Wrapped wird eine Person wie du beschrieben.',
+  youLinkDesc: 'Der Audio Twin in jemandes Spotify Wrapped klingt nach dir. Öffne den Link, lies die Hinweise und sag, ob du es bist. Es wird nichts gespeichert.',
   recYes: 'Das bin ich',
   recNo: 'Das bin ich nicht',
   recNote: 'Nichts wurde gespeichert: Diese Hinweise standen im Link. Mit „Das bin ich“ wird nur deine eigene Karte vorausgefüllt. Sie bleibt auf deinem Gerät, bis du sie speicherst.',
@@ -354,6 +357,8 @@ export const de: Messages = {
     age: 'Wie alt bist du?',
     twinAge: 'Wie alt ist dein Twin?',
     twinSign: 'Welches Sternzeichen hat dein Twin?',
+    // Under the twin's age and star sign: why they come first.
+    recognise: 'Das kommt in den Link und auf das Plakat, das du teilst, damit dein Twin sich erkennt.',
     twinJoined: 'Seit wann ist dein Twin bei Spotify?',
     twinJoinedHint: 'Steht auf der Twin-Karte. Siehst du es nicht? Lass es leer: Ein falsches Jahr zählt gegen einen Treffer, ein leeres Feld nicht.',
     joined: 'Seit wann bist du bei Spotify?',
@@ -594,6 +599,16 @@ export const de: Messages = {
     someSub: 'Sie beschreiben jemanden wie dich. Ob eine davon dein Twin ist, zeigt sich, sobald deine Karte da ist.',
     add: 'Meine Karte anlegen',
     again: 'Angaben ändern',
+    // The crowd the number counts, as a line of facts: country, ages, star sign. The ages are a fixed band, and the line says which.
+    years: (from: number, to: number): string => `${from} bis ${to} Jahre`,
+    wider: 'Zu wenige Karten passen zu deinem genauen Alter und Sternzeichen, darum zählt die Zahl eine größere Gruppe.',
+  },
+  // Prepared searches on other sites for a card whose twin has not been found: plain links, opened by a tap.
+  elsewhere: {
+    title: 'Wo dein Twin noch gepostet haben könnte',
+    hint: 'Ganz normale Suchen auf anderen Seiten, hier aus deiner Karte gebaut: die zwei Künstler und „audio twin“. Nichts davon geht an uns, und eine Seite hört erst von dir, wenn du eine öffnest.',
+    search: (n: string): string => `${n}: nach deinem Twin suchen`,
+    communities: (c: string): string => `Communities in ${c}`,
   },
   // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
   front: {

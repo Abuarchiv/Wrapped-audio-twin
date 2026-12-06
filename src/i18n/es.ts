@@ -260,6 +260,9 @@ export const es: Messages = {
   shareCluesOff: 'Las pistas están desactivadas: esta publicación no dice nada de tu twin y su enlace abre el buscador normal. Toca el cartel para activarlas.',
   recTitle: '¿Eres tú?',
   recLede: 'Alguien busca a su Audio Twin. Esto es lo que Wrapped le mostró:',
+  // What a chat shows of a recognition link, which the server answers with the page of the twin's language: the title is `recTitle` and the line.
+  youLine: 'El Spotify Wrapped de alguien describe a una persona como tú.',
+  youLinkDesc: 'El Audio Twin del Spotify Wrapped de alguien suena a ti. Abre el enlace, lee las pistas y di si eres tú. No se guarda nada.',
   recYes: 'Soy yo',
   recNo: 'No soy yo',
   recNote: 'No se guardó nada: estas pistas venían en el enlace. Decir que sí solo rellena tu propia tarjeta, que se queda en tu dispositivo hasta que la guardes.',
@@ -353,6 +356,8 @@ export const es: Messages = {
     age: '¿Cuántos años tienes?',
     twinAge: '¿Cuántos años tiene tu twin?',
     twinSign: '¿Qué signo tiene tu twin?',
+    // Under the twin's age and star sign: why they come first.
+    recognise: 'Va en el enlace y en el póster que compartes, para que tu twin se reconozca.',
     twinJoined: '¿Cuándo se unió tu twin a Spotify?',
     twinJoinedHint: 'Está en la tarjeta de tu twin. ¿No lo ves? Déjalo en blanco: un año equivocado cuenta en contra de una coincidencia, un campo vacío no.',
     joined: '¿Cuándo te uniste a Spotify?',
@@ -589,6 +594,16 @@ export const es: Messages = {
     someSub: 'Describen a alguien como tú. Si una de ellas es tu twin, se verá cuando tu tarjeta esté dentro.',
     add: 'Añadir mi tarjeta',
     again: 'Cambiar mis datos',
+    // The crowd the number counts, as a line of facts: country, ages, star sign. The ages are a fixed band, and the line says which.
+    years: (from: number, to: number): string => `${from} a ${to} años`,
+    wider: 'Hay muy pocas tarjetas con tu edad y tu signo exactos, así que el número cuenta un grupo más amplio.',
+  },
+  // Prepared searches on other sites for a card whose twin has not been found: plain links, opened by a tap.
+  elsewhere: {
+    title: 'Dónde más puede haber publicado tu twin',
+    hint: 'Búsquedas normales en otras webs, armadas aquí con tu tarjeta: los dos artistas y «audio twin». Nada llega a nosotros, y una web solo sabe de ti cuando abres su enlace.',
+    search: (n: string): string => `Buscar a tu twin en ${n}`,
+    communities: (c: string): string => `Comunidades de ${c}`,
   },
   // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
   front: {

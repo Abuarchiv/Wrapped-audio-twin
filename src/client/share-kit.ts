@@ -45,7 +45,7 @@ export function postFor(t: ShareTexts, locale: Locale, claim: PosterClaim | null
   // Blanks collapse, but a no-break space stays: French writes one before "?" and ":" (#106) and a post must keep it.
   const build = (): string => `${t.shareWanted} ${items.join(' · ')} ${t.shareAsk}`.replace(/[^\S\u00a0\u202f]+/g, ' ');
   while (items.length > 0 && [...build()].length > MAX_TEXT) items.pop();
-  return { text: build(), url: recognitionLink(clues) };
+  return { text: build(), url: recognitionLink(clues, locale) };
 }
 
 /** Percent-encoded, spaces as %20: the share addresses of chat apps do not all read the "+" of a form. */

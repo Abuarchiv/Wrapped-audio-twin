@@ -44,6 +44,13 @@ export interface PageAddress {
 export const allPagePaths = (): PageAddress[] =>
   (['', ...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS, ...LEGAL_SLUGS] as const).flatMap((slug) => LOCALES.map((locale) => ({ locale, slug, path: pagePath(locale, slug) })));
 
+/**
+ * The page a recognition link opens: the home page again, under an address of its own so that a chat can show a preview that
+ * invites ("Is this you?") instead of the home page's. The language is in the path because the part after the "#" never
+ * reaches a server, which is where a bot that builds the preview stops. Not an indexable page, so it is in no sitemap.
+ */
+export const youPath = (locale: Locale): string => `${homePath(locale)}you/`;
+
 /** Today's date (UTC, YYYY-MM-DD). Not a page's date: those are kept by hand in `src/content/updated.ts`. */
 export const buildDate = (): string => new Date().toISOString().slice(0, 10);
 

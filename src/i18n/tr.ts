@@ -262,6 +262,9 @@ export const tr: Messages = {
   shareCluesOff: 'İpuçları kapalı: bu paylaşım ikizin hakkında hiçbir şey söylemez ve bağlantısı normal arama aracını açar. Açmak için afişe dokun.',
   recTitle: 'Bu sen misin?',
   recLede: 'Biri kendi Audio Twin’ini arıyor. Wrapped ona şunu gösterdi:',
+  // What a chat shows of a recognition link, which the server answers with the page of the twin's language: the title is `recTitle` and the line.
+  youLine: 'Birinin Spotify Wrapped’ı senin gibi bir kişiyi anlatıyor.',
+  youLinkDesc: 'Birinin Spotify Wrapped’ındaki Audio Twin sana benziyor. Bağlantıyı aç, ipuçlarını oku ve sen olup olmadığını söyle. Hiçbir şey kaydedilmez.',
   recYes: 'Benim',
   recNo: 'Ben değilim',
   recNote: 'Hiçbir şey kaydedilmedi: bu ipuçları bağlantının içindeydi. Evet demek yalnızca kendi kartını doldurur; sen kaydedene kadar cihazında kalır.',
@@ -353,6 +356,8 @@ export const tr: Messages = {
     age: 'Kaç yaşındasın?',
     twinAge: 'İkizin kaç yaşında?',
     twinSign: 'İkizinin burcu ne?',
+    // Under the twin's age and star sign: why they come first.
+    recognise: 'Bu, paylaştığın bağlantıya ve posterine girer; böylece ikizin kendini tanıyabilir.',
     twinJoined: 'İkizin Spotify’a ne zaman katıldı?',
     twinJoinedHint: 'İkiz kartında yazıyor. Görmüyor musun? Boş bırak: yanlış yıl eşleşmenin aleyhine sayılır, boş alan sayılmaz.',
     joined: 'Spotify’a ne zaman katıldın?',
@@ -589,6 +594,16 @@ export const tr: Messages = {
     someSub: 'Senin gibi birini anlatıyorlar. Biri ikizin mi, kartın eklenince görünür.',
     add: 'Kartımı ekle',
     again: 'Bilgilerimi değiştir',
+    // The crowd the number counts, as a line of facts: country, ages, star sign. The ages are a fixed band, and the line says which.
+    years: (from: number, to: number): string => `${from}–${to} yaş`,
+    wider: 'Tam yaşına ve burcuna uyan çok az kart var, bu yüzden sayı daha geniş bir grubu sayıyor.',
+  },
+  // Prepared searches on other sites for a card whose twin has not been found: plain links, opened by a tap.
+  elsewhere: {
+    title: 'İkizinin başka nerede paylaşmış olabileceği',
+    hint: 'Başka sitelerde sıradan aramalar, burada kartından hazırlandı: iki sanatçı ve “audio twin”. Bize hiçbir şey gelmez, bir site senden ancak birini açtığında haberdar olur.',
+    search: (n: string): string => `${n} üzerinde ikizini ara`,
+    communities: (c: string): string => `${c} toplulukları`,
   },
   // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
   front: {

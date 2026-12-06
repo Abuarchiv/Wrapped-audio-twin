@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../client/api.ts';
+import type { Field } from '../client/field.ts';
 import { FINALE_ONE, dropScene, finaleScene, homeScene, introScene, readingScene } from '../client/scenes.ts';
 import { useApp } from './app-context.ts';
 import { Words } from './CountUp.tsx';
@@ -82,7 +83,7 @@ export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
     <StageHeld value={over}>
       <div className="scrolly" ref={root}>
         <Moment
-          story="you" className="frame"
+          story="you" className="frame" carry
           scene={(s) => {
             if (!opened) { opened = true; stage.show(introScene(s), { snap: true }); }
             return homeScene(s, plateTop(root.current));
@@ -90,7 +91,7 @@ export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
         >
           <div className="plate" hidden={over}>
             <p className="kicker">{t.dropKicker}</p>
-            <Words className="say" text={t.dropTitle} />
+            <Words className="say" text={t.dropTitle} pair />
             <p className="sub">{t.r2s}</p>
           </div>
           <div className="frame-foot">
@@ -116,6 +117,15 @@ export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
   );
 }
 
+/**
+ * The bodies of the last screen belong to it: while it comes up they come up with it (standing where the screen will hold them,
+ * they lay on the check's button above it), and once it stops standing still they leave with it (left behind, the one body lay
+ * under the buttons below).
+ */
+function keepWith(field: Field, box: DOMRect): void {
+  field.offsetY = box.top > 0 ? -box.top : Math.max(0, innerHeight - box.bottom);
+}
+
 /** The last screen stays put while the page scrolls on: the scrolling moves the two bodies instead, until they are one. */
 function Finale({ children }: { children: ReactNode }) {
   const { t, stage } = useApp();
@@ -129,8 +139,7 @@ function Finale({ children }: { children: ReactNode }) {
     const follow = (): void => {
       const box = ref.current?.getBoundingClientRect();
       if (!box || box.top > innerHeight * 0.58) return;
-      // Once the last screen stops standing still, the one body leaves with it: it stayed behind and lay under the buttons.
-      stage.field.offsetY = Math.max(0, innerHeight - box.bottom);
+      keepWith(stage.field, box);
       // The invitation and the questions below it are text from top to bottom: the rings calm down to those of a reading page.
       // Only the rings change (and the pointer stops being a cell that would lie on the words), so the body keeps leaving with its
       // screen; scrolling back, the moment shows its own scene again.
@@ -152,7 +161,7 @@ function Finale({ children }: { children: ReactNode }) {
     // screen had already begun to leave, the body would stay behind on the line until the next scroll.
     const raf = requestAnimationFrame(() => {
       const box = ref.current?.getBoundingClientRect();
-      if (box) stage.field.offsetY = Math.max(0, innerHeight - box.bottom);
+      if (box) keepWith(stage.field, box);
     });
     if (one) {
       stage.field.beat(1.3);
@@ -163,10 +172,17 @@ function Finale({ children }: { children: ReactNode }) {
   return (
     <div className="finale" ref={ref}>
       {/* The line's top within the screen that stands still, which is its place in the window: on a short screen the bodies keep above it. */}
-      <Moment story={one ? 'match' : 'twin'} scene={(s) => finaleScene(s, progress.current, ref.current?.querySelector<HTMLElement>('.plate')?.offsetTop)} className="frame">
+      <Moment
+        story={one ? 'match' : 'twin'} className="frame"
+        scene={(s) => {
+          // The moment takes the stage while its screen is still coming up: the bodies come up with it from the next frame on.
+          requestAnimationFrame(() => { const box = ref.current?.getBoundingClientRect(); if (box) keepWith(stage.field, box); });
+          return finaleScene(s, progress.current, ref.current?.querySelector<HTMLElement>('.plate')?.offsetTop);
+        }}
+      >
         {/* Keyed, so the line arrives again when the two have become one. */}
         <div className="plate" key={String(one)}>
-          <Words className="say" text={one ? t.r5 : t.r4} />
+          <Words className="say" text={one ? t.r5 : t.r4} pair />
           {/* Before the two meet: what happens when nobody is one's twin. */}
           <p className="sub">{one ? t.r5s : t.dropNoTwin}</p>
         </div>

@@ -21,7 +21,6 @@ import { Candidates } from './Candidates.tsx';
 import { Elsewhere } from './Elsewhere.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
-import { KeyLink } from './KeyLink.tsx';
 import { Notify } from './Notify.tsx';
 import { People } from './People.tsx';
 import { PosterCard, usePosterOffer } from './PosterPreview.tsx';
@@ -199,6 +198,7 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
         data={data} onReplay={play}
         onStatus={(status) => { setStatus(status); playIfDue({ ...data, status }); }}
         onEmail={(email, weekly) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', weekly: weekly ?? data.weekly, entry: { ...data.entry, email } } })}
+        onWeekly={(weekly) => setLoaded({ kind: 'ready', data: { ...data, weekly } })}
         onRefresh={refresh} checking={checking} refreshNote={checking ? t.checkingSearch : refreshProblem}
         onChat={setChat} news={news}
       />
@@ -234,8 +234,8 @@ function Failed({ tab, message, checking, onRetry }: { tab: HomeView; message: s
   const { t } = useApp();
   const titleRef = useTitleFocus();
   usePlainScene();
-  // Named for the view that was asked for: People and Messages are not "My search".
-  const title = tab === 'people' ? t.tabPeople : tab === 'messages' ? t.tabMessages : t.mine;
+  // Named for the view that was asked for, as the tabs and the window's title name it.
+  const title = tab === 'people' ? t.tabPeople : tab === 'messages' ? t.tabMessages : tab === 'card' ? t.manage : t.tabTwin;
   return (
     <>
       <HomeTabs tab={tab} data={null} />
@@ -268,6 +268,8 @@ interface OverviewProps {
   onChat(pair: string): void;
   /** An address for notifications was just stored. */
   onEmail(email: string, weekly?: boolean): void;
+  /** The weekly note was switched; `weekly` is what the server holds now. */
+  onWeekly(weekly: boolean): void;
   /** Asks the server again. */
   onRefresh(): void;
   checking: boolean;
@@ -277,12 +279,15 @@ interface OverviewProps {
   news: NewsResponse | null;
 }
 
-function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checking, refreshNote, news }: OverviewProps) {
+function Overview({ data, onStatus, onReplay, onChat, onEmail, onWeekly, onRefresh, checking, refreshNote, news }: OverviewProps) {
   const { t, stage, layout, locale } = useApp();
   const { entry, status } = data;
   const links = byStage(status.links);
   const first = links[0];
   const searchStage: SearchStage = first ? stageOf(first) : 0;
+  // Nobody found yet: only then does the page help to be found (the card to post, other places to look, the odds, the distance).
+  // Once a twin is found, the page is about that twin.
+  const alone = searchStage === 0;
   const duo = useRef<HTMLDivElement>(null);
   const titleRef = useTitleFocus();
   // While a decision is on its way to the server, nothing else may be decided or reloaded.
@@ -292,8 +297,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
 
   // An address that has not answered its confirmation mail yet: it can be sent again or changed on this page.
   const pending = data.mail === 'asked' ? entry.email : null;
-  const wantsPoster = searchStage < 3;
-  const offer = usePosterOffer(wantsPoster ? entry.claim : undefined);
+  const offer = usePosterOffer(alone ? entry.claim : undefined);
 
   // A look that is under way shows in the cells: they fly apart among the waiting cards and gather again.
   const searching = checking;
@@ -320,10 +324,10 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   const lede = fresh || (searchStage === 0 && !asking ? t.openText : '');
   // The connection card is the one both twins see alike. A card without it is hard to recognise, and finds no people.
   const needsLink = searchStage === 0 && entry.claim.link.artists.length < 2;
-  const share = wantsPoster && (
-    <section className={first ? 'panel share' : 'panel share first'} aria-label={first ? undefined : t.postCard} aria-labelledby={first ? 'inv' : undefined}>
-      <PosterCard offer={offer} bare={!first} />
-      <Invitation poster={offer.poster} bare={!first} claim={entry.claim} finders />
+  const share = alone && (
+    <section className="panel share first" aria-label={t.postCard}>
+      <PosterCard offer={offer} bare />
+      <Invitation poster={offer.poster} bare claim={entry.claim} finders />
       <Elsewhere claim={entry.claim} />
     </section>
   );
@@ -344,8 +348,12 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   // themselves, and that is lost by design when they say nothing: the line says so instead of "Your search is running" alone.
   const add = !first && !asking && searchStage === 0 && (away || !nextPiece(entry)) ? whatToAdd(entry) : null;
   const waiting = <>{hello}{ask}</>;
+  // What a mail can tell next: a twin showing up, the found twin's answer, or (once the twin said yes, the chat being one yes
+  // away, or open) a message. A found twin who already said yes waits for the person: their answer is the next step, not a mail.
+  const answerIsMine = first != null && !first.connected && first.them.confirm === 1;
+  const mailAbout = !first ? 'twin' : first.connected || answerIsMine ? 'chat' : 'answer';
   // The private comparison is for two people who found each other somewhere else: one sentence, right below what waits.
-  const way = searchStage < 3 && (
+  const way = alone && (
     <>
       <p className="quiet way" data-compare-way>{t.standCompare} <a className="textlink" href="#/compare">{t.cmpNav}</a></p>
       <p className="quiet way" data-taste-way>{t.tasteWay} <a className="textlink" href="#/compare/taste">{t.tasteNav}</a></p>
@@ -367,29 +375,25 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       {add && (
         <p className="quiet way" data-add={add}>{t.honest[add]} <a className="textlink" href="#/edit">{t.honest.add}</a></p>
       )}
-      {!first && way}
+      {way}
       {/* While nobody is found, the card to post is the one thing to do here. */}
-      {!first && share}
+      {share}
       {needsLink && <div className="callout" data-need-link><p>{t.qNeedLink}</p><a className="textlink" href="#/edit">{t.qAddLink}</a></div>}
       {links.map((l, i) => l.connected
         ? <Connected key={l.pair} link={l} entry={entry} showTitle={i > 0} unread={data.unread[l.pair] ?? 0} total={status.search.entries} onChat={() => onChat(l.pair)} onReplay={() => onReplay(l)} />
         : <LinkCard key={l.pair} link={l} showTitle={i > 0} ownClaim={entry.claim} alias={entry.alias} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} onReplay={() => onReplay(l)} />)}
       {first && waiting}
-      {first && way}
-      {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
-      {searchStage === 3 && <Notify stored={data.mail != null} pending={pending} weekly={data.weekly} onStored={onEmail} about="chat" />}
       {/* While nobody is found there is something to read: how the search stands, and what to do about the odds. */}
-      {searchStage < 3 && <PulseGlance />}
-      {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
-      {/* A found twin who has not said yes yet: the mail is about that answer, not about a twin showing up. */}
-      {wantsPoster && <Notify stored={data.mail != null} pending={pending} weekly={data.weekly} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
-      {first && share}
+      {alone && <PulseGlance />}
+      {/* The address is left, confirmed, corrected and its weekly note switched here, the one place for it. While a found twin's
+          yes waits for the person's own, the next step is theirs: no new address is asked for then, a given one stays manageable. */}
+      {(!answerIsMine || data.mail != null) && <Notify stored={data.mail != null} pending={pending} weekly={data.weekly} onStored={onEmail} onWeekly={onWeekly} address={entry.email} about={mailAbout} />}
       {/* A picture to post that needs no twin: how far away the two places on the card are. */}
-      {searchStage < 3 && <FarShare entry={entry} />}
+      {alone && <FarShare entry={entry} />}
       {/* How long the card lives, in one line: people who wait for a twin come back, and a visit is what keeps the card. */}
       <p className="hint" data-keep>{t.keepLine}</p>
-      {/* The only way back from another browser or device, so it is always at hand and not behind a menu. */}
-      <KeyLink />
+      {/* The private link itself is shown where the card is saved and kept on the card's tab; here one line leads there. */}
+      <p className="hint" data-key-where>{t.keyWhere} <a className="textlink" href="#/card">{t.otherDevice}</a></p>
     </section>
   );
 }
@@ -447,17 +451,16 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
   };
   const title = titleOf(link, t);
   const summary = clueSummary(link, ownClaim, t, locale);
+  // What went wrong with a decision is said next to the buttons that made it.
+  const live = <p className="status-live" aria-live="polite">{status}</p>;
   return (
-    <article className="link-card" aria-label={title}>
+    <article className="link-card decide" aria-label={title}>
       {showTitle && <h2>{title}</h2>}
-      {/* Checking the facts is for deciding. Once this person said yes, only the wait is left; the story still replays them. */}
-      {link.me.confirm !== 1 && <p className="quiet">{introOf(link, t)}</p>}
-      {link.me.confirm !== 1 && summary && <p className="quiet" data-summary>{summary}</p>}
-      {/* The question comes before the evidence: with eleven rows above it, the answer sat two screens down on a phone. */}
+      {/* The question comes first, its two buttons right under it: on a phone they are on the first screen, above the tab bar.
+          Who has said yes, what the card says and the evidence follow. Once this person said yes, only the wait is left; the
+          story still replays the facts. */}
       {link.me.confirm == null ? (
         <>
-          {link.contradictions > 0 && <p className="callout">{t.contradiction}</p>}
-          <TwinPair t={t} me={alias} twin={null} meOpen={false} twinOpen={link.them.open} small />
           <p className="quiet">{link.them.open ? t.cn.text : t.cn.first}</p>
           <div className="row">
             {/* One tap, as in the story: the button itself says that it opens a chat. */}
@@ -465,7 +468,12 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
             {/* Saying no is final, so it takes a second click. */}
             <button type="button" className="btn-line btn-danger" data-no disabled={busy} onClick={() => (noArmed ? decide(false, false) : setNoArmed(true))}>{noArmed ? t.noSure : t.no}</button>
           </div>
+          {live}
           <p className="hint">{t.cn.foot}</p>
+          {link.contradictions > 0 && <p className="callout">{t.contradiction}</p>}
+          <TwinPair t={t} me={alias} twin={null} meOpen={false} twinOpen={link.them.open} small />
+          <p className="quiet">{introOf(link, t)}</p>
+          {summary && <p className="quiet" data-summary>{summary}</p>}
         </>
       ) : link.me.share ? (
         <>
@@ -477,14 +485,15 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
               <button type="button" className="btn-line btn-danger" data-take-back disabled={busy} onClick={() => (noArmed ? decide(false, false) : setNoArmed(true))}>{noArmed ? t.noSure : t.advanceBack}</button>
             </div>
           )}
+          {live}
         </>
       ) : (
         <>
           <p className="quiet">{yesWithoutChatText(link, t)}</p>
           {!link.me.share && <div className="row"><button type="button" className="btn" data-sharenow disabled={busy} onClick={() => decide(true, true)}>{t.shareNow}</button></div>}
+          {live}
         </>
       )}
-      <p className="status-live" aria-live="polite">{status}</p>
       {link.me.confirm !== 1 && (
         <>
           <FactList rows={linkRows(link, ownClaim, t, locale)} />

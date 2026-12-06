@@ -132,7 +132,7 @@ export function Surer({ entry, onSaved, onAway }: { entry: Entry; onSaved(): voi
       <p className="surer-kicker">{text.head}</p>
       {/* Always here, so that the line is a change of a live region and not a new element: that is what gets read out. */}
       <p className="hint surer-done" role="status">{done.length > 0 ? text.done : ''}</p>
-      <h2 className="say" id="surer-q" tabIndex={-1} ref={heading}>{question}</h2>
+      <h2 className="say part-title" id="surer-q" tabIndex={-1} ref={heading}>{question}</h2>
       <form className="surer-form" noValidate onSubmit={(e) => void save(e)}>
         {piece.id === 'country' && <SelectField {...bind('self.country')} label={question} options={countries} empty={t.chooseCountry} optional={false} hint={t.myCountryHint} />}
         {piece.id === 'place' && (

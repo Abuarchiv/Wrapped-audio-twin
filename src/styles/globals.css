@@ -499,6 +499,11 @@ main[data-view='story'] ~ .legal, main:has(> .story) ~ .legal { display: none; }
 .guide .row { margin-top: 1.6rem; }
 .guide .title { max-width: 15em; margin-bottom: 1.4rem; font-size: clamp(1.7rem, 1.2rem + 2vw, 2.6rem); line-height: 1.06; }
 .guide h2 { margin-top: 2.6rem; font-size: 1.22rem; }
+/* The other guides, at the end: set apart from the last answer by air and a line, one link per item, no bullets and no dots between them. */
+.guide .more { margin-top: 2.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.guide .more ul { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.95rem; line-height: 1.35; margin: 0; padding: 0; list-style: none; }
+.guide .more li { max-width: none; padding: 0; }
+.guide .more .textlink { display: inline-block; padding: 0.25rem 0; } /* 24 px high at least: a target of its own (WCAG 2.5.8) */
 /* Steps are counted in the numeral voice. */
 .guide ol { gap: 0; padding-left: 0; list-style: none; counter-reset: step; margin: 1rem 0 1.4rem; }
 .guide ol > li { position: relative; max-width: none; padding: 0.95rem 0 0.95rem 3.6rem; border-top: 1px solid var(--line); counter-increment: step; }
@@ -1381,6 +1386,8 @@ html[data-app] body::after {
 .guide .invite { margin-top: 2.4rem; }
 .invite-say { margin: 0 0 0.4rem; color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 128%; font-size: 1.22rem; line-height: 1.25; }
 .guide .invite .row { margin-top: 0; }
+/* In a guide the invitation's words stand flush left, so its links do too. */
+.guide .invite .nets { justify-content: flex-start; }
 
 /* ---------- Large text on a narrow screen: what the first screen, the bar and the invitation were built without #153's fixes ---------- */
 /* A grid track is as wide as its widest word unless told it may shrink, and so is a grid item: at 200% text the headline, the row with

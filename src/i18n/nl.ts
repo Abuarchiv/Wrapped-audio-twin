@@ -39,6 +39,8 @@ export const nl: Messages = {
   pulse: (n) => n === 0 ? 'Er wacht nog niemand. Wees de eerste kaart.' : n === 1 ? 'kaart wacht nu op zijn twin.' : 'kaarten wachten nu op hun twin.',
   exNear: 'Je audio twin zit in de buurt van',
   builtBy: 'Gemaakt door',
+  moreGuides: 'Meer gidsen',
+  newsroomSays: 'De aankondiging van Spotify staat in de Spotify Newsroom.',
 
   stepOf: (i, n) => `Stap ${i} van ${n}`,
   back: 'Terug',

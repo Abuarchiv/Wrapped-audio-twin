@@ -35,6 +35,8 @@ export const de: Messages = {
   pulse: (n) => n === 0 ? 'Noch wartet niemand. Sei die erste Karte.' : n === 1 ? 'Karte wartet gerade auf ihren Twin.' : 'Karten warten gerade auf ihren Twin.',
   exNear: 'Dein Audio Twin ist in der Nähe von',
   builtBy: 'Entwickelt von',
+  moreGuides: 'Weitere Ratgeber',
+  newsroomSays: 'Spotifys Ankündigung steht im Spotify Newsroom.',
 
   stepOf: (i, n) => `Schritt ${i} von ${n}`,
   back: 'Zurück',

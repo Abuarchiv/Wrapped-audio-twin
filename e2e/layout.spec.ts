@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { tasteLink } from '../src/client/compare.ts';
+import { MATCH } from '../src/content/guides/match.ts';
 import { pairCells, shots } from '../src/client/scenes.ts';
 import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, homePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
@@ -1074,5 +1075,41 @@ test('the chat box has one ring: the typed text has no halo of its own and the s
   const look = await input.evaluate((el) => { const send = document.querySelector('[data-chat-send]')!.getBoundingClientRect(), box = el.getBoundingClientRect(); return { shadow: getComputedStyle(el).boxShadow, room: send.left - box.right }; });
   expect(look.shadow, 'no halo inside the ring').toBe('none');
   expect(look.room, 'the arrow is beside the text, not on it').toBeGreaterThanOrEqual(4);
+  await context.close();
+});
+
+test('a guide ends calmly: the other guides as one list without loose dots, one start button, the invitation flush left; the comparison is a few screens on a phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  for (const path of ['/de/audio-twin/', '/audio-twin-match/', '/de/audio-twin-finders-compared/', '/contact-audio-twin/']) {
+    await page.goto(path);
+    const more = page.locator('article nav.more');
+    await expect(more, path).toHaveCount(1);
+    // Text between the links (a "·") would end or start a wrapped line on its own.
+    const loose = await more.evaluate((nav) => {
+      const walker = document.createTreeWalker(nav, NodeFilter.SHOW_TEXT), found: string[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement?.closest('a') && node.textContent?.trim()) found.push(node.textContent);
+      return found;
+    });
+    expect(loose, `${path}: nothing but links in the list`).toEqual([]);
+    await expect(more.locator('a[href$="/audio-twin/"]'), `${path}: "How it works" is in the footer, not here too`).toHaveCount(0);
+    const apart = await more.evaluate((nav) => nav.getBoundingClientRect().top - (nav.previousElementSibling?.getBoundingClientRect().bottom ?? 0));
+    expect(apart, `${path}: the list is set apart from the last answer`).toBeGreaterThanOrEqual(32);
+    // After the list: one start button, then the invitation, whose links stand under its left-aligned words.
+    await expect(page.locator('article nav.more ~ .row a.btn[href$="#/add"]'), path).toHaveCount(1);
+    await expect(page.locator('article nav.more ~ [data-share-end]'), path).toHaveCount(1);
+    const [say, net] = await Promise.all([page.locator('[data-share-end] .invite-say').boundingBox(), page.locator('[data-share-end] a[data-net]').first().boundingBox()]);
+    expect(Math.abs(net!.x - say!.x), `${path}: the share links start where the words do`).toBeLessThanOrEqual(1);
+  }
+  // The comparison: one start button in all (none halfway right above it), and short enough to read on a phone.
+  await page.goto('/de/audio-twin-finders-compared/');
+  await expect(page.locator('article a.btn[href$="#/add"]')).toHaveCount(1);
+  // With every site open it was 13,254 px. Now the 24 sites take about one screen and the page is its prose: some 4,200 px.
+  expect((await page.locator('.finders-list').boundingBox())!.height, 'a line per site').toBeLessThan(1.5 * 844);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight), 'a few screens, not 13,000 px').toBeLessThan(6 * 844);
+  // The match guide: "Which clues to enter" opens the checklist, and the lede ends in a sentence.
+  await page.goto('/audio-twin-match/');
+  await expect(page.locator('article a', { hasText: MATCH.en.next })).toHaveAttribute('href', '/audio-twin-card-checklist/');
+  await expect(page.locator('article > p.quiet').first()).toContainText(MESSAGES.en.newsroomSays);
   await context.close();
 });

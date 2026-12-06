@@ -205,9 +205,10 @@ test('the cursor is never dropped on the page: after saving, after "Add it" and 
   const status = page.locator('[data-surer] [role="status"]');
   await expect(status, 'the live region is there before anything is said in it').toHaveCount(1);
   await expect(status).toHaveText('');
-  await page.selectOption('[data-surer="country"] select', 'DE');
+  // A card that only names the twin is asked for the twin's age first (#140's order, kept by #159): that is the piece answered here.
+  await page.fill('#f-claim-age', '31');
   await page.click('[data-surer] button[type="submit"]');
-  await expect(page.locator('[data-surer="age"]')).toBeVisible();
+  await expect(page.locator('[data-surer="twinSign"]')).toBeVisible();
   await expect(page.locator('#surer-q'), 'the next question has the cursor').toBeFocused();
   await expect(status, 'the same element now says what happened').toHaveText(en.sr.done);
   await page.click('[data-surer-skip]');

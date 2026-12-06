@@ -16,6 +16,8 @@ export function People({ onChat, onMutual }: { onChat(pair: string): void; onMut
   const search = (e: FormEvent<HTMLFormElement>): void => { e.preventDefault(); setQ(String(new FormData(e.currentTarget).get('q') ?? '').trim()); };
   return (
     <>
+      {/* The feed takes the keyboard (the arrow keys move it), so the heading is there to be found, not focused. */}
+      <h1 className="sr">{t.tabPeople}</h1>
       <PeopleFeed q={q} tabs onArtists={setArtists} onChat={onChat} onMutual={onMutual} />
       <button type="button" className="lens feed-lens" data-search-toggle aria-label={t.pplSearch} aria-expanded={searching} onClick={() => { setSearching((on) => !on); if (searching) setQ(''); }}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>

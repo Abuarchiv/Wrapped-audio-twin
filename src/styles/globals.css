@@ -929,7 +929,8 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .feed { position: fixed; inset: 0; z-index: 1; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
 .feed::-webkit-scrollbar { display: none; }
 .feed:focus-visible { box-shadow: inset 0 0 0 2px var(--story); }
-.screen { position: relative; box-sizing: border-box; min-height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; isolation: isolate; display: grid; place-items: center; background: var(--stage); }
+/* One column no wider than the screen, whatever its content would like. */
+.screen { position: relative; box-sizing: border-box; min-height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: var(--stage); }
 .screen.tall { place-items: start center; overflow: visible; }
 .aura { position: absolute; inset: -30%; z-index: -1; pointer-events: none; filter: blur(7px); opacity: 0.85; animation: aura-breathe 9s ease-in-out infinite alternate; background:
   radial-gradient(closest-side at 50% 42%, color-mix(in srgb, var(--a) 55%, transparent), transparent 60%),
@@ -949,31 +950,36 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .cell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 @keyframes cell-morph { 50% { border-radius: 56% 44% 42% 58% / 44% 58% 42% 56%; } 100% { border-radius: 42% 58% 50% 50% / 58% 42% 58% 42%; } }
 
-.person { display: grid; grid-template-rows: 1fr auto; width: min(32rem, 100%); height: 100svh; box-sizing: border-box; padding: 4.6rem 1.4rem 6.6rem; }
-.hero { position: relative; display: grid; place-items: center; }
-.who { display: grid; gap: 0.5rem; padding-right: 4.6rem; justify-items: start; text-align: left; }
+/* The picture takes what the lines about the person leave of the screen, so on a short phone it shrinks instead of
+   running into them. Picture and lines keep clear of the rail on the right (`--rail`). */
+.person { --rail: 4.6rem; display: grid; grid-template-rows: minmax(0, 1fr) auto; width: min(32rem, 100%); height: 100svh; box-sizing: border-box; padding: 4.6rem 1.4rem 6.6rem; }
+.hero { position: relative; display: grid; place-items: center; margin-right: var(--rail); container-type: size; }
+.hero .cell { --fit: min(var(--s), 72cqh, 72cqw); width: var(--fit); height: var(--fit); }
+.hero .cell b { font-size: calc(var(--fit) * 0.36); }
+.who { display: grid; gap: 0.5rem; padding-right: var(--rail); justify-items: start; text-align: left; }
 .reason { color: var(--t, var(--a)); font-weight: 600; font-size: 0.95rem; opacity: 0; transform: translateY(8px); transition: 0.6s var(--ease) 0.1s; }
-.name { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: 2.1rem; line-height: 1; color: var(--ink); }
+.name { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: clamp(1.6rem, 8.5vw, 2.1rem); line-height: 1; color: var(--ink); overflow-wrap: anywhere; }
 .name a { color: inherit; text-decoration: none; }
-.name small { margin-left: 0.4rem; font-family: var(--text); font-weight: 500; font-size: 1.1rem; color: var(--dim); }
+.name small { font-family: var(--text); font-weight: 500; font-size: 1.1rem; color: var(--dim); }
 .place { color: var(--dim); font-size: 0.92rem; }
 .fshared { margin-top: 0.6rem; display: grid; gap: 2px; justify-items: start; width: auto; text-align: left; overflow-wrap: anywhere; }
-.fshared span { display: block; font-family: var(--display); font-weight: 800; font-stretch: 62%; font-style: oblique 10deg; text-transform: uppercase; font-size: clamp(2.3rem, 11vw, 3.1rem); line-height: 0.92; letter-spacing: -0.01em; color: var(--ink); opacity: 0; transform: translateX(-24px) skewX(-8deg); transition: 0.7s var(--ease); }
+.fshared span { display: block; font-family: var(--display); font-weight: 800; font-stretch: 62%; font-style: oblique 10deg; text-transform: uppercase; font-size: clamp(1.6rem, min(11vw, 5svh), 3.1rem); line-height: 0.92; letter-spacing: -0.01em; color: var(--ink); opacity: 0; transform: translateX(-24px) skewX(-8deg); transition: 0.7s var(--ease); }
 .fshared span:nth-child(even) { color: var(--t, var(--a)); }
 .fshared .with { font-family: var(--text); font-style: normal; font-weight: 600; font-stretch: 100%; text-transform: none; font-size: 0.85rem; color: var(--dim); letter-spacing: 0; margin-bottom: 4px; opacity: 1; transform: none; }
 .here .reason, .here .fshared span { opacity: 1; transform: none; }
 .here .fshared span:nth-child(3) { transition-delay: 0.25s; } .here .fshared span:nth-child(4) { transition-delay: 0.45s; } .here .fshared span:nth-child(5) { transition-delay: 0.65s; } .here .fshared span:nth-child(6) { transition-delay: 0.85s; }
 
 /* Said hi to you: a ring of light runs around their cell. */
-.waved .hero::before { content: ''; position: absolute; width: 230px; height: 230px; border-radius: 50%; filter: blur(1px); animation: foil-spin 3s linear infinite;
+.waved .hero::before { content: ''; position: absolute; width: min(230px, 98cqh, 98cqw); height: min(230px, 98cqh, 98cqw); border-radius: 50%; filter: blur(1px); animation: foil-spin 3s linear infinite;
   background: conic-gradient(from 210deg at 50% 50%, #ccfcfc, #b4ccfc, #9c9cfc, #e4849c, #cded74, #ccfcfc);
   -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 90% 100%); mask: radial-gradient(closest-side, transparent 88%, #000 90% 100%); }
 @keyframes foil-spin { to { transform: rotate(1turn); } }
-.waved-note { position: absolute; top: 4.7rem; left: 0; right: 0; text-align: center; font-family: var(--display); font-weight: 800; font-stretch: 110%; font-size: 1rem; color: var(--ice); }
+.waved-note { font-family: var(--display); font-weight: 800; font-stretch: 110%; font-size: 1rem; color: var(--ice); }
 
-/* The rail on the right: hi (press and hold, or tap), turn the card, more. */
-.rail { position: absolute; right: 0.9rem; bottom: 6.8rem; z-index: 3; display: grid; gap: 1.1rem; justify-items: center; }
-.rail-btn { display: grid; justify-items: center; gap: 5px; border: 0; background: none; font: inherit; font-size: 0.74rem; font-weight: 600; color: var(--dim); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* The rail on the right: hi (press and hold, or tap), turn the card, more. It stands at the right edge of the person's
+   column (32rem), not of a wide screen, and is never wider than the room the column leaves it (5rem, labels wrap). */
+.rail { position: absolute; right: max(0.9rem, calc(50% - 16rem + 0.9rem)); bottom: 6.8rem; z-index: 3; display: grid; gap: 1.1rem; justify-items: center; width: 5rem; }
+.rail-btn { display: grid; justify-items: center; gap: 5px; max-width: 100%; border: 0; background: none; font: inherit; font-size: 0.74rem; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; color: var(--dim); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .rail-btn:disabled { cursor: default; opacity: 1; }
 .disc { position: relative; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: #ffffff14; backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px #ffffff22; color: var(--ink); }
 .disc svg { width: 1.6rem; height: 1.6rem; }
@@ -997,7 +1003,9 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 @starting-style { .melt .cell:first-child { transform: translateX(-120px) rotate(-20deg); } .melt .cell:nth-child(2) { transform: translateX(120px) rotate(20deg); } }
 .melt h2 { font-family: var(--display); font-weight: 900; font-stretch: 115%; font-size: 1.9rem; line-height: 1.02; color: var(--t, var(--a)); }
 .melt p { color: var(--dim); max-width: 18rem; margin: 0.6rem auto 0; }
-.melt .row { display: flex; gap: 0.6rem; justify-content: center; margin-top: 1.4rem; }
+.melt .row { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 1.4rem; }
+/* On a phone the tab bar covers the bottom of the screen: the moment's buttons stay above it. */
+@media (max-width: 699px) { .with-tabs .melt { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); } }
 .fpill { padding: 0.9rem 1.4rem; border: 0; border-radius: 999px; background: #fff; color: #111; font: inherit; font-weight: 700; cursor: pointer; }
 .fpill.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px #ffffff3a; }
 

@@ -17,10 +17,14 @@ import { MoreMenu, twinRows } from './Profile.tsx';
 /** The first word of a name: how people are greeted. */
 export const firstName = (alias: string | null, fallback: string): string => (alias ?? '').trim().split(/\s+/)[0] || fallback;
 
-/** Why this person is on the screen, in one line: the strongest thing you share (that they said hi has its own note). */
+/**
+ * Why this person is on the screen, in one line: how much music you share, else the strongest other thing (that they
+ * said hi has its own note). A count, not a name: their screen lists the names right below, and the rows of the top
+ * list would all read the same where everybody shares the same first artist.
+ */
 export function reasonLine(p: Person, t: Messages): string {
-  const first = p.sharedArtists[0] ?? p.sharedGenres[0];
-  if (first) return t.pplRowArtist(first);
+  if (p.sharedArtists.length) return t.pplWhy.artists(p.sharedArtists.length);
+  if (p.sharedGenres.length) return t.pplWhy.genres(p.sharedGenres.length);
   switch (p.reasons[0]) {
     case 'city': return t.pplRowCity;
     case 'country': return t.pplRowCountry;
@@ -339,17 +343,20 @@ function PersonScreen({ person: p, rank, listed, locked, busy, moment, onHi, onC
   return (
     <section className={waved ? 'screen waved' : 'screen'} data-person={p.pair} style={auraStyle(p.pair)}>
       <div className="aura" />
-      {waved && <p className="waved-note" data-waved>{t.pplHiThem}</p>}
       <div className="person">
         <div className="hero">
           {rank > 0 && <p className="rank" data-rank aria-label={t.topPlace(rank)}>#{rank}</p>}
           <Cell letter={[...name][0]?.toLocaleUpperCase() ?? '?'} photo={p.photo} size={170} a={a} />
         </div>
         <div className="who">
-          <p className="reason" data-reason>{reasonLine(p, t)}</p>
+          {/* With the name, not over the picture: there it ran into the rank and, on a short screen, into the ring. */}
+          {waved && <p className="waved-note" data-waved>{t.pplHiThem}</p>}
+          {/* The names you share follow below; the line would only say the first of them again. */}
+          {both.length === 0 && <p className="reason" data-reason>{reasonLine(p, t)}</p>}
           <h2 className="name">
             {listed ? <a href={`#/p/${p.pair}`} data-open>{name}</a> : <span>{name}</span>}
-            {p.age != null && <small>{p.age}</small>}
+            {/* A space, so that a long name can leave the age to the next line instead of widening the screen. */}
+            {p.age != null && <>{' '}<small>{p.age}</small></>}
           </h2>
           {place && <p className="place">{place}</p>}
           {both.length > 0 && (

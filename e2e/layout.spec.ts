@@ -1138,6 +1138,32 @@ async function peopleAround(request: APIRequestContext): Promise<{ key: string }
   return { key: viewer };
 }
 
+/** What lies on top of what on the person screens, and what sticks out of its column. */
+const feedProblems = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const out: string[] = [];
+  const meets = (a: DOMRect | null | undefined, b: DOMRect | null | undefined): boolean => Boolean(a && b && a.width && b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+  for (const screen of document.querySelectorAll('[data-person]')) {
+    const name = screen.querySelector('.name a, .name span')?.textContent ?? '?';
+    const box = (selector: string): DOMRect | undefined => screen.querySelector(selector)?.getBoundingClientRect();
+    const person = box('.person'), rail = box('.rail'), cell = box('.hero .cell');
+    // The lines themselves: the block about them keeps the rail's strip free as padding.
+    const lines = [...screen.querySelectorAll('.who > *')].map((el) => el.getBoundingClientRect());
+    // The ring of light is the hero's ::before, centred on the hero.
+    const hero = screen.querySelector('.hero'), ringSize = hero && screen.classList.contains('waved') ? parseFloat(getComputedStyle(hero, '::before').width) : 0;
+    const centre = hero?.getBoundingClientRect();
+    const ring = centre && ringSize ? new DOMRect(centre.left + centre.width / 2 - ringSize / 2, centre.top + centre.height / 2 - ringSize / 2, ringSize, ringSize) : undefined;
+    if (person && person.width > innerWidth + 1) out.push(`${name}: the column is ${Math.round(person.width)} wide`);
+    if (person && rail && (rail.left < person.left - 1 || rail.right > person.right + 1)) out.push(`${name}: the rail (${Math.round(rail.left)}-${Math.round(rail.right)}) is outside the column (${Math.round(person.left)}-${Math.round(person.right)})`);
+    if (meets(cell, rail)) out.push(`${name}: the picture is under the rail`);
+    if (meets(ring, rail)) out.push(`${name}: the ring is under the rail`);
+    if (lines.some((line) => meets(ring, line) || meets(cell, line))) out.push(`${name}: the picture runs into the lines below it`);
+    if (lines.some((line) => meets(line, rail))) out.push(`${name}: the lines run under the rail`);
+    if (meets(box('[data-waved]'), box('[data-rank]'))) out.push(`${name}: "said hi" on the rank`);
+    if (screen.querySelector('[data-shared]') && screen.querySelector('[data-reason]')) out.push(`${name}: a reason line above the shared names repeats them`);
+  }
+  return out;
+});
+
 test('saying hi back in People keeps the person where they were: "You both said hi" is on the screen and has the keyboard @phone', async ({ browser, request }) => {
   const { key } = await peopleAround(request);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
@@ -1159,6 +1185,43 @@ test('saying hi back in People keeps the person where they were: "You both said 
   await context.close();
 });
 
+test('on the narrowest phone the People feed stays inside the screen and nothing lies on anything: picture, ring, rail, lines', async ({ browser, request }) => {
+  const { key } = await peopleAround(request);
+  for (const locale of ['en', 'de', 'tr'] as const) {
+    const context = await browser.newContext({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`${locale === 'en' ? '' : `/${locale}`}/#/me?k=${key}`);
+    await page.click('.tabs [data-tab="people"]');
+    await expect(page.locator('[data-person]').first().locator('[data-waved]')).toBeVisible();
+    await expect(page.locator('main h1.sr'), 'a heading for screen readers').toHaveText(MESSAGES[locale].tabPeople);
+    await expect(page.locator('[data-feed]'), 'the feed keeps the keyboard').toBeFocused();
+    expect(await feedProblems(page), locale).toEqual([]);
+    expect(await pastRightEdge(page), locale).toEqual([]);
+    await context.close();
+  }
+});
+
+test('on a wide screen the rail stands at the edge of the person\'s column, a profile keeps the tabs, and its shared artists are chips, not bars', async ({ browser, request }) => {
+  const { key } = await peopleAround(request);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await page.click('.tabs [data-tab="people"]');
+  await expect(page.locator('[data-person]').first().locator('[data-waved]')).toBeVisible();
+  expect(await feedProblems(page)).toEqual([]);
+  // In the top list a row says how much is shared, not the same artist as every other row.
+  await expect(page.locator('[data-top-row]').first()).toContainText(MESSAGES.en.pplWhy.artists(3));
+  await page.locator('a[href^="#/p/"]', { hasText: 'Mira' }).first().click();
+  await expect(page.locator('[data-profile]')).toBeVisible();
+  await expect(page.locator('.tabs [data-tab="people"]'), 'the tab bar stays, People is where one is').toHaveAttribute('aria-current', 'page');
+  const chips = await page.locator('[data-artists]').evaluate((list) => ({ list: list.getBoundingClientRect().width, shared: [...list.querySelectorAll('li.chip-shared')].map((li) => li.getBoundingClientRect().width) }));
+  expect(chips.shared).toHaveLength(3);
+  for (const width of chips.shared) expect(width, 'a shared artist is a chip').toBeLessThan(chips.list / 2);
+  const match = await page.locator('[data-match]').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(match, 'the sentence on why you fit is a sentence, not a headline').toBeLessThanOrEqual(30.5);
+  await expect(page.locator('[data-back]')).toHaveText(MESSAGES.en.profBack);
+  await context.close();
+});
 
 test('the chat header names the twin\'s place in the reader\'s language', async ({ browser, request }) => {
   const { keyA } = await connectedPair(request);

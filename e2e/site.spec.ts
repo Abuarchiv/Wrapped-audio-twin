@@ -653,7 +653,7 @@ test('no twin: two people who share artists find each other in the People feed, 
   await expect(first).toHaveCount(1);
   await expect(first.locator('.name')).toContainText('Elif');
   await expect(first.locator('[data-shared] span:not(.with)')).toHaveText(['E2E Lantern', 'E2E Harbour']);
-  await expect(first.locator('[data-reason]')).toHaveText(en.pplRowArtist('E2E Lantern'));
+  await expect(first.locator('[data-reason]'), 'the shared names are listed: no line above them repeats the first').toHaveCount(0);
   await expect(first.locator('[data-open]'), 'no profile before showing oneself').toHaveCount(0);
   const gate = b.locator('[data-ask]');
   await expect(gate.locator('[data-ask-title]')).toHaveText(en.gateTitle);

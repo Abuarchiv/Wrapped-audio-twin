@@ -5,11 +5,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import type { CreateEntryResponse, MeResponse } from '../src/domain/types.ts';
+import { fromEntry, toPayload } from '../src/client/draft.ts';
+import { setText } from '../src/client/draft-fields.ts';
+import type { TextPath } from '../src/client/draft-fields.ts';
+import { nextPiece } from '../src/client/pieces.ts';
+import type { PieceId } from '../src/client/pieces.ts';
 import { createApi } from '../src/server/api.ts';
 import type { ApiResponse } from '../src/server/api.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { openStore, sqliteDriver } from '../src/server/store.ts';
+import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
+import { fileIndex } from './helpers/places.ts';
 
 const DAY = 86_400_000;
 const START = Date.UTC(2026, 11, 1, 12);
@@ -129,4 +136,48 @@ test('Weekly note x "No more emails": a note on its way that then fails does not
     await w.call('GET', '/api/health');
     assert.equal(w.weekly().length, 0, 'and nothing is sent to that address afterwards');
   } finally { await w.close(); }
+});
+
+// "Make the match surer": #140 asks the twin's age and star sign first (they make the shared link recognisable), #159 orders the
+// rest by the evidence each adds and adds the person's own city, #151 lets every answer be a save that does not use up the ten.
+test('Make the match surer x quick save x saves per hour: one order, the twin\'s age and sign first only while the card lacks them, and no answer uses up the ten changes', async () => {
+  const s = await startApi();
+  const { index } = fileIndex();
+  await index.loadAll();
+  try {
+    // What a person gets after typing a card on one screen: a city and two artists for the twin, nothing else.
+    const typed = { lang: 'en', consent: { adult: true, store: true }, self: { artists: [], genres: [], songs: [] }, claim: { place: { label: 'Oslo, Norway', lat: 59.91, lon: 10.75 }, link: { artists: ['Paper Orbit', 'Neon Heron'] } } };
+    const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', typed)).json.token;
+    const answer = (id: PieceId): [TextPath, string][] => ({
+      twinAge: [['claim.age', '31']], twinSign: [['claim.sign', 'virgo']], country: [['self.country', 'DE']],
+      place: [['self.place', index.suggest('Berlin', 'en')[0] ?? 'Berlin']], age: [['self.age', '33']], sign: [['self.sign', 'leo']],
+      joined: [['self.jm', '3'], ['self.jy', '2019']], twinJoined: [['claim.jm', '6'], ['claim.jy', '2020']],
+      artists: [['self.artists', 'Trueno']], listen: [['self.listen', 'evening']],
+    } as Record<PieceId, [TextPath, string][]>)[id];
+    const asked: PieceId[] = [], codes: number[] = [];
+    for (let guard = 0; guard < 20; guard++) {
+      const me = await s.call<MeResponse>('GET', '/api/me', undefined, token);
+      const piece = nextPiece(me.json.entry, []);
+      if (!piece) break;
+      asked.push(piece.id);
+      // As the component does it: the card as the server holds it now, with the one piece, saved whole.
+      let draft = fromEntry(me.json.entry);
+      for (const [path, value] of answer(piece.id)) draft = setText(draft, path, value);
+      await index.ensure(draft.claim.place, draft.self.place);
+      codes.push((await s.call('PUT', '/api/me', toPayload(draft, me.json.entry.lang, index), token)).code);
+    }
+    assert.deepEqual(asked, ['twinAge', 'twinSign', 'country', 'place', 'age', 'sign', 'joined', 'twinJoined', 'artists', 'listen']);
+    assert.deepEqual(codes, Array<number>(10).fill(200), 'every answer is a save that only fills what was empty');
+    // None of the ten answers used up the ten changes of a fact that is on the card.
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.entry;
+    assert.equal(me.self.place?.label?.startsWith('Berlin'), true, 'the own city came with its place');
+    const changes: number[] = [];
+    for (let i = 0; i < 11; i++) changes.push((await s.call('PUT', '/api/me', { ...toPayload(fromEntry(me), me.lang, index), self: { ...toPayload(fromEntry(me), me.lang, index).self, age: 40 + i } }, token)).code);
+    assert.deepEqual(changes, [...Array<number>(10).fill(200), 429], 'ten changes, the eleventh is refused');
+
+    // A card that already says its twin\'s age and star sign (from screenshots) is asked about the person first.
+    const shot = { ...typed, claim: { ...typed.claim, age: 31, sign: 'virgo' } };
+    const second = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...shot, claim: { ...shot.claim, link: { artists: ['Pale Anchor', 'Quiet Fox'] } } })).json.token;
+    assert.equal(nextPiece((await s.call<MeResponse>('GET', '/api/me', undefined, second)).json.entry, [])?.id, 'country');
+  } finally { await s.close(); }
 });

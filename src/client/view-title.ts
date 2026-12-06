@@ -14,9 +14,11 @@ export function viewTitle(view: View, t: Messages): string {
     case 'imprint': return t.imprint;
     case 'privacy': return t.privacy;
     case 'edit': case 'card': return t.manage;
-    case 'people': case 'profile': return `${t.tabPeople} · ${t.mine}`;
-    case 'messages': return `${t.tabMessages} · ${t.mine}`;
-    case 'me': case 'saved': return t.mine;
+    // The tabs of a search are named as the tab bar names them: one view, one name.
+    case 'people': case 'profile': return t.tabPeople;
+    case 'messages': return t.tabMessages;
+    case 'me': return t.tabTwin;
+    case 'saved': return t.mine;
     case 'mail': return '';
   }
 }

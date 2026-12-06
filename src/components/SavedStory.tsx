@@ -146,7 +146,7 @@ function NoTwinYet({ claim, people, mailStored, mailPending, onPeople, candidate
       <Elsewhere claim={claim} />
       {people > 0 ? (
         <div className="ask" data-ask-people>
-          <h2 className="say">{t.askPeople}</h2>
+          <h2 className="say part-title">{t.askPeople}</h2>
           <p className="hint">{t.askPeopleHint}</p>
           <div className="row">
             <button type="button" className="btn" data-people-yes disabled={busy} onClick={yes}>{t.askYes}</button>

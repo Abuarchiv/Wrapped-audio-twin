@@ -83,7 +83,6 @@ export const FINDERS: readonly Finder[] = [
 interface Words {
   head: [site: string, languages: string, account: string, screenshots: string, consent: string, ads: string, age: string, count: string];
   caption: string;
-  seen: string;
   english: string;
   languages: string;
   account: Record<Exclude<Account, 'notStated'>, string>;
@@ -105,7 +104,7 @@ const WORDS: Record<Locale, Words> = {
   en: {
     head: ['Site', 'Languages', 'Account or email', 'Screenshots', 'Both must agree before contact', 'Ads and paid extras', 'Minimum age it states', 'Count it states'],
     caption: 'Audio Twin finders as their own pages described them on {date}',
-    seen: 'Read {date}', english: 'English', languages: '{n} languages',
+    english: 'English', languages: '{n} languages',
     account: { none: 'No account', login: 'Login by email', optional: 'Account optional', noneSignin: 'No account; sign-in optional', signup: 'Sign-up with email, Google or Spotify', signupGoogle: 'Sign-up with email or Google', signupGoogleApple: 'Sign-up with email, Google or Apple', emailCode: 'Email link or code, no password', signinOptional: 'No login needed; Google sign-in optional' },
     email: { asked: 'email asked', optional: 'email optional', no: 'no email' },
     shots: { browser: 'Read in the browser, not uploaded', browserThenServer: 'Read in the browser; on a server if that fails', typed: 'Typed form; no screenshot upload seen', server: 'Uploaded and read on a server' },
@@ -121,7 +120,7 @@ const WORDS: Record<Locale, Words> = {
   de: {
     head: ['Seite', 'Sprachen', 'Konto oder E-Mail', 'Screenshots', 'Beide müssen vor dem Kontakt zustimmen', 'Werbung und bezahlte Extras', 'Genanntes Mindestalter', 'Genannte Zahl'],
     caption: 'Audio-Twin-Finder, wie ihre eigenen Seiten sie am {date} beschrieben haben',
-    seen: 'Gelesen am {date}', english: 'Englisch', languages: '{n} Sprachen',
+    english: 'Englisch', languages: '{n} Sprachen',
     account: { none: 'Kein Konto', login: 'Login per E-Mail', optional: 'Konto optional', noneSignin: 'Kein Konto; Anmeldung optional', signup: 'Anmeldung per E-Mail, Google oder Spotify', signupGoogle: 'Anmeldung per E-Mail oder Google', signupGoogleApple: 'Anmeldung per E-Mail, Google oder Apple', emailCode: 'E-Mail-Link oder Code, kein Passwort', signinOptional: 'Kein Login nötig; Google-Anmeldung optional' },
     email: { asked: 'E-Mail wird verlangt', optional: 'E-Mail optional', no: 'keine E-Mail' },
     shots: { browser: 'Im Browser gelesen, nicht hochgeladen', browserThenServer: 'Im Browser gelesen; auf einem Server, wenn das scheitert', typed: 'Tippformular; kein Screenshot-Upload gesehen', server: 'Hochgeladen und auf einem Server gelesen' },
@@ -137,7 +136,7 @@ const WORDS: Record<Locale, Words> = {
   es: {
     head: ['Web', 'Idiomas', 'Cuenta o correo', 'Capturas', 'Los dos deben aceptar antes del contacto', 'Anuncios y extras de pago', 'Edad mínima que indica', 'Cifra que indica'],
     caption: 'Buscadores de Audio Twin tal como los describían sus propias páginas el {date}',
-    seen: 'Leído el {date}', english: 'Inglés', languages: '{n} idiomas',
+    english: 'Inglés', languages: '{n} idiomas',
     account: { none: 'Sin cuenta', login: 'Acceso por correo', optional: 'Cuenta opcional', noneSignin: 'Sin cuenta; inicio de sesión opcional', signup: 'Registro con correo, Google o Spotify', signupGoogle: 'Registro con correo o Google', signupGoogleApple: 'Registro con correo, Google o Apple', emailCode: 'Enlace o código por correo, sin contraseña', signinOptional: 'Sin inicio de sesión obligatorio; Google opcional' },
     email: { asked: 'pide correo', optional: 'correo opcional', no: 'sin correo' },
     shots: { browser: 'Se leen en el navegador, no se suben', browserThenServer: 'Se leen en el navegador; en un servidor si eso falla', typed: 'Formulario escrito; no se vio subida de capturas', server: 'Se suben y se leen en un servidor' },
@@ -153,7 +152,7 @@ const WORDS: Record<Locale, Words> = {
   pt: {
     head: ['Site', 'Idiomas', 'Conta ou e-mail', 'Prints', 'Os dois precisam concordar antes do contato', 'Anúncios e extras pagos', 'Idade mínima que informa', 'Número que informa'],
     caption: 'Buscadores de Audio Twin como as próprias páginas deles os descreviam em {date}',
-    seen: 'Lido em {date}', english: 'Inglês', languages: '{n} idiomas',
+    english: 'Inglês', languages: '{n} idiomas',
     account: { none: 'Sem conta', login: 'Login por e-mail', optional: 'Conta opcional', noneSignin: 'Sem conta; login opcional', signup: 'Cadastro com e-mail, Google ou Spotify', signupGoogle: 'Cadastro com e-mail ou Google', signupGoogleApple: 'Cadastro com e-mail, Google ou Apple', emailCode: 'Link ou código por e-mail, sem senha', signinOptional: 'Sem login obrigatório; login com Google opcional' },
     email: { asked: 'pede e-mail', optional: 'e-mail opcional', no: 'sem e-mail' },
     shots: { browser: 'Lidos no navegador, sem envio', browserThenServer: 'Lidos no navegador; num servidor se isso falhar', typed: 'Formulário digitado; envio de prints não visto', server: 'Enviados e lidos em um servidor' },
@@ -169,7 +168,7 @@ const WORDS: Record<Locale, Words> = {
   fr: {
     head: ['Site', 'Langues', 'Compte ou e-mail', 'Captures', 'Les deux doivent accepter avant le contact', 'Publicité et options payantes', 'Âge minimum indiqué', 'Chiffre indiqué'],
     caption: 'Sites de recherche d’Audio Twin tels que leurs propres pages les décrivaient le {date}',
-    seen: 'Lu le {date}', english: 'Anglais', languages: '{n} langues',
+    english: 'Anglais', languages: '{n} langues',
     account: { none: 'Pas de compte', login: 'Connexion par e-mail', optional: 'Compte facultatif', noneSignin: 'Pas de compte\u00a0; connexion facultative', signup: 'Inscription par e-mail, Google ou Spotify', signupGoogle: 'Inscription par e-mail ou Google', signupGoogleApple: 'Inscription par e-mail, Google ou Apple', emailCode: 'Lien ou code par e-mail, sans mot de passe', signinOptional: 'Pas de connexion obligatoire\u00a0; connexion Google facultative' },
     email: { asked: 'e-mail demandé', optional: 'e-mail facultatif', no: 'pas d’e-mail' },
     shots: { browser: 'Lues dans le navigateur, pas envoyées', browserThenServer: 'Lues dans le navigateur\u00a0; sur un serveur si cela échoue', typed: 'Formulaire à saisir\u00a0; pas d’envoi de captures vu', server: 'Envoyées et lues sur un serveur' },
@@ -185,7 +184,7 @@ const WORDS: Record<Locale, Words> = {
   it: {
     head: ['Sito', 'Lingue', 'Account o e-mail', 'Screenshot', 'Entrambi devono accettare prima del contatto', 'Pubblicità e extra a pagamento', 'Età minima dichiarata', 'Numero dichiarato'],
     caption: 'Siti di ricerca di Audio Twin come li descrivevano le loro pagine il {date}',
-    seen: 'Letto il {date}', english: 'Inglese', languages: '{n} lingue',
+    english: 'Inglese', languages: '{n} lingue',
     account: { none: 'Nessun account', login: 'Accesso via e-mail', optional: 'Account facoltativo', noneSignin: 'Nessun account; accesso facoltativo', signup: 'Registrazione con email, Google o Spotify', signupGoogle: 'Registrazione con email o Google', signupGoogleApple: 'Registrazione con email, Google o Apple', emailCode: 'Link o codice via email, senza password', signinOptional: 'Nessun accesso obbligatorio; accesso con Google facoltativo' },
     email: { asked: 'e-mail richiesta', optional: 'e-mail facoltativa', no: 'nessuna e-mail' },
     shots: { browser: 'Letti nel browser, non caricati', browserThenServer: 'Letti nel browser; su un server se fallisce', typed: 'Modulo da compilare; nessun caricamento di screenshot visto', server: 'Caricati e letti su un server' },
@@ -201,7 +200,7 @@ const WORDS: Record<Locale, Words> = {
   nl: {
     head: ['Site', 'Talen', 'Account of e-mail', 'Screenshots', 'Beiden moeten akkoord zijn vóór contact', 'Advertenties en betaalde extra’s', 'Minimumleeftijd die ze noemt', 'Aantal dat ze noemt'],
     caption: 'Audio Twin-zoeksites zoals hun eigen pagina’s ze op {date} beschreven',
-    seen: 'Gelezen op {date}', english: 'Engels', languages: '{n} talen',
+    english: 'Engels', languages: '{n} talen',
     account: { none: 'Geen account', login: 'Inloggen met e-mail', optional: 'Account optioneel', noneSignin: 'Geen account; inloggen optioneel', signup: 'Aanmelden met e-mail, Google of Spotify', signupGoogle: 'Aanmelden met e-mail of Google', signupGoogleApple: 'Aanmelden met e-mail, Google of Apple', emailCode: 'Link of code per e-mail, geen wachtwoord', signinOptional: 'Geen login nodig; inloggen met Google optioneel' },
     email: { asked: 'e-mail gevraagd', optional: 'e-mail optioneel', no: 'geen e-mail' },
     shots: { browser: 'In de browser gelezen, niet geüpload', browserThenServer: 'In de browser gelezen; op een server als dat mislukt', typed: 'Formulier om in te typen; geen upload van screenshots gezien', server: 'Geüpload en op een server gelezen' },
@@ -217,7 +216,7 @@ const WORDS: Record<Locale, Words> = {
   pl: {
     head: ['Strona', 'Języki', 'Konto lub e-mail', 'Zrzuty ekranu', 'Oboje muszą się zgodzić przed kontaktem', 'Reklamy i płatne dodatki', 'Podany minimalny wiek', 'Podana liczba'],
     caption: 'Strony do szukania Audio Twina tak, jak opisywały je własne podstrony {date}',
-    seen: 'Sprawdzono {date}', english: 'Angielski', languages: '{n} języków',
+    english: 'Angielski', languages: '{n} języków',
     account: { none: 'Bez konta', login: 'Logowanie e-mailem', optional: 'Konto opcjonalne', noneSignin: 'Bez konta; logowanie opcjonalne', signup: 'Rejestracja przez e-mail, Google lub Spotify', signupGoogle: 'Rejestracja przez e-mail lub Google', signupGoogleApple: 'Rejestracja przez e-mail, Google lub Apple', emailCode: 'Link lub kod e-mailem, bez hasła', signinOptional: 'Logowanie niewymagane; logowanie przez Google opcjonalne' },
     email: { asked: 'wymaga e-maila', optional: 'e-mail opcjonalny', no: 'bez e-maila' },
     shots: { browser: 'Czytane w przeglądarce, niewysyłane', browserThenServer: 'Czytane w przeglądarce; na serwerze, jeśli to się nie uda', typed: 'Formularz do wpisania; nie widać wysyłania zrzutów', server: 'Wysyłane i czytane na serwerze' },
@@ -233,7 +232,7 @@ const WORDS: Record<Locale, Words> = {
   tr: {
     head: ['Site', 'Diller', 'Hesap veya e-posta', 'Ekran görüntüleri', 'İletişimden önce ikisi de onaylamalı', 'Reklam ve ücretli ekstralar', 'Belirttiği asgari yaş', 'Belirttiği sayı'],
     caption: 'Audio Twin arama siteleri, kendi sayfalarının {date} tarihinde anlattığı şekliyle',
-    seen: 'Okundu: {date}', english: 'İngilizce', languages: '{n} dil',
+    english: 'İngilizce', languages: '{n} dil',
     account: { none: 'Hesap yok', login: 'E-postayla giriş', optional: 'Hesap isteğe bağlı', noneSignin: 'Hesap yok; giriş isteğe bağlı', signup: 'E-posta, Google veya Spotify ile kayıt', signupGoogle: 'E-posta veya Google ile kayıt', signupGoogleApple: 'E-posta, Google veya Apple ile kayıt', emailCode: 'E-postayla bağlantı ya da kod, parola yok', signinOptional: 'Giriş gerekmez; Google ile giriş isteğe bağlı' },
     email: { asked: 'e-posta isteniyor', optional: 'e-posta isteğe bağlı', no: 'e-posta yok' },
     shots: { browser: 'Tarayıcıda okunur, yüklenmez', browserThenServer: 'Tarayıcıda okunur; olmazsa sunucuda', typed: 'Elle doldurulan form; ekran görüntüsü yüklemesi görülmedi', server: 'Yüklenir ve sunucuda okunur' },
@@ -277,16 +276,31 @@ export function cells(site: Finder, locale: Locale): string[] {
   ];
 }
 
-/** The table, ready for the page. Every row says on which day it was read. */
+/** A site's name as a link: every other site's opens that site, ours opens the home page of the language. */
+const hostLink = (site: Finder): string => `<a class="textlink" href="${site.us ? '{home}' : `https://${site.host}/`}"${site.us ? '' : ' rel="noopener"'}>${site.host}</a>`;
+
+/** The table, for a window wide enough for its eight columns. The caption says on which day all rows were read. */
 export function finderTable(locale: Locale): string {
   const w = WORDS[locale], day = dateIn(locale);
   const rows = FINDERS.map((site) => {
-    const href = site.us ? '{home}' : `https://${site.host}/`;
-    const name = `<th scope="row"><a class="textlink" href="${href}"${site.us ? '' : ' rel="noopener"'}>${site.host}</a><span class="seen">${esc(w.seen.replace('{date}', day))}</span></th>`;
-    const data = cells(site, locale).map((text, i) => `<td data-label="${esc(w.head[i + 1] ?? '')}">${esc(text)}</td>`).join('');
-    return `<tr${site.us ? ' class="us"' : ''}>${name}${data}</tr>`;
+    const data = cells(site, locale).map((text) => `<td>${esc(text)}</td>`).join('');
+    return `<tr${site.us ? ' class="us"' : ''}><th scope="row">${hostLink(site)}</th>${data}</tr>`;
   }).join('');
   return `<div class="table-wrap"><table class="finders-table"><caption>${esc(w.caption.replace('{date}', day))}</caption><thead><tr>${w.head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/**
+ * The same facts for a narrower window: a line per site (its name and its languages) that opens to the rest on a tap.
+ * As blocks that named their columns, all rows stood open and the page on a phone was 13,000 px long.
+ */
+export function finderList(locale: Locale): string {
+  const w = WORDS[locale];
+  const sites = FINDERS.map((site) => {
+    const [languages = '', ...rest] = cells(site, locale);
+    const facts = [[w.head[0], hostLink(site)], ...rest.map((text, i) => [w.head[i + 2], esc(text)])].map(([name, value]) => `<div><dt>${esc(name ?? '')}</dt><dd>${value}</dd></div>`).join('');
+    return `<details${site.us ? ' class="us"' : ''}><summary><b>${site.host}</b> <span class="gist">${esc(languages)}</span></summary><dl>${facts}</dl></details>`;
+  }).join('');
+  return `<div class="finders-list"><p class="caption">${esc(w.caption.replace('{date}', dateIn(locale)))}</p>${sites}</div>`;
 }
 
 const issues = `${REPO_URL}/issues`;
@@ -476,7 +490,7 @@ function build(locale: Locale): SearchGuide {
   return {
     link: p.link, title: f(p.title), desc: f(p.desc), h1: p.h1, lede: f(p.lede),
     sections: [
-      [p.readHeading, `${finderTable(locale)}<p class="quiet">${f(p.readNote)}</p>`],
+      [p.readHeading, `${finderTable(locale)}${finderList(locale)}<p class="quiet">${f(p.readNote)}</p>`],
       [p.madeHeading, `<p>${f(p.made).replace('{correct}', correct)}</p><p>${f(p.left)}</p>`],
       [p.whyHeading, `<p>${f(p.why)}</p>`],
       [p.elsewhereHeading, `<p>${f(p.elsewhere)}</p><p><a class="textlink" href="{home}#/compare">${esc(compare.compareLink)}</a></p>`],

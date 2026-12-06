@@ -5,7 +5,7 @@ import { useCopy } from './hooks.ts';
 
 /**
  * The private link, in plain sight with a button to copy it. It is the only way back from another browser or device:
- * no email carries it (the key never reaches our server), so it has to be put in front of the person where they are.
+ * no email carries it (the server keeps only a hash of the key, so it cannot write it into a mail), so it has to be put in front of the person where they are.
  */
 export function KeyLink() {
   const { t, locale, sessionKey } = useApp();

@@ -25,7 +25,9 @@ function withUrls(jsonLd: Record<string, unknown>, origin: string, url: string, 
   if (jsonLd['@type'] !== 'Article') return { ...jsonLd, url };
   const author = jsonLd.author as Record<string, unknown> | undefined;
   const image = Array.isArray(jsonLd.image) ? jsonLd.image.map((path) => origin + String(path)) : `${origin}/og/${locale}.jpg`;
-  return { ...jsonLd, author: { ...author, url: `${origin}/` }, url, mainEntityOfPage: url, image };
+  // Google lists the publisher with a logo as recommended for an article.
+  const publisher = jsonLd.publisher as Record<string, unknown> | undefined;
+  return { ...jsonLd, author: { ...author, url: `${origin}/` }, publisher: { ...publisher, url: `${origin}/`, logo: { '@type': 'ImageObject', url: `${origin}/icon-512.png` } }, url, mainEntityOfPage: url, image };
 }
 
 /** Everything search engines and link previews read: title, description, language alternates and structured data. */

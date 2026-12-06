@@ -191,7 +191,7 @@ export const nl: Messages = {
 
   keyTitle: 'Terug met je link',
   keyText: 'Plak je privélink. Je zag hem toen je je kaart opsloeg, en je zoekpagina toont hem opnieuw.',
-  keyMail: 'Via een e-mail geopend? E-mails bevatten je link nooit, want hij bereikt onze server niet. Open je zoekpagina in de browser waarin je de kaart hebt opgeslagen, kopieer de link daar en plak hem hier.',
+  keyMail: 'Via een e-mail geopend? E-mails bevatten je link nooit: van het geheim erin bewaren we alleen een hash, dus we kunnen hem niet in een e-mail zetten. Open je zoekpagina in de browser waarin je de kaart hebt opgeslagen, kopieer de link daar en plak hem hier.',
   keyNone: 'Nog geen kaart?',
   keyGone: 'Deze link opent geen kaart meer. De kaart is verwijderd of verlopen na 180 dagen zonder bezoek.',
   keyOpen: 'Mijn zoektocht openen',
@@ -201,7 +201,7 @@ export const nl: Messages = {
   openText: 'Plaats je kaart, zodat je twin je kan vinden.',
   count: (n) => n === 1 ? 'Tot nu toe is alleen jouw kaart er.' : `${num(n)} kaarten wachten nu.`,
   newSince: (n) => n === 1 ? 'Eén nieuwe sinds je laatste bezoek.' : `${num(n)} nieuwe sinds je laatste bezoek.`,
-  newSinceIn: (place) => `Meerdere recente kaarten komen uit ${place}, het land van je twin.`,
+  newSinceIn: (place) => `Meerdere recente kaarten komen uit het land van je twin: ${place}.`,
   standOdds: 'Een paar heeft jullie allebei op dezelfde site nodig. Zet je kaart ook op andere finders: je twin wacht misschien daar.',
   standGuide: 'De finders vergeleken',
   standCompare: 'Al ergens anders gevonden?',

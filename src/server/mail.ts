@@ -22,7 +22,7 @@ const TEXT: Record<Locale, Texts> = {
   de: {
     confirm: ['Bitte bestätige deine E-Mail-Adresse', (u, c) => `Du möchtest eine Nachricht bekommen, sobald sich bei deiner Suche auf Wrapped Audio Twin etwas tut.\n\nBestätige deine Adresse hier:\n${u}/#/mail?do=ok&c=${c}\n\nWarst du das nicht? Dann musst du nichts tun. Ohne Bestätigung schreiben wir dir nie wieder.`],
     match: ['Jemand passt zu deiner Karte', (u) => `Auf Wrapped Audio Twin hat jemand eine Karte abgetippt, die zu deiner passt.\n\nSchau sie dir an und entscheide, ob das dein Twin ist:\n${u}/#/me\n\nÖffne die Seite auf dem Gerät, mit dem du dich eingetragen hast, oder nimm deinen gespeicherten Link.`],
-    early: ['Dein Ja wartet', (u) => `Auf Wrapped Audio Twin ist eine Karte aufgetaucht, die ohne jeden Zweifel zu deiner passt. Dein Ja, vorab gegeben, ist schon abgegeben. Der Chat öffnet sich, sobald die andere Person auch Ja sagt.\n\nSchau nach oder nimm dein Ja zurück:\n${u}/#/me`],
+    early: ['Dein Ja wartet', (u) => `Auf Wrapped Audio Twin ist eine Karte aufgetaucht, die ohne jeden Zweifel zu deiner passt. Du hattest vorab Ja gesagt, dein Ja zählt also schon. Der Chat öffnet sich, sobald die andere Person auch Ja sagt.\n\nSchau nach oder nimm dein Ja zurück:\n${u}/#/me`],
     yes: ['Die andere Hälfte hat Ja gesagt', (u) => `Die Person zu deinem Treffer auf Wrapped Audio Twin hat bestätigt.\n\nSchau nach, was jetzt noch fehlt:\n${u}/#/me`],
     open: ['Ihr habt euch gefunden', (u) => `Ihr habt beide Ja gesagt. Ihr könnt euch jetzt schreiben:\n${u}/#/messages`],
     message: ['Du hast eine neue Nachricht', (u) => `Auf Wrapped Audio Twin wartet eine neue Nachricht auf dich:\n${u}/#/messages`],
@@ -35,7 +35,7 @@ const TEXT: Record<Locale, Texts> = {
   en: {
     confirm: ['Please confirm your email address', (u, c) => `You asked to be told when something happens with your search on Wrapped Audio Twin.\n\nConfirm your address here:\n${u}/#/mail?do=ok&c=${c}\n\nNot you? Then do nothing. Without confirmation we will never write again.`],
     match: ['Someone fits your card', (u) => `Someone on Wrapped Audio Twin typed in a card that fits yours.\n\nHave a look and decide whether this is your twin:\n${u}/#/me\n\nOpen the page on the device you signed up with, or use your saved link.`],
-    early: ['Your yes is waiting', (u) => `A card that fits yours without doubt turned up on Wrapped Audio Twin. Your yes, given in advance, is already in. The chat opens as soon as the other person says yes too.\n\nHave a look, or take your yes back:\n${u}/#/me`],
+    early: ['Your yes is waiting', (u) => `A card that fits yours without doubt turned up on Wrapped Audio Twin. You said yes in advance, so your yes already counts. The chat opens as soon as the other person says yes too.\n\nHave a look, or take your yes back:\n${u}/#/me`],
     yes: ['The other half said yes', (u) => `The person behind your match on Wrapped Audio Twin has confirmed.\n\nSee what is still missing:\n${u}/#/me`],
     open: ['You found each other', (u) => `You both said yes. You can write to each other now:\n${u}/#/messages`],
     message: ['You have a new message', (u) => `A new message is waiting for you on Wrapped Audio Twin:\n${u}/#/messages`],
@@ -48,7 +48,7 @@ const TEXT: Record<Locale, Texts> = {
   es: {
     confirm: ['Confirma tu dirección de correo', (u, c) => `Pediste que te avisemos cuando pase algo con tu búsqueda en Wrapped Audio Twin.\n\nConfirma tu dirección aquí:\n${u}/#/mail?do=ok&c=${c}\n\n¿No fuiste tú? Entonces no hagas nada. Sin confirmación no volveremos a escribirte.`],
     match: ['Alguien encaja con tu tarjeta', (u) => `En Wrapped Audio Twin alguien escribió una tarjeta que encaja con la tuya.\n\nMírala y decide si es tu twin:\n${u}/#/me\n\nAbre la página en el dispositivo con el que te registraste o usa tu enlace guardado.`],
-    early: ['Tu sí está esperando', (u) => `En Wrapped Audio Twin apareció una tarjeta que encaja con la tuya sin ninguna duda. Tu sí, dado por adelantado, ya está dado. El chat se abre en cuanto la otra persona también diga que sí.\n\nEcha un vistazo o retira tu sí:\n${u}/#/me`],
+    early: ['Tu sí está esperando', (u) => `En Wrapped Audio Twin apareció una tarjeta que encaja con la tuya sin ninguna duda. Dijiste que sí por adelantado, así que tu sí ya cuenta. El chat se abre en cuanto la otra persona también diga que sí.\n\nEcha un vistazo o retira tu sí:\n${u}/#/me`],
     yes: ['La otra mitad dijo que sí', (u) => `La persona de tu coincidencia en Wrapped Audio Twin ha confirmado.\n\nMira qué falta todavía:\n${u}/#/me`],
     open: ['Os encontrasteis', (u) => `Los dos dijisteis que sí. Ya podéis escribiros:\n${u}/#/messages`],
     message: ['Tienes un mensaje nuevo', (u) => `Tienes un mensaje nuevo en Wrapped Audio Twin:\n${u}/#/messages`],
@@ -61,7 +61,7 @@ const TEXT: Record<Locale, Texts> = {
   pt: {
     confirm: ['Confirme seu endereço de e-mail', (u, c) => `Você pediu um aviso quando algo acontecer com a sua busca no Wrapped Audio Twin.\n\nConfirme seu endereço aqui:\n${u}/#/mail?do=ok&c=${c}\n\nNão foi você? Então não faça nada. Sem confirmação, nunca mais escreveremos.`],
     match: ['Alguém combina com seu cartão', (u) => `No Wrapped Audio Twin, alguém digitou um cartão que combina com o seu.\n\nDê uma olhada e decida se é o seu twin:\n${u}/#/me\n\nAbra a página no aparelho em que você se cadastrou ou use seu link salvo.`],
-    early: ['O seu sim está à espera', (u) => `No Wrapped Audio Twin apareceu um cartão que combina com o seu sem nenhuma dúvida. O seu sim, dado antecipadamente, já está dado. O chat abre assim que a outra pessoa também disser sim.\n\nDê uma olhada ou retire o seu sim:\n${u}/#/me`],
+    early: ['Seu sim está esperando', (u) => `No Wrapped Audio Twin apareceu um cartão que combina com o seu sem nenhuma dúvida. Você disse sim antecipadamente, então seu sim já vale. O chat abre assim que a outra pessoa também disser sim.\n\nDê uma olhada ou retire seu sim:\n${u}/#/me`],
     yes: ['A outra metade disse sim', (u) => `A pessoa do seu match no Wrapped Audio Twin confirmou.\n\nVeja o que ainda falta:\n${u}/#/me`],
     open: ['Vocês se encontraram', (u) => `Vocês dois disseram sim. Agora podem conversar:\n${u}/#/messages`],
     message: ['Você tem uma nova mensagem', (u) => `Uma nova mensagem está esperando você no Wrapped Audio Twin:\n${u}/#/messages`],
@@ -74,7 +74,7 @@ const TEXT: Record<Locale, Texts> = {
   fr: {
     confirm: ['Confirme ton adresse e-mail', (u, c) => `Tu as demandé un message dès qu’il se passe quelque chose dans ta recherche sur Wrapped Audio Twin.\n\nConfirme ton adresse ici\u00a0:\n${u}/#/mail?do=ok&c=${c}\n\nCe n’était pas toi\u00a0? Alors ne fais rien. Sans confirmation, nous ne t’écrirons plus jamais.`],
     match: ['Quelqu’un correspond à ta carte', (u) => `Sur Wrapped Audio Twin, quelqu’un a recopié une carte qui correspond à la tienne.\n\nRegarde-la et décide si c’est ton twin\u00a0:\n${u}/#/me\n\nOuvre la page sur l’appareil utilisé pour ton inscription, ou prends ton lien enregistré.`],
-    early: ['Ton oui attend', (u) => `Une carte qui correspond à la tienne sans aucun doute est apparue sur Wrapped Audio Twin. Ton oui, donné d’avance, est déjà là. Le chat s’ouvre dès que l’autre personne dit oui aussi.\n\nJette un œil ou retire ton oui\u00a0:\n${u}/#/me`],
+    early: ['Ton oui attend', (u) => `Une carte qui correspond à la tienne sans aucun doute est apparue sur Wrapped Audio Twin. Tu avais dit oui d’avance, donc ton oui compte déjà. Le chat s’ouvre dès que l’autre personne dit oui aussi.\n\nJette un œil ou retire ton oui\u00a0:\n${u}/#/me`],
     yes: ['L’autre moitié a dit oui', (u) => `La personne de ton match sur Wrapped Audio Twin a confirmé.\n\nRegarde ce qui manque encore\u00a0:\n${u}/#/me`],
     open: ['Vous vous êtes trouvés', (u) => `Vous avez dit oui tous les deux. Vous pouvez maintenant vous écrire\u00a0:\n${u}/#/messages`],
     message: ['Tu as un nouveau message', (u) => `Un nouveau message t’attend sur Wrapped Audio Twin\u00a0:\n${u}/#/messages`],
@@ -87,7 +87,7 @@ const TEXT: Record<Locale, Texts> = {
   it: {
     confirm: ['Conferma il tuo indirizzo email', (u, c) => `Hai chiesto di essere avvisato quando succede qualcosa con la tua ricerca su Wrapped Audio Twin.\n\nConferma il tuo indirizzo qui:\n${u}/#/mail?do=ok&c=${c}\n\nNon eri tu? Allora non fare nulla. Senza conferma non ti scriveremo mai più.`],
     match: ['Qualcuno corrisponde alla tua scheda', (u) => `Su Wrapped Audio Twin qualcuno ha inserito una scheda che corrisponde alla tua.\n\nDai un’occhiata e decidi se è il tuo twin:\n${u}/#/me\n\nApri la pagina sul dispositivo con cui ti sei iscritto, oppure usa il tuo link salvato.`],
-    early: ['Il tuo sì è in attesa', (u) => `Su Wrapped Audio Twin è comparsa una scheda che corrisponde alla tua senza alcun dubbio. Il tuo sì, dato in anticipo, è già stato dato. La chat si apre appena anche l’altra persona dice sì.\n\nDai un’occhiata o ritira il tuo sì:\n${u}/#/me`],
+    early: ['Il tuo sì è in attesa', (u) => `Su Wrapped Audio Twin è comparsa una scheda che corrisponde alla tua senza alcun dubbio. Avevi detto sì in anticipo, quindi il tuo sì conta già. La chat si apre appena anche l’altra persona dice sì.\n\nDai un’occhiata o ritira il tuo sì:\n${u}/#/me`],
     yes: ['L’altra metà ha detto sì', (u) => `La persona dietro la tua corrispondenza su Wrapped Audio Twin ha confermato.\n\nGuarda cosa manca ancora:\n${u}/#/me`],
     open: ['Vi siete trovati', (u) => `Avete detto sì entrambi. Ora potete scrivervi:\n${u}/#/messages`],
     message: ['Hai un nuovo messaggio', (u) => `Un nuovo messaggio ti aspetta su Wrapped Audio Twin:\n${u}/#/messages`],
@@ -100,7 +100,7 @@ const TEXT: Record<Locale, Texts> = {
   nl: {
     confirm: ['Bevestig je e-mailadres', (u, c) => `Je wilde een bericht krijgen zodra er iets gebeurt met je zoektocht op Wrapped Audio Twin.\n\nBevestig hier je adres:\n${u}/#/mail?do=ok&c=${c}\n\nWas jij dit niet? Doe dan niets. Zonder bevestiging mailen we je nooit meer.`],
     match: ['Iemand past bij je kaart', (u) => `Iemand op Wrapped Audio Twin heeft een kaart ingevuld die bij de jouwe past.\n\nKijk ernaar en beslis of dit je twin is:\n${u}/#/me\n\nOpen de pagina op het apparaat waarmee je je hebt aangemeld, of gebruik je opgeslagen link.`],
-    early: ['Je ja wacht', (u) => `Op Wrapped Audio Twin is een kaart verschenen die zonder twijfel bij de jouwe past. Je ja, vooraf gegeven, is al gegeven. De chat gaat open zodra de ander ook ja zegt.\n\nKijk even of neem je ja terug:\n${u}/#/me`],
+    early: ['Je ja wacht', (u) => `Op Wrapped Audio Twin is een kaart verschenen die zonder twijfel bij de jouwe past. Je had vooraf ja gezegd, dus je ja telt al mee. De chat gaat open zodra de ander ook ja zegt.\n\nKijk even of neem je ja terug:\n${u}/#/me`],
     yes: ['De andere helft zei ja', (u) => `De persoon achter je match op Wrapped Audio Twin heeft bevestigd.\n\nKijk wat er nog ontbreekt:\n${u}/#/me`],
     open: ['Jullie hebben elkaar gevonden', (u) => `Jullie zeiden allebei ja. Jullie kunnen elkaar nu schrijven:\n${u}/#/messages`],
     message: ['Je hebt een nieuw bericht', (u) => `Er wacht een nieuw bericht op je op Wrapped Audio Twin:\n${u}/#/messages`],
@@ -113,7 +113,7 @@ const TEXT: Record<Locale, Texts> = {
   pl: {
     confirm: ['Potwierdź swój adres e-mail', (u, c) => `Prosisz o powiadomienie, gdy coś wydarzy się w twoim wyszukiwaniu na Wrapped Audio Twin.\n\nPotwierdź swój adres tutaj:\n${u}/#/mail?do=ok&c=${c}\n\nTo nie ty? Wtedy nic nie rób. Bez potwierdzenia nigdy więcej nie napiszemy.`],
     match: ['Ktoś pasuje do twojej karty', (u) => `Ktoś na Wrapped Audio Twin wpisał kartę, która pasuje do twojej.\n\nZerknij i zdecyduj, czy to twój twin:\n${u}/#/me\n\nOtwórz stronę na urządzeniu, na którym dodawana była twoja karta, albo użyj zapisanego linku.`],
-    early: ['Twoje „tak” czeka', (u) => `W Wrapped Audio Twin pojawiła się karta, która bez cienia wątpliwości pasuje do twojej. Twoje „tak”, dane z góry, już padło. Czat otworzy się, gdy druga osoba też powie „tak”.\n\nZerknij albo cofnij swoje „tak”:\n${u}/#/me`],
+    early: ['Twoje „tak” czeka', (u) => `W Wrapped Audio Twin pojawiła się karta, która bez cienia wątpliwości pasuje do twojej. Twoje „tak” dane z góry już się liczy. Czat otworzy się, gdy druga osoba też powie „tak”.\n\nZerknij albo cofnij swoje „tak”:\n${u}/#/me`],
     yes: ['Druga połowa powiedziała „tak”', (u) => `Osoba z twojego dopasowania na Wrapped Audio Twin potwierdziła.\n\nSprawdź, czego jeszcze brakuje:\n${u}/#/me`],
     open: ['Odnaleźliście się', (u) => `Oboje powiedzieliście „tak”. Możecie teraz do siebie pisać:\n${u}/#/messages`],
     message: ['Masz nową wiadomość', (u) => `Na Wrapped Audio Twin czeka na ciebie nowa wiadomość:\n${u}/#/messages`],
@@ -126,7 +126,7 @@ const TEXT: Record<Locale, Texts> = {
   tr: {
     confirm: ['Lütfen e-posta adresini onayla', (u, c) => `Wrapped Audio Twin’deki aramanda bir şey olduğunda haber verilmesini istedin.\n\nAdresini buradan onayla:\n${u}/#/mail?do=ok&c=${c}\n\nSen değil misin? O zaman bir şey yapma. Onay olmadan sana bir daha asla yazmayacağız.`],
     match: ['Biri kartına uyuyor', (u) => `Wrapped Audio Twin’de biri seninkine uyan bir kart yazdı.\n\nBir göz at ve ikizin olup olmadığına karar ver:\n${u}/#/me\n\nSayfayı kaydolduğun cihazda aç ya da kayıtlı bağlantını kullan.`],
-    early: ['Evetin bekliyor', (u) => `Wrapped Audio Twin’de seninkine hiç şüphe bırakmayacak şekilde uyan bir kart ortaya çıktı. Önceden verdiğin evet zaten verildi. Diğer kişi de evet dediğinde sohbet açılır.\n\nBir göz at ya da evetini geri al:\n${u}/#/me`],
+    early: ['Evetin bekliyor', (u) => `Wrapped Audio Twin’de seninkine hiç şüphe bırakmayacak şekilde uyan bir kart ortaya çıktı. Önceden evet demiştin, bu yüzden evetin şimdiden sayılıyor. Diğer kişi de evet dediğinde sohbet açılır.\n\nBir göz at ya da evetini geri al:\n${u}/#/me`],
     yes: ['Karşı taraf evet dedi', (u) => `Wrapped Audio Twin’deki eşleşmenin arkasındaki kişi onayladı.\n\nNelerin eksik kaldığına bak:\n${u}/#/me`],
     open: ['Birbirinizi buldunuz', (u) => `İkiniz de evet dediniz. Artık birbirinize yazabilirsiniz:\n${u}/#/messages`],
     message: ['Yeni bir mesajın var', (u) => `Wrapped Audio Twin’de seni yeni bir mesaj bekliyor:\n${u}/#/messages`],

@@ -189,7 +189,7 @@ export const de: Messages = {
 
   keyTitle: 'Mit deinem Link zurück',
   keyText: 'Füg deinen privaten Link ein. Du hast ihn beim Eintragen gesehen, und deine Suchseite zeigt ihn wieder.',
-  keyMail: 'Aus einer Mail geöffnet? Mails enthalten deinen Link nie, denn er erreicht unseren Server nicht. Öffne deine Suche in dem Browser, in dem du die Karte eingetragen hast, kopiere den Link dort und füge ihn hier ein.',
+  keyMail: 'Aus einer Mail geöffnet? Mails enthalten deinen Link nie: Vom Geheimnis darin speichern wir nur einen Hash, darum können wir ihn nicht in eine Mail schreiben. Öffne deine Suche in dem Browser, in dem du die Karte eingetragen hast, kopiere den Link dort und füge ihn hier ein.',
   keyNone: 'Noch keine Karte?',
   keyOpen: 'Suche öffnen',
   keyBad: 'Das sieht nicht wie dein Link aus. Der letzte Teil davon ist 43 Zeichen lang.',
@@ -199,7 +199,7 @@ export const de: Messages = {
   openText: "Poste deine Karte, damit dein Twin dich findet.",
   count: (n) => n === 1 ? 'Bisher ist nur deine Karte hier.' : `Gerade warten ${num(n)} Karten.`,
   newSince: (n) => n === 1 ? 'Eine neue seit deinem letzten Besuch.' : `${num(n)} neue seit deinem letzten Besuch.`,
-  newSinceIn: (place) => `Mehrere neue Karten kommen aus ${place}, dem Land deines Twins.`,
+  newSinceIn: (place) => `Mehrere neue Karten kommen aus dem Land deines Twins: ${place}.`,
   standOdds: 'Ein Paar braucht euch beide auf derselben Seite. Trag deine Karte auch bei anderen Finder-Seiten ein: Dort wartet vielleicht dein Twin.',
   standGuide: 'Die Finder im Vergleich',
   standCompare: 'Schon woanders gefunden?',

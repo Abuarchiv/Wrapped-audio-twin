@@ -44,7 +44,7 @@ export interface PageAddress {
 export const allPagePaths = (): PageAddress[] =>
   (['', ...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS, ...LEGAL_SLUGS] as const).flatMap((slug) => LOCALES.map((locale) => ({ locale, slug, path: pagePath(locale, slug) })));
 
-/** Today's date (UTC, YYYY-MM-DD). Pages are built on every deploy, so this is the deploy date: `dateModified`, sitemap `lastmod`. */
+/** Today's date (UTC, YYYY-MM-DD). Not a page's date: those are kept by hand in `src/content/updated.ts`. */
 export const buildDate = (): string => new Date().toISOString().slice(0, 10);
 
 /** Who built the site, linked from the home page and the match demo. */

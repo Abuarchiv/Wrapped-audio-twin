@@ -11,6 +11,7 @@ import type { Messages } from '../i18n/index.ts';
 import { useApp } from './app-context.ts';
 import { useTitleFocus } from './hooks.ts';
 import { ChatHost } from './ChatHost.tsx';
+import { HomeTabs } from './HomeTabs.tsx';
 import { MutualMoment } from './MutualMoment.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { readingScene } from '../client/scenes.ts';
@@ -87,7 +88,7 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onCha
         </div>
       </div>
       {p.bio && <p className="lede" data-bio>{p.bio}</p>}
-      {!own && <p className="say big match-line" data-match>{matchSentence(p, t, locale)}</p>}
+      {!own && <p className="say match-line" data-match>{matchSentence(p, t, locale)}</p>}
       {rest && <p className="hint profile-rest" data-stats>{rest}</p>}
       {/* Straight after what makes you fit: the one thing this page is for must not wait below the twin's card. */}
       {!own && onHi && onChat && (
@@ -109,7 +110,7 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onCha
         <section aria-labelledby="prof-artists">
           <h2 id="prof-artists">{t.profArtists}</h2>
           <ol className="chips" data-artists>
-            {p.artists.map((a, i) => <li key={a} className={i < p.artistsShared ? 'shared' : undefined}>{a}{i < p.artistsShared && <span className="sr"> ({t.profShared})</span>}</li>)}
+            {p.artists.map((a, i) => <li key={a} className={i < p.artistsShared ? 'chip-shared' : undefined}>{a}{i < p.artistsShared && <span className="sr"> ({t.profShared})</span>}</li>)}
           </ol>
         </section>
       )}
@@ -123,7 +124,7 @@ export function ProfileView({ profile: p, own = false, busy = false, onHi, onCha
         <section aria-labelledby="prof-songs">
           <h2 id="prof-songs">{t.profSongs}</h2>
           <ol className="chips" data-songs>
-            {p.songs.map((s) => <li key={songText(s)} className={s.shared ? 'shared' : undefined}>{songText(s)}{s.shared && <span className="sr"> ({t.profShared})</span>}</li>)}
+            {p.songs.map((s) => <li key={songText(s)} className={s.shared ? 'chip-shared' : undefined}>{songText(s)}{s.shared && <span className="sr"> ({t.profShared})</span>}</li>)}
           </ol>
         </section>
       )}
@@ -190,6 +191,9 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
   const mutualChat = moment?.chats.find((c) => c.pair === pair);
   if (moment && mutualChat) return <MutualMoment chat={mutualChat} entry={moment.entry} onDone={() => setMoment(null)} onChat={() => { setChat(moment); setMoment(null); }} />;
   return (
+    <>
+    {/* A profile is opened from People and leads back there: the tabs stay, with People as the place one is in. */}
+    <HomeTabs tab="people" data={null} />
     <section className="me profile-page" aria-labelledby="prof-title">
       <h1 className="sr" id="prof-title" tabIndex={-1} ref={titleRef}>{name}</h1>
       {loaded.kind === 'loading' && <p className="quiet" role="status">{t.checkingSearch}</p>}
@@ -207,6 +211,7 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
       <div className="row"><a className="btn-line" href="#/people" data-back>{t.profBack}</a></div>
       {chat && <ChatHost pair={pair} data={chat} onClose={() => { setChat(null); setAttempt((n) => n + 1); }} onEnded={() => go('#/people')} />}
     </section>
+    </>
   );
 }
 

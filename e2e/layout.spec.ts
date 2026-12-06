@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { tasteLink } from '../src/client/compare.ts';
+import { pairCells, shots } from '../src/client/scenes.ts';
 import { LOCALES, homePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
@@ -922,5 +923,165 @@ test('the switch for a yes in advance keeps its fine print behind a line of its 
   await expect(more.locator('.hint'), 'folded: the page does not open with ten lines of fine print').toBeHidden();
   await more.locator('summary').click();
   await expect(more.locator('.hint')).toHaveText(MESSAGES.en.advanceHint);
+  await context.close();
+});
+
+// ---------- Polish of release 4: what a reviewer saw on screenshots ----------
+
+/** What the match story shows on this picture: the boxes of its text and of its buttons, as they stand on the screen (text scrolled out of its own row is cut off there, not shown). */
+async function storyBoxes(page: Page): Promise<{ title: string; facts: boolean; text: Box[]; buttons: Box[]; h1: Box | null; list: Box | null; scrolls: boolean; height: number }> {
+  return page.evaluate(() => {
+    const row = document.querySelector('.story-text')!.getBoundingClientRect();
+    const box = (el: Element): Box | null => {
+      const r = el.getBoundingClientRect();
+      const left = Math.max(r.left, row.left), right = Math.min(r.right, row.right), top = Math.max(r.top, row.top), bottom = Math.min(r.bottom, row.bottom);
+      return right - left > 1 && bottom - top > 1 ? { left, right, top, bottom } : null;
+    };
+    const own = (el: Element | null): Box | null => (el ? (({ left, right, top, bottom }) => ({ left, right, top, bottom }))(el.getBoundingClientRect()) : null);
+    const present = (list: (Box | null)[]): Box[] => list.filter((b): b is Box => b !== null);
+    return {
+      title: document.querySelector('.story h1')?.textContent ?? '',
+      facts: Boolean(document.querySelector('.story.has-facts')),
+      text: present([...document.querySelectorAll('.story-text h1, .story-text p, .story-text li, .story-text figcaption')].map(box)),
+      buttons: present([...document.querySelectorAll('.story-nav button, .story-nav .hint')].map((el) => own(el))),
+      h1: own(document.querySelector('.story h1')), list: own(document.querySelector('.story-facts')),
+      scrolls: document.querySelector('.story-text')!.scrollHeight > document.querySelector('.story-text')!.clientHeight + 1,
+      height: innerHeight,
+    };
+  });
+}
+interface Box { left: number; right: number; top: number; bottom: number }
+const meets = (a: Box, b: Box): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+for (const locale of ['en', 'de', 'tr'] as const) {
+  test(`held sideways, the match story's text and its buttons have rows of their own, and the title stays clear of the two bodies (${locale})`, async ({ browser, request }) => {
+    const { keyA } = await connectedPair(request, false);
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`${homePath(locale)}#/me?k=${keyA}`);
+    await expect(page.locator('.story')).toBeVisible();
+    const view = shots({ W: 844, H: 390 });
+    const seen: string[] = [];
+    for (let step = 0; step < 8; step += 1) {
+      await page.waitForTimeout(250);
+      const now = await storyBoxes(page);
+      const connect = (await page.locator('.story-nav.connect').count()) > 0;
+      seen.push(connect ? 'connect' : now.facts ? 'facts' : 'picture');
+      const name = `"${now.title}" (${seen.at(-1)})`;
+      for (const text of now.text) for (const button of now.buttons) expect(meets(text, button), `${name}: the text is not under a button`).toBe(false);
+      for (const button of now.buttons) expect(button.top >= 0 && button.bottom <= now.height + 0.5, `${name}: the buttons are on the screen`).toBe(true);
+      expect(now.scrolls, `${name}: it all fits its row, nothing to scroll to`).toBe(false);
+      // The bodies of the picture: at the top of the middle of the screen, small; the avatars and the covers of the other pictures are part of the text.
+      if (!connect) {
+        const small = now.facts, cs = small ? view.hero.cs * 0.42 : view.hero.cs, cy = small ? 390 * 0.17 : view.hero.cy;
+        const cells = pairCells(small ? 118 : 190);
+        const bodies: Box = { left: view.hero.cx + Math.min(...cells.map((c) => c.x - c.r)) * cs, right: view.hero.cx + Math.max(...cells.map((c) => c.x + c.r)) * cs, top: cy + Math.min(...cells.map((c) => c.y - c.r)) * cs, bottom: cy + Math.max(...cells.map((c) => c.y + c.r)) * cs };
+        for (const part of [now.h1, now.list]) if (part) expect(meets(part, bodies), `${name}: the title and the facts do not lie over the bodies (${JSON.stringify(bodies)})`).toBe(false);
+      }
+      if (connect) break;
+      await page.keyboard.press('ArrowRight');
+    }
+    expect(seen, 'the walk reached the facts and the question').toEqual(expect.arrayContaining(['facts', 'connect']));
+    await context.close();
+  });
+}
+
+/** The lowest row of the drawn mark on the first screen: the coral stripes of its beads show on no ring of the aura. Null when no bead is drawn. */
+async function markBottom(page: Page, helper: Page): Promise<number | null> {
+  await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>('.scrolly > .frame:first-child > *, .bar, .legal')) el.style.visibility = 'hidden'; });
+  const png = (await page.screenshot()).toString('base64');
+  return helper.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width; canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let last: number | null = null;
+    for (let y = 0; y < canvas.height; y += 1) {
+      let coral = 0;
+      for (let x = 0; x < canvas.width; x += 1) { const i = (y * canvas.width + x) * 4, r = pixels[i] ?? 0, g = pixels[i + 1] ?? 0, b = pixels[i + 2] ?? 0; if (r > 200 && g < 160 && b > 90 && b < 190 && r - g > 70) coral += 1; }
+      if (coral >= 4) last = y;
+    }
+    return last;
+  }, png);
+}
+
+for (const [width, height] of [[390, 844], [320, 568]] as const) {
+  for (const locale of ['en', 'de', 'tr'] as const) {
+    test(`on the first screen at ${width} x ${height} the label and the hook do not lie over the mark (${locale})`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      const helper = await browser.newPage();
+      await page.goto(homePath(locale));
+      await expect(page.locator('.scrolly > .frame:first-child .kicker')).toBeVisible();
+      await page.waitForTimeout(1500); // the mark takes its place when the font has loaded and the label has its height
+      const label = await page.locator('.scrolly > .frame:first-child .kicker').boundingBox();
+      // Where the browser has no graphics at all (the GPU and its software fallback switched off) the page gives up the picture, and there is nothing to lie under the words.
+      test.skip(!(await page.evaluate(() => document.documentElement.classList.contains('has-field'))), 'this browser draws no picture');
+      const bottom = await markBottom(page, helper);
+      if (width === 390) expect(bottom, 'a phone with room draws the mark').not.toBeNull();
+      expect(bottom === null || bottom <= (label?.y ?? 0), `the mark ends at ${bottom}, the label starts at ${label?.y}`).toBe(true);
+      await helper.close();
+      await context.close();
+    });
+  }
+}
+
+for (const locale of ['en', 'de', 'tr'] as const) {
+  test(`"Is this you?" on a 390 x 844 phone has both answers whole above the fold (${locale})`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`${homePath(locale)}${RECOGNISE}`);
+    const answers = page.locator('.recognise .row button');
+    await expect(answers).toHaveCount(2);
+    await page.waitForTimeout(1200); // the clues are printed one after the other
+    for (const answer of await answers.all()) {
+      const box = await answer.boundingBox();
+      expect(box && box.y >= 0 && box.y + box.height <= 844, `"${await answer.textContent()}" is at ${box?.y}-${box && box.y + box.height} of 844`).toBe(true);
+    }
+    await context.close();
+  });
+}
+
+test('small things a reviewer saw: air above the comparison lines, a chat box with one ring, a taste link that wraps, a friend\'s form without a gap, a guide without an empty stretch', async ({ browser, request }) => {
+  const key = await lonelyCard(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await expect(page.locator('[data-compare-way]')).toBeVisible();
+  const gap = await page.evaluate(() => { const way = document.querySelector('[data-compare-way]')!, before = way.previousElementSibling!; return way.getBoundingClientRect().top - before.getBoundingClientRect().bottom; });
+  expect(gap, 'the line sits clear of what is above it').toBeGreaterThanOrEqual(20);
+  // The taste link when it can only be shown as text: one long word.
+  await page.goto('/#/compare/taste');
+  await expect(page.locator('[data-taste-status]')).toBeAttached();
+  expect(await page.locator('[data-taste-status]').evaluate((el) => getComputedStyle(el).overflowWrap)).toBe('anywhere');
+  // A friend's side: no empty line and no extra margin between the heading and the field.
+  await page.goto(`/${tasteLink('', ['Radiohead', 'Björk']).slice(1)}`);
+  const sheet = page.locator('[data-taste-form]');
+  await expect(sheet).toBeVisible();
+  const lift = await page.evaluate(() => { const form = document.querySelector('[data-taste-form]')!, heading = form.previousElementSibling!, error = form.querySelector('.error'); return { gap: form.getBoundingClientRect().top - heading.getBoundingClientRect().bottom, error: error ? getComputedStyle(error).display : 'none' }; });
+  expect(lift.gap, 'heading and form').toBeLessThan(24);
+  expect(lift.error, 'the empty error line takes no room').toBe('none');
+  // A guide: the room under the share links is the install pill and a little air.
+  await page.goto('/audio-twin-faq/');
+  expect(await page.locator('article.legal-page').evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))).toBeLessThanOrEqual(120);
+  await context.close();
+});
+
+test('the chat box has one ring: the typed text has no halo of its own and the send arrow has room', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${keyA}`);
+  await page.locator('[data-story="skip"]').click();
+  await page.locator('main .btn').first().click();
+  const input = page.locator('[data-chat-input]');
+  await input.fill('A long line of text that goes on and on and on and on, so that the box has to grow and wrap onto a second line.');
+  const look = await input.evaluate((el) => { const send = document.querySelector('[data-chat-send]')!.getBoundingClientRect(), box = el.getBoundingClientRect(); return { shadow: getComputedStyle(el).boxShadow, room: send.left - box.right }; });
+  expect(look.shadow, 'no halo inside the ring').toBe('none');
+  expect(look.room, 'the arrow is beside the text, not on it').toBeGreaterThanOrEqual(4);
   await context.close();
 });

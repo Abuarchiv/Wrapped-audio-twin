@@ -78,7 +78,8 @@ export function PeekMoment({ back }: { back?: ReactNode }) {
   };
 
   return (
-    <Moment story="you" scene={(s) => storyScene(s, 'you', 'small')} className="m-peek" id="peek" aria-labelledby={answer?.count != null ? 'peek-count peek-title peek-crowd' : 'peek-title'}>
+    // The heading's top within the moment, which is its place in the window once the moment fills it: on a short phone the two bodies keep above it.
+    <Moment story="you" scene={(s) => storyScene(s, 'you', 'small', document.getElementById('peek-title')?.offsetTop)} className="m-peek" id="peek" aria-labelledby={answer?.count != null ? 'peek-count peek-title peek-crowd' : 'peek-title'}>
       {(seen) => answer === null ? (
         <>
           <Words as="h2" className="say" id="peek-title" text={t.peek.title} />

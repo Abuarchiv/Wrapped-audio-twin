@@ -465,3 +465,8 @@ or from the Vercel project. Preview builds have none and therefore claim no cano
 - **After changing environment variables**, redeploy the environment they belong to. A healthy production
   answers 200 on `/`, `/sitemap.xml` and `/api/pulse/`, and `/api/pulse/` reports `"mail": true`. On a 503, check
   the database connection and its TLS settings first.
+- **Mail DNS.** All records are live: `resend._domainkey` (DKIM), at `send.` the MX
+  `feedback-smtp.eu-west-1.amazonses.com` plus `v=spf1 include:amazonses.com ~all`, and since 2026-12-05 an own
+  DMARC record `v=DMARC1; p=quarantine; rua=mailto:hallo@wrappedaudiotwin.com` (it replaced IONOS's CNAME to the
+  shared `p=none`). Aggregate reports arrive at `hallo@`; if a legitimate sender ever fails, lower `p` to `none`
+  until it is fixed.

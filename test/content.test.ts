@@ -335,7 +335,44 @@ test('retention is told as "without a visit" in every language: the privacy text
   }
 });
 
-test('every language has the self-check section: the same steps and the same links as in English, last in the safety guide', () => {
+test('the legal texts say each thing once and plainly: short sentences, no jargon, alerts as a choice, every anonymous count named', () => {
+  // A sentence ends at . ! or ? or at a heading; the Chat paragraph once ran 190 words in one sentence.
+  const longest = (html: string): number => Math.max(...html.replace(/<h2>.*?<\/h2>/g, '\n').replace(/<[^>]+>/g, ' ').split(/(?<=[.!?])\s+|\n/).map((s) => s.split(/\s+/).filter(Boolean).length));
+  // The counters the page sends (`api.count`): start, saved, match, chat, back1/back7/back30 and far, the distance picture.
+  const counts: Record<string, RegExp> = {
+    en: /start a search, save a card, see a match, open a chat, come back after a day, a week or a month, or make the distance picture/,
+    de: /eine Suche starten, eine Karte speichern, einen Treffer sehen, einen Chat öffnen, nach einem Tag, einer Woche oder einem Monat zurückkommen oder das Entfernungsbild erstellen/,
+    es: /inician una búsqueda, guardan una tarjeta, ven una coincidencia, abren un chat, vuelven al cabo de un día, una semana o un mes, o crean la imagen de la distancia/,
+    pt: /iniciam uma busca, salvam um cartão, veem uma combinação, abrem um chat, voltam depois de um dia, uma semana ou um mês, ou criam a imagem da distância/,
+    fr: /lancent une recherche, enregistrent une fiche, voient une correspondance, ouvrent un chat, reviennent au bout d’un jour, d’une semaine ou d’un mois, ou créent l’image de la distance/,
+    it: /avviano una ricerca, salvano una scheda, vedono una corrispondenza, aprono una chat, tornano dopo un giorno, una settimana o un mese, o creano l’immagine della distanza/,
+    nl: /een zoektocht starten, een kaart opslaan, een match zien, een chat openen, na een dag, een week of een maand terugkomen of het afstandsplaatje maken/,
+    pl: /rozpoczyna wyszukiwanie, zapisuje kartę, widzi dopasowanie, otwiera czat, wraca po dniu, tygodniu lub miesiącu albo tworzy obrazek z odległością/,
+    tr: /bir arama başlattığını, bir kart kaydettiğini, bir eşleşme gördüğünü, bir sohbet açtığını, bir gün, bir hafta ya da bir ay sonra geri geldiğini veya mesafe görselini yaptığını/,
+  };
+  for (const locale of LOCALES) {
+    const imprint = LEGAL[locale].imprint[1](legalOperator(locale)), privacy = LEGAL[locale].privacy[1](legalOperator(locale));
+    assert.doesNotMatch(imprint, /class="quiet"/, `${locale}: the legal notice says once that the site is run privately and free`);
+    assert.ok(longest(privacy) <= 60, `${locale}: a privacy sentence has ${longest(privacy)} words`);
+    assert.doesNotMatch(privacy, /read-only|schreibgeschützt|solo lectura|somente para leitura|lecture seule|sola lettura|alleen-lezen|tylko do odczytu|salt okunur|migra|taşıma/i, `${locale}: the old database is told without jargon`);
+    assert.match(privacy, /Neon/, `${locale}: the old database is still named`);
+    assert.doesNotMatch(privacy, /If alerts are offered|Falls E-Mail-Benachrichtigungen angeboten|Si están disponibles|Quando disponíveis|Quand elles sont proposées|Se le notifiche vengono offerte|Worden meldingen aangeboden|Jeśli powiadomienia są oferowane|Bildirimler sunuluyorsa/, `${locale}: mail is live, not "if offered"`);
+    assert.match(privacy, counts[locale] ?? /^$/, `${locale}: every anonymous count is named`);
+    assert.doesNotMatch(privacy, /hash|Prüfwert|empreinte|skrót|karma/i, `${locale}: a code that cannot be turned back is said in plain words`);
+    // "Who sees what" and the yes in advance once filled a phone screen and a half each: no paragraph is a wall any more.
+    const paragraphs = [...privacy.matchAll(/<p[^>]*>(.*?)<\/p>/gs)].map((m) => m[1]!.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length);
+    assert.ok(Math.max(...paragraphs) <= 120, `${locale}: a privacy paragraph has ${Math.max(...paragraphs)} words`);
+  }
+  const en = LEGAL.en.privacy[1](legalOperator('en')), de = LEGAL.de.privacy[1](legalOperator('de'));
+  assert.match(en, /open to being contacted/);
+  assert.doesNotMatch(en, /open to be contacted/);
+  assert.match(en, /<h2>Yes in advance<\/h2><p>You can also give your yes in advance\./, 'the yes in advance has its own section');
+  assert.match(de, /<h2>Ja vorab<\/h2><p>Dein Ja kannst du auch vorab geben\./);
+  assert.match(en, /Alerts are optional:/);
+  assert.match(de, /E-Mail-Benachrichtigungen sind freiwillig:/);
+});
+
+test('every language has the self-check section:the same steps and the same links as in English, last in the safety guide', () => {
   // The section is the guide's last one and holds its steps in one list, so that a reader can follow it with the page open.
   const section = (locale: (typeof LOCALES)[number]): string => searchGuide(locale, 'is-audio-twin-finder-safe').sections.at(-1)?.[1] ?? '';
   const hrefs = (html: string): string[] => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!);

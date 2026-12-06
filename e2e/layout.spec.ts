@@ -5,7 +5,7 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { tasteLink } from '../src/client/compare.ts';
 import { MATCH } from '../src/content/guides/match.ts';
 import { pairCells, shots } from '../src/client/scenes.ts';
-import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, homePath } from '../src/domain/locales.ts';
+import { GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, homePath, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
 /** The page's look at its card, with or without the revision it names (`?rev=`): a glob would stop matching the polls. */
@@ -872,6 +872,27 @@ test('the install pill does not cover "Back" on the check "Is a card already des
   const rows = (box: { y: number; height: number } | null): [number, number] => [box?.y ?? 0, (box?.y ?? 0) + (box?.height ?? 0)];
   const [pillTop, pillBottom] = rows(pillBox), [backTop, backBottom] = rows(backBox);
   expect(Math.min(pillBottom, backBottom) - Math.max(pillTop, backTop), 'the pill and Back share no rows of the screen').toBeLessThanOrEqual(0);
+});
+
+test('the footer is one line on a 390 px phone in every language: home, a guide, adding a card, the key form', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  for (const locale of LOCALES) {
+    for (const path of [homePath(locale), pagePath(locale, 'audio-twin'), `${homePath(locale)}#/add`, `${homePath(locale)}#/key`]) {
+      await page.goto(path);
+      const view = path.split('#/')[1];
+      if (view) {
+        await page.reload(); // a change of the "#" alone loads nothing: the view starts fresh, as when it is opened from a link
+        await expect(page.locator(`main[data-view="${view}"]`)).toBeAttached();
+      }
+      await page.evaluate(() => document.fonts.ready);
+      // The links and the language name; "Install app" floats above the footer on its own and is no part of the line.
+      const tops = await page.locator('footer.legal > :is(a, .lang)').evaluateAll((items) => items.map((el) => `${el.id || el.className || el.textContent}@${Math.round(el.getBoundingClientRect().top)}`));
+      expect(tops.length, `${path}: the footer is there`).toBe(5);
+      expect(new Set(tops.map((item) => item.split('@')[1])).size, `${path}: ${tops.join(', ')}`).toBe(1);
+    }
+  }
+  await context.close();
 });
 
 test('on a touch screen the guides are a tap away from the home page: "How it works" opens the guide, whose text links them all', async ({ browser }) => {

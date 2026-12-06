@@ -473,9 +473,6 @@ main[data-view='story'] { min-height: 100svh; }
    invisibly over it. Its own text is 16 px, because iPhone Safari zooms into the page when a field with smaller text is
    tapped. The list itself is drawn by the device. */
 .legal .lang { position: relative; display: inline-flex; align-items: center; padding: 0.6rem 0; color: var(--dim); cursor: pointer; }
-.legal .lang > span { display: grid; }
-.legal .lang > span > span { grid-area: 1 / 1; visibility: hidden; }
-.legal .lang > span > [data-on] { visibility: visible; }
 .legal .lang select { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; border: 0; opacity: 0; appearance: none; font-size: 16px; cursor: pointer; }
 .legal .lang:has(:focus-visible) { outline: 2px solid var(--story); outline-offset: 3px; border-radius: 6px; box-shadow: var(--focus-halo); }
 .legal select option { background: var(--raise); color: var(--ink); }
@@ -1319,8 +1316,15 @@ main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-c
   .flow.notwin .ask { justify-items: start; margin-top: 0.2rem; padding-top: 0.6rem; }
   .quick-form { justify-items: stretch; width: 100%; }
 }
-/* The footer's one line on a phone: 12 px type with 44 px targets needs the gaps a little tighter. */
-@media (max-width: 30rem) { .legal { column-gap: 0.7rem; } }
+/* The footer's one line on a phone, in all nine languages: 44 px targets with tighter gaps, and below 26rem type that
+   shrinks with the screen (French and Turkish need 333 px at 12 px). Only on the narrowest phones does a long language
+   still break, and then it breaks centred, the pills rounded (see the 26rem rules above). */
+@media (max-width: 30rem) { .legal { column-gap: 0.5rem; padding-inline: 0.75rem; } }
+@media (max-width: 26rem) {
+  .legal { justify-content: center; }
+  .legal a, .legal .lang { font-size: min(0.75rem, 2.9vw); }
+  main[data-view='home'] ~ .legal, main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { column-gap: 0.5rem; padding-inline: 0.6rem; }
+}
 /* Between phone and desktop the tab bar in the middle of the top row would lie over the name next to the mark: the mark alone is enough there. */
 @media (max-width: 60rem) { body:has(.tabs) .mark { padding-left: 0.35rem; } body:has(.tabs) .mark span { display: none; } }
 

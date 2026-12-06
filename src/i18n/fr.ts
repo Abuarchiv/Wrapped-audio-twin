@@ -520,7 +520,6 @@ export const fr: Messages = {
   privacyLink: 'Ce que deviennent tes données',
   install: 'Installer l’app',
   installHint: 'Touche Partager, puis Sur l’écran d’accueil',
-  calm: 'Fond calme',
   f: { country: 'Pays', place: 'Lieu', age: 'Âge', sign: 'Signe astrologique', listen: 'Moment d’écoute', joined: 'Inscription', linkArtist0: 'Artiste de connexion', linkArtist1: 'Artiste de connexion', linkGenre: 'Genre en commun', linkSong: 'Titre en commun', giftSong: 'Titre offert', giftArtist: 'Artiste du titre offert', cardPair: 'Artistes de connexion', cardArtist: 'Artiste de connexion', cardShared: 'Top artistes en commun', cardGenre: 'Genre en commun', cardSong: 'Titre en commun', sameCountry: 'Pays du twin' },
   signs: ['Bélier', 'Taureau', 'Gémeaux', 'Cancer', 'Lion', 'Vierge', 'Balance', 'Scorpion', 'Sagittaire', 'Capricorne', 'Verseau', 'Poissons'],
   listens: ['Le matin', 'L’après-midi', 'Le soir', 'Tard la nuit'],
@@ -658,7 +657,6 @@ export const fr: Messages = {
   },
   // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
   front: {
-    out: 'Deux cartes qui se décrivent l’une l’autre.',
     stays: 'Reste sur ton appareil',
     proof: {
       say: (n: string): string => `Aucun faux match en ${n} essais.`,

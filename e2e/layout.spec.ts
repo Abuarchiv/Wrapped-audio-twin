@@ -880,18 +880,21 @@ test('the install pill does not cover "Back" on the check "Is a card already des
   expect(Math.min(pillBottom, backBottom) - Math.max(pillTop, backTop), 'the pill and Back share no rows of the screen').toBeLessThanOrEqual(0);
 });
 
-test('on a touch screen the guides can be opened from the home page: they are there without hovering', async ({ browser }) => {
+test('on a touch screen the guides are a tap away from the home page: "How it works" opens the guide that lists them all', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/');
+  await expect(page.locator('.legal-guides'), 'the home footer stays one line').toHaveCount(0);
+  await page.locator('footer #guide').tap();
+  await expect(page).toHaveURL(/\/audio-twin\/$/);
   const guides = page.locator('.legal-guides a');
   await expect(guides).toHaveCount(9);
   const links = await guides.evaluateAll((anchors) => anchors.map((a) => {
     a.scrollIntoView({ block: 'center' });
     const box = a.getBoundingClientRect(), hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    return { href: (a as HTMLAnchorElement).getAttribute('href'), seen: Number(getComputedStyle(a.closest('nav') as Element).opacity), tappable: a === hit || a.contains(hit) };
+    return { href: (a as HTMLAnchorElement).getAttribute('href'), tappable: a === hit || a.contains(hit) };
   }));
-  for (const link of links) expect(link, `the link ${link.href} can be seen and tapped`).toMatchObject({ seen: 1, tappable: true });
+  for (const link of links) expect(link, `the link ${link.href} can be tapped`).toMatchObject({ tappable: true });
   await guides.filter({ hasText: MESSAGES.en.guideNav['audio-twin-faq'] }).tap();
   await expect(page).toHaveURL(/\/audio-twin-faq\//);
   await context.close();

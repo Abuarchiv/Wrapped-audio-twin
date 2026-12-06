@@ -521,7 +521,6 @@ export const it: Messages = {
   privacyLink: 'Cosa succede ai tuoi dati',
   install: 'Installa l’app',
   installHint: 'Tocca Condividi, poi Aggiungi alla schermata Home',
-  calm: 'Sfondo calmo',
   f: { country: 'Paese', place: 'Luogo', age: 'Età', sign: 'Segno zodiacale', listen: 'Orario di ascolto', joined: 'Iscritto da', linkArtist0: 'Artista di collegamento', linkArtist1: 'Artista di collegamento', linkGenre: 'Genere in comune', linkSong: 'Canzone in comune', giftSong: 'Canzone regalata', giftArtist: 'Artista della canzone regalata', cardPair: 'Artisti di collegamento', cardArtist: 'Artista di collegamento', cardShared: 'Artisti top in comune', cardGenre: 'Genere in comune', cardSong: 'Canzone in comune', sameCountry: 'Paese del twin' },
   signs: ['Ariete', 'Toro', 'Gemelli', 'Cancro', 'Leone', 'Vergine', 'Bilancia', 'Scorpione', 'Sagittario', 'Capricorno', 'Acquario', 'Pesci'],
   listens: ['Al mattino', 'Nel pomeriggio', 'Di sera', 'A tarda notte'],
@@ -661,7 +660,6 @@ export const it: Messages = {
   },
   // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
   front: {
-    out: 'Due schede che si descrivono a vicenda.',
     stays: 'Resta sul tuo dispositivo',
     proof: {
       say: (n: string): string => `Nessuna falsa corrispondenza in ${n} tentativi.`,

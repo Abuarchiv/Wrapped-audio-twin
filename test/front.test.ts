@@ -21,7 +21,7 @@ test('the home hook and the new lines are written for each language, not carried
     assert.ok(homeH1.length > 10, `${locale}: the search words stay in the heading`);
     if (locale === 'en') continue;
     for (const [name, text, english] of [
-      ['hook', dropTitle, en.dropTitle], ['out', front.out, en.front.out], ['stays', front.stays, en.front.stays],
+      ['hook', dropTitle, en.dropTitle], ['stays', front.stays, en.front.stays],
       ['proof.sub', front.proof.sub, en.front.proof.sub], ['proof.link', front.proof.link, en.front.proof.link],
       ['wanted.say', front.wanted.say, en.front.wanted.say], ['wanted.sub', front.wanted.sub, en.front.wanted.sub],
       ['share.say', front.share.say, en.front.share.say], ['share.sub', front.share.sub, en.front.share.sub],

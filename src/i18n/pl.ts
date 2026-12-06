@@ -527,7 +527,6 @@ export const pl: Messages = {
   privacyLink: 'Co dzieje się z twoimi danymi',
   install: 'Zainstaluj aplikację',
   installHint: 'Dotknij Udostępnij, a potem Dodaj do ekranu początkowego',
-  calm: 'Spokojne tło',
   f: { country: 'Kraj', place: 'Miejsce', age: 'Wiek', sign: 'Znak zodiaku', listen: 'Pora słuchania', joined: 'Dołączenie', linkArtist0: 'Artysta połączenia', linkArtist1: 'Artysta połączenia', linkGenre: 'Wspólny gatunek', linkSong: 'Wspólny utwór', giftSong: 'Podarowany utwór', giftArtist: 'Wykonawca podarowanego utworu', cardPair: 'Artyści połączenia', cardArtist: 'Artysta połączenia', cardShared: 'Wspólni topowi artyści', cardGenre: 'Wspólny gatunek', cardSong: 'Wspólny utwór', sameCountry: 'Kraj twina' },
   signs: ['Baran', 'Byk', 'Bliźnięta', 'Rak', 'Lew', 'Panna', 'Waga', 'Skorpion', 'Strzelec', 'Koziorożec', 'Wodnik', 'Ryby'],
   listens: ['Rano', 'Po południu', 'Wieczorem', 'Późną nocą'],
@@ -667,7 +666,6 @@ export const pl: Messages = {
   },
   // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
   front: {
-    out: 'Dwie karty, które opisują się nawzajem.',
     stays: 'Zostaje na twoim urządzeniu',
     proof: {
       say: (n: string): string => `Ani jednego fałszywego dopasowania w ${n} próbach.`,

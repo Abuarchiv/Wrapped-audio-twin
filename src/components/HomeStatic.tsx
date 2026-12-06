@@ -3,7 +3,6 @@ import { Fragment } from 'react';
 import type { HomeLinks } from '../content/guides/index.ts';
 import { AUTHOR_URL } from '../domain/locales.ts';
 import { useSite } from './app-context.ts';
-import { HomeExample } from './HomeExample.tsx';
 import { HomeFaq } from './HomeFaq.tsx';
 import { ShareLinks } from './ShareLinks.tsx';
 
@@ -17,7 +16,6 @@ export function HomeIntro() {
         <span className="say">{t.dropTitle}</span>
       </h1>
       <p className="sub">{t.r1s}</p>
-      <HomeExample />
       <div className="go">
         <a className="btn" data-go href="#/add">{t.start}</a>
         <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link>

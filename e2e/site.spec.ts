@@ -1116,14 +1116,9 @@ test('home supports the screenshot picker and the manual form @phone', async ({ 
   // The first screen is the task. The page goes on below it, and its last screen offers the task again.
   const first = home.locator('.moment').first();
   await expect(first.getByRole('button', { name: MESSAGES.en.dropPick })).toBeInViewport();
-  // Before the first tap opens the gallery, the first screen draws which card to bring (above the button) and says beside the button that the pictures stay on the device.
-  await expect(first.locator('[data-bring]')).toBeInViewport();
+  // Beside the button that opens the gallery the first screen says that the pictures stay on the device; screen readers also hear which pictures to choose.
   await expect(first.locator('[data-stays]')).toHaveText(MESSAGES.en.front.stays);
-  await expect(first.locator('#drop-promise'), 'the long sentence stays for readers who do not see the drawing').toHaveText(MESSAGES.en.dropPromise);
-  // The two rise into place one after the other: their gap is measured once both stand still (without a graphics card the entrance is slow, and a measurement in the middle of it overlapped by a fifth of a pixel).
-  await page.evaluate(() => Promise.race([Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)), new Promise((done) => setTimeout(done, 4000))]));
-  const [bringBox, buttonBox] = [await first.locator('[data-bring]').boundingBox(), await first.getByRole('button', { name: MESSAGES.en.dropPick }).boundingBox()];
-  expect((bringBox?.y ?? 1e9) + (bringBox?.height ?? 0), 'the drawing sits right above the button').toBeLessThanOrEqual(buttonBox?.y ?? 0);
+  await expect(first.locator('#drop-promise')).toHaveText(MESSAGES.en.dropPromise);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await first.locator('[data-next]').click();
   await expect(home.locator('.moment').nth(1), 'the way down leads to the next moment, which arrives').toHaveClass(/\bin\b/);
@@ -1887,24 +1882,22 @@ test('a link into the app never shows the home page first: the page\'s own conte
   await expect(card.page.locator('html')).not.toHaveAttribute('data-app', '');
 });
 
-test('"Calm background" holds the scene still, is remembered on the device, and comes in every language', async ({ page }) => {
+test('the footer keeps to its links: no switch for the background, no guide list popping up on the home page, the home questions folded to one line', async ({ page }) => {
+  await page.goto('/');
+  const footer = page.locator('footer.legal');
+  await expect(footer.locator('button.calm')).toHaveCount(0);
+  await expect(footer.locator('.legal-guides'), 'the home page lists no guides in its footer').toHaveCount(0);
+  await footer.locator('#guide').hover();
+  await expect(footer.locator('nav'), 'hovering the footer opens nothing').toHaveCount(0);
+  const faq = page.locator('[data-home-faq]');
+  await expect(faq, 'the questions are folded').not.toHaveAttribute('open', /.*/);
+  await expect(faq.locator('h3').first()).toBeHidden();
+  await faq.locator('summary').click();
+  await expect(faq.locator('h3').first()).toBeVisible();
+  // Under a guide the guides are still listed, and the footer has no background switch there either.
   await page.goto('/audio-twin/');
-  const toggle = page.locator('footer button.calm');
-  await expect(toggle).toHaveText('Calm background');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('html')).toHaveAttribute('data-calm', '');
-  expect(await page.evaluate(() => localStorage.getItem('wat.calm'))).toBe('1');
-  await page.reload();
-  await expect(page.locator('footer button.calm')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('footer button.calm').click();
-  await expect(page.locator('html')).not.toHaveAttribute('data-calm', /.*/);
-  expect(await page.evaluate(() => localStorage.getItem('wat.calm'))).toBeNull();
-  for (const locale of LOCALES) {
-    await page.goto(pagePath(locale, 'audio-twin'));
-    await expect(page.locator('footer button.calm'), locale).toHaveText(MESSAGES[locale].calm);
-  }
+  await expect(page.locator('footer .legal-guides a')).toHaveCount(9);
+  await expect(page.locator('footer button.calm')).toHaveCount(0);
 });
 
 test('Polish and Turkish letters in a heading are drawn in the headline font, none falls back to another face', async ({ page }) => {

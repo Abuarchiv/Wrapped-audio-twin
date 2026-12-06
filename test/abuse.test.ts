@@ -739,3 +739,31 @@ test('the check question\'s daily limit counts per offered card, whichever card 
     await s.close();
   }
 });
+
+test('the both-artists question counts the same tries: five an hour per card, ten a day on the offered card, whichever card asks', async () => {
+  const s = await startApi();
+  try {
+    // Xavi's card is offered to every card that says what Una's says. Una's cards name no connection artist, so they are
+    // shown none and asked for both.
+    await s.call('POST', '/api/entries', { alias: 'Xavi', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'FR', age: 44 },
+      claim: { country: 'DE', place: { label: 'Leipzig', lat: 51.34, lon: 12.37 }, age: 29, sign: 'pisces', listen: 'evening', link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7 } } });
+    const una = { alias: 'Una', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'DE', place: { label: 'Leipzig', lat: 51.34, lon: 12.37 }, age: 29, sign: 'pisces', listen: 'evening' }, claim: { country: 'FR', age: 50 } };
+    const offered = async (): Promise<{ token: string; pair: string }> => {
+      const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', una)).json.token;
+      const [c] = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.status.candidates;
+      assert.deepEqual([c?.ask, c?.artist], ['pair', ''], 'asked for both artists, shown none');
+      return { token, pair: c?.pair ?? '' };
+    };
+    const tryPair = async ({ token, pair }: { token: string; pair: string }, k: string): Promise<number> => (await s.call('POST', '/api/me/candidate', { pair, answer: `Guess ${k}\nPaper Orbit` }, token)).code;
+    // One card: five tries an hour.
+    const one = await offered(), hour: number[] = [];
+    for (let k = 0; k < 6; k++) hour.push(await tryPair(one, `h${k}`));
+    assert.deepEqual(hour, [...Array(5).fill(200), 429], 'five tries an hour for one card');
+    // Three more cards, four tries each: ten a day on his card from all of them together (five used above).
+    const day: number[] = [];
+    for (let i = 0; i < 3; i++) { const c = await offered(); for (let k = 0; k < 4; k++) day.push(await tryPair(c, `${i}-${k}`)); }
+    assert.deepEqual(day, [...Array(5).fill(200), ...Array(7).fill(429)], 'ten tries a day on his card, whichever card asks');
+  } finally {
+    await s.close();
+  }
+});

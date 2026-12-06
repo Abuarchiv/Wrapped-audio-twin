@@ -309,6 +309,9 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .link-card .facts li:nth-child(7) { animation-delay: 1.3s; } .link-card .facts li:nth-child(n + 8) { animation-delay: 1.4s; }
 .link-card > h2 { text-align: center; font-size: 1.5rem; }
 .link-card > .quiet:first-of-type { margin-inline: auto; color: var(--story); font-size: 0.875rem; text-align: center; }
+/* A twin found opens with the question, not with a lead line: question, buttons, avatars and evidence share one left edge. */
+.link-card.decide > .quiet:first-of-type { margin-inline: 0; color: var(--ink); font-size: inherit; text-align: left; }
+.link-card.decide > .note { text-align: left; }
 .link-card h2, .panel h2 { color: var(--story); font-family: var(--display); font-weight: 800; font-stretch: 136%; font-size: 1.15rem; line-height: 1.2; }
 .facts, .story-facts { display: grid; grid-template-columns: minmax(0, 1fr); counter-reset: clue; }
 .facts li, .story-facts li { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0 0.75rem; align-items: baseline; padding: 0.6rem 0 0.66rem; border-top: 1px solid #2c2c2c; counter-increment: clue; }
@@ -1230,6 +1233,20 @@ main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-c
 .me .share.first .pcard { width: min(62vw, 38svh * 9 / 16, 15.5rem); }
 .me-head:has(+ .share.first) { gap: 0.4rem; margin: 0.6rem 0 1rem; }
 .me-head:has(+ .share.first) .status-live:empty { display: none; }
+/* A twin or a possible twin found: the heading says it and the card with the answer follows right under it, as the card to post
+   does above, so that the answer's buttons are on the first screen of a small phone. */
+.me-head:has(+ .panel > .link-card), .me-head:has(+ .link-card.decide) { gap: 0.4rem; margin: 0.6rem 0 1rem; }
+.me-head:has(+ .panel > .link-card) .status-live:empty, .me-head:has(+ .link-card.decide) .status-live:empty { display: none; }
+.me-head + .panel:has(> .link-card) { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-height: 620px) {
+  .me-head + .panel:has(> .link-card) { gap: 0.6rem; }
+  .me-head + .panel:has(> .link-card) > .quiet { font-size: 0.875rem; }
+  .me-head + .panel > .link-card, .me-head + .link-card.decide { gap: 0.7rem; padding-top: 0.45rem; }
+  /* The cells are placed where the page lays out their room, so a smaller top margin moves them along. */
+  .me { padding-top: 3.4rem; }
+  .me-head .say { font-size: 1.2rem; }
+  .me-head:has(+ .panel > .link-card), .me-head:has(+ .link-card.decide) { margin-top: 0; }
+}
 @media (max-height: 620px) { .me .share.first .pcard { width: min(62vw, 27svh * 9 / 16); } }
 /* "Your top 5": who listens most like you, as the ranked list of a summary. The rows come in from the last place up. */
 .top { display: grid; gap: 0.5rem; box-sizing: border-box; width: min(30rem, 100%); padding: 4.8rem 1.4rem 6.6rem; text-align: left; }
@@ -1272,6 +1289,8 @@ main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-c
 /* The short way before a card is read: the object above the title takes the room the card will take later. */
 .flow.quick > .duo { width: 100%; margin-bottom: -0.4rem; }
 /* Under the way back: the way in, for someone who has no card yet. */
+/* A link whose card is gone: the one sentence that says so is the page's heading, set as a sentence and not as a headline. */
+[data-key-gone] .title { max-width: 24em; font-size: clamp(1.15rem, 1rem + 0.8vw, 1.55rem); font-stretch: 110%; line-height: 1.3; }
 .key-new { display: grid; justify-items: center; gap: 0.6rem; width: min(100%, 22rem); margin: 2rem auto 0; padding-top: 1.4rem; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); text-align: center; }
 .key-new .quiet { margin: 0; }
 .key-new .btn-wide { justify-content: center; }

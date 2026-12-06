@@ -6,14 +6,16 @@ den sieben `audit-*.md`.
 
 ## Kurzfassung
 
-- **Nichts ist gemergt und nichts ist deployt.** Alles liegt als Pull Request gegen `main` vor. `main` ist unverändert.
+- **Von dieser Mission ist nichts gemergt und nichts deployt.** Alles liegt als Pull Request gegen `main` vor. `main` enthält
+  seit dem 2026-12-06 den Zug #160 der parallelen Session `team/*`; den hat nicht diese Mission gemergt.
 - Aus 64 Befunden der sieben Audits (3 kritisch, 10 hoch, 20 mittel, 31 niedrig) und der Konkurrenzanalyse wurden 42
   Backlog-Punkte. 22 davon sind in Pull Requests umgesetzt (B-020 nur zu einem Drittel): 20 unabhängig geprüft und
   freigegeben, 2 vom Orchestrator gelesen.
 - Alle 3 kritischen und 7 der 10 hohen Befunde sind in freigegebenen Pull Requests behoben. 2 hohe liegen bei der
   parallelen Session `team/*`, 1 hoher ist offen (QA-03: die echte Texterkennung läuft in keinem Test).
-- Der Entwurfs-PR #158 führt alle vierzehn freigegebenen Branches zusammen. Auf diesem Stand: 429 Unit- und API-Tests (427
-  grün, 0 rot, 2 nur auf Postgres), 169 von 169 auf Postgres 17, 152 von 152 E2E-Tests, alles in der CI grün.
+- PR #158 führt alle vierzehn freigegebenen Branches zusammen und sitzt auf dem aktuellen `main` (mit #160). Auf diesem
+  Stand (26bfc0e): 534 Unit- und API-Tests (531 grün, 0 rot, 3 nur auf Postgres), 216 von 216 auf Postgres 17, 211 von 211
+  E2E-Tests, alles in der CI grün. Die Zahlen enthalten die Tests des Zugs. Vor dem Zug (2ade8f4) waren es 429, 169 und 152.
 - Kein neues Audit ist gelaufen. „Behoben“ heißt hier: Der Befund wurde nachgestellt, der Fix hat einen Test, der ohne
   ihn rot ist, und ein unabhängiger Review hat das mit eigenen Proben bestätigt. Es heißt nicht: Ein zweites Audit hat
   nichts mehr gefunden.
@@ -50,8 +52,9 @@ bindet den Satz an den Code. Diese Änderung sollte der Betreiber beim Mergen be
 
 ## Messwerte vorher und nachher
 
-„Nachher“ ist auf #158 gemessen, also auf dem zusammengeführten Stand, nicht auf `main`. Alle Zeilen mit Messweise
-stehen in `scorecard.md`.
+„Nachher“ ist auf #158 vor dem Zug #160 gemessen (2ade8f4), also nur mit den vierzehn `improve/*`-Branches, nicht auf
+`main`. So bleibt der Vergleich mit „Vorher“ sauber: Seit #158 auf dem neuen `main` sitzt, zählen die Tests des Zugs mit
+(534 Unit, 216 Postgres, 211 E2E, längster Shard 631 s). Alle Zeilen mit Messweise stehen in `scorecard.md`.
 
 | Messgröße | Vorher (2026-12-05, `0132d91`) | Nachher (2026-12-06, #158) |
 |---|---|---|
@@ -68,16 +71,26 @@ stehen in `scorecard.md`.
 
 ## Wie mergen
 
-Zwei Wege. Beide führen zum selben Code.
+**#158 mergen.** Darin sind alle vierzehn freigegebenen Branches zusammengeführt, die Konflikte untereinander und mit dem
+Zug #160 gelöst und der Stand in der CI geprüft. Danach die vierzehn Einzel-PRs schließen.
 
-1. **Ein Merge:** #158 aus dem Entwurf nehmen und mergen. Darin sind alle vierzehn freigegebenen Branches zusammengeführt, die
-   Konflikte gelöst und der Stand in der CI geprüft. Danach die vierzehn Einzel-PRs schließen. #157 ändert den
-   Sicherheits-Ratgeber und passt erst mit #143 der Session `team/*` ganz zu dessen Abschnitt 5.
-2. **Einzeln:** in dieser Reihenfolge, weil spätere auf früheren aufbauen: #135, dann #147, dann #152; #139, dann #154. Die übrigen in
-   beliebiger Reihenfolge. Dabei entstehen Konflikte in `src/server/api.ts`, `src/server/store.ts`,
-   `src/domain/types.ts`, `docs/architecture.md`, `src/content/legal.ts` und drei Testdateien; wie sie zu lösen sind,
-   steht in der Beschreibung von #158. Ein Test aus #138 muss nach #147 die Purge-Route aufrufen statt einer beliebigen
-   Anfrage (in #158 schon geändert).
+Der zweite Weg, die PRs einzeln zu mergen, ist seit dem Zug #160 nicht mehr sinnvoll: Neun der vierzehn haben jetzt
+Konflikte mit `main` (#135, #137, #138, #139, #141, #146, #150, #155, #156). Jeder müsste einzeln nachgezogen und neu
+geprüft werden; in #158 ist das einmal für alle getan.
+
+**Was beim Zusammenführen mit dem Zug entschieden wurde** (26 Dateien mit Konflikten, abgestimmt mit der Session `team/*`,
+die zugestimmt hat):
+
+- Benachrichtigungs-Mails: Beide Seiten hatten dasselbe Rennen behoben. Geblieben ist die Fassung aus #135/#139; eine
+  fehlgeschlagene Mail wird nicht erneut versucht. Vom Zug bleibt, dass Mails erst nach der Antwort verschickt werden.
+- Tägliche Löschung: bleibt die eigene Cron-Route aus #147. Derselbe Cron-Aufruf startet jetzt auch die Wochenmail des
+  Zugs, weil der Cron die Health-Route nicht mehr ruft; die Löschung nimmt verwaiste Wochenmail-Zeilen mit.
+- Ja im Voraus: Beide Regeln gelten (drei eigene Fakten je Richtung aus dem Zug, nie für eine gelistete Karte aus #139).
+  Der Hinweis in neun Sprachen und die Datenschutzseite sagen beides.
+- CI: Die vier Shards aus #141 ersetzen die 45 Minuten, die der Zug dem einen E2E-Job gegeben hatte.
+- Ein Test von `main` hing vom Serverzustand früherer Tests ab (der Link in der Kopfzeile bricht nur um, wenn die
+  Live-Anzeige daneben steht). Im zweiten von vier Shards schlug er jedes Mal fehl, im ungeteilten Lauf nie. Er setzt
+  seine Zahlen jetzt selbst. Die Seite hat keinen Fehler.
 
 Bei #158 kam dazu: `test/finders.test.ts` importierte nach #138 und #157 denselben Namen zweimal (eine Zeile entfernt), und
 am Ende von `e2e/layout.spec.ts` hängen drei Branches je einen Test an (alle behalten).
@@ -88,9 +101,8 @@ zeigte; in diesem Augenblick steht noch die Startseite im Dokument, und ihr Date
 Selektor. Erzwungen scheitert der alte Selektor jedes Mal, der neue besteht. Behoben in #141 (403bb38), danach lief
 #158 ohne „flaky“ durch. Die Seite selbst hat keinen Fehler.
 
-Die parallele Session `team/*` (#140, #142, #143, #144, #148, #151, #153) ändert teils dieselben Dateien. Sie hat
-zugesagt, ihren Zug auf das zu setzen, was dann auf `main` liegt, und bei Überschneidung die Fassung aus `improve/*`
-zu nehmen.
+Die parallele Session `team/*` hat ihre Pakete (#140, #142, #143, #144, #148, #151, #153, #159) am 2026-12-06 als Zug
+#160 auf `main` gebracht. Sie kündigt noch einen kleinen PR `team/polish-4` an (nur CSS und Layout-Tests).
 
 ## Offen
 
@@ -127,7 +139,8 @@ B-032, B-033 (Sitemap), B-035, B-036, B-037, B-038, B-039, B-041. Rang und Begr�
 ### Bei der Session `team/*`
 
 B-004 (UX-01 hoch), B-016, B-024 (A11Y-01 hoch), B-034, UX-04, Guide-Menü und Kontrast aus B-020, die Startseite
-aus B-027.
+aus B-027. Ihr Zug #160 ist seit dem 2026-12-06 auf `main`; ob jeder dieser Punkte damit erledigt ist, hat diese Mission
+nicht nachgeprüft.
 
 ## Braucht den Betreiber
 
@@ -160,7 +173,8 @@ aus B-027.
 
 ## Nächste Schritte
 
-1. Nach dem Merge von #139 und #135: `improve/setup` pushen und als PR stellen, Worktrees und Branches aufräumen.
+1. Nach dem Merge von #158: die vierzehn Einzel-PRs schließen, `improve/setup` pushen und als PR stellen, Worktrees und
+   Branches aufräumen.
 2. Die offenen Punkte nach Rang: B-022 (echte Texterkennung im Test, der letzte hohe Befund), B-023 (gleichzeitige
    Änderungen einer Karte), B-036 (Index für Paar-Abfragen), B-037 (alle neun Sprachen interaktiv prüfen).
 3. Ein zweites Audit mit denselben sieben Rollen, sobald alles gemergt ist: Erst das zeigt, ob die Zahl der Befunde

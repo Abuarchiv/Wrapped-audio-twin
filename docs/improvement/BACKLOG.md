@@ -266,7 +266,7 @@ gewichtet.
 - Files: `src/server/api.ts`, `src/client/api.ts`, `src/i18n/*.ts`, `test/api.test.ts`, `test/client.test.ts`, `docs/architecture.md`
 - Erledigt 2026-12-05: PR #146. Das Tageslimit für Meldungen antwortet mit dem neuen Code `rate_limited_day`, die Seite sagt „morgen“ statt „in einer Stunde“ in neun Sprachen. Kein Limit, das eine Person in der Oberfläche erreichen kann, nennt mehr die falsche Wartezeit. Verifiziert: `npm run check` 366 von 367 grün (1 übersprungen), CI des PR grün (e2e, postgres, test), unabhängiger Review freigegeben, jede Rücknahme des Fixes lässt den genannten Test rot werden. Wartet auf den Merge.
 
-### B-019 Die Infopille hält mit „Ruhiger Hintergrund“ an, und Zahlen gehören zu ihren Überschriften    [~] in Arbeit
+### B-019 Die Infopille hält mit „Ruhiger Hintergrund“ an, und Zahlen gehören zu ihren Überschriften    [x] done
 - Sources: A11Y-03, A11Y-09
 - Problem: `NowPill` (`src/components/Pulse.tsx:30-34`) und das Equalizer-Symbol (`globals.css:123`) laufen trotz „Calm background“ weiter (WCAG 2.2.2), und die Regionen auf Startseite und `#/pulse` heißen „countries are in.“ ohne Zahl (`Pulse.tsx:110-114`).
 - Change: A11Y-03: `NowPill` liest `calmStore` und startet keinen Timer; eine Klasse auf `<html>` hält `.eq i` an. A11Y-09: die Zahl bekommt eine `id`, `aria-labelledby` nennt Zahl und Überschrift, die sichtbare `CountUp` bleibt `aria-hidden`.
@@ -276,6 +276,7 @@ gewichtet.
 - Depends on: B-013 (gleiche CSS-Datei)
 - Files: `src/components/Pulse.tsx`, `src/styles/globals.css`, `e2e/a11y.spec.ts`
 - Gebaut 2026-12-05: PR #156 (`improve/a11y-small`), je Fix ein Commit mit einem Test, der auf main rot ist. Laut Implementierer: `npm run check` 364 von 365 grün, `e2e/a11y.spec.ts` und `e2e/layout.spec.ts` 70 von 70, übrige E2E-Specs 74 von 74. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.** A11Y-03: Mit „Calm background“ startet die Infopille keinen Timer und der Equalizer steht. A11Y-09: Die Region heißt jetzt „4 countries are in.“ statt „countries are in.“.
+- Erledigt 2026-12-06: PR #156 freigegeben (ein Review, CI grün, `npm run check` 364 von 365, jede Rücknahme eines Fixes lässt seinen Test rot werden). Nicht geprüft: echte Screenreader, nur Chromiums Accessibility-Baum. Wartet auf den Merge. Die Region heißt während des Hochzählens durchgehend „4 countries are in.“; die Pille hält sofort an, wenn „Calm background“ eingeschaltet wird.
 
 ### B-020 Drei CSS-Korrekturen für Lesbarkeit: Guide-Menü, Kontrast im Vergleich, Linie leerer Felder    [~] in Arbeit (Linie leerer Felder); Guide-Menü und Kontrast übernimmt Session team/* (Paket layout)
 - Sources: A11Y-04, A11Y-06, A11Y-11
@@ -287,6 +288,7 @@ gewichtet.
 - Depends on: B-019 (gleiche CSS-Datei)
 - Files: `src/styles/globals.css`, `e2e/layout.spec.ts`
 - Gebaut 2026-12-05: PR #156 (`improve/a11y-small`), je Fix ein Commit mit einem Test, der auf main rot ist. Laut Implementierer: `npm run check` 364 von 365 grün, `e2e/a11y.spec.ts` und `e2e/layout.spec.ts` 70 von 70, übrige E2E-Specs 74 von 74. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.** Nur A11Y-11: Die ruhende Linie leerer Felder nutzt `--mute` (#8a8a8a), 4,77:1 statt 1,45:1; Fokus bleibt 2 px Lavendel (7,09:1). Bilder in `screenshots/a11y-small/`. Guide-Menü (A11Y-04) und Kontrast im Vergleich (A11Y-06) bleiben bei der Session team/*.
+- Erledigt 2026-12-06: PR #156 freigegeben (ein Review, CI grün, `npm run check` 364 von 365, jede Rücknahme eines Fixes lässt seinen Test rot werden). Nicht geprüft: echte Screenreader, nur Chromiums Accessibility-Baum. Wartet auf den Merge. A11Y-11 ist damit für die Felder des Hauptformulars erledigt (4,77:1). **Rest, vom Reviewer gemessen:** Die runden Felder in `.quick-you` und `.peek-form` (`globals.css:1123`) haben weiter 1,78:1, und die Linie „vom Scan gelesen“ (4,37:1) unterscheidet sich von der neuen Ruhelinie nur noch durch die Farbe. Beides offen.
 
 ### B-021 Der E2E-Job läuft in drei Teilen und weit unter seinem Zeitlimit    [x] done
 - Sources: QA-02
@@ -391,7 +393,7 @@ gewichtet.
 - Depends on: B-002, B-003, B-023 (gleiche Datei)
 - Files: `src/server/store.ts`, `test/store.test.ts`, `docs/architecture.md`
 
-### B-031 Keine leere Navigation, und nach „Zurück“ liegt der Fokus auf der Überschrift    [~] in Arbeit
+### B-031 Keine leere Navigation, und nach „Zurück“ liegt der Fokus auf der Überschrift    [x] done
 - Sources: A11Y-07, A11Y-10
 - Problem: `<nav aria-label="Wrapped Audio Twin">` in `src/components/Shell.tsx:187-189` ist in fast jeder Ansicht leer und heißt wie der Marken-Link; wer zur Startseite zurückkehrt, hat den Fokus auf `body` (`Shell.tsx:153-158`).
 - Change: A11Y-07: das `<nav>` erscheint nur mit Link, sonst ein `<div>` ohne Rolle. A11Y-10: beim Wechsel zu `home` nach einer offenen Ansicht bekommt die h1 der Startseite den Fokus (`tabIndex={-1}`, `preventScroll`).
@@ -401,6 +403,7 @@ gewichtet.
 - Depends on: B-027 (gleiche Datei)
 - Files: `src/components/Shell.tsx`, `src/components/HomeStory.tsx`, `e2e/a11y.spec.ts`
 - Gebaut 2026-12-05: PR #156 (`improve/a11y-small`), je Fix ein Commit mit einem Test, der auf main rot ist. Laut Implementierer: `npm run check` 364 von 365 grün, `e2e/a11y.spec.ts` und `e2e/layout.spec.ts` 70 von 70, übrige E2E-Specs 74 von 74. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.** A11Y-07: Das `<nav>` erscheint nur noch mit Link. A11Y-10: Nach „Zurück“ zur Startseite liegt der Fokus auf der h1, beim ersten Laden nicht.
+- Erledigt 2026-12-06: PR #156 freigegeben (ein Review, CI grün, `npm run check` 364 von 365, jede Rücknahme eines Fixes lässt seinen Test rot werden). Nicht geprüft: echte Screenreader, nur Chromiums Accessibility-Baum. Wartet auf den Merge. Sehende Tastaturnutzer sehen nach „Zurück“ keinen Fokusring auf der (unsichtbaren) h1; das ist wie in den anderen Ansichten. Das verbliebene `<nav>` der Startseite heißt weiter wie der Marken-Link.
 
 ### B-032 Aufräumen im Frontend: Schriften-Cache, tote CSS-Klassen, Listener der Startseite    [ ] open
 - Sources: FE-05, FE-06, FE-07

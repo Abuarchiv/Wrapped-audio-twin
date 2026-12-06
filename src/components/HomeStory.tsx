@@ -5,7 +5,6 @@ import { FINALE_ONE, dropScene, finaleScene, homeScene, introScene } from '../cl
 import { useApp } from './app-context.ts';
 import { Words } from './CountUp.tsx';
 import { prefersReducedMotion } from './hooks.ts';
-import { HomeExample } from './HomeExample.tsx';
 import { HomeShare, ProofMoment, WantedMoment } from './HomeProof.tsx';
 import { Moment, StageHeld } from './Moment.tsx';
 import { PeekMoment } from './Peek.tsx';
@@ -95,9 +94,8 @@ export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
             <p className="sub">{t.r2s}</p>
           </div>
           <div className="frame-foot">
-            {/* Which pictures to bring and what comes out, drawn, before the first tap opens the gallery. The words are for those who do not see the drawing. */}
+            {/* Which pictures to bring, for screen readers: the button and "stays on your device" say the rest. */}
             <p className="sr" id="drop-promise">{t.dropPromise}</p>
-            <HomeExample />
             {/* The note only says something when a pick went wrong. */}
             {action(<p className="drop-note" role="status">{note}</p>)}
             <button type="button" className="nextb" data-next onClick={down}><span aria-hidden="true">↓</span>{t.state.title}</button>

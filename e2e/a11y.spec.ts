@@ -227,29 +227,23 @@ async function busyPulse(page: Page): Promise<void> {
   });
 }
 
-for (const how of ['calm', 'reduced motion'] as const) {
-  test(`calm background stops the pill and the equalizer (${how})`, async ({ browser }) => {
-    const context = await browser.newContext({ locale: 'en-US', reducedMotion: how === 'calm' ? 'no-preference' : 'reduce' }), page = await context.newPage();
-    await busyPulse(page);
-    await page.clock.install();
-    await page.goto('/');
-    const fact = page.locator('.nowp-fact');
-    await expect(fact).toBeVisible();
-    await page.clock.pauseAt(new Date(Date.now() + 1000)); // from here on only the test moves time
-    if (how === 'calm') {
-      await page.getByRole('button', { name: en.calm }).click();
-      await expect(page.getByRole('button', { name: en.calm })).toHaveAttribute('aria-pressed', 'true');
-    }
-    const before = await fact.textContent();
-    await page.clock.fastForward(10_000); // the pill turns every 3.6 s
-    await expect(fact, 'the pill holds its fact').toHaveText(before ?? '');
-    const endless = await page.evaluate(() => document.getAnimations()
-      .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity)
-      .map((a) => `${(a as CSSAnimation).animationName} on ${((a.effect as KeyframeEffect).target as Element | null)?.parentElement?.className}`));
-    expect(endless, 'nothing moves without end').toEqual([]);
-    await context.close();
-  });
-}
+test('reduced motion stops the pill and the equalizer', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
+  await busyPulse(page);
+  await page.clock.install();
+  await page.goto('/');
+  const fact = page.locator('.nowp-fact');
+  await expect(fact).toBeVisible();
+  await page.clock.pauseAt(new Date(Date.now() + 1000)); // from here on only the test moves time
+  const before = await fact.textContent();
+  await page.clock.fastForward(10_000); // the pill turns every 3.6 s
+  await expect(fact, 'the pill holds its fact').toHaveText(before ?? '');
+  const endless = await page.evaluate(() => document.getAnimations()
+    .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity)
+    .map((a) => `${(a as CSSAnimation).animationName} on ${((a.effect as KeyframeEffect).target as Element | null)?.parentElement?.className}`));
+  expect(endless, 'nothing moves without end').toEqual([]);
+  await context.close();
+});
 
 test('the places region is named with its number', async ({ page }) => {
   await busyPulse(page);

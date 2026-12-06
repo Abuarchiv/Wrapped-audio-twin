@@ -525,7 +525,6 @@ export const de: Messages = {
   privacyLink: 'Was mit deinen Daten passiert',
   install: 'App installieren',
   installHint: 'Tipp auf Teilen, dann auf „Zum Home-Bildschirm“',
-  calm: 'Ruhiger Hintergrund',
   f: { country: 'Land', place: 'Ort', age: 'Alter', sign: 'Sternzeichen', listen: 'Hörzeit', joined: 'Dabei seit', linkArtist0: 'Verbindungs-Artist', linkArtist1: 'Verbindungs-Artist', linkGenre: 'Gemeinsames Genre', linkSong: 'Gemeinsamer Song', giftSong: 'Geschenk-Song', giftArtist: 'Artist des Geschenk-Songs', cardPair: 'Verbindungs-Artists', cardArtist: 'Verbindungs-Artist', cardShared: 'Gemeinsame Top-Artists', cardGenre: 'Gemeinsames Genre', cardSong: 'Gemeinsamer Song', sameCountry: 'Land des Twins' },
   signs: ['Widder', 'Stier', 'Zwillinge', 'Krebs', 'Löwe', 'Jungfrau', 'Waage', 'Skorpion', 'Schütze', 'Steinbock', 'Wassermann', 'Fische'],
   listens: ['Morgens', 'Nachmittag', 'Abends', 'Spät nachts'],
@@ -663,7 +662,6 @@ export const de: Messages = {
   },
   // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
   front: {
-    out: 'Zwei Karten, die einander beschreiben.',
     stays: 'Bleibt auf deinem Gerät',
     proof: {
       say: (n: string): string => `Kein falscher Treffer in ${n} Versuchen.`,

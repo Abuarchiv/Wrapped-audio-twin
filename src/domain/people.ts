@@ -195,13 +195,15 @@ const FILTER: Record<NonNullable<PeopleQuery['by']>, (p: Person) => boolean> = {
 };
 
 /**
- * Whether `x` is listed for `u`: both switched on (`u` need not be with `anyViewer`), not a twin pair, and neither hid
- * the other. The one rule behind the list, hellos and profiles.
+ * Whether `x` is listed for `u`: both switched on (`u` need not be with `anyViewer`), not a twin pair unless `x` said hi,
+ * and neither hid the other. The one rule behind the list, hellos and profiles. A hello stays answerable where `u`'s twin
+ * search holds the pair: `x` cannot be told that it does (whether it does turns on both cards' hidden artist), so `x` may
+ * say hi, and a hello nobody could see or answer would wait forever.
  */
 export function listed(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinPairs: ReadonlySet<string>, anyViewer = false): boolean {
-  const pair = pairKey(u.id, x.id);
-  return x.id !== u.id && (anyViewer || u.visible === true) && x.visible === true && !twinPairs.has(pair)
-    && hellos.get(`${pair}|${u.id}`) !== 0 && hellos.get(`${pair}|${x.id}`) !== 0;
+  const pair = pairKey(u.id, x.id), hi = hellos.get(`${pair}|${x.id}`);
+  return x.id !== u.id && (anyViewer || u.visible === true) && x.visible === true && (!twinPairs.has(pair) || hi === 1)
+    && hellos.get(`${pair}|${u.id}`) !== 0 && hi !== 0;
 }
 
 /** A distance as a profile shows it: under 10 km is 0, then steps of 10 km up to 100, of 50 up to 1,000, of 100 above. */
@@ -318,13 +320,14 @@ export function peopleCounts(
   // Who is out for this viewer (a twin pair, or one of the two hid the other) and who said hi: both lists are short.
   const out = new Set<string>(), said = new Set<string>();
   const partner = (pair: string): string | null => { const ids = pair.split(':'); const x = ids.length === 2 ? ids.find((id) => id !== u.id) : undefined; return x !== undefined && ids.includes(u.id) && pairKey(u.id, x) === pair ? x : null; };
-  for (const pair of twinPairs) { const x = partner(pair); if (x) out.add(x); }
   for (const [key, state] of hellos) {
     const [pair = '', person = ''] = key.split('|'), x = partner(pair);
     if (!x) continue;
     if (state === 0) out.add(x);
     else if (person === x) said.add(x);
   }
+  // A twin pair is out of the list, unless the other one said hi (see `listed`).
+  for (const pair of twinPairs) { const x = partner(pair); if (x && !said.has(x)) out.add(x); }
   const isListed = (x: StoredEntry | undefined): x is StoredEntry => x !== undefined && x.visible === true && x.id !== u.id && !out.has(x.id);
   const um = musicOf(u), mineArtists = uniq(um.artists), mineGenres = uniq(um.genres);
   const meets = (mine: readonly string[], theirs: readonly string[]): boolean => mine.some((a) => theirs.some((b) => same(a, b)));

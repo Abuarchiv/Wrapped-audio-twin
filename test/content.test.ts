@@ -23,7 +23,8 @@ test('every language is complete: interface texts, legal texts, emails, and the 
     assert.deepEqual(Object.keys(t).sort(), Object.keys(en).sort(), `${locale}: same texts as English`);
     for (const key of Object.keys(en)) {
       assert.equal(shape(t[key]), shape(en[key]), `${locale}.${key}`);
-      if (typeof t[key] === 'string') assert.ok((t[key] as string).trim().length > 0, `${locale}.${key} is empty`);
+      // The hidden words of the artist fields are empty where the visible label already names the field (see en.ts).
+      if (typeof t[key] === 'string' && !['linkFromWho', 'linkToWho'].includes(key)) assert.ok((t[key] as string).trim().length > 0, `${locale}.${key} is empty`);
     }
     assert.equal(MESSAGES[locale].signs.length, 12);
     assert.equal(MESSAGES[locale].listens.length, 4);

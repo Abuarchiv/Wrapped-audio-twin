@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
@@ -34,7 +34,19 @@ export function Surer({ entry, onSaved }: { entry: Entry; onSaved(): void }) {
   const [away, setAway] = useState(readAway);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const piece = away ? undefined : nextPiece(entry, done);
+  const piece = away ? undefined : nextPiece(entry, done), pieceId = piece?.id;
+  // The button that was pressed goes away with its question: focus is carried on only after something here was answered or put
+  // away, never when the block first appears (the page's own heading holds it then).
+  const moved = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const said = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    if (pieceId) heading.current?.focus({ preventScroll: true });
+    else if (said.current) said.current.focus({ preventScroll: true });
+    else document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
+  }, [pieceId, away]);
 
   // One's own country is suggested from where the connection comes from: a tap confirms it, nothing is stored before.
   useEffect(() => {
@@ -50,7 +62,8 @@ export function Surer({ entry, onSaved }: { entry: Entry; onSaved(): void }) {
   const months = useMemo(() => Array.from({ length: 12 }, (_, i) => [String(i + 1), monthName(i + 1, locale)] as const), [locale]);
   const years = useMemo(() => Array.from({ length: 2026 - 2008 + 1 }, (_, i) => { const y = String(2026 - i); return [y, y] as const; }), []);
   // The last piece was just added: say so once, then the page goes on without this block.
-  if (!piece) return done.length && !away ? <p className="hint surer-done" role="status">{t.sr.done}</p> : null;
+  // The line stays the same element between the question and this end, so that its text arrives as a change of a live region.
+  if (!piece) return done.length && !away ? <section className="surer">{null}<p className="hint surer-done" role="status" tabIndex={-1} ref={said}>{t.sr.done}</p></section> : null;
 
   const bind = (path: TextPath) => ({ path, value: getText(draft, path), onChange: (value: string) => { setError(''); setDraft((d) => setText(d, path, value)); } });
   const signs = SIGNS.map((sign, i) => [sign, t.signs[i] ?? sign] as const);
@@ -62,7 +75,7 @@ export function Surer({ entry, onSaved }: { entry: Entry; onSaved(): void }) {
   // The answer is what the button needs: an empty field adds nothing to save.
   const filled = path ? getText(draft, path).trim() !== '' : year !== '';
 
-  const skip = (): void => { writeAway(); setAway(true); };
+  const skip = (): void => { moved.current = true; writeAway(); setAway(true); };
   // The piece goes onto the card as the server holds it right now, never onto a copy from when this block appeared:
   // the notification address and the other switches are saved by routes of their own, and a copy would send their old
   // value back and undo them (the address answered a moment ago would silently be gone).
@@ -78,6 +91,7 @@ export function Surer({ entry, onSaved }: { entry: Entry; onSaved(): void }) {
       await index.ensure(next.claim.place, next.self.place); // otherwise a smaller city would be sent without coordinates
       // The card keeps the language of the page it was saved on: its mails are written in that one.
       await api.updateEntry(toPayload(next, current.lang, index));
+      moved.current = true;
       setDone([...done, piece.id]);
       onSaved();
     } catch (err) {
@@ -100,8 +114,9 @@ export function Surer({ entry, onSaved }: { entry: Entry; onSaved(): void }) {
   return (
     <section className="surer" aria-labelledby="surer-q" data-surer={piece.id} data-who={piece.who}>
       <p className="surer-kicker">{text.head}</p>
-      {done.length > 0 && <p className="hint surer-done" role="status">{text.done}</p>}
-      <h2 className="say" id="surer-q">{question}</h2>
+      {/* Always here, so that the line is a change of a live region and not a new element: that is what gets read out. */}
+      <p className="hint surer-done" role="status">{done.length > 0 ? text.done : ''}</p>
+      <h2 className="say" id="surer-q" tabIndex={-1} ref={heading}>{question}</h2>
       <form className="surer-form" noValidate onSubmit={(e) => void save(e)}>
         {piece.id === 'country' && <SelectField {...bind('self.country')} label={question} options={countries} empty={t.chooseCountry} optional={false} hint={t.myCountryHint} />}
         {piece.id === 'age' && <TextField {...bind('self.age')} label={question} numeric optional={false} hint={t.myAgeHint} input={{ placeholder: t.age }} />}

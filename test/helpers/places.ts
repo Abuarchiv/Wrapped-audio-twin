@@ -3,7 +3,7 @@ import { cityShards } from '../../scripts/prebuild.ts';
 import { PlaceIndex } from '../../src/client/places.ts';
 
 const ALL = readFileSync(new URL('../../public/cities.txt', import.meta.url), 'utf8');
-const FILES: Record<string, string> = { '/cities.txt': ALL, ...Object.fromEntries(Object.entries(cityShards(ALL)).map(([file, text]) => [`/${file}`, text])) };
+export const FILES: Record<string, string> = { '/cities.txt': ALL, ...Object.fromEntries(Object.entries(cityShards(ALL)).map(([file, text]) => [`/${file}`, text])) };
 
 /** A place index that reads the city files from disk the way the browser fetches them, and records what was asked for. */
 export function fileIndex(): { index: PlaceIndex; fetched: string[] } {

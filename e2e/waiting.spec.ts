@@ -157,7 +157,8 @@ test.describe('a twin waits for the answer', () => {
     const returning = await answerAt(page);
     const news = (await (await asked).json()) as { added: number };
     expect(news.added, 'there is news to tell, and it is not told above the question').toBeGreaterThan(0);
-    await expect(page.locator('.me-head .lede'), 'while a possible twin waits, the heading is the question and no news line sits above it').toHaveCount(0);
+    // The line is always in the page (a live region that is there before it says anything is what gets read out); here it stays empty.
+    await expect(page.locator('.me-head .lede'), 'while a possible twin waits, the heading is the question and no news line sits above it').toHaveText('');
     expect(returning, 'the answer sits where it sat on the first visit').toBe(first);
   });
 });

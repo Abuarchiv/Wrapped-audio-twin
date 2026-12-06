@@ -164,3 +164,18 @@ export function normalizeEntry(input: unknown): Entry {
   }
   return entry;
 }
+
+const isEmptyFact = (v: unknown): boolean => v == null || v === '' || (Array.isArray(v) && v.length === 0);
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Whether `after` only puts something where `before` had nothing: no fact that is on the card is changed or taken away.
+ * "Make the match surer" asks a missing piece at a time, and each answer is one save. A save that fills an empty place
+ * cannot be used to try a value against what other cards show (the empty place cannot be filled again without a change
+ * that this does not count), so it does not use up the saves of the hour. Only the fields `after` carries are looked at.
+ */
+export function onlyFills(before: unknown, after: unknown): boolean {
+  if (isObject(after) && isObject(before)) return Object.keys(after).every((key) => onlyFills(before[key], after[key]));
+  if (isEmptyFact(before)) return true;
+  return JSON.stringify(before) === JSON.stringify(after);
+}

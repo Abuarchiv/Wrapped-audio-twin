@@ -4,7 +4,7 @@ import { api } from '../client/api.ts';
 import { factRows } from '../client/cards.ts';
 import { cleanCard, compareCards, compareLink, readCompareCode, theirCard } from '../client/compare.ts';
 import type { CompareCard, Direction } from '../client/compare.ts';
-import { hasTwinClue, loadDraft, toPayload } from '../client/draft.ts';
+import { hasOwnWords, loadDraft, toPayload } from '../client/draft.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { ClaimCard } from '../domain/types.ts';
 import { FactList } from './FactList.tsx';
@@ -49,7 +49,7 @@ export function Compare({ code }: { code: string | null }) {
     let live = true;
     void (async () => {
       const draft = loadDraft();
-      if (draft.self.age || draft.self.country || hasTwinClue(draft.claim)) {
+      if (hasOwnWords(draft)) {
         await index.ensure(draft.claim.place, draft.self.place); // otherwise a smaller city would come without coordinates
         if (live) setMine({ card: cleanCard(toPayload(draft, locale, index)), from: 'draft' });
         return;

@@ -189,7 +189,7 @@ across instances; connections count by IPv4 address or IPv6 /64.
 | Confirmation mails | 5 an hour per connection, 3 a day per mailbox, one per address and hour while it waits for the click, unless the person presses "Send the mail again" (`again: true` on `PUT /api/me/email`; the other caps still count it). Counted apart from the row below |
 | Mails to one mailbox | 10 a day in all (not counting confirmations), 3 a day of them "someone said hi". A hello that the narrow cap refuses uses no slot of the wide one, so a flood of hellos cannot silence "yes", "mutual" or "message"; a mail that fails to send does use its slot |
 | What a mailbox is | The address in lower case without a `+tag`; at Gmail and Googlemail also without dots. Other providers keep their dots |
-| Saving a whole card (`PUT /api/me`) | 10 an hour per card |
+| Saving a whole card (`PUT /api/me`) | 10 an hour per card. A save that only adds what the card lacked (each answer of “make the match surer”) counts apart: 30 an hour. Each empty fact field (about a dozen) can be filled once for free, on top of the 10 changes; a value that is there can only be probed by changing it, which the 10 count, so nothing can be tried one value after another beyond that |
 | The switches, the profile text and the photo (`PUT /api/me/visible`, `/advance`, `/bio`, `DELETE /api/me/photo`) | 60 an hour per card, counted as one: each change makes the server work again |
 | `GET /api/pulse` | 120 an hour per connection; the CDN answers nearly all reads. An address with a query string is sent to the bare one (308), so a changed string cannot get past the cache |
 | Check-question answers (the second artist or the gifted song) | 5 an hour per person, 10 a day per target card |

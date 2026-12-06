@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { attention, candidatesTitle, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
+import { attention, candidatesTitle, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf, yesWithoutChatText } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
 import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
@@ -334,7 +334,9 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       <div className="duo" aria-hidden="true" ref={duo} />
       <header className="me-head">
         <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : asking ? candidatesTitle(status.candidates, t) : t.openTitle}</h1>
-        {lede && <p className="lede">{lede}</p>}
+        {/* The line is always here, so that what arrives later ("43 new since your last visit", asked once the card is on the page)
+            is a change of a live region and is read out; an empty one takes no room. */}
+        <p className="lede" role="status" data-lede>{lede}</p>
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
       {/* Someone who might be the twin comes before everything else: one tap claims it. */}
@@ -447,7 +449,7 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
         </>
       ) : (
         <>
-          <p className="quiet">{t.waitShare}</p>
+          <p className="quiet">{yesWithoutChatText(link, t)}</p>
           {!link.me.share && <div className="row"><button type="button" className="btn" data-sharenow disabled={busy} onClick={() => decide(true, true)}>{t.shareNow}</button></div>}
         </>
       )}

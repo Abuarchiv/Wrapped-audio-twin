@@ -188,7 +188,7 @@ export const pt: Messages = {
 
   keyTitle: 'Voltar com seu link',
   keyText: 'Cole seu link privado. Você o viu ao salvar seu cartão, e a sua página de busca o mostra de novo.',
-  keyMail: 'Abriu isto a partir de um e-mail? Os e-mails nunca trazem seu link: do segredo que há nele guardamos só um hash, então não podemos escrevê-lo em um e-mail. Abra sua busca no navegador em que salvou o cartão, copie o link lá e cole aqui.',
+  keyMail: 'Abriu isto a partir de um e-mail? Os e-mails nunca trazem seu link: nós não o guardamos, então não podemos enviá-lo. Abra sua busca no navegador em que salvou o cartão, copie o link lá e cole aqui.',
   keyNone: 'Ainda sem cartão?',
   keyOpen: 'Abrir minha busca',
   keyBad: 'Isso não parece ser o seu link. A última parte dele tem 43 caracteres.',

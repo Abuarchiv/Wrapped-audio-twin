@@ -14,16 +14,21 @@ import type { Locale } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { mailText } from '../src/server/mail.ts';
 
-test('the key form says what the server really does with the key: it keeps only a hash, so no mail can carry the link', () => {
+test('the key form says in plain words what the server does with the key: it does not keep it, so no mail can carry the link', () => {
   // "It never reaches our server" was said in all nine languages: the browser sends the key in a header and a cookie, as the safety guide says.
   const claimed: Record<Locale, RegExp> = {
     en: /never reaches our server/, de: /erreicht unseren Server nicht/, es: /no llega a nuestro servidor/, pt: /não chega ao nosso servidor/, fr: /n’arrive pas sur notre serveur/,
     it: /non arriva al nostro server/, nl: /bereikt onze server niet/, pl: /nie trafia on na nasz serwer/, tr: /sunucumuza ulaşmaz/,
   };
+  const kept: Record<Locale, RegExp> = {
+    en: /do not keep it/, de: /heben ihn selbst nicht auf/, es: /no lo guardamos/, pt: /não o guardamos/, fr: /ne le gardons pas/,
+    it: /non lo conserviamo/, nl: /bewaren hem zelf niet/, pl: /nie przechowujemy/, tr: /saklamıyoruz/,
+  };
   for (const locale of LOCALES) {
     const text = MESSAGES[locale].keyMail;
     assert.doesNotMatch(text, claimed[locale], `${locale}: the link does reach the server`);
-    assert.match(text, /\bhash\b/i, `${locale}: says that only a hash of the key is kept`);
+    assert.doesNotMatch(text, /\bhash\b/i, `${locale}: no technical word for visitors`);
+    assert.match(text, kept[locale], `${locale}: says that the site does not keep the link`);
   }
 });
 

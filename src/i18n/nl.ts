@@ -190,7 +190,7 @@ export const nl: Messages = {
 
   keyTitle: 'Terug met je link',
   keyText: 'Plak je privélink. Je zag hem toen je je kaart opsloeg, en je zoekpagina toont hem opnieuw.',
-  keyMail: 'Via een e-mail geopend? E-mails bevatten je link nooit: van het geheim erin bewaren we alleen een hash, dus we kunnen hem niet in een e-mail zetten. Open je zoekpagina in de browser waarin je de kaart hebt opgeslagen, kopieer de link daar en plak hem hier.',
+  keyMail: 'Via een e-mail geopend? E-mails bevatten je link nooit: we bewaren hem zelf niet, dus we kunnen hem niet versturen. Open je zoekpagina in de browser waarin je de kaart hebt opgeslagen, kopieer de link daar en plak hem hier.',
   keyNone: 'Nog geen kaart?',
   keyGone: 'Deze link opent geen kaart meer. De kaart is verwijderd of verlopen na 180 dagen zonder bezoek.',
   keyOpen: 'Mijn zoektocht openen',

@@ -197,7 +197,7 @@ export const pl: Messages = {
 
   keyTitle: 'Wróć ze swoim linkiem',
   keyText: 'Wklej swój prywatny link. Był widoczny po zapisaniu karty, a strona twojego wyszukiwania pokazuje go ponownie.',
-  keyMail: 'Otwierasz to z e-maila? E-maile nigdy nie zawierają twojego linku: z sekretu w nim przechowujemy tylko hash, więc nie możemy wpisać go do e-maila. Otwórz swoje wyszukiwanie w przeglądarce, w której zapisano kartę, skopiuj tam link i wklej go tutaj.',
+  keyMail: 'Otwierasz to z e-maila? E-maile nigdy nie zawierają twojego linku: sami go nie przechowujemy, więc nie możemy go wysłać. Otwórz swoje wyszukiwanie w przeglądarce, w której zapisano kartę, skopiuj tam link i wklej go tutaj.',
   keyNone: 'Nie masz jeszcze karty?',
   keyGone: 'Ten link nie otwiera już żadnej karty. Karta została usunięta albo wygasła po 180 dniach bez wizyty.',
   keyOpen: 'Otwórz moje wyszukiwanie',

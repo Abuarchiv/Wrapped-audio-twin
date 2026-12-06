@@ -1132,6 +1132,7 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 .peek-form .btn { justify-self: center; min-height: 3.25rem; padding: 0 1.9rem; }
 .m-peek .numeral { margin-bottom: -0.3rem; font-size: min(clamp(3.5rem, 1.5rem + 9svh, 7rem), calc((100vw - 2.5rem) / var(--wide, 1.95))); }
 .m-peek .home-action { margin-top: 0.6rem; animation: rise 0.8s var(--ease) 0.9s both; }
+.m-peek .peek-back { margin-top: 0.4rem; }
 
 /* The last screen stays while the page scrolls on: the scrolling pulls the two bodies together instead. */
 .finale { height: 230svh; }

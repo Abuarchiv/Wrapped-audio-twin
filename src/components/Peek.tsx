@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { api, errorText } from '../client/api.ts';
 import type { TextPath } from '../client/draft-fields.ts';
 import { loadDraft, saveDraft, withOwnFacts } from '../client/draft.ts';
@@ -19,7 +19,7 @@ import { Moment } from './Moment.tsx';
  * "Is a card already describing you?" Three facts about oneself go to the server, one number comes back, nothing is kept.
  * Both ends then lead into adding a card with the same three facts already in its "about you" half.
  */
-export function PeekMoment() {
+export function PeekMoment({ back }: { back?: ReactNode }) {
   const { t, locale, setNewCardStep } = useApp();
   // The fields are those of the card's own half, so the labels and the look are the ones people meet again in the form.
   const [own, setOwn] = useState({ country: '', age: '', sign: '' });
@@ -90,6 +90,7 @@ export function PeekMoment() {
             <p className="error" role="alert" data-peek-error>{error}</p>
             <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? t.peek.checking : t.peek.go}</button>
           </form>
+          {back}
         </>
       ) : (
         <>
@@ -101,6 +102,7 @@ export function PeekMoment() {
             <button type="button" className="btn" ref={addRef} onClick={add}>{t.peek.add}</button>
             <button type="button" className="textlink" onClick={() => setAnswer(null)}>{t.peek.again}</button>
           </div>
+          {back}
         </>
       )}
     </Moment>
@@ -114,8 +116,8 @@ export function Peek() {
   return (
     <section className="pulse scrolly">
       <h1 className="sr" tabIndex={-1} ref={titleRef}>{t.peek.title}</h1>
-      <PeekMoment />
-      <div className="row"><a className="btn-line" href="#/">{t.back}</a></div>
+      {/* The way back stands right under the form, not a screen below it. */}
+      <PeekMoment back={<a className="btn-line peek-back" href="#/">{t.back}</a>} />
     </section>
   );
 }

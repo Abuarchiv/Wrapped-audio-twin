@@ -188,7 +188,7 @@ export const es: Messages = {
 
   keyTitle: 'Volver con tu enlace',
   keyText: 'Pega tu enlace privado. Lo viste al guardar tu tarjeta, y tu página de búsqueda lo vuelve a mostrar.',
-  keyMail: '¿Abriste esto desde un correo? Los correos nunca llevan tu enlace: del secreto que contiene solo guardamos un hash, así que no podemos escribirlo en un correo. Abre tu búsqueda en el navegador donde guardaste la tarjeta, copia allí el enlace y pégalo aquí.',
+  keyMail: '¿Abriste esto desde un correo? Los correos nunca llevan tu enlace: nosotros no lo guardamos, así que no podemos enviarlo. Abre tu búsqueda en el navegador donde guardaste la tarjeta, copia allí el enlace y pégalo aquí.',
   keyNone: '¿Aún no tienes tarjeta?',
   keyOpen: 'Abrir mi búsqueda',
   keyBad: 'Eso no parece tu enlace. Su última parte tiene 43 caracteres.',

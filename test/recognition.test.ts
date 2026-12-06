@@ -283,11 +283,11 @@ const sender = (): StoredEntry => entry('sender', {
   self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, sign: 'taurus', listen: 'morning', joined: { y: 2018, m: 2 }, artists: ['Own1'] },
   claim: { country: 'NO', place: { label: 'Tromso', lat: 69.65, lon: 18.96 }, age: 28, sign: 'leo', listen: 'evening', joined: { y: 2019, m: 6 }, link: { artists: ['Trueno', SECRET], shared: 4, genre: 'indie', song: { title: 'Song', artist: 'X' } }, gift: { title: 'Gift', artist: 'G', plays: 3 } },
 });
-/** A card saved by someone whose own details come from the link, with `typed` added by hand (nothing, or the month). */
-function strangerFromLink(link: string, typed: { joined?: { y: number; m: number } } = {}): StoredEntry {
+/** A card saved by someone whose own details come from the link, with `typed` added by hand (nothing, the month, an own artist). */
+function strangerFromLink(link: string, typed: { joined?: { y: number; m: number }; artists?: string[] } = {}): StoredEntry {
   const own = withClues(blankDraft(), arrive(link) as Clues).self;
   return entry('stranger', {
-    self: { country: own.country, place: { label: own.place, lat: 69.65, lon: 18.96 }, age: Number(own.age), sign: own.sign, listen: own.listen, joined: typed.joined ?? { y: Number(own.jy), m: own.jm ? Number(own.jm) : null } },
+    self: { country: own.country, place: { label: own.place, lat: 69.65, lon: 18.96 }, age: Number(own.age), sign: own.sign, listen: own.listen, joined: typed.joined ?? { y: Number(own.jy), m: own.jm ? Number(own.jm) : null }, ...(typed.artists ? { artists: typed.artists } : {}) },
     // Their own card says nothing about the sender: the stranger has seen no connection card.
     claim: { country: 'JP', place: { label: 'Tokyo', lat: 35.7, lon: 139.7 }, age: 40, link: { artists: ['Foo', 'Bar'] } },
   });
@@ -305,12 +305,13 @@ test('someone who only opened the link and said "That\'s me" never sees the send
   }
 });
 
-test('the same test has teeth: a person who also types the join month does reach a one-way match in some crowds, as with the poster before', () => {
+test('the same test has teeth: a person who also types the join month and the one artist the link shows does reach a one-way match in some crowds, as with the poster before', () => {
   const link = recognitionLink(cluesOfClaim(sender().claim) as Clues, 'en');
   let reached = 0;
   for (const size of SIZES) {
     const crowd = crowdOf(size);
-    const typed = strangerFromLink(link, { joined: { y: 2019, m: 6 } });
+    // A place and its country count once now, so the month alone no longer gets there: the artist the link shows has to be typed too.
+    const typed = strangerFromLink(link, { joined: { y: 2019, m: 6 }, artists: ['Trueno'] });
     const all = [...crowd, sender(), typed];
     reached += statusFor(typed, all, new Map(), buildStats(all)).links.length;
   }

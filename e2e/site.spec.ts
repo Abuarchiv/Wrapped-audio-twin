@@ -520,6 +520,7 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(b.locator('.me h1')).toHaveText(MESSAGES.de.mutualTitle);
   await expect(b.locator('[data-notify] h2'), 'with a twin found, the mail is about the answer').toHaveText(MESSAGES.de.notifyAnswerTitle);
   await expect(b.locator('.facts li').first()).toBeVisible();
+  await expect(b.locator('[data-summary]'), 'one line before the clues says how many fit and which card describes whom').toContainText(MESSAGES.de.clues.mutual);
   // A never left the page. It looks by itself once a minute; a reload stands in for the wait here.
   await a.reload();
   await expect(a.locator('.story')).toBeVisible();
@@ -535,7 +536,7 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(a.locator('[data-waiting]')).toHaveText(MESSAGES.en.cn.sent);
   await expect(a.locator('[data-chat]'), 'no chat until the twin says yes too').toHaveCount(0);
   await b.reload();
-  await expect(b.locator('.link-card .quiet').nth(1), 'B sees that A is open to a chat').toHaveText(MESSAGES.de.cn.text);
+  await expect(b.locator('.link-card .quiet:not([data-summary])').nth(1), 'B sees that A is open to a chat').toHaveText(MESSAGES.de.cn.text);
   await b.click('[data-yes]');
   // Connecting is told as a story again.
   await skipStory(b);
@@ -1906,19 +1907,31 @@ test('typing a card takes one screen: the place and two artists, spelled as othe
   await expect(surer).toHaveAttribute('data-surer', 'country');
   await page.selectOption('#f-self-country', 'DE');
   await page.click('[data-surer] button[type="submit"]');
+  // The person's own city comes right after the country: it is the comparison with the city on the twin's card. Only a city the site knows counts.
+  await expect(surer).toHaveAttribute('data-surer', 'place');
+  await page.fill('#f-self-place', 'Nowhereville');
+  await page.click('[data-surer] button[type="submit"]');
+  await expect(surer.locator('.error'), 'a place the site does not know is said, not stored').toHaveText(MESSAGES.en.sr.placeUnknown);
+  await page.fill('#f-self-place', 'Berl');
+  const own = page.locator('#surer-cities option[value^="Berlin" i]').first();
+  await own.waitFor({ state: 'attached' });
+  await page.fill('#f-self-place', (await own.getAttribute('value')) ?? '');
+  await page.click('[data-surer] button[type="submit"]');
   await expect(surer).toHaveAttribute('data-surer', 'age');
   await page.fill('#f-self-age', '17');
   await page.click('[data-surer] button[type="submit"]');
   await expect(surer.locator('.error'), 'the age is named, with its limits').toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
   await page.fill('#f-self-age', '33');
   await page.click('[data-surer] button[type="submit"]');
-  await expect(surer).toHaveAttribute('data-surer', 'twinJoined');
+  await expect(surer).toHaveAttribute('data-surer', 'sign');
   // "Not now" puts the block away for this visit.
   await page.click('[data-surer-skip]');
   await expect(surer).toHaveCount(0);
   const key = await page.evaluate(() => localStorage.getItem('wat.key'));
-  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { age: number; sign: string; link: { artists: string[] }; place: { label: string; lat: number | null } } } };
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${key}` } })).json()) as { entry: { self: { country: string; age: number; place: { label: string; lat: number | null } | null }; claim: { age: number; sign: string; link: { artists: string[] }; place: { label: string; lat: number | null } } } };
   expect([me.entry.self.country, me.entry.self.age, me.entry.claim.age, me.entry.claim.sign]).toEqual(['DE', 33, 31, 'virgo']);
+  expect(me.entry.self.place?.label.startsWith('Berlin'), 'the own city was kept, with its coordinates').toBe(true);
+  expect(me.entry.self.place?.lat).not.toBeNull();
   expect(me.entry.claim.link.artists, 'adding a piece leaves the card as it was').toEqual([one, two]);
   expect(me.entry.claim.place.lat, 'and its city keeps its coordinates').not.toBeNull();
 
@@ -1933,7 +1946,7 @@ test('answering a piece of "make the match surer" leaves the notification addres
   const problems = watch(page);
   const tag = `Su${Date.now().toString(36)}`;
   const made = await request.post('/api/entries/', {
-    data: { lang: 'de', consent: { adult: true, store: true }, self: { country: 'PT', age: 31, artists: [`${tag} Own`] }, claim: { country: 'JP', age: 70, sign: 'leo', link: { artists: [`${tag} One`, `${tag} Two`] } } },
+    data: { lang: 'de', consent: { adult: true, store: true }, self: { country: 'PT', place: { label: 'Lisbon', lat: 38.72, lon: -9.14 }, age: 31, sign: 'leo', joined: { y: 2019, m: 3 }, artists: [`${tag} Own`] }, claim: { country: 'JP', age: 70, sign: 'virgo', link: { artists: [`${tag} One`, `${tag} Two`] } } },
   });
   expect(made.status()).toBe(201);
   const key = ((await made.json()) as { token: string }).token;
@@ -2100,8 +2113,10 @@ test('"Is a card already describing you?": one number and nothing stored, then a
 function mirrored(tag: string, o: { cc: [string, string]; ages: [number, number]; signs: [string, string] }): [object, object] {
   const base = { lang: 'en', consent: { adult: true, store: true } };
   const link = { artists: [`${tag} Lantern`, `${tag} Harbour`], shared: 4, genre: 'e2e folk' };
-  const one = { ...base, alias: `${tag} One`, self: { country: o.cc[0], age: o.ages[0], sign: o.signs[0], artists: link.artists, genres: ['e2e folk'] }, claim: { country: o.cc[1], age: o.ages[1], sign: o.signs[1], link } };
-  const two = { ...base, alias: `${tag} Two`, self: { country: o.cc[1], age: o.ages[1], sign: o.signs[1], artists: link.artists, genres: ['e2e folk'] }, claim: { country: o.cc[0], age: o.ages[0], sign: o.signs[0], link } };
+  // The yes in advance asks for evidence of each person that the other card gets right: three facts are the least, and in a nearly empty crowd they are not worth enough bits, so each card carries five.
+  const mine = { listen: 'evening', joined: { y: 2016, m: 9 } }, theirs = { listen: 'latenight', joined: { y: 2020, m: 6 } };
+  const one = { ...base, alias: `${tag} One`, self: { country: o.cc[0], age: o.ages[0], sign: o.signs[0], ...mine, artists: link.artists, genres: ['e2e folk'] }, claim: { country: o.cc[1], age: o.ages[1], sign: o.signs[1], ...theirs, link } };
+  const two = { ...base, alias: `${tag} Two`, self: { country: o.cc[1], age: o.ages[1], sign: o.signs[1], ...theirs, artists: link.artists, genres: ['e2e folk'] }, claim: { country: o.cc[0], age: o.ages[0], sign: o.signs[0], ...mine, link } };
   return [one, two];
 }
 
@@ -2170,7 +2185,7 @@ test('a yes given in advance: a card that mirrors mine without doubt connects at
   await expect(c.locator('[data-chat]'), 'one yes opens nothing').toHaveCount(0);
   await d.goto(`/#/me?k=${keyD}`);
   await skipStory(d);
-  await expect(d.locator('.link-card .quiet').nth(1), 'D sees that C is open to a chat').toHaveText(MESSAGES.en.cn.text);
+  await expect(d.locator('.link-card .quiet:not([data-summary])').nth(1), 'D sees that C is open to a chat').toHaveText(MESSAGES.en.cn.text);
   await expect(d.locator('[data-chat]')).toHaveCount(0);
   await c.click('[data-take-back]');
   await expect(c.locator('[data-take-back]'), 'ending it takes a second click').toHaveText(MESSAGES.en.noSure);

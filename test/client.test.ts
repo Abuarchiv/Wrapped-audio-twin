@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { notePeople, SEEN_MAX } from '../src/client/people-seen.ts';
-import { attention, candidateGroups, candidatesTitle, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
+import { attention, candidateGroups, candidatesTitle, clueSummary, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
 import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { canonicalArtist, didYouMean, suggestArtists } from '../src/client/artists.ts';
@@ -314,6 +314,26 @@ test('the match story leaves out the facts when none of them can be checked: the
   const slides = storySlides(l, entry, shots({ W: 390, H: 844 }), MESSAGES.en, 'en');
   assert.equal(slides.filter((x) => x.facts).length, 0);
   assert.equal(slides.at(-1)?.kind, 'connect', 'the question to connect still ends it');
+});
+
+test('one line before the evidence: how many clues fit, how many differ, which card describes whom, in every language; none without a clue to check', () => {
+  const entry = normalizeEntry({ consent: { adult: true, store: true }, claim: { country: 'ES', age: 33, link: { artists: ['Trueno', 'Kacey Musgraves'] } } });
+  const card: PublicCard = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: null, song: null }, gift: { title: null, artist: null, plays: null } };
+  const checks: Checks = { country: 'agree', place: 'agree', age: 'agree', sign: 'disagree', joined: 'unknown' };
+  const link = (over: Partial<Link>): Link => ({ pair: 'a:b', kind: 'mutual', aboutMe: { card, checks }, myCard: checks, contradictions: 1, me: { confirm: null, share: false }, them: { confirm: null, open: false }, connected: false, bits: 30, alias: null, together: [], ...over });
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    const line = clueSummary(link({}), entry.claim, t, locale);
+    assert.ok(line?.includes(t.clues.fit(2, 3, 1)), `${locale}: two of the three clues that can be checked fit, one differs (those with no check are not counted)`);
+    assert.ok(line?.endsWith(t.clues.mutual), `${locale}: which card describes whom`);
+    assert.doesNotMatch(String(line), /undefined|NaN/, locale);
+    assert.ok(clueSummary(link({ kind: 'inbound' }), entry.claim, t, locale)?.endsWith(t.clues.inbound), `${locale}: inbound`);
+    assert.equal(clueSummary(link({ aboutMe: { card, checks: { country: 'unknown', age: 'unknown' } } }), entry.claim, t, locale), null, `${locale}: nothing that can be checked, no line`);
+    const slides = storySlides(link({}), entry, shots({ W: 390, H: 844 }), t, locale);
+    assert.equal(slides[0]?.summary, line, `${locale}: the story starts with it`);
+    assert.ok(slides.slice(1).every((slide) => slide.summary === undefined), `${locale}: and only there`);
+  }
+  assert.match(clueSummary(link({}), entry.claim, MESSAGES.en, 'en') ?? '', /2 of 3/);
 });
 
 test('people seen before: none new on the first visit, then only the unknown ones, per card and capped', () => {

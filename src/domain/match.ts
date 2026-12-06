@@ -47,6 +47,8 @@ export const PRIOR_U = { country: 1 / 40, place: [0.004, 0.015, 0.05], age: 1 / 
   cardArtist: 0.01, cardShared: 0.1, cardGenre: 0.1, cardSong: 0.003 } as const;
 /** Floor for the chance that two random cards show the same artist pair, so one lucky coincidence never counts for more than ~16 bits. */
 export const MIN_U_PAIR = 1e-5;
+/** What two cards of one person weigh against being twins: so many bits against that nothing makes up for it. */
+const SAME_TWIN_BITS = -40;
 export const BANDS = [40, 120, 300] as const;
 const BAND_OUTCOME: readonly Outcome[] = ['agree', 'near', 'near', 'disagree'];
 const ALPHA = 50; // weight of the prior against the data until enough cards exist
@@ -158,6 +160,92 @@ const geo = (p: { lat: number | null; lon: number | null } | null): GeoPoint | n
 export const bandOf = (d: number): number => { const i = BANDS.findIndex((b) => d <= b); return i < 0 ? 3 : i; };
 const cellKey = (lat: number, lon: number): string => `${Math.floor(lat * 2)}:${Math.floor(lon * 2)}`; // 0.5° grid
 
+/**
+ * Two connection cards that name the same artists, one card seen by two people. Both twins see one card, so this is also what
+ * two copies of one person's card look like.
+ */
+export const sameCard = (a: readonly string[], b: readonly string[]): boolean => {
+  const x = uniq(a), y = uniq(b);
+  return x.length > 0 && x.length === y.length && x.every((n) => y.some((m) => sameOnCard(n, m)));
+};
+
+/**
+ * Do two twin descriptions (claims) with the same connection card describe one and the same twin? The place the twin lives in is
+ * the same city (within the first band, 40 km), or, where a card has no place, three of age, star sign, listening time and join
+ * year are the same; and no fact differs. Two cards that do cannot be twins of each other: twins live in different countries, so
+ * the description each holds is of a place the other is not in. It is what two cards of one person look like.
+ */
+function sameTwinFacts(a: ClaimCard, b: ClaimCard): boolean {
+  if (a.country && b.country && a.country !== b.country) return false;
+  if (a.age != null && b.age != null && a.age !== b.age) return false;
+  if (a.sign && b.sign && a.sign !== b.sign) return false;
+  if (a.listen && b.listen && a.listen !== b.listen) return false;
+  if (a.joined && b.joined && (a.joined.y !== b.joined.y || (a.joined.m && b.joined.m && a.joined.m !== b.joined.m))) return false;
+  const pa = geo(a.place), pb = geo(b.place);
+  if (pa && pb) return km(pa, pb) <= (BANDS[0] as number);
+  const equal = [a.age != null && a.age === b.age, Boolean(a.sign && a.sign === b.sign), Boolean(a.listen && a.listen === b.listen), Boolean(a.joined && b.joined && a.joined.y === b.joined.y)];
+  return equal.filter(Boolean).length >= 3;
+}
+
+/**
+ * Two cards of one person: the same connection card, the same twin, and nothing the person says about themselves that differs
+ * (country, star sign, an age within a year, a city within 120 km; the listening time and the join date are typed from memory
+ * and are not held against it). The same device keys are known only to the browser, so equal cards are the test. A copy leaves
+ * the runner-up of a search (the best is clear against other people, not against oneself), is never offered to its own person
+ * and is told once among the possible twins.
+ */
+export function samePerson(a: StoredEntry, b: StoredEntry): boolean {
+  if (!sameCard(a.claim.link.artists, b.claim.link.artists) || !sameTwinFacts(a.claim, b.claim)) return false;
+  const s = a.self, t = b.self;
+  if (s.country && t.country && s.country !== t.country) return false;
+  if (s.age != null && t.age != null && Math.abs(s.age - t.age) > 1) return false;
+  if (s.sign && t.sign && s.sign !== t.sign) return false;
+  const pa = geo(s.place), pb = geo(t.place);
+  return !(pa && pb && km(pa, pb) > (BANDS[1] as number));
+}
+
+/** Letters of a name as bits (folded to 32): names that differ in more than two kinds of letter are more than two edits apart. */
+const letters = (s: string): number => { let m = 0; for (let i = 0; i < s.length; i++) m |= 1 << (s.charCodeAt(i) & 31); return m; };
+const kinds = (x: number): number => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24; };
+
+/** A name seen on this many cards or more is its own artist: it is rated by its own count. The public list of artists names those from five cards on. */
+export const FIRM_SPELLING = 5;
+
+/**
+ * How many cards name an artist, where a spelling that hardly anyone uses is rated by its nearest known one. A name read with
+ * a wrong letter would otherwise count as an artist nobody else names, and a pair that is one popular pair with a slip in it
+ * as the rarest pair there is: a typo would add bits. Two names are near when `sameOnCardNorm` says they are one name, the rule
+ * that compares the two connection cards, so the rarity counts what the comparison counts. Only the most common of the near
+ * spellings is taken, never a sum, so the result is never above the most common name of the crowd (the index in `crowd.ts`
+ * bounds the weights by that).
+ */
+export class Spellings {
+  private byLength = new Map<number, { s: string; mask: number; n: number }[]>();
+  private known = new Map<string, number>();
+  private counts: ReadonlyMap<string, number>;
+  constructor(counts: ReadonlyMap<string, number>) {
+    this.counts = counts;
+    for (const [s, n] of counts) { const list = this.byLength.get(s.length) ?? []; list.push({ s, mask: letters(s), n }); this.byLength.set(s.length, list); }
+  }
+  count(name: string): number {
+    const own = this.counts.get(name) ?? 0;
+    if (own >= FIRM_SPELLING || !name) return own;
+    const hit = this.known.get(name);
+    if (hit !== undefined) return hit;
+    const mask = letters(name);
+    let most = own;
+    for (let d = -2; d <= 2; d++) {
+      for (const k of this.byLength.get(name.length + d) ?? []) {
+        if (k.n > most && kinds(mask & ~k.mask) <= 2 && kinds(k.mask & ~mask) <= 2 && sameOnCardNorm(name, k.s)) most = k.n;
+      }
+    }
+    if (this.known.size > 50_000) this.known.clear();
+    this.known.set(name, most);
+    return most;
+  }
+}
+const spellingsOf = (st: Stats, kind: 'cardArtists' | 'artists'): Spellings => (st.spelled[kind] ??= new Spellings(st[kind]));
+
 type Counts<K> = Map<K, number>;
 function bump<K>(map: Counts<K>, key: K | null | undefined | ''): void { if (key != null && key !== '') map.set(key, (map.get(key) ?? 0) + 1); }
 
@@ -170,12 +258,14 @@ export interface Stats {
   /** The same for the connection cards (what the claims say, not what people say about themselves). */
   cardArtists: Counts<string>; cardShared: Counts<number>; cardGenres: Counts<string>; cardSongs: Counts<string>;
   prepared: WeakMap<ClaimCard, Query>;
+  /** The artist names of the two lists above, to rate a spelling by its nearest known one (see `Spellings`). Built when first asked. */
+  spelled: { cardArtists?: Spellings; artists?: Spellings };
   /** Per card: the person it describes best without the connection cards, and by how many bits. Read at most once a generation. */
-  pointed: WeakMap<ClaimCard, { id: string; lead: number }>;
+  pointed: WeakMap<ClaimCard, { who: StoredEntry | undefined; lead: number }>;
 }
 
 export function buildStats(entries: readonly StoredEntry[]): Stats {
-  const st: Stats = { n: entries.length, country: new Map(), age: new Map(), sign: new Map(), listen: new Map(), joinedYM: new Map(), joinedY: new Map(), artists: new Map(), genres: new Map(), songs: new Map(), grid: new Map(), cardArtists: new Map(), cardShared: new Map(), cardGenres: new Map(), cardSongs: new Map(), prepared: new WeakMap(), pointed: new WeakMap() };
+  const st: Stats = { n: entries.length, country: new Map(), age: new Map(), sign: new Map(), listen: new Map(), joinedYM: new Map(), joinedY: new Map(), artists: new Map(), genres: new Map(), songs: new Map(), grid: new Map(), cardArtists: new Map(), cardShared: new Map(), cardGenres: new Map(), cardSongs: new Map(), prepared: new WeakMap(), spelled: {}, pointed: new WeakMap() };
   for (const { self: s, claim } of entries) {
     bump(st.country, s.country);
     bump(st.age, s.age);
@@ -237,10 +327,10 @@ export function prepare(origin: Party, st: Stats): Query {
 
 function prepareUncached({ self, claim }: Party, st: Stats): Query {
   const n = st.n, place = geo(claim.place);
-  const uArtist = (a: string): number => blend(st.artists.get(norm(a)) ?? 0, n, PRIOR_U.artist);
+  const uArtist = (a: string): number => blend(spellingsOf(st, 'artists').count(norm(a)), n, PRIOR_U.artist);
   const { age, joined } = claim;
   const cardArtists = uniq(claim.link.artists);
-  const uCard = cardArtists.map((a) => blend(st.cardArtists.get(norm(a)) ?? 0, n, PRIOR_U.cardArtist));
+  const uCard = cardArtists.map((a) => blend(spellingsOf(st, 'cardArtists').count(norm(a)), n, PRIOR_U.cardArtist));
   // Chance that a random card shows exactly this pair: both artists in the two slots, in either order. The exact pair is
   // too rare to count reliably, so it is built from the single artists (assumed independent).
   const uPair = Math.max(MIN_U_PAIR, ((uCard[0] ?? 0) * (uCard[1] ?? 0)) / 2);
@@ -295,10 +385,16 @@ export function score(q: Query, target: Party): Score {
 
   if (c.country && s.country) exact('country', c.country === s.country, q.uCountry);
   const there = geo(s.place);
+  // A place within 300 km already says the country: the chance of that place is worked out over all cards, so the country is in it.
+  // Counting both would count one fact twice, and the second time with a weight no rare place needs.
+  let placeSaysCountry = false;
   if (q.place && q.uPlace && there) {
     const b = bandOf(km(q.place, there));
     add('place', BAND_OUTCOME[b] ?? 'disagree', M.place[b] ?? M.place[3], q.uPlace[b] ?? q.uPlace[3]);
+    placeSaysCountry = b < 3;
   }
+  const countryField = placeSaysCountry ? fields.find((x) => x.f === 'country' && x.o === 'agree') : undefined;
+  if (countryField) countryField.w = 0;
   if (c.age != null && s.age != null) {
     const d = Math.abs(c.age - s.age);
     if (d === 0) add('age', 'agree', M.age.agree, q.uAge);
@@ -337,10 +433,10 @@ export function score(q: Query, target: Party): Score {
   // The connection card against the other person's connection card. Both twins see the same card.
   const theirs = target.claim.link, mine = q.card;
   const other = uniq(theirs.artists);
-  let cardFull = false;
+  let cardFull = false, sameArtists = false;
   if (mine.artists.length === 2 && other.length === 2) {
     const hits = mine.artists.filter((a) => other.some((b) => sameOnCard(a, b))).length;
-    if (hits === 2) { add('cardPair', 'agree', M.cardPair.agree, mine.uPair); cardFull = true; }
+    if (hits === 2) { add('cardPair', 'agree', M.cardPair.agree, mine.uPair); cardFull = sameArtists = true; }
     else if (hits === 1) add('cardPair', 'near', M.cardPair.near, mine.uNear);
     else add('cardPair', 'disagree', M.cardPair.disagree, Math.max(0.05, 1 - mine.uPair - mine.uNear));
   } else if (mine.artists.length >= 1 && other.length >= 1) {
@@ -348,7 +444,7 @@ export function score(q: Query, target: Party): Score {
     const small = mine.artists.length <= other.length ? mine.artists : other, big = small === mine.artists ? other : mine.artists;
     const found = small.every((x) => big.some((y) => sameOnCard(x, y)));
     const i = mine.artists.findIndex((a) => other.some((b) => sameOnCard(a, b)));
-    if (found) add('cardArtist', 'agree', M.cardArtist.agree, mine.uArtists[Math.max(i, 0)] ?? PRIOR_U.cardArtist);
+    if (found) { add('cardArtist', 'agree', M.cardArtist.agree, mine.uArtists[Math.max(i, 0)] ?? PRIOR_U.cardArtist); sameArtists = mine.artists.length === 1 && other.length === 1; }
     else add('cardArtist', 'disagree', M.cardArtist.disagree, Math.max(0.05, 1 - (mine.uArtists[0] ?? 0)));
   }
   const cardSide = (f: string, both: boolean, agree: boolean, m: { agree: number; disagree: number }, u: number): boolean => {
@@ -370,19 +466,22 @@ export function score(q: Query, target: Party): Score {
   const songOk = cardSide('cardSong', Boolean(sa && sb), Boolean(sa && sb && same(sa.title, sb.title) && (!sa.artist || !sb.artist || same(sa.artist, sb.artist))), M.cardSong, mine.uSong);
   // "Agrees fully": the artist pair, and nothing else on the card that both show contradicts it. Genre is left out
   // because its name depends on the app language.
-  const cardAgree = cardFull;
+  // Two cards that describe one twin are one person's two cards, not two twins: not evidence, the opposite (see `samePerson`).
+  const copy = sameArtists && sameTwinFacts(c, target.claim);
+  if (copy) fields.push({ f: 'sameTwin', o: 'disagree', w: SAME_TWIN_BITS });
+  const cardAgree = cardFull && !copy;
   const full = cardFull && sharedOk && songOk;
 
   // A twin in the same country as oneself is very unlikely (see M.sameCountry). Only a fully agreeing connection card
   // outweighs it. Counts as two contradictions, so `strong` rejects it.
-  const sameCountry = Boolean(q.own.country && s.country && q.own.country === s.country) && !full;
+  const sameCountry = Boolean(q.own.country && s.country && q.own.country === s.country) && !full && !copy;
   if (sameCountry) add('sameCountry', 'disagree', M.sameCountry, Math.max(0.05, q.uOwnCountry));
 
   const bits = fields.reduce((a, x) => a + x.w, 0);
   const demo = fields.filter((x) => DEMO.has(x.f));
-  const demoAgree = demo.filter((x) => x.o === 'agree').length;
-  // Country and place are one fact: together at most one contradiction.
-  const contradictions = new Set(demo.filter((x) => x.o === 'disagree').map((x) => (x.f === 'place' ? 'country' : x.f))).size + (sameCountry ? 2 : 0);
+  // Country and place are one fact: a city within 300 km that agrees is one basic, not two, and together they are at most one contradiction.
+  const demoAgree = demo.filter((x) => x.o === 'agree' && !(placeSaysCountry && x.f === 'country')).length;
+  const contradictions = new Set(demo.filter((x) => x.o === 'disagree').map((x) => (x.f === 'place' ? 'country' : x.f))).size + (sameCountry ? 2 : 0) + (copy ? 2 : 0);
   // A join month is rare only when both cards name one and they agree: a year that matches a claim's month says no more than the year.
   let rareAgree = 0, rareOwn = 0;
   for (const x of fields) {
@@ -395,9 +494,11 @@ export function score(q: Query, target: Party): Score {
 
 /**
  * A connection card that agrees completely, so much evidence that two wrong own details (typed from memory, as the
- * listening time and the join year often are) do not hide the pair. Never together with the same-country rule.
+ * listening time and the join year often are) do not hide the pair. Never together with the same-country rule. The bar was
+ * measured when a city and its country counted twice (2.5 bits in the dense stress population, where six cities hold
+ * everybody); it is that much lower now that they count once, so the evidence asked for is the same.
  */
-export const CARD_SLIPS_EXTRA = 10;
+export const CARD_SLIPS_EXTRA = 7;
 const cardAgreesDespiteSlips = (r: Score, n: number): boolean =>
   r.cardAgree && r.contradictions === 2 && r.bits >= threshold(n) + CARD_SLIPS_EXTRA && !r.fields.some((f) => f.f === 'sameCountry');
 
@@ -421,10 +522,28 @@ export const claimHasRareDetail = (c: ClaimCard): boolean =>
   Boolean(c.joined?.m || c.link.artists.length || c.link.genre || c.link.song || c.gift.title || c.gift.artist);
 
 /**
- * Evidence that leaves no doubt, for the one direction: the two connection cards name the same two artists and not one
- * thing contradicts. A pair is sure when both directions are (`Link.sure`).
+ * Own details, each way, that a pair must carry before a yes may be given in advance: this many independent facts of
+ * country or city, age, star sign, listening time and join date (a city and its country are one) that agree, and these
+ * bits in all. The connection card is no evidence of who someone is: whoever saw a shared poster knows it, so a card
+ * that copies it and says nothing about its owner matches it fully (an attack that opened the yes of anyone, found by
+ * the audit). A stranger does not know the owner's own details, and a twin's description of the other person is one half
+ * of them; so each card must carry details of its owner that the other card's twin description agrees with. Measured
+ * (`docs/architecture.md`): with these numbers a card that copies a poster, a card that also copies what the link
+ * shows about oneself and a card that guesses the commonest details open no yes; a friend who knows a person's country
+ * and age opens none; so many of the real pairs that carry own details on both cards still qualify.
  */
-const sureScore = (r: Score): boolean => r.cardAgree && r.contradictions === 0;
+export const SURE_FACTS = 3;
+export const SURE_BITS = 14;
+
+/** The evidence about who somebody is (country, city, age, sign, listening time, join date), not what a poster shows. */
+const ownBits = (r: Score): number => r.fields.reduce((a, f) => a + (DEMO.has(f.f) ? f.w : 0), 0);
+
+/**
+ * Evidence that leaves no doubt, for the one direction: the two connection cards name the same two artists, not one thing
+ * contradicts, and the other card's twin description agrees with the details this person told about themselves on
+ * several independent facts. A pair is sure when both directions are (`Link.sure`).
+ */
+export const sureScore = (r: Score): boolean => r.cardAgree && r.contradictions === 0 && r.demoAgree >= SURE_FACTS && ownBits(r) >= SURE_BITS;
 
 export const pairKey = (a: string, b: string): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
 
@@ -437,13 +556,18 @@ export interface Best { best: { x: StoredEntry; r: Score } | null; second: numbe
 /** Who fits the claim of `c` best? Only valid when strong AND unambiguous. */
 export function bestFor(c: StoredEntry, entries: readonly StoredEntry[], st: Stats, isBlocked: (a: string, b: string) => boolean): Best {
   const q = prepare(c, st);
-  let best: { x: StoredEntry; r: Score } | null = null, second = -Infinity;
-  for (const x of entries) {
+  let best: { x: StoredEntry; r: Score } | null = null;
+  const bits = new Float64Array(entries.length).fill(-Infinity);
+  for (let i = 0; i < entries.length; i++) {
+    const x = entries[i] as StoredEntry;
     if (x.id === c.id || isBlocked(c.id, x.id)) continue;
     const r = score(q, x);
-    if (!best || r.bits > best.r.bits) { if (best) second = Math.max(second, best.r.bits); best = { x, r }; }
-    else second = Math.max(second, r.bits);
+    bits[i] = r.bits;
+    if (!best || r.bits > best.r.bits) best = { x, r };
   }
+  // The runner-up is another person: a second card of the best one is not a rival of it.
+  let second = -Infinity;
+  if (best) for (let i = 0; i < entries.length; i++) { const x = entries[i] as StoredEntry; if (x !== best.x && (bits[i] as number) > second && !samePerson(best.x, x)) second = bits[i] as number; }
   const clear = best !== null && best.r.bits - second >= MARGIN;
   const valid = clear && best !== null && strong(best.r, st.n);
   return { best, second, valid, clear };
@@ -508,15 +632,22 @@ function pointsAt(c: StoredEntry, target: StoredEntry, entries: readonly StoredE
   let hit = st.pointed.get(c.claim);
   if (!hit) {
     const q = prepare(c, st);
-    let best = '', top = -Infinity, second = -Infinity;
-    for (const y of entries) {
-      if (y.id === c.id) continue;
+    const bits = new Float64Array(entries.length).fill(-Infinity);
+    let top = -Infinity, at = -1;
+    entries.forEach((y, i) => {
+      if (y.id === c.id) return;
       const b = blindBits(score(q, y));
-      if (b > top) { second = top; top = b; best = y.id; } else if (b > second) second = b;
-    }
-    st.pointed.set(c.claim, (hit = { id: best, lead: top - second }));
+      bits[i] = b;
+      if (b > top) { top = b; at = i; }
+    });
+    // Two cards of the person it points at are one rival less, not two (see `samePerson`).
+    const first = entries[at];
+    let second = -Infinity;
+    if (first) entries.forEach((y, i) => { if (i !== at && (bits[i] as number) > second && !samePerson(first, y)) second = bits[i] as number; });
+    st.pointed.set(c.claim, (hit = { who: first, lead: top - second }));
   }
-  return hit.id === target.id && hit.lead >= MARGIN;
+  // The person it points at may have saved twice: either card of theirs is that person.
+  return hit.lead >= MARGIN && hit.who !== undefined && (hit.who.id === target.id || samePerson(hit.who, target));
 }
 
 /**
@@ -542,9 +673,10 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
     }
   }
 
-  // Whose claim points unambiguously at u?
+  // Whose claim points unambiguously at u? A second card of the person u's own search found is no second twin (`samePerson`).
+  const target = myTarget ? scan.get(myTarget) : undefined;
   for (const x of scan.describing(u, st)) {
-    if (x.id === u.id || isBlocked(u.id, x.id)) continue;
+    if (x.id === u.id || isBlocked(u.id, x.id) || (target && x.id !== target.id && samePerson(x, target))) continue;
     const r = score(prepare(x, st), u);
     if (hasPair(x.claim) && plausible(r, st.n)) candidates.push({ x, r });
     else if (hasGift(x.claim) && oneWayFits(r, st.n)) oneWay.push({ x, r });
@@ -597,12 +729,19 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
   }
   // Cards that might describe u but are not shown as a connection (yet): u can claim one by answering its check question.
   const shown = new Set(result.map((l) => l.pair));
-  const open = ({ x }: { x: StoredEntry }): boolean => !shown.has(pairKey(u.id, x.id)) && v(pairKey(u.id, x.id), u.id) === null;
+  const linked = result.flatMap((l) => scan.get(l.pair.split(':').find((id) => id !== u.id) ?? '') ?? []);
+  const open = ({ x }: { x: StoredEntry }): boolean => !shown.has(pairKey(u.id, x.id)) && v(pairKey(u.id, x.id), u.id) === null && !linked.some((y) => samePerson(x, y));
+  /** The cards of this list, best first, one per person: a person who saved twice is one possible twin, not two. */
+  const persons = (list: { x: StoredEntry; r: Score }[], max: number): { x: StoredEntry; r: Score }[] => {
+    const out: { x: StoredEntry; r: Score }[] = [];
+    for (const o of list) { if (out.length < max && !out.some((p) => samePerson(p.x, o.x))) out.push(o); }
+    return out;
+  };
   // Cards whose own connection card is not u's: the best fits first, and only those that point at u alone.
   const order = (a: { x: StoredEntry; r: Score }, b: { x: StoredEntry; r: Score }): number => blindBits(b.r) - blindBits(a.r) || (a.x.id < b.x.id ? -1 : 1);
-  const oneWayOffers = oneWay.filter(open).sort(order).slice(0, ONE_WAY_LOOKED_AT).filter(({ x }) => pointsAt(x, u, entries, st)).slice(0, ONE_WAY_OFFERS);
+  const oneWayOffers = persons(oneWay.filter(open).sort(order), ONE_WAY_LOOKED_AT).filter(({ x }) => pointsAt(x, u, entries, st)).slice(0, ONE_WAY_OFFERS);
   const offered = [
-    ...candidates.filter(open).sort((a, b) => b.r.bits - a.r.bits || (a.x.id < b.x.id ? -1 : 1)).slice(0, MAX_CANDIDATES - oneWayOffers.length).map((o) => ({ ...o, extra: false })),
+    ...persons(candidates.filter(open).sort((a, b) => b.r.bits - a.r.bits || (a.x.id < b.x.id ? -1 : 1)), MAX_CANDIDATES - oneWayOffers.length).map((o) => ({ ...o, extra: false })),
     ...oneWayOffers.map((o) => ({ ...o, extra: true })),
   ].map(({ x, r, extra }): Candidate => {
     // When the two connection cards are the same card, u's own shows the hidden artist. When u typed a card that differs,

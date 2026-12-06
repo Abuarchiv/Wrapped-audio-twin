@@ -11,7 +11,7 @@ How Wrapped Audio Twin is built and why. The [README](../README.md) has the shor
 | Cards cannot be browsed unless their owner opts in | Only people who switched on “Show me to people like me” appear in the people list, and only people who switched it on see it. Someone who is not listed still gets a first look: up to three listed people who share artists, with name, photo and those artists, nothing else. It never shows a contact before both said hi, never an email, never coordinates (a profile shows a distance rounded to 10, 50 or 100 km, and only for a card that names a place). The name and the short profile text follow the chat's rule: no links, handles or phone numbers. Photos are re-encoded in the browser; the server checks that a file is a whole JPEG or WebP and keeps only the picture's own segments (a JPEG's EXIF, XMP, ICC profile, vendor and comment segments go), without decoding the picture. The public `/api/pulse` returns totals only: counts, at most 40 centres of a 5° grid, and what the cards name most often (a country from 3 cards, an artist or genre from 5; see [`src/domain/stand.ts`](../src/domain/stand.ts)); the home page's “Where twins are wanted right now” is `stand.wanted`: the countries that the twin side of the cards of the last 3 days names most, at most three, each only from ten cards (`MIN_CROWD`), with no age and no card, and none of it when no country has ten. The public `/api/artists` lists the 100 artists that at least five cards name most, in the spelling the totals use and with no count, so that the form can suggest them. A name that points elsewhere (a link, a handle, an address, a number to call) gets no votes, in the list and in the totals. What stays: a plain-text name that five cards agree on reaches the list, and the list tells that at least four other cards name each of its artists; that is as much as the totals say. | [`src/domain/people.ts`](../src/domain/people.ts), [`src/server/api.ts`](../src/server/api.ts) |
 | A question about yourself shows no card | “Is a card already describing you?” (`POST /api/peek`) takes a country, an age and a star sign and answers with one number and says which crowd it counted: a star sign within three ages (`scope: "sign"`), else any sign within six ages (`"age"`), else the country alone (`"country"`), always the narrowest of ten or more cards. The crowds are fixed bands of ages (18 to 20, 21 to 23, …; six ages are two of those), never a window that follows the asker: two sliding windows differ by the one age one has and the other lacks, so asking both would count the cards of that single age. **A crowd is told only from ten cards on** (`MIN_CROWD` in [`src/domain/stand.ts`](../src/domain/stand.ts), the floor at which the public totals name a star sign, a listening time or an age), and only if the cards of its parent (a country holds age bands, an age band holds the cells of a sign within three ages) that no told crowd holds are none or ten or more: where the rest would be one to nine, the smallest told crowd of that parent is left out and its cards join the rest. Whatever is asked, subtracting one answer from another therefore never leaves one to nine cards (`peekTable`; `test/stand.test.ts` asks every question a person can ask of 60 random populations and rebuilds each crowd from the cards). Where not even the country has ten cards the answer is `null`, the same for none and for nine. No card, place, name or list comes back, and the three facts are only compared and never stored. An address gets 30 questions an hour (an IPv6 network of 64 bits counts as one address). What this does not do: the limit is per network, not per person, so a crowd of addresses can still ask more, and anyone who writes cards into a bucket can lift it over the floor, as with every threshold (`/api/pulse` has the same limit); what that reads is a table of country, sign and age of the cards, without a link to any card or person. The count includes cards whose owner is not listed in the people list, like the totals of `/api/pulse`. | [`src/server/api.ts`](../src/server/api.ts), [`src/components/Peek.tsx`](../src/components/Peek.tsx) |
 | Your own location stays coarse | It is rounded to 0.1° (about 10 km) before it is stored. | [`src/server/entry.ts`](../src/server/entry.ts) |
-| Contact needs two yeses | Both sides confirm the match and both say they are open to be contacted before the chat opens or either sees a name or contact detail. A yes can be given in advance: a person who switched on “If a card mirrors mine without doubt, say yes for me and open the chat” (off by default, in the form when saving and in the card's settings) says yes, open to be contacted, at the moment a pair appears that is found in both directions with the two connection cards naming the same two artists and nothing contradicting (`Link.sure`). Never a possible twin, never a one-way pair, never a pair the matcher merely forgives. The chat still opens only when the other person has said yes too, in advance or by hand. An answer already given stands, taking the yes back is a no as ever (the chat and what was written go), and switching the choice off applies to pairs that appear later (switching it on also covers pairs that wait now). An advance yes counts only while the pair still is beyond doubt: it is judged again whenever a pair is read, so a card changed afterwards to something that no longer mirrors keeps nobody's yes and the chat closes until the person says yes by hand. | [`src/domain/match.ts`](../src/domain/match.ts) |
+| Contact needs two yeses | Both sides confirm the match and both say they are open to be contacted before the chat opens or either sees a name or contact detail. A yes can be given in advance: a person who switched on “If a card mirrors mine without doubt, say yes for me and open the chat” (off by default, in the form when saving and in the card's settings) says yes, open to be contacted, at the moment a pair appears that is found in both directions with the two connection cards naming the same two artists, nothing contradicting, and each card carrying details of its owner that the other card's twin description agrees with on at least three independent facts and 14 bits (`Link.sure`, `SURE_FACTS`, `SURE_BITS`): the connection card is what a shared poster shows to anyone, so a card that copies it and says nothing about its owner gets no yes in advance. Never a possible twin, never a one-way pair, never a pair the matcher merely forgives. The chat still opens only when the other person has said yes too, in advance or by hand. An answer already given stands, taking the yes back is a no as ever (the chat and what was written go), and switching the choice off applies to pairs that appear later (switching it on also covers pairs that wait now). An advance yes counts only while the pair still is beyond doubt: it is judged again whenever a pair is read, so a card changed afterwards to something that no longer mirrors keeps nobody's yes and the chat closes until the person says yes by hand. | [`src/domain/match.ts`](../src/domain/match.ts) |
 | The chat stays between the two | Text only: links, handles, mail addresses and phone numbers are refused in the browser and on the server (after Unicode normalisation, so full-width and Arabic-Indic digits count). It is a best-effort filter in both directions: a contact spelled out in words nobody foresaw gets through ("insta bealistens", "bea at gmail", "spotify:user:…"), and a few plain texts are refused (a run of years such as "Class of 2015 2016 2017 2018"). 30 messages an hour. Taking back the yes, blocking or deleting a card deletes the chat; "Block & report" keeps one copy for review. Mails say only that the twin wrote. | [`src/domain/chat.ts`](../src/domain/chat.ts), [`src/server/api.ts`](../src/server/api.ts) |
 | Nothing is kept forever | A card is deleted after 180 days without a visit, or at once by its owner. Opening it (`GET /api/me`) is a visit and so is a change; a visit is written at most once a day (`entries.updated`, not part of the snapshot), so polling writes nothing. | [`src/server/api.ts`](../src/server/api.ts), [`src/server/store.ts`](../src/server/store.ts) |
 | Email is opt-in | The address is confirmed first, and no card detail appears in a mail. Each event is mailed once per pair; a possible twin (a card naming the same two artists, no more than five people per new card, one such mail per person and day, also when cards are saved at the same moment) gets the same "someone fits your card" mail as a match. Mails go out after the answer to the request that caused them (a slow provider never holds back the private key), and a person who presses "No more emails" while one is on its way is not mailed again: the mail row is only ever updated, never written back as it was read. | [`src/server/mail.ts`](../src/server/mail.ts) |
@@ -47,10 +47,27 @@ than “lives in Tromsø”. A missing field adds nothing; it is never a contrad
   cards that shares every basic and the genre) and false offers from 0.03 to 0.35 per person. Such a card is offered
   behind a check instead, see the one-way offer below.
 - A yes can be given in advance (see the promise “Contact needs two yeses”) only for the strongest class of pair: found
-  in both directions (`mutual`), both connection cards naming the same two artists, and no contradicting field in
-  either direction. The matcher also shows pairs where two own details were typed wrongly and the cards agree
-  anyway; they stay with the people. The mark that a yes came from the choice
-  lives in the `advances` table beside the verdict.
+  in both directions (`mutual`), both connection cards naming the same two artists, no contradicting field in
+  either direction, and in each direction at least `SURE_FACTS` (3) independent facts of country or city, age, star sign,
+  listening time and join date that agree (a city and its country are one) worth `SURE_BITS` (14) bits together. The
+  connection card is no evidence of who someone is: anyone who saw a shared poster knows its two artists, count, genre and
+  song, and the audit (privacy-attack-01) opened the yes of anybody with a card that held only those and said nothing about
+  its owner. What the other card says about oneself can be read off the link, so the facts have to be about the
+  *other* person too: the card that describes the person has to agree with what they told about themselves, which
+  a stranger does not know (a friend who knows a person's country and age has two facts, and that is not enough either). The
+  matcher also shows pairs where two own details were typed wrongly and the cards agree anyway; they stay with the people.
+  Measured on invented populations (the simulator of the pull request, six seeds per size, mutual pairs spread evenly over
+  the four ways a card is made: typed, screenshots, screenshots with own facts, quick): a blank card, a card that copies what the link shows about it, that card plus the
+  best blind guess of country, age, star sign and listening time, and a friend who knows a person's country and age open the
+  yes of none of 2,006 victims at 1,500 cards and none of 6,416 at 5,000 (the 20,000-card figure is in the pull request),
+  (the old rule, card agrees and nothing contradicts, asked for none of it). Of the real mutual pairs 7.2 % (1,500) and
+  7.1 % (5,000) still qualify, against 84.0 % and 83.2 % before: those are the pairs where both cards carry details of
+  their owners (typed or from screenshots with own facts), the others have nothing a poster reader could not know.
+  A link without the yes in advance is shown to the same people as before and waits for a yes by hand. One
+  open limit: a card that is shown as a link (the artist pair alone was enough for that, and still is) lets its owner see
+  what the other card says about them and which of their own claims agree (`myCard`), so a patient stranger could probe
+  details one edit at a time; that is the link, not the yes, and a link needs no advance yes to be shown.
+  The mark that a yes came from the choice lives in the `advances` table beside the verdict.
 - A yes in advance is a yes only as long as the pair is still the strongest class. The server judges that again each time a
   person's verdicts are read (`verdictsFor` in `src/server/api.ts`: both people's own search, with only the blocks as
   verdicts, so that a pinned link is no evidence) and drops an advance yes that does not stand from the page, the
@@ -58,6 +75,27 @@ than “lives in Tromsø”. A missing field adds nothing; it is never a contrad
   never looked at a changed card is asked as for any pair, and a yes in advance is written only if the person has no answer
   yet (`setVerdict` with `early` does nothing on a conflict). One more mail, "Your yes is waiting", goes to a person
   whose yes was given in advance when the other card arrives; the usual "you found each other" goes when it opens at once.
+- **Equal cards are one person.** Someone who saved twice (a lost key, a second try) has two cards, and nothing on the
+  server says they are one person (the key lives in the browser). Two cards are equal, and count as one person, when their
+  connection cards name the same artists, their twin descriptions describe one twin (the same city within 40 km, or without
+  a city three of age, star sign, listening time and join year equal, and no fact differing), and nothing they say
+  about their owner differs (country, star sign, an age within a year, a city within 120 km; the listening time and join date
+  are typed from memory and are not held against it) (`samePerson`). Such a card is no twin of its own copy (a hard
+  −40 bits for the pair, so an identical copy was no longer a "mutual twin" of oneself), is never offered to its person
+  as a possible twin, and does not count as a rival in the runner-up margin of `bestFor` and `Crowd.best` or in the
+  "points at nobody else" test of a one-way offer: with a copy the best is still clear, and the real twin of a person
+  who saved twice sees one person, not two possible twins. A card that differs in one own detail is another person: that
+  is the price of deciding by the cards alone, and it errs towards showing more people, never towards linking one.
+- **A city and its country are one fact.** The chance of a city is counted over all cards, so the country is in it: when the
+  place compared is within 300 km the country adds no bits and is no matching basic of its own (a city and its country
+  were two of the three matching basics before). A place further off, or a card without a place on one side, counts the
+  country as ever. Because that took about 5 bits from every full card (2.5 in the dense stress population) the bar
+  for a card that differs in two own details was lowered by the same amount (`CARD_SLIPS_EXTRA` 10 to 7), so it asks for
+  the same evidence as before.
+- **A misspelled artist is not a rare artist.** How common an artist on a connection card (or on a list of favourites) is
+  counted by name, so a name read with a wrong letter had a count of one and made a popular pair look like the rarest pair
+  there is. A name that fewer than five cards use is rated by the most common of the names that the comparison of two
+  connection cards would call the same (`Spellings`, with the typo tolerance of `sameOnCardNorm`); a typo cannot add bits.
 - Twins almost never live in the same country, so two people from one country count against a match unless their
   connection cards agree completely.
 - A plausible card below the bar is offered behind a check question. The question is the second artist on the
@@ -84,8 +122,10 @@ than “lives in Tromsø”. A missing field adds nothing; it is never a contrad
   guesses first, is about 0.8 % a try and 3.4 % over the ten tries one card allows a day (the second artist: 2.1 % and
   8.5 %), measured on a Zipf-shaped list of songs, an assumption, not a fact about real listening. How often a real
   one-way twin names the song is not measured. Only the best eight cards by fit are looked at for the "points at nobody
-  else" test (it is the expensive part), so a genuine ninth card is not found; and a person who saved their card
-  twice has a rival with the same details, whom no card leads by 8 bits, so neither copy is offered a one-way card.
+  else" test (it is the expensive part), so a genuine ninth card is not found. A person who saved their card twice is one
+  person (see above), so the card that describes them is offered to either copy, once.
+  One-way pairs whose described person said nothing about themselves are lost by design: nothing on that card can be compared
+  with what the other card says, and the bar is not lowered for it. The page says so in one line (see "What a person can add").
 
 The rules live in [`src/domain/match.ts`](../src/domain/match.ts) and run unchanged on the server and in the browser.
 [`test/stress.test.ts`](../test/stress.test.ts) measures false and missed matches on thousands of invented cards (the home page and the match guide print “not one false match in N tries” with N from [`src/domain/stress-figures.ts`](../src/domain/stress-figures.ts), the pairs of invented strangers that run looks at, which the test asserts, so the sentence cannot go stale), and
@@ -139,7 +179,19 @@ flowchart LR
   and age, the twin's age and join date, ...) is asked after saving, one piece at a time, and each answer is one
   `PUT /api/me` that puts the piece on the card as the server holds it at that moment (the notification address, the
   listing switch and the card's language are kept by routes of their own and must survive an answer). A guess of the person's own country that nobody was shown is not stored. The form checks the server's
-  limits itself (`src/client/limits.ts`) and names the field that is wrong.
+  limits itself (`src/client/limits.ts`) and names the field that is wrong. The pieces come in the order of the evidence they
+  add, measured (`src/client/pieces.ts`): the country, then the person's own city (a card that is typed in one screen
+  otherwise never says where its owner lives, and 22 of 100 one-screen pairs stayed "possible twin" only, against 37), then
+  a fact of the person and the same fact of the twin in turn, the person's own music before the listening time. Only a city
+  that the site knows is taken (the same list as the form), and it brings its country along if the card has none.
+- **What a person can add.** On "my search", when nothing is found, no possible twin waits and the pieces are all answered or
+  put away for this visit, one line says what would let a card find them (`whatToAdd`): their own details when fewer than three
+  of country or city, age, star sign, listening time and join date are there (no card that describes them can fit enough),
+  or their own music or a join month when only those are missing (twins are not always mutual: a card whose connection card is
+  another one reaches a person only through them). Nothing when the card is whole. It links to the form of the card; nothing
+  is stored.
+- **One line before the evidence.** A connection shows, before its list of clues and at the start of its story, how many of
+  the clues that can be checked fit, how many differ, and which card describes which person (`clueSummary`).
 - **Private comparison.** Two people who already found each other can compare cards at `#/compare`. The card
   travels in the link fragment and is scored in the browser; nothing is sent or stored.
 - **"How alike do we listen?"** The same view also takes a friend's top artists: `#/compare/taste` makes a link

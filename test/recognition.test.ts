@@ -139,11 +139,11 @@ test('the person who says "That\'s me" is told which details came from the link,
   const clues = cluesOfClaim(claim({ country: 'DE', place: { label: 'Berlin', lat: null, lon: null } })) as Clues;
   const carried = carriedOf(clues);
   assert.deepEqual(carried, { place: 'Berlin', country: 'DE', age: '33', sign: 'virgo', listen: 'latenight', jy: '2020' });
-  assert.equal(ownFacts(carried, MESSAGES.en, 'en'), 'Berlin, Germany, 33, Virgo, Late night, 2020');
-  assert.equal(ownFacts(carried, MESSAGES.de, 'de'), 'Berlin, Deutschland, 33, Jungfrau, Spät nachts, 2020');
+  assert.equal(ownFacts(carried, MESSAGES.en, 'en'), 'Berlin, Germany, Age 33, Virgo, Late night, Joined 2020');
+  assert.equal(ownFacts(carried, MESSAGES.de, 'de'), 'Berlin, Deutschland, Alter 33, Jungfrau, Spät nachts, Dabei seit 2020');
   assert.equal(ownFacts({}, MESSAGES.en, 'en'), '', 'nothing carried, nothing said');
   // What a draft already held is not what the link carried: only the link's own facts are named.
-  assert.equal(ownFacts(carriedOf({ place: null, country: null, age: 40, sign: null, listen: null, joined: null, artist: 'Trueno' }), MESSAGES.en, 'en'), '40');
+  assert.equal(ownFacts(carriedOf({ place: null, country: null, age: 40, sign: null, listen: null, joined: null, artist: 'Trueno' }), MESSAGES.en, 'en'), 'Age 40');
 });
 
 test('the language of a post: the main language of the twin\'s country when we have it, otherwise English', () => {

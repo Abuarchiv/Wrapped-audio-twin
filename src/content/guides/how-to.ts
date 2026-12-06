@@ -56,22 +56,22 @@ export const HOW_TO: Record<Locale, FaqGuide> = {
       ['Was verraten die Audio-Twin-Karten?', `<ul>
         <li><strong>Wo:</strong> ein Ort, in dessen Nähe dein Twin ist, zum Beispiel „in der Nähe von Barcelona, Spanien“. Das ist eine grobe Gegend, nicht unbedingt der Wohnort.</li>
         <li><strong>Wer:</strong> Alter, Sternzeichen, die Tageszeit, zu der dein Twin meistens hört, und der Monat, seit dem er bei Spotify ist.</li>
-        <li><strong>Was euch verbindet:</strong> zwei Artists, die euch verknüpfen, die Zahl eurer gemeinsamen Top-Artists, ein gemeinsames Genre und manchmal ein gemeinsamer Song.</li>
-        <li><strong>Ein Song aus seiner Bibliothek:</strong> Titel, Artist und wie oft dein Twin ihn gehört hat.</li>
+        <li><strong>Was euch verbindet:</strong> zwei Künstler, die euch verknüpfen, die Zahl eurer gemeinsamen Top-Künstler, ein gemeinsames Genre und manchmal ein gemeinsamer Song.</li>
+        <li><strong>Ein Song aus seiner Bibliothek:</strong> Titel, Künstler und wie oft dein Twin ihn gehört hat.</li>
       </ul>
       <p>Nicht jede Karte zeigt jedes Detail, und die Formulierungen hängen von der Sprache deiner App ab.</p>`],
       ['Kann man seinen Audio Twin bei Spotify anschreiben?', `<p>Nein. Spotify zeigt keinen Namen und kein Profil, und in der App könnt ihr euch nicht verbinden. Gegenüber ${press} erklärte Spotify, die Funktion sei so gebaut, um die Privatsphäre zu schützen.</p>`],
       ['Wie findest du deinen Audio Twin trotzdem?', `<p>Dein Twin hat auch ein Wrapped bekommen. Tragt ihr beide eure Twin-Karten ein, lassen sich die zwei Karten vergleichen.</p>
       <ol>
         <li>Öffne dein Wrapped und mach Screenshots von den Twin-Karten.</li>
-        <li>Wähle die Screenshots aus: die Karte mit dem Ort und die Verbindungskarte mit den zwei Artists. Dein Browser liest sie selbst, die Bilder verlassen dein Gerät nicht.</li>
+        <li>Wähle die Screenshots aus: die Karte mit dem Ort und die Verbindungskarte mit den zwei Künstlern. Dein Browser liest sie selbst, die Bilder verlassen dein Gerät nicht.</li>
         <li>Prüf die Karte, die dabei herauskommt, und tipp auf einen Knopf. Über dich wird nichts gefragt. Abtippen geht weiterhin, wenn dir das lieber ist.</li>
         <li>Heb den Link auf, den du bekommst. Es gibt kein Konto und kein Passwort.</li>
         <li>Trägt jemand eine Karte ein, die zu deiner passt, seht ihr sie beide und sagt jeweils Ja oder Nein. Ein privater Chat öffnet sich erst nach zwei Ja.</li>
       </ol>
       <p>Noch kein Twin? Im Reiter „Leute“ siehst du andere, die ähnlich hören wie du. Schalt „Zeig mich Menschen wie mir“ ein, um alle zu sehen und selbst gesehen zu werden. Sag Hallo: Sagt die Person Hallo zurück, öffnet sich ein privater Chat.</p>`],
-      ['Woher weißt du, dass es wirklich dein Twin ist?', `<p>Ein ähnlicher Geschmack reicht nicht: Viele Menschen sind 27 und lieben dieselben Artists. Deshalb vergleichen wir Fakten in beide Richtungen. Was deine Karte über deinen Twin sagt, muss zu der anderen Person passen, und was deren Karte über ihren Twin sagt, muss zu dir passen.</p>
-      <p>Seltene Details zählen am meisten: der Beitrittsmonat, die zwei Artists der Verbindungskarte, der geschenkte Song. Du siehst Feld für Feld, was passt, was fast passt und was abweicht. Dann entscheidest du. Ist das Ergebnis nicht eindeutig, zeigen wir niemanden.</p>
+      ['Woher weißt du, dass es wirklich dein Twin ist?', `<p>Ein ähnlicher Geschmack reicht nicht: Viele Menschen sind 27 und lieben dieselben Künstler. Deshalb vergleichen wir Fakten in beide Richtungen. Was deine Karte über deinen Twin sagt, muss zu der anderen Person passen, und was deren Karte über ihren Twin sagt, muss zu dir passen.</p>
+      <p>Seltene Details zählen am meisten: der Beitrittsmonat, die zwei Künstler der Verbindungskarte, der geschenkte Song. Du siehst Feld für Feld, was passt, was fast passt und was abweicht. Dann entscheidest du. Ist das Ergebnis nicht eindeutig, zeigen wir niemanden.</p>
       <p>Spotify hat nicht gesagt, ob du auch der Twin deines Twins bist. Passt nur eine Richtung, sagen wir dir das.</p>`],
       ['Was, wenn dein Twin noch nicht hier ist?', `<p>Dann wartet deine Karte. Ihr müsst nicht gleichzeitig hier sein: Dein Twin kann seine Karte nächste Woche eintragen, und ihr könnt euch finden, wenn die Hinweise passen. Jeden Tag kommen neue Karten dazu, und dein Twin trägt seine vielleicht erst später ein. Teil dein Suchbild dort, wo dein Twin es sehen könnte. Deine Karte wird spätestens nach 180 Tagen ohne Besuch gelöscht, oder sofort, wenn du sie löschst.</p>`],
       ['Was passiert mit deinen Daten?', `<p>Wir speichern nur, was du abtippst. Niemand kann Karten durchsuchen. Es gibt keine Konten und keine Werbung. Die einzigen Cookies halten deine Karte und deine Sprache auf diesem Gerät; nichts verfolgt dich. <a class="textlink" href="{home}#/privacy">Die Einzelheiten stehen im Datenschutz</a>.</p>`],

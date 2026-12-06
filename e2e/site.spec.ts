@@ -2121,7 +2121,9 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   // The button leads into a card that already knows the three facts.
   await peek.getByRole('button', { name: MESSAGES.en.peek.add }).click();
   await expect(page).toHaveURL(/#\/add$/);
-  await page.locator('.drop input[type="file"], input[type="file"]').first().setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
+  // The form's own field, which is there only once the form is: the address changes before the page does, and until then
+  // the first file field in the document is the home page's, whose pictures go nowhere once it is gone.
+  await page.locator('input[data-scan="claim"]').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
   await expect(page.locator('#f-self-country'), 'nobody types the country twice').toHaveValue('NZ');
   await expect(page.locator('#f-self-age'), 'nor the age').toHaveValue(String(age));

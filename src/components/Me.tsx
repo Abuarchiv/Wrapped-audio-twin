@@ -323,7 +323,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   const share = wantsPoster && (
     <section className={first ? 'panel share' : 'panel share first'} aria-label={first ? undefined : t.postCard} aria-labelledby={first ? 'inv' : undefined}>
       <PosterCard offer={offer} bare={!first} />
-      <Invitation poster={offer.poster} bare={!first} claim={entry.claim} />
+      <Invitation poster={offer.poster} bare={!first} claim={entry.claim} finders />
       <Elsewhere claim={entry.claim} />
     </section>
   );

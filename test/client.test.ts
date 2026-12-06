@@ -7,7 +7,7 @@ import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { canonicalArtist, didYouMean, suggestArtists } from '../src/client/artists.ts';
 import { limitProblem } from '../src/client/limits.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, typedProblem, withOwnFacts } from '../src/client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, clearDraft, draftCity, draftRequest, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, typedProblem, withOwnFacts } from '../src/client/draft.ts';
 import { hasTwinClue } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
@@ -437,6 +437,8 @@ test('a field the server would refuse is named by what the form calls it, so the
     assert.equal(problem({ genre: 'g'.repeat(81) })?.text, t.errLong(t.linkGenre, 80), `${locale}: a genre`);
     assert.equal(problem({}, { songs: `Fine – Song\n${'s'.repeat(241)}` })?.path, 'self.songs', `${locale}: one long line in a list`);
     assert.equal(limitProblem({ ...withClaim({}), alias: 'a'.repeat(41) }, t)?.path, 'alias', `${locale}: the name`);
+    assert.deepEqual(limitProblem({ ...withClaim({}), alias: '0151/2345/67/89' }, t), { path: 'alias', text: `${t.alias}: ${t.chat.refused}` }, `${locale}: a number in the name is named with its field`);
+    assert.equal(limitProblem({ ...withClaim({}), bio: '0151/2345/67/89' }, t), null, `${locale}: the profile text is not edited in this form, so it does not stop it`);
     assert.equal(problem({ shared: '99', age: '17' }, {}, ['claim.age'])?.path, 'claim.age', `${locale}: only the asked fields count`);
     assert.equal(limitProblem(withClaim({ place: 'Lisbon', age: '33', shared: '50', plays: '100000', a1: 'Neon Heron', a2: 'Paper Orbit' }, { age: '110' }), t), null, `${locale}: the limits themselves are fine`);
     // Each step names its own fields before it lets the person on.
@@ -479,4 +481,19 @@ test('artists are suggested from the cards\' own spellings, taken over when type
   assert.equal(didYouMean(known, 'Beach House'), null, 'a listed name is right');
   assert.equal(didYouMean(known, 'Unlisted Band'), null, 'nothing is near');
   assert.equal(didYouMean(known, 'Bad'), null, 'too short to guess');
+});
+
+test('The save of a draft keeps one request id for every try, across a reload of the tab, and a new card gets a new one', () => {
+  const tab = new Map<string, string>();
+  Object.assign(globalThis, { sessionStorage: { getItem: (k: string) => tab.get(k) ?? null, setItem: (k: string, v: string) => void tab.set(k, v), removeItem: (k: string) => void tab.delete(k) } });
+  const first = draftRequest();
+  assert.match(first, /^[A-Za-z0-9_-]{43}$/, '32 random bytes, as the server expects them');
+  assert.equal(draftRequest(), first, 'a retry sends the same id');
+  assert.equal(tab.get('wat.draft.request'), first, 'kept in the tab with the draft, so a reload keeps it');
+  const renamed = draftRequest(true);
+  assert.notEqual(renamed, first, 'a draft the server knew with another card is named anew');
+  assert.equal(draftRequest(), renamed);
+  clearDraft();
+  assert.equal(tab.has('wat.draft.request'), false, 'saved: the id goes with the draft');
+  assert.notEqual(draftRequest(), renamed, 'the next card has an id of its own');
 });

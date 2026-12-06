@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, errorText } from '../client/api.ts';
+import { api, ApiError, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, JOIN_YEARS, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, JOIN_YEARS, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, draftRequest, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { limitProblem } from '../client/limits.ts';
@@ -14,7 +14,6 @@ import { forgetCarried, ownFacts, peekCarried } from '../client/recognition.ts';
 import { MAX_SCAN_IMAGES, loadProgress, parseSummary, parseWrapped, scanImages, scanMegabytes, slowConnection, stopLoading, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
-import { pointsElsewhere } from '../domain/chat.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { AreaField, CheckField, FieldLabel, SelectField, TextField } from './fields.tsx';
@@ -246,10 +245,9 @@ export function Flow(props: FlowProps) {
   };
   const store = async (card: Draft): Promise<void> => {
     // Whatever the server would refuse for its length or range is named here, with the field, in the reader's language.
+    // This includes a name with a link, handle or number. The profile text is not edited in this form, so it is not judged here.
     const long = limitProblem(card, t);
-    if (long) { setError(long.text); setErrorPath(long.path); setBusy(false); return; }
-    // The server refuses these too: the name and the profile text are read by strangers, so no link, handle or number goes in them.
-    if (pointsElsewhere(card.alias) || pointsElsewhere(card.bio)) { setError(t.chat.refused); setBusy(false); return; }
+    if (long) { setError(long.text); setErrorPath(long.path); setBusy(false); document.getElementById(fieldId(long.path))?.focus(); return; }
     setError('');
     setErrorPath(null);
     setBusy(true);
@@ -260,7 +258,13 @@ export function Flow(props: FlowProps) {
         setLastMail((await api.updateEntry(payload)).mail);
         go('#/me');
       } else {
-        const { token, mail } = await api.createEntry(payload);
+        // A draft that changed since a try the server stored is another card: it is named anew and saved as such.
+        const { token, mail } = await api.createEntry(payload, draftRequest()).catch((err: unknown) => {
+          if (err instanceof ApiError && err.code === 'conflict') return api.createEntry(payload, draftRequest(true));
+          // The card the first try stored was deleted meanwhile: the person is told so, and saving again makes a new card.
+          if (err instanceof ApiError && err.status === 410) draftRequest(true);
+          throw err;
+        });
         setLastMail(mail);
         session.set(token);
         clearDraft();
@@ -400,14 +404,14 @@ export function Flow(props: FlowProps) {
   });
   useEffect(() => { addEventListener('paste', pasted); return () => removeEventListener('paste', pasted); }, []);
   // Someone who opens the page to pick screenshots will pick them: load the reading tool while they look for the pictures,
-  // unless the connection is one where 6 MB should wait for a tap.
+  // unless the connection is one where 6 MB should wait for a tap. Someone who chose to type picks none.
   useEffect(() => {
-    if (mode !== 'new' || slowConnection()) return;
+    if (mode !== 'new' || typing || slowConnection()) return;
     const idle = (globalThis as { requestIdleCallback?: (run: () => void) => number }).requestIdleCallback;
     const timer = idle ? undefined : setTimeout(() => warmScan(locale), 1500);
     const handle = idle?.(() => warmScan(locale));
     return () => { if (timer) clearTimeout(timer); if (handle !== undefined) (globalThis as { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback?.(handle); };
-  }, [mode, locale]);
+  }, [mode, typing, locale]);
   // Screenshots dropped on the home page: read them as soon as the form is open.
   useEffect(() => {
     const files = mode === 'new' ? takeScreenshots() : null;

@@ -308,3 +308,24 @@ test('retention is told as "without a visit" in every language: the privacy text
     assert.doesNotMatch(MESSAGES[locale].keyGone, /without a change|ohne Änderung|sin cambios|sem alterações|sans modification|senza modifiche|zonder wijziging|bez zmian|değişiklik olmadığı/, `${locale}: keyGone`);
   }
 });
+
+test('every language has the self-check section: the same steps and the same links as in English, last in the safety guide', () => {
+  // The section is the guide's last one and holds its steps in one list, so that a reader can follow it with the page open.
+  const section = (locale: (typeof LOCALES)[number]): string => searchGuide(locale, 'is-audio-twin-finder-safe').sections.at(-1)?.[1] ?? '';
+  const hrefs = (html: string): string[] => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!);
+  const english = section('en');
+  assert.equal(english.match(/<ol data-self-check>/g)?.length, 1, 'one list of steps');
+  const steps = english.match(/<li>/g)?.length ?? 0;
+  assert.equal(steps, 5, 'network view, phone, security policy, code, who runs it');
+  for (const locale of LOCALES) {
+    const html = section(locale), page = guidePage(locale, 'is-audio-twin-finder-safe').html, home = homePath(locale);
+    assert.equal(html.match(/<ol data-self-check>/g)?.length, 1, `${locale}: one list of steps`);
+    assert.equal(html.match(/<li>/g)?.length, steps, `${locale}: as many steps as in English`);
+    assert.equal(html.match(/<li><strong>/g)?.length, steps, `${locale}: every step starts with what it checks`);
+    // The same links in the same order; only the pages of this site take the language's prefix.
+    assert.deepEqual(hrefs(html).map((href) => href.replace('{home}', '/')), hrefs(english).map((href) => href.replace('{home}', '/')), `${locale}: the same links as in English`);
+    assert.ok(page.includes(`href="${pagePath(locale, 'imprint')}"`), `${locale}: leads to the legal notice in its own language`);
+    assert.ok(page.includes(`href="${home}"`), `${locale}: leads to the start page, where a screenshot is read`);
+    assert.doesNotMatch(html, / style=|<script/, `${locale}: nothing inline`);
+  }
+});

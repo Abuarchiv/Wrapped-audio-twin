@@ -123,6 +123,18 @@ test('weekly note: one note after a week with news, totals only, from the first 
   } finally { await w.close(); }
 });
 
+test('weekly note: the cron\'s one request of the day, the purge, sends what is due as well', async (t) => {
+  const w = await world(t);
+  try {
+    await w.subscriber('ana@example.org');
+    w.at(START + 2 * DAY);
+    await w.crowd(3);
+    w.at(START + 7 * DAY);
+    assert.equal((await w.call('GET', '/api/purge')).code, 200);
+    assert.equal(w.weekly('ana@example.org').length, 1, 'no request to /api/health was needed');
+  } finally { await w.close(); }
+});
+
 test('weekly note: only when something changed, and the card is not asked about by saying nothing', async (t) => {
   const w = await world(t);
   try {

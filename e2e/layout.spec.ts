@@ -280,9 +280,16 @@ test('a name of about twenty letters without a space stays inside the connected 
 test('the way back to a card in the phone header breaks into two balanced lines, not a long one and a stray word @phone', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
+  // The link has the room the live fact beside it leaves: alone it fits on one line, so the fact has to be there, and long.
+  // Which cards the server holds depends on the tests that ran before this one, so the numbers are given here.
+  await page.route('**/api/pulse/', async (route) => {
+    const real = (await (await route.fetch()).json()) as { entries: number; stand: Record<string, unknown> };
+    await route.fulfill({ json: { ...real, entries: 1020, stand: { ...real.stand, day: 1020 } } });
+  });
   await page.goto('/');
   const link = page.locator('.bar-link').first();
   await expect(link).toBeVisible();
+  await expect(page.locator('.nowp')).toBeVisible();
   const lines = await link.evaluate((el) => {
     const range = document.createRange();
     range.selectNodeContents(el);
@@ -440,6 +447,158 @@ test('an error on a twin step is a note, not more coral text that looks like the
   const colours = await page.evaluate(() => ({ title: getComputedStyle(document.querySelector('h1') as Element).color, error: getComputedStyle(document.querySelector('.error') as Element).color, ground: getComputedStyle(document.querySelector('.error') as Element).backgroundColor }));
   expect(colours.error, 'not the colour of the title').not.toBe(colours.title);
   expect(colours.ground, 'it has a ground of its own').not.toBe('rgba(0, 0, 0, 0)');
+});
+
+/**
+ * The fields of the open view whose text is smaller than 16 px: iPhone Safari zooms into the page when such a field
+ * is tapped, and does not zoom back. Boxes to tick and file pickers show no text. `seen` collects every field met.
+ */
+async function smallFields(page: Page, seen: Set<string>): Promise<string[]> {
+  const fields = await page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('input, select, textarea')]
+    .filter((el) => !['checkbox', 'radio', 'file', 'hidden'].includes(el.type))
+    .map((el) => ({ name: el.id || ([...el.attributes].find((a) => a.name.startsWith('data-'))?.name ?? el.tagName.toLowerCase()), size: parseFloat(getComputedStyle(el).fontSize) })));
+  for (const field of fields) seen.add(field.name);
+  return fields.filter((field) => field.size < 16).map((field) => `${field.name} ${field.size}px`);
+}
+
+test('every field to type or pick in has text of at least 16 px, so an iPhone does not zoom into the page when it is tapped @phone', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const seen = new Set<string>(), small: string[] = [];
+  const check = async (where: string): Promise<void> => { for (const field of await smallFields(page, seen)) small.push(`${where}: ${field}`); };
+  const open = async (hash: string): Promise<void> => { await page.evaluate((h) => { location.hash = h; }, hash); };
+
+  // Home, with "Is a card already describing you?" and the language in the footer, and the same question on its own.
+  await page.goto('/');
+  await expect(page.locator('.drop')).toBeVisible();
+  await check('home');
+  await page.goto('/#/peek');
+  await expect(page.locator('.peek-form')).toBeVisible();
+  await check('peek');
+  // The card typed in, and the one screen after screenshots were read, where one's own country and age are asked.
+  await page.goto('/#/add?type');
+  await expect(page.locator('#flow-title')).toBeVisible();
+  await check('typed card');
+  await page.addInitScript(() => {
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async () => ({ data: { text: 'Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020\nHow you’re connected\nYou two hop from Zoom Free One to Zoom Free Two without missing a beat. 5 of your\ntop artists are the same.' } }) }) };
+  });
+  await page.goto('/');
+  await page.locator('.drop input[type="file"]').setInputFiles({ name: 'card.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
+  await expect(page.locator('[data-quick-you]')).toBeVisible({ timeout: 60_000 });
+  await check('one screen');
+  await page.goto('/#/key');
+  await expect(page.locator('#key-in')).toBeVisible();
+  await check('key');
+  await page.goto('/#/compare');
+  await expect(page.locator('#key-in, #cmp-in').first()).toBeAttached();
+  await check('compare');
+
+  // With a card: one's search, the card's own settings with its short text, the people and a chat.
+  const { keyA } = await connectedPair(request);
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${keyA}` } })).json()) as { status: { links: { pair: string }[] } };
+  await page.goto(`/#/me?k=${keyA}`);
+  // The two are connected: their story opens first, and Escape leaves it for the search behind it.
+  await expect(page.locator('.story')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tabs')).toBeVisible();
+  await check('my search');
+  await open('#/card');
+  await expect(page.locator('#card-bio')).toBeVisible();
+  await check('card');
+  await open('#/people');
+  await page.click('[data-search-toggle]');
+  await expect(page.locator('#ppl-q')).toBeVisible();
+  await check('people');
+  await open(`#/messages?c=${encodeURIComponent(me.status.links[0]?.pair ?? '')}`);
+  await expect(page.locator('[data-chat-input]')).toBeVisible();
+  await check('chat');
+
+  for (const name of ['lang', 'f-self-country', 'f-self-age', 'key-in', 'card-bio', 'ppl-q', 'data-chat-input']) expect([...seen], `the walk met ${name}`).toContain(name);
+  expect(small, 'fields with text under 16 px').toEqual([]);
+});
+
+test('a key link on a throttled network shows a loading mark while the app starts', async ({ browser, request }) => {
+  const tag = `Wait${Date.now()}`;
+  const saved = await request.post('/api/entries/', { data: { alias: 'Waiting', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 62 }, claim: { country: 'NZ', age: 76, link: { artists: [`${tag} One`, `${tag} Two`] } } } });
+  expect(saved.status()).toBe(201);
+  const key = await keep(saved);
+  /** A page whose app scripts are held back (a slow phone, for as long as the test wants) or refused (`fail`). */
+  const open = async (path: string, options: { reducedMotion?: 'reduce'; fail?: boolean } = {}) => {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: options.reducedMotion ?? 'no-preference' })).newPage();
+    const held: (() => Promise<void>)[] = [];
+    let go = false;
+    await page.route(/\/_next\/static\/.*\.js/, (route) => { if (options.fail) void route.abort(); else if (go) void route.continue(); else held.push(() => route.continue()); });
+    await page.goto(path, { waitUntil: 'commit' });
+    await expect(page.locator('html')).toHaveAttribute('data-app', '');
+    return { page, release: async () => { go = true; for (const next of held.splice(0)) await next(); } };
+  };
+  /** The mark as the stylesheet draws it: whether it is shown inside the viewport, its text, and whether it moves. */
+  const mark = (page: Page) => page.evaluate(() => {
+    const s = getComputedStyle(document.body, '::after');
+    const x = parseFloat(s.left) + parseFloat(s.marginLeft), y = parseFloat(s.top) + parseFloat(s.marginTop), w = parseFloat(s.width), h = parseFloat(s.height);
+    const inView = w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= innerWidth && y + h <= innerHeight;
+    const shown = s.content !== 'none' && s.display !== 'none' && s.visibility === 'visible' && Number(s.opacity) > 0 && s.backgroundImage !== 'none' && inView;
+    const moves = document.getAnimations().some((a) => a.effect instanceof KeyframeEffect && a.effect.pseudoElement === '::after' && a.effect.getKeyframes().some((k) => 'backgroundSize' in k));
+    return { shown, text: s.content, moves };
+  });
+
+  // Every language path: the mark is there at the first paint, before any script of the app has run, and it says nothing.
+  for (const locale of LOCALES) {
+    const { page } = await open(`${homePath(locale)}#/me?k=${key}`);
+    await expect.poll(() => mark(page), { message: locale }).toEqual({ shown: true, text: '""', moves: true });
+    await page.context().close();
+  }
+
+  // The app takes over: the mark goes in the same step as the page's content comes back.
+  const slow = await open(`/#/me?k=${key}`);
+  await slow.release();
+  await expect(slow.page.locator('html')).not.toHaveAttribute('data-app', '');
+  expect((await mark(slow.page)).shown).toBe(false);
+  await expect(slow.page.locator('.me')).toBeVisible();
+  await slow.page.context().close();
+
+  // Reduced motion: still there, but still.
+  const calm = await open(`/#/me?k=${key}`, { reducedMotion: 'reduce' });
+  await expect.poll(() => mark(calm.page)).toEqual({ shown: true, text: '""', moves: false });
+  await calm.page.context().close();
+
+  // The app never arrives: the content comes back by itself, and the mark goes with the hiding, not stays forever.
+  const broken = await open(`/#/me?k=${key}`, { fail: true });
+  await expect(broken.page.locator('main')).toBeVisible();
+  expect((await mark(broken.page)).shown).toBe(false);
+  await expect(broken.page.locator('html')).toHaveAttribute('data-app', '');
+  await broken.page.context().close();
+});
+
+test('an empty field\'s line has at least 3:1', async ({ page }) => {
+  await page.goto('/');
+  await sixSteps(page);
+  // The line against whatever lies behind the field, as rendered, by the WCAG formula.
+  const lines = (): Promise<Record<string, number>> => page.evaluate(() => {
+    const rgb = (colour: string): number[] => (colour.match(/[\d.]+/g) ?? []).map(Number);
+    const lum = ([r = 0, g = 0, b = 0]: number[]): number => [r, g, b].map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const out: Record<string, number> = {};
+    for (const id of ['f-claim-age', 'f-claim-sign']) {
+      const field = document.getElementById(id)!;
+      let ground: Element | null = field.parentElement, back = 'rgba(0, 0, 0, 0)';
+      while (ground && (back = getComputedStyle(ground).backgroundColor) && rgb(back)[3] === 0) ground = ground.parentElement;
+      if (!ground) back = getComputedStyle(document.documentElement).backgroundColor;
+      const [a, b] = [lum(rgb(getComputedStyle(field).borderBottomColor)), lum(rgb(back))];
+      out[id] = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+    return out;
+  });
+  await expect(page.locator('#f-claim-age')).toHaveValue('');
+  await expect(page.locator('#f-claim-sign')).toHaveValue('');
+  const resting = await lines();
+  for (const [id, ratio] of Object.entries(resting)) expect(ratio, `#${id} at rest: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+  // The focused line stays the clearer one.
+  await page.locator('#f-claim-age').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#f-claim-age')).toBeFocused();
+  await page.waitForTimeout(300); // the colour fades over 0.25 s
+  expect((await lines())['f-claim-age'], 'focused').toBeGreaterThan(resting['f-claim-age']! + 1);
 });
 
 // ---------- Large text, landscape, touch ----------

@@ -744,24 +744,62 @@ export function statusFor(u: StoredEntry, entries: readonly StoredEntry[], verdi
     ...persons(candidates.filter(open).sort((a, b) => b.r.bits - a.r.bits || (a.x.id < b.x.id ? -1 : 1)), MAX_CANDIDATES - oneWayOffers.length).map((o) => ({ ...o, extra: false })),
     ...oneWayOffers.map((o) => ({ ...o, extra: true })),
   ].map(({ x, r, extra }): Candidate => {
-    // When the two connection cards are the same card, u's own shows the hidden artist. When u typed a card that differs,
+    // When the two connection cards are the same card, u's own shows the other artist. When u typed a card that differs,
     // only u's own listening can answer: the gifted song is one of u's top tracks (it is taken from the twin's own). A card
-    // u typed only in part (one artist) that still fits is the same card, and so is no card at all (u may have it in
-    // Wrapped without having typed it): both keep the artist question. A one-way offer is admitted without a pair on the
-    // card, so for it the artist question could never be answered.
+    // u typed only in part (one artist) that still fits is the same card: u is shown that artist and asked for the other.
+    // No card at all (u may have it in Wrapped without having typed it) shows no artist and asks for both. A one-way
+    // offer is admitted without a pair on the card, so for it the artist question could never be answered.
     const compared = r.fields.some((f) => (f.f === 'cardPair' || f.f === 'cardArtist') && f.o !== 'agree');
+    const shown = extra ? null : offeredArtist(u.claim, x.claim);
     const song = hasGift(x.claim) && (extra || (!r.cardAgree && compared));
     return {
       pair: pairKey(u.id, x.id),
-      // Only what x's Wrapped says about u (data about u) and, for the artist question, the first connection artist. Never
-      // the second artist, the shared-artist count, genre, songs, the gift, never anything x says about themselves.
-      card: { country: x.claim.country, place: x.claim.place?.label ?? null, age: x.claim.age, sign: x.claim.sign, listen: x.claim.listen, joined: x.claim.joined },
-      ask: song ? 'song' : 'artist',
-      artist: song ? '' : x.claim.link.artists[0] ?? '',
-      checks: Object.fromEntries(r.fields.filter((f) => DEMO.has(f.f)).map((f) => [f.f, f.o])),
+      card: echo(u.self, x.claim, r),
+      ask: song ? 'song' : shown ? 'artist' : 'pair',
+      artist: song ? '' : shown?.shown ?? '',
+      checks: Object.fromEntries(r.fields.filter((f) => DEMO.has(f.f) && f.o === 'agree').map((f) => [f.f, f.o])),
     };
   });
   return { links: result, candidates: offered, search: { hasRareDetail: claimHasRareDetail(u.claim), entries: st.n } };
+}
+
+/**
+ * What an offer shows of the card that might describe `u`: `u`'s own basics, each only where the card says the same about
+ * its twin (by the matcher's own "agree"), and nothing where it says something else or nothing. A real twin sees their own
+ * facts confirmed; anyone else learns nothing they did not type. Showing the card's own values handed a stranger whose card
+ * merely shared the person's music the twin's facts, and with them a card that mirrors the person's. Never the second
+ * artist, the shared-artist count, genre, songs, the gift, never anything the card's owner says about themselves.
+ */
+function echo(own: SelfCard, claim: ClaimCard, r: Score): Candidate['card'] {
+  const agrees = (f: string): boolean => r.fields.some((x) => x.f === f && x.o === 'agree');
+  const joined = own.joined && agrees('joined') ? { y: own.joined.y, m: claim.joined?.m ? own.joined.m : null } : null;
+  return {
+    country: agrees('country') ? own.country : null,
+    place: agrees('place') ? own.place?.label ?? null : null,
+    age: agrees('age') ? own.age : null,
+    sign: agrees('sign') ? own.sign : null,
+    listen: agrees('listen') ? own.listen : null,
+    joined,
+  };
+}
+
+/**
+ * The artist an offer of `x`'s card shows to the viewer whose own twin card is `own`, and the one its check question asks
+ * for. An offer shows only what the viewer typed, so it names an artist of the pair only where the viewer's own connection
+ * card names it too, in the viewer's spelling (the one the viewer typed first, if theirs names both); the answer is the
+ * other artist of the pair. Where the viewer's card names neither, there is nothing of theirs to show and no artist
+ * question about one of them: the offer shows no artist and asks for both (`answersPair`). Showing one of the two (the first
+ * as typed, say) named, to a card that copied a listed person's public artist, the very artist her profile hides whenever
+ * her real twin typed the pair the other way round; asking for one only would be answered from her profile.
+ */
+export function offeredArtist(own: ClaimCard, x: ClaimCard): { shown: string; answer: string } | null {
+  const [a, b] = uniq(x.link.artists);
+  if (a === undefined || b === undefined) return null;
+  for (const mine of uniq(own.link.artists)) {
+    if (same(mine, a)) return { shown: mine, answer: b };
+    if (same(mine, b)) return { shown: mine, answer: a };
+  }
+  return null;
 }
 
 /** Does the card name two different connection artists? Only then can it be offered with a check question. */
@@ -770,8 +808,16 @@ const hasPair = (c: ClaimCard): boolean => uniq(c.link.artists).length === 2;
 /** Does the card carry a gifted song that can be asked for? */
 const hasGift = (c: ClaimCard): boolean => norm(c.gift.title).length >= 2;
 
-/** The hidden second artist of a candidate card is `answer`? Typos tolerated like everywhere else. */
-export const answersCandidate = (x: StoredEntry, answer: string): boolean => hasPair(x.claim) && same(answer, x.claim.link.artists[1]);
+/**
+ * The other artist of a candidate card's pair than the one its offer showed (`shown`, see `offeredArtist`) is `answer`?
+ * Typos tolerated like everywhere else. Nothing is right when the offer showed none of the pair.
+ */
+export const answersCandidate = (x: StoredEntry, shown: string, answer: string): boolean => {
+  const [a, b] = uniq(x.claim.link.artists);
+  if (a === undefined || b === undefined || !shown) return false;
+  const other = same(shown, a) ? b : same(shown, b) ? a : null;
+  return other !== null && same(answer, other);
+};
 
 /**
  * The gifted song of a candidate card is `answer`: its title, or "Title – Artist" the way songs are written everywhere
@@ -785,8 +831,20 @@ export const answersGift = (x: StoredEntry, answer: string): boolean => {
   return by !== undefined && more.length === 0 && same(name, title) && (!artist || same(by, artist));
 };
 
-/** Which of the two check questions a candidate asks, answered. */
-export const answers = (x: StoredEntry, ask: Candidate['ask'], answer: string): boolean => (ask === 'song' ? answersGift(x, answer) : answersCandidate(x, answer));
+/**
+ * Both artists of a candidate card's pair, in any order, are `answer`: the two names on two lines. For an offer that showed
+ * no artist, because the viewer's own card names neither.
+ */
+export const answersPair = (x: StoredEntry, answer: string): boolean => {
+  const [a, b] = uniq(x.claim.link.artists), given = answer.split('\n').map((n) => n.trim()).filter(Boolean);
+  if (a === undefined || b === undefined || given.length !== 2) return false;
+  const [p = '', q = ''] = given;
+  return (same(p, a) && same(q, b)) || (same(p, b) && same(q, a));
+};
+
+/** Which of the check questions a candidate asks, answered. */
+export const answers = (x: StoredEntry, offer: Pick<Candidate, 'ask' | 'artist'>, answer: string): boolean =>
+  offer.ask === 'song' ? answersGift(x, answer) : offer.ask === 'pair' ? answersPair(x, answer) : answersCandidate(x, offer.artist, answer);
 
 const checks = (r: Score): Checks => Object.fromEntries(r.fields.map((f) => [f.f, f.o]));
 

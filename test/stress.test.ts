@@ -1,7 +1,9 @@
 // Stress test: a dense, similar population. Measures whether accidental lookalikes are reported as twins.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStats, statusFor } from '../src/domain/match.ts';
+import { buildStats, pairKey, statusFor } from '../src/domain/match.ts';
+import type { Status, StoredEntry } from '../src/domain/types.ts';
+import { crowd, REALISTIC } from './helpers/crowd.ts';
 import { STRANGER_TRIES, strangerTries } from '../src/domain/stress-figures.ts';
 import { oneWayOfferPopulation, oneWayPopulation, population, quickPopulation, rnd } from './helpers/populations.ts';
 import type { Own } from './helpers/populations.ts';
@@ -120,4 +122,34 @@ test('one-way twins who told every basic: the card that describes them is offere
   assert.equal(r.asked, 1, 'a card with another connection card asks for the song');
   assert.ok(r.falseOffers <= 0.05, `${r.falseOffers} false offers per person`);
   assert.ok(r.longest <= 3);
+});
+
+// Half the cards of the realistic crowd are listed for people like their owner, and the API marks them `listedOnce`. Any rule
+// that treats a listed card differently (to keep strangers from reading a listed person's pair) must not cost a real pair
+// what it finds today: the twin cards real people type lack facts, carry slips and name one artist of two, so a bar that
+// looked harmless on the dense populations above took a link or an offer from 17 of the 80 pairs found here. Each planted pair, seen from
+// both sides, has to read the same with the cards marked as without.
+test('listed cards cost real pairs nothing: in the realistic crowd every planted pair is seen from both sides as with no card listed', () => {
+  let seen = 0;
+  for (const seed of [7, 8, 9, 10, 11]) {
+    const { list: plain } = crowd({ ...REALISTIC, seed });
+    const listed = plain.map((e) => (e.visible ? { ...e, listedOnce: true } : e));
+    const sides = (list: StoredEntry[]) => {
+      const st = buildStats(list), byId = new Map(list.map((e) => [e.id, e])), kept = new Map<string, Status>();
+      const of = (id: string): Status => kept.get(id) ?? (kept.set(id, statusFor(byId.get(id) as StoredEntry, list, new Map(), st)), kept.get(id) as Status);
+      return (a: string, b: string): string => [a, b].map((id) => {
+        const p = pairKey(a, b), s = of(id), l = s.links.find((x) => x.pair === p);
+        return l ? `${l.kind}${l.sure ? ' sure' : ''}` : s.candidates.some((c) => c.pair === p) ? 'offer' : '-';
+      }).join(' / ');
+    };
+    const before = sides(plain), after = sides(listed);
+    // The planted pairs come first and in order: c00000 with c00001, c00002 with c00003, and so on.
+    for (let i = 0; i < Math.floor((REALISTIC.n * REALISTIC.twins) / 2); i++) {
+      const [a, b] = [2 * i, 2 * i + 1].map((k) => `c${String(k).padStart(5, '0')}`) as [string, string];
+      const was = before(a, b);
+      if (was !== '- / -') seen++;
+      assert.equal(after(a, b), was, `seed ${seed}, ${a} and ${b}`);
+    }
+  }
+  console.log(`  realistic crowd, listed cards marked: ${seen} of 100 planted pairs seen, each as with no card listed`);
 });

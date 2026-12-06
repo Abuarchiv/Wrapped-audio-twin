@@ -28,6 +28,6 @@ export const UPDATED: Record<PageSlug, PageDates> = {
   'audio-twin-faq': { published: '2026-12-05', modified: '2026-12-06', hash: 'e0df781d44e6f028' },
   'is-audio-twin-finder-safe': { published: '2026-12-05', modified: '2026-12-06', hash: '6ca06d7db978ca3b' },
   'audio-twin-finders-compared': { published: '2026-12-05', modified: '2026-12-06', hash: 'b365700f33b0d088' },
-  imprint: { published: '2026-12-03', modified: '2026-12-06', hash: '7c1a93fb77fa138e' },
-  privacy: { published: '2026-12-03', modified: '2026-12-06', hash: 'c8c6363e6bf0e62b' },
+  imprint: { published: '2026-12-03', modified: '2026-12-06', hash: 'c1cf4e8dcc3d5545' },
+  privacy: { published: '2026-12-03', modified: '2026-12-06', hash: '4b4a891d78bac677' },
 };

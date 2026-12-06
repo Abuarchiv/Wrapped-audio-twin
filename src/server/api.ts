@@ -507,7 +507,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     // After a card is saved: the people whose twin this card may be hear about it, once per pair. The links are those
     // of the new card; the possible twins take one pass over the cards, scoring the new card against each of them.
     // A yes in advance: for each pair around `u` that leaves no doubt (`Link.sure`, for both people: see `sureNow`), each of the
-    // two people who asked for it (`Entry.advance`) and has said nothing about the pair says yes now, open to be contacted,
+    // two people who asked for it (`Entry.advance`) and has said nothing about the pair says yes now, open to being contacted,
     // and the mark that it came from the choice is stored with it. That is all it does: the chat opens only when the other
     // person has said yes too, in advance or by hand, and any answer already given (yes, no, a taken-back yes) stands.
     // Returns who said yes to which pair.

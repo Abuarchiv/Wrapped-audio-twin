@@ -27,7 +27,7 @@ export const LABELS: Record<Exclude<Locale, 'en'>, Record<Label, Text>> = {
   de: {
     profile: '01 / PROFIL', connection: '02 / VERBINDUNG', gifted: '03 / GESCHENKTER SONG', example: 'FIKTIVES BEISPIEL',
     place: ['In der Nähe von Lissabon', 32], age: 'Alter: 26', joined: 'Dabei seit Juni 2019',
-    pair: 'Das Artist-Paar', by: 'Von Neon Heron', from: 'Ein Top-Song deines Twins',
+    pair: 'Das Künstler-Paar', by: 'Von Neon Heron', from: 'Ein Top-Song deines Twins',
   },
   es: {
     profile: '01 / PERFIL', connection: '02 / CONEXIÓN', gifted: '03 / CANCIÓN REGALADA', example: 'EJEMPLO FICTICIO',

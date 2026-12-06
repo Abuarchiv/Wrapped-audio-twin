@@ -50,7 +50,7 @@ gewichtet.
 
 ## In Arbeit
 
-### B-001 Eine aus dem Profil abgeschriebene Karte wird kein Twin und löst kein Ja im Voraus aus    [~] in Arbeit
+### B-001 Eine aus dem Profil abgeschriebene Karte wird kein Twin und löst kein Ja im Voraus aus    [x] done
 - Sources: SEC-01, SEC-02
 - Problem: `POST /api/me/profile` gibt mit `profileFor` (`src/domain/people.ts:131`, `:134`) beide Hälften einer Karte und meist den zweiten Verbindungs-Artist heraus; daraus lässt sich eine Karte bauen, die als eindeutiger Twin gilt und auf `main` über `sayYesInAdvance` (`src/server/api.ts`) ohne Zutun einen Chat öffnet.
 - Change: Fremde Betrachter bekommen kein `twin` mehr (höchstens den ersten Verbindungs-Artist, der ohnehin im Einladungslink steht); aus `artists` und `songs` des Profils und aus `musicOf` der Personenliste fällt jeder Name, der `sameOnCard` mit dem zweiten Verbindungs-Artist ist; das automatische Ja greift nicht für Paare, deren andere Karte nach dem Einschalten der Liste entstand.
@@ -60,6 +60,7 @@ gewichtet.
 - Depends on: –
 - Branch: `improve/profile-leak`. Files: `src/domain/people.ts`, `src/server/api.ts`, `test/advance.test.ts`, `test/abuse.test.ts`
 - Stand 2026-12-05: PR #139 nach zwei Review-Runden mit „changes needed“; die Nachbesserung 7ead259 (Schreibweisen ohne Leerzeichen, unsichtbare Zeichen, umgedrehte Namen, Cache je Karte) ist gepusht, aber **noch nicht nachgeprüft**. Nicht mergen, bevor ein dritter Review durch ist.
+- Erledigt 2026-12-06: PR #139 (`improve/profile-leak`) nach drei Review-Runden freigegeben. Ein Profil zeigt nur den ersten Artist der Twin-Karte; Songs und Artists, die den zweiten nennen (feat., with, Remix, zwei Namen in einem Eintrag, ohne Leerzeichen, mit unsichtbaren Zeichen, umgedreht), bleiben überall weg, wo ein Fremder die Person liest; eine gelistete Karte sagt nie im Voraus Ja. Verifiziert: `npm run check` 372 von 373 grün (1 nur auf Postgres), der Abschreibe-Ablauf des Reviewers liefert keinen zweiten Artist mehr, 300.000 Zufallsfälle ohne Abweichung zwischen schnellem und vollem Vergleich, Stress-Zahlen für echte Paare unverändert, Filterkosten je People-Anfrage bei 2.000 Karten warm 0,3 ms (typische Listen). Bleibt sichtbar, steht in `docs/architecture.md`: Initialen („K. Musgraves“), andere Schrift, gesperrte Buchstaben. Was danach noch offen ist, steht in B-042 (#154). Wartet auf den Merge.
 
 ### B-002 Eine Mail im Versand macht Abbestellen und Löschen nicht mehr rückgängig    [x] done
 - Sources: BE-01, DB-01, BE-05
@@ -117,7 +118,7 @@ gewichtet.
 - Files: `src/server/api.ts`, `src/server/store.ts`, `vercel.json`, `test/api.test.ts`, `docs/architecture.md`
 - Erledigt 2026-12-05: PR #147 (`improve/purge-cron`, gestapelt auf #135). Die Löschung läuft nur noch über `GET /api/purge/`, das der tägliche Vercel-Cron aufruft, höchstens einmal je 20 Stunden über alle Instanzen; `/api/health` zeigt `purge: {at, due}`, `uptime.yml` schlägt an, wenn der letzte Lauf älter als zwei Tage ist. Gemessen vom Reviewer bei 10.000 Karten, 5.505 davon abgelaufen: SQLite 1,5 s, Postgres 17 lokal 0,3 s, je ein `bump()`; vorher laut Implementierer 69 s und 114 s für den ersten Lauf. Verifiziert: `npm run check` 384 von 386 grün (2 nur auf Postgres), Store-, Concurrency- und API-Tests auf Postgres 17 93 von 93, Grenzprobe (genau 180 Tage bleibt, eine Sekunde älter geht), 8 Mutationen, alle von Tests gefangen (eine davon nur auf Postgres, das die CI fährt), Review in zwei Runden freigegeben. Nicht geprüft: das Zeitlimit der Funktion auf Vercel und wie Vercel den Cron aufruft (steht nicht im Repo). Offener Hinweis des Reviewers, nicht umgesetzt: Wirft im Fehlerfall auch `bump()`, nennt das Log diesen statt des ersten Fehlers. Beim Mergen mit #138 und #144 siehe Abschnitt im PR. Wartet auf den Merge.
 
-### B-006 Eine Änderung trägt die Zeit, zu der sie geschrieben wurde    [~] in Arbeit
+### B-006 Eine Änderung trägt die Zeit, zu der sie geschrieben wurde    [x] done
 - Sources: DB-03
 - Problem: `store.update`, `insert` und `setVerdict` bekommen `now` vom Beginn der Anfrage (`src/server/api.ts:157`); liegen zwischen Beginn und Schreiben mehr als `OVERLAP_MS` (120 s), lesen andere Instanzen die Änderung nie, etwa „Zeig mich“ aus oder einen Block.
 - Change: `src/server/store.ts` nimmt für `entries.updated` und `verdicts.at` die Zeit beim Schreiben.
@@ -127,8 +128,9 @@ gewichtet.
 - Depends on: –
 - Files: `src/server/store.ts`, `test/store-concurrency.test.ts`
 - Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
+- Erledigt 2026-12-06: PR #152 freigegeben (ein Review, 9 Mutationen von Tests gefangen, zwei Lücken benannt: „schreibt nur, wenn nicht schon 0“ und sieben der neun Schreibzeiten sind ungetestet). `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 116 von 116. Nach dem Review ergänzt: Ein Fehler beim Zählen der Mails lässt kein Speichern mehr scheitern (Test „a count of mails that cannot be written…“, ohne den Fix rot). Wartet auf den Merge nach #135 und #147.
 
-### B-007 Eine Nachricht an eine gerade gelöschte Karte bleibt nicht liegen    [~] in Arbeit
+### B-007 Eine Nachricht an eine gerade gelöschte Karte bleibt nicht liegen    [x] done
 - Sources: BE-06
 - Problem: Zwischen der Prüfung „verbunden“ (`src/server/api.ts:413`) und `store.addMessage` kann der Twin seine Karte löschen; die Nachricht bleibt dann bis zu 180 Tage gespeichert, ebenso `setVerdict` und `setHello` des Gegenübers.
 - Change: `addMessage`, `setHello` und `setVerdict` in `src/server/store.ts` schreiben als `INSERT … SELECT … WHERE EXISTS` für beide Karten des Paars.
@@ -139,8 +141,9 @@ gewichtet.
 - Files: `src/server/store.ts`, `test/api.test.ts`
 - Hinweis 2026-12-05: `addMessage` schreibt seit PR #135 (B-002) nur noch, solange beide Karten existieren. Für B-007 bleiben `setVerdict`, `setHello` und die Meldungen in `flags`.
 - Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
+- Erledigt 2026-12-06: PR #152 freigegeben (ein Review, 9 Mutationen von Tests gefangen, zwei Lücken benannt: „schreibt nur, wenn nicht schon 0“ und sieben der neun Schreibzeiten sind ungetestet). `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 116 von 116. Nach dem Review ergänzt: Ein Fehler beim Zählen der Mails lässt kein Speichern mehr scheitern (Test „a count of mails that cannot be written…“, ohne den Fix rot). Wartet auf den Merge nach #135 und #147.
 
-### B-008 Der Betreiber sieht, wenn Mails nicht mehr ankommen    [~] in Arbeit
+### B-008 Der Betreiber sieht, wenn Mails nicht mehr ankommen    [x] done
 - Sources: BE-09
 - Problem: Ein Fehler beim Versand (`src/server/api.ts:181`, `src/server/mail.ts`) erzeugt nur eine Logzeile; `/api/health` und `uptime.yml` merken nichts, und die Mail ist der Weg, auf dem ein Twin zurückkommt.
 - Change: `trySend` zählt Erfolge und Fehler (`mail_ok`, `mail_fail` in `events`) und führt eine Zahl „Fehler seit dem letzten Erfolg“, die ein Erfolg auf 0 setzt; `/api/health` zeigt beides; `.github/workflows/uptime.yml` schlägt an, wenn diese Zahl 3 oder mehr ist (Annahme: drei Fehlschläge hintereinander sind kein Zufall).
@@ -150,6 +153,7 @@ gewichtet.
 - Depends on: B-002 (gleiche Funktion `tell`)
 - Files: `src/server/api.ts`, `.github/workflows/uptime.yml`, `test/api.test.ts`, `docs/architecture.md`
 - Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
+- Erledigt 2026-12-06: PR #152 freigegeben (ein Review, 9 Mutationen von Tests gefangen, zwei Lücken benannt: „schreibt nur, wenn nicht schon 0“ und sieben der neun Schreibzeiten sind ungetestet). `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 116 von 116. Nach dem Review ergänzt: Ein Fehler beim Zählen der Mails lässt kein Speichern mehr scheitern (Test „a count of mails that cannot be written…“, ohne den Fix rot). Wartet auf den Merge nach #135 und #147. Die Mail-Stufe im Uptime-Check kann in den Minuten eines Deploys einmal grundlos anschlagen (altes `/api/health` ohne Feld `mail`).
 
 ### B-009 Wer seine Karte von Hand tippt, lädt keine Texterkennung    [x] done (CI-E2E beim letzten Blick offen)
 - Sources: FE-01
@@ -172,7 +176,7 @@ gewichtet.
 - Depends on: Betreiber (siehe „Braucht den Betreiber“)
 - Files: `src/content/legal.ts`, `test/content.test.ts`
 
-### B-011 Zwei gleichzeitige Ja führen zur Mail „Ihr habt euch gefunden“    [~] in Arbeit
+### B-011 Zwei gleichzeitige Ja führen zur Mail „Ihr habt euch gefunden“    [x] done
 - Sources: BE-07
 - Problem: `decide()` (`src/server/api.ts:238-242`) wählt die Mail aus dem Snapshot der eigenen Instanz; sagen beide gleichzeitig auf zwei Instanzen Ja, hören beide „die andere Hälfte hat Ja gesagt“, und die Mail „open“ kommt nie.
 - Change: Nach `setVerdict` liest `decide()` die Zeile des Gegenübers direkt aus der Datenbank und wählt danach „open“ oder „yes“.
@@ -182,6 +186,7 @@ gewichtet.
 - Depends on: B-002 (gleiche Funktion `tell`)
 - Files: `src/server/api.ts`, `test/api.test.ts`
 - Gebaut 2026-12-05: PR #152 (`improve/server-rest`, gestapelt auf #147 und #135), je Item ein Commit mit einem Test, der auf der Basis rot ist. Laut Implementierer: `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 147 von 147. **Noch nicht unabhängig geprüft: nicht mergen vor einem Review.**
+- Erledigt 2026-12-06: PR #152 freigegeben (ein Review, 9 Mutationen von Tests gefangen, zwei Lücken benannt: „schreibt nur, wenn nicht schon 0“ und sieben der neun Schreibzeiten sind ungetestet). `npm run check` 389 von 391 grün (2 nur auf Postgres), Postgres 17 116 von 116. Nach dem Review ergänzt: Ein Fehler beim Zählen der Mails lässt kein Speichern mehr scheitern (Test „a count of mails that cannot be written…“, ohne den Fix rot). Wartet auf den Merge nach #135 und #147. Belastungsprobe des Reviewers: 50 Runden auf zwei Instanzen, jede mit mindestens einer „open“-Mail, niemand bekam beide; auf der Basis 49 von 50 ohne „open“. `PUT /api/me/advance` hat dasselbe Rennen noch.
 
 ### B-012 Ein Link in die App zeigt sofort ein Ladezeichen statt einer leeren Seite    [x] done (CI-E2E beim letzten Blick offen)
 - Sources: UX-02

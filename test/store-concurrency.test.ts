@@ -6,10 +6,14 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import type { CreateEntryResponse, MeResponse } from '../src/domain/types.ts';
 import type { Entry } from '../src/domain/types.ts';
+import { createApi } from '../src/server/api.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 import { openStore, pgDriver, sqliteDriver } from '../src/server/store.ts';
 import type { Driver } from '../src/server/store.ts';
+import { ANA, BEA } from './helpers/cards.ts';
 import { ownSchema, TEST_DATABASE_URL } from './helpers/database.ts';
 
 const own = TEST_DATABASE_URL ? await ownSchema(TEST_DATABASE_URL) : null;
@@ -72,6 +76,46 @@ test(`Store (${backend}): a request that comes after another instance wrote sees
     release();
     await writer.remove(a); await writer.remove(b);
     await writer.close(); await reader.close();
+  }
+});
+
+test(`Store (${backend}): a write that lands 150 s after its request started is seen by the other instance`, async (t) => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  // Instance X holds the key lookup of its requests until both have arrived and the clock has moved on.
+  let hold: Promise<void> | null = null, arrived = 0;
+  const inner = await driver();
+  const x = await openStore({ all: async (sql, params) => { if (hold && sql.startsWith('SELECT id FROM entries WHERE token_hash')) { arrived++; await hold; } return inner.all(sql, params) as never; }, close: async () => {} });
+  const y = await openStore(await driver()), z = await openStore(await driver());
+  const api = createApi({ store: x, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost', cardsPerHour: 1000 });
+  const call = async <T>(method: string, route: string, body?: unknown, key?: string): Promise<T> => (await api({ method, path: route, body, ip: '10.3.0.1', ...(key ? { authorization: `Bearer ${key}` } : {}) })).body as T;
+  const idOf = async (key: string): Promise<string> => (await x.idByToken(createHash('sha256').update(key).digest('hex'))) ?? '';
+  const ta = (await call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, visible: true })).token;
+  const tb = (await call<CreateEntryResponse>('POST', '/api/entries', BEA)).token;
+  const ana = await idOf(ta), bea = await idOf(tb), c = `late-c-${start}`, d = `late-d-${start}`;
+  const pair = (await call<MeResponse>('GET', '/api/me', undefined, ta)).status.links[0]?.pair ?? '';
+  try {
+    assert.equal((await y.sync()).entries.get(ana)?.visible, true);
+    // Ana switches herself out of the list and blocks Bea; both requests start now and wait (a lock, a slow pool, a cold start).
+    t.mock.timers.setTime(start + 1_000);
+    let release = (): void => {};
+    hold = new Promise<void>((resolve) => { release = resolve; });
+    const off = call('PUT', '/api/me/visible', { on: false }, ta);
+    const block = call('POST', '/api/me/verdict', { pair, confirm: false, share: false }, ta);
+    while (arrived < 2) await sleep(1);
+    // Meanwhile another instance saves cards and a verdict, and Y reads them: Y now reads only what is newer than that, less 120 s.
+    t.mock.timers.setTime(start + 151_000);
+    for (const id of [c, d]) await z.insert(id, `h-${id}`, card('Late'), Date.now());
+    await z.setVerdict(`${c}:${d}`, c, 1, 1, Date.now());
+    await y.sync();
+    hold = null; release();
+    await off; await block;
+    const seen = await y.sync();
+    assert.equal(seen.entries.get(ana)?.visible, false, 'Y no longer lists Ana');
+    assert.equal(seen.verdicts.get(`${pair}|${ana}`)?.confirm, 0, 'Y holds the block');
+  } finally {
+    for (const id of [ana, bea, c, d]) await z.remove(id);
+    await x.close(); await y.close(); await z.close();
   }
 });
 

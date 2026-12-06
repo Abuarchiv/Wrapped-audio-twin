@@ -1,10 +1,11 @@
 // Draws the link picture of a language (public/og/<locale>.jpg, 1200x630) from the product's own font, colours and mark.
 //
-//   node scripts/og.ts it nl pl tr
+//   node scripts/og.ts it nl pl tr        public/og/<language>.jpg, the pictures of the pages
+//   node scripts/og.ts you de en ...      public/og/you-<language>.jpg, the pictures of the recognition link `/<language>/you/`
 //
-// The words are the page's own `ogAlt`: its first sentence is the headline, the rest sits under it. The picture and the
-// alt text of the page therefore cannot say different things, and a language never has to wait for a designer to get its
-// own picture. Anybody's Latin Extended-A file carries the Polish and Turkish letters, the same way the site loads it.
+// The words are the page's own `ogAlt`: its first sentence is the headline, the rest sits under it (for the recognition link
+// they are its `recTitle` and `youLine`, which the page puts into its preview too). The picture and the text of the page
+// therefore cannot say different things, and a language never has to wait for a designer to get its own picture. Anybody's Latin Extended-A file carries the Polish and Turkish letters, the same way the site loads it.
 // The pictures of en, de, es, pt and fr were made by hand before this script existed and are kept as they were: name only
 // the languages that need a new one. A headless Chromium (Playwright, already a dev dependency) does the drawing.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -17,8 +18,13 @@ import { MESSAGES } from '../src/i18n/index.ts';
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 export const OG_SIZE = { width: 1200, height: 630 };
 
-/** The headline (the question) and the line under it, from the page's alt text. */
-export function ogLines(locale: Locale): { headline: string; line: string } {
+/** Which picture: the one of a language's pages, or the one of the recognition link ("Is this you?"). */
+export type OgKind = 'page' | 'you';
+const nbsp = (s: string): string => s.replace(/\u00a0/g, ' ');
+
+/** The headline (the question) and the line under it, from the page's alt text (the recognition link: its own title and line). */
+export function ogLines(locale: Locale, kind: OgKind = 'page'): { headline: string; line: string } {
+  if (kind === 'you') return { headline: nbsp(MESSAGES[locale].recTitle), line: nbsp(MESSAGES[locale].youLine) };
   const [, headline = '', line = ''] = MESSAGES[locale].ogAlt.match(/^(.+?\?)\s+(.*)$/s) ?? [];
   return { headline: headline.replace(/ /g, ' '), line: line.replace(/ /g, ' ') };
 }
@@ -37,8 +43,8 @@ function rings(): string {
     + `<g filter="url(#soft)">${bands}</g><rect width="1200" height="630" filter="url(#grain)" opacity="0.18"/></svg>`;
 }
 
-export function ogHtml(locale: Locale): string {
-  const { headline, line } = ogLines(locale);
+export function ogHtml(locale: Locale, kind: OgKind = 'page'): string {
+  const { headline, line } = ogLines(locale, kind);
   const font = (file: string, extra = ''): string => `src:url(${data(`fonts/${file}`, 'font/woff2')}) format('woff2');font-weight:100 900;${extra}`;
   return `<!doctype html><html lang="${locale}"><meta charset="utf-8"><style>
 @font-face{font-family:Anybody;${font('anybody.woff2', 'font-stretch:50% 150%;')}}
@@ -55,7 +61,7 @@ p{position:absolute;left:240px;right:240px;top:476px;font:500 25px/1.42 Figtree,
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const wanted = process.argv.slice(2);
+  const args = process.argv.slice(2), kind: OgKind = args[0] === 'you' ? 'you' : 'page', wanted = kind === 'you' ? args.slice(1) : args;
   const unknown = wanted.filter((l) => !(LOCALES as readonly string[]).includes(l));
   if (!wanted.length || unknown.length) throw new Error(`Name the languages to draw, from ${LOCALES.join(' ')}${unknown.length ? ` (not: ${unknown.join(' ')})` : ''}.`);
   const { chromium } = await import('@playwright/test');
@@ -63,10 +69,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const page = await browser.newPage({ viewport: OG_SIZE });
     for (const locale of wanted as Locale[]) {
-      await page.setContent(ogHtml(locale));
+      const file = `${kind === 'you' ? 'you-' : ''}${locale}.jpg`;
+      await page.setContent(ogHtml(locale, kind));
       await page.evaluate(() => document.fonts.ready);
-      writeFileSync(path.join(PUBLIC, 'og', `${locale}.jpg`), await page.screenshot({ type: 'jpeg', quality: 88 }));
-      console.log(`public/og/${locale}.jpg`);
+      writeFileSync(path.join(PUBLIC, 'og', file), await page.screenshot({ type: 'jpeg', quality: 88 }));
+      console.log(`public/og/${file}`);
     }
   } finally {
     await browser.close();

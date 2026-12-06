@@ -3,6 +3,8 @@
 // the person says "No more emails" while it is on its way.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { TestContext } from 'node:test';
 import type { CreateEntryResponse, MeResponse } from '../src/domain/types.ts';
 import { fromEntry, toPayload } from '../src/client/draft.ts';
@@ -14,6 +16,12 @@ import { createApi } from '../src/server/api.ts';
 import type { ApiResponse } from '../src/server/api.ts';
 import type { Mail } from '../src/server/mail.ts';
 import { openStore, sqliteDriver } from '../src/server/store.ts';
+import { OG_SIZE, ogHtml, ogLines } from '../scripts/og.ts';
+import { sitemapXml } from '../scripts/prebuild.ts';
+import { allPagePaths, LOCALES, youPath } from '../src/domain/locales.ts';
+import { UPDATED } from '../src/content/updated.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
+import { pageHash } from './helpers/page-hash.ts';
 import { startApi } from './helpers/api-server.ts';
 import { ANA, BEA } from './helpers/cards.ts';
 import { fileIndex } from './helpers/places.ts';
@@ -180,4 +188,32 @@ test('Make the match surer x quick save x saves per hour: one order, the twin\'s
     const second = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...shot, claim: { ...shot.claim, link: { artists: ['Pale Anchor', 'Quiet Fox'] } } })).json.token;
     assert.equal(nextPiece((await s.call<MeResponse>('GET', '/api/me', undefined, second)).json.entry, [])?.id, 'country');
   } finally { await s.close(); }
+});
+
+// Three packages add pictures and pages that a chat or a search engine reads: the link pictures of four more languages (#143), the
+// recognition link's page and pictures (#140), and a changed home and guides (#148). One generator draws both kinds of picture, the
+// sitemap stays the pages that are for search, and the dates are the hashes' business.
+test('Link pictures x sitemap: one generator draws the pictures of the pages and of the recognition link, and /<language>/you/ is in no sitemap', () => {
+  const seen = new Map<string, string>();
+  for (const locale of LOCALES) {
+    for (const [name, kind] of [[`${locale}.jpg`, 'page'], [`you-${locale}.jpg`, 'you']] as const) {
+      const jpg = readFileSync(new URL(`../public/og/${name}`, import.meta.url));
+      const hash = createHash('sha256').update(jpg).digest('hex');
+      assert.equal(seen.get(hash), undefined, `${name} is the same file as ${seen.get(hash)}`);
+      seen.set(hash, name);
+      const sof = jpg.findIndex((byte, i) => byte === 0xff && (jpg[i + 1] === 0xc0 || jpg[i + 1] === 0xc2));
+      assert.deepEqual({ width: jpg.readUInt16BE(sof + 7), height: jpg.readUInt16BE(sof + 5) }, OG_SIZE, `${name}: the size link previews expect`);
+      const { headline, line } = ogLines(locale, kind);
+      assert.ok(ogHtml(locale, kind).includes(headline.replace(/&/g, '&amp;')) && headline.length > 3 && line.length > 20, `${name}: draws its own words`);
+    }
+    // What the recognition link's preview says in text is what its picture says.
+    assert.deepEqual(ogLines(locale, 'you'), { headline: MESSAGES[locale].recTitle.replace(/\u00a0/g, ' '), line: MESSAGES[locale].youLine.replace(/\u00a0/g, ' ') });
+  }
+  const sitemap = sitemapXml('https://twin.example');
+  assert.equal(sitemap.match(/<loc>/g)?.length, 13 * LOCALES.length, 'thirteen pages in nine languages');
+  assert.equal(allPagePaths().length, 13 * LOCALES.length);
+  assert.doesNotMatch(sitemap, /\/you\//, 'a page for previews is not for search');
+  for (const locale of LOCALES) { assert.ok(youPath(locale).endsWith('/you/')); assert.ok(!allPagePaths().some((p) => p.path === youPath(locale))); }
+  // The date of every page is the one its text earned: nothing here is the day of a deploy, and the hash of what is in the sitemap holds.
+  for (const [slug, d] of Object.entries(UPDATED)) assert.equal(pageHash(slug as keyof typeof UPDATED), d.hash, `"${slug}": the date and the hash belong to the text`);
 });

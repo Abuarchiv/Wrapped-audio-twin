@@ -12,7 +12,7 @@ import { prefersReducedMotion } from './hooks.ts';
  * The home page is one task: drop the Wrapped twin screenshots (or pick them) and the form opens with the card read.
  * People arrive from Wrapped and know what an Audio Twin is, so nothing here explains it.
  */
-export function HomeDrop() {
+export function HomeDrop({ tries }: { tries: number }) {
   const { t, locale, stage, setNewCardStep } = useApp();
   const [over, setOver] = useState(false);
   const [note, setNote] = useState('');
@@ -63,8 +63,8 @@ export function HomeDrop() {
   return (
     <>
     <section className={over ? 'drop over' : 'drop'} aria-labelledby="drop-title">
-      <h1 className="sr" id="drop-title">{t.homeH1}: {t.dropTitle}</h1>
-      <HomeStory over={over} note={note} pick={() => { warmScan(locale); picker.current?.click(); }} />
+      <h1 className="sr" id="drop-title" tabIndex={-1}>{t.homeH1}: {t.dropTitle}</h1>
+      <HomeStory over={over} note={note} tries={tries} pick={() => { warmScan(locale); picker.current?.click(); }} />
       <input ref={picker} className="sr" type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" onChange={picked} />
     </section>
     <HomeFaq />

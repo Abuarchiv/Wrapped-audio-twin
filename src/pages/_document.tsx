@@ -15,8 +15,9 @@ export default function Document() {
         <meta name="apple-mobile-web-app-title" content="Audio Twin" />
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- blocking on purpose: it must run before the first paint (see the file) */}
         <script src="/route.js" />
-        <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {/* No font preloads, on purpose: on a throttled phone (1.6 Mbit/s) the two files (73 KB) shared the line with the stylesheet,
+            which then arrived at 0.7 s instead of 0.35 s and held the first paint back by about 0.4 s. The fonts load when the text
+            first needs them (font-display: swap, in the stylesheet) and the page is fully dressed no later than the app is. */}
       </Head>
       <body>
         <Main />

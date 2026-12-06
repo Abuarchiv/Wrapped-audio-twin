@@ -9,8 +9,10 @@ interface NotifyProps {
   stored: boolean;
   /** The address that was sent a confirmation and has not answered yet: it can be sent again or changed right here. */
   pending?: string | null;
+  /** The weekly note is on for the address stored now: a new address starts from that yes (it can be taken back in the form), not from a silent no. */
+  weekly?: boolean;
   /** Called once the address is stored. */
-  onStored?(email: string): void;
+  onStored?(email: string, weekly?: boolean): void;
   /** What the mail is for: a twin showing up (default), the found twin saying yes, or the twin writing in the chat. */
   about?: 'twin' | 'answer' | 'chat';
 }
@@ -19,7 +21,7 @@ interface NotifyProps {
  * "Tell me when my twin shows up": leaves only an address for notifications, without sending the card again.
  * Offered while mail can be delivered and no address is stored yet. After leaving one, the answer stays in place.
  */
-export function Notify({ stored, pending = null, onStored, about = 'twin' }: NotifyProps) {
+export function Notify({ stored, pending = null, weekly: weeklyNow = false, onStored, about = 'twin' }: NotifyProps) {
   const { t, pulse, setLastMail } = useApp();
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
@@ -31,6 +33,9 @@ export function Notify({ stored, pending = null, onStored, about = 'twin' }: Not
   /** The address turned out to be confirmed already (a click in the mail, meanwhile): nothing is on its way. */
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const waiting = changing ? null : sentTo ?? pending;
+  /** The weekly note is its own yes, next to the address: off until it is ticked, and kept when the address is changed. */
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const weekly = choice ?? weeklyNow;
   // The button a person just pressed disappears: focus goes to what replaces it, not back to the top of the page.
   const again = useRef<HTMLButtonElement>(null);
   const toggled = useRef(false);
@@ -43,27 +48,27 @@ export function Notify({ stored, pending = null, onStored, about = 'twin' }: Not
   if (confirmed !== null) return <section className="panel sheet"><p className="quiet" role="status">{t.mailOn(confirmed)}</p></section>;
   const title = about === 'chat' ? t.notifyChatTitle : about === 'answer' ? t.notifyAnswerTitle : t.notifyTitle;
   /** Stores `email` (again) and sends its confirmation mail. A typo costs one tap, not a new card. */
-  const send = (email: string, done: string, again = false): void => {
+  const send = (email: string, done: string, again = false, withWeekly?: boolean): void => {
     setBusy(true);
     setStatus('');
-    api.setEmail(email, again).then(({ mail }) => {
+    api.setEmail(email, again, withWeekly).then(({ mail }) => {
       setBusy(false);
       // Only a mail that went out counts as "an address is stored": the page above this form hides it on that, and it
       // would take the form and the reason it just showed away together.
       if (mail !== 'asked' && mail !== 'ok') { setStatus(mail === 'limit' ? t.mailLimit : t.mailFailed); return; }
       setLastMail(mail);
-      if (mail === 'ok') { setConfirmed(email.toLowerCase()); setChanging(false); onStored?.(email.toLowerCase()); return; }
+      if (mail === 'ok') { setConfirmed(email.toLowerCase()); setChanging(false); onStored?.(email.toLowerCase(), withWeekly); return; }
       setSentTo(email.toLowerCase());
       setChanging(false);
       setStatus(done);
-      onStored?.(email.toLowerCase());
+      onStored?.(email.toLowerCase(), withWeekly);
     }, (err: unknown) => { setStatus(errorText(err, t)); setBusy(false); });
   };
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     const email = input.current?.value.trim() ?? '';
     if (!isEmail(email)) { setStatus(t.errEmail); return; }
-    send(email, '');
+    send(email, '', false, weekly);
   };
   return (
     <section className="panel sheet" aria-labelledby="ntf">
@@ -85,6 +90,11 @@ export function Notify({ stored, pending = null, onStored, about = 'twin' }: Not
             <button className="btn" type="submit" disabled={busy}>{t.notifyBtn}</button>
             {changing && <button type="button" className="textlink" data-mail-back disabled={busy} onClick={() => { setStatus(''); setChanging(false); }}>{t.back}</button>}
           </div>
+          <label className="check">
+            <input type="checkbox" data-weekly checked={weekly} onChange={(e) => setChoice(e.target.checked)} />
+            <span>{t.weeklyOn}</span>
+          </label>
+          <p className="hint" data-weekly-hint>{t.weeklyHint}</p>
           <p className="status-live" aria-live="polite">{status}</p>
         </form>
       )}

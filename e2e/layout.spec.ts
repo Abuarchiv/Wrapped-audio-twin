@@ -2,6 +2,8 @@
 // visitor's language. Each test makes its own cards, so the tests do not disturb each other or the other specs.
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
+import { tasteLink } from '../src/client/compare.ts';
+import { pairCells, shots } from '../src/client/scenes.ts';
 import { LOCALES, homePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
@@ -45,7 +47,7 @@ test.afterEach(async ({ request }) => {
 
 /** Two cards that describe each other and that no other card of the run resembles (ages and join year differ per call). */
 let serial = 0;
-async function connectedPair(request: APIRequestContext, answered = true, names: [string, string] = ['Ana', 'Bea']): Promise<{ keyA: string; keyB: string }> {
+async function connectedPair(request: APIRequestContext, answered = true, names: [string, string] = ['Ana', 'Bea'], artists?: [string, string]): Promise<{ keyA: string; keyB: string }> {
   serial += 1;
   const tag = `Lay${serial}x${Date.now() % 100_000}`;
   const ageA = 18 + Math.floor(Math.random() * 40), ageB = 18 + Math.floor(Math.random() * 40), joined = { y: 2006 + Math.floor(Math.random() * 20), m: 1 + Math.floor(Math.random() * 12) };
@@ -53,8 +55,8 @@ async function connectedPair(request: APIRequestContext, answered = true, names:
     alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
     self: { artists: artists.slice(0, 2), ...own }, claim: { ...twin, link: { artists, shared: 5, genre: 'latin r&b' } },
   });
-  const a = await request.post('/api/entries/', { data: card(names[0], { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, [`${tag} One`, `${tag} Two`]) });
-  const b = await request.post('/api/entries/', { data: card(names[1], { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [`${tag} One`]) });
+  const a = await request.post('/api/entries/', { data: card(names[0], { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, artists ?? [`${tag} One`, `${tag} Two`]) });
+  const b = await request.post('/api/entries/', { data: card(names[1], { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [artists?.[0] ?? `${tag} One`]) });
   expect(a.status()).toBe(201);
   expect(b.status()).toBe(201);
   const keyA = await keep(a), keyB = await keep(b);
@@ -278,9 +280,16 @@ test('a name of about twenty letters without a space stays inside the connected 
 test('the way back to a card in the phone header breaks into two balanced lines, not a long one and a stray word @phone', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
+  // The link has the room the live fact beside it leaves: alone it fits on one line, so the fact has to be there, and long.
+  // Which cards the server holds depends on the tests that ran before this one, so the numbers are given here.
+  await page.route('**/api/pulse/', async (route) => {
+    const real = (await (await route.fetch()).json()) as { entries: number; stand: Record<string, unknown> };
+    await route.fulfill({ json: { ...real, entries: 1020, stand: { ...real.stand, day: 1020 } } });
+  });
   await page.goto('/');
   const link = page.locator('.bar-link').first();
   await expect(link).toBeVisible();
+  await expect(page.locator('.nowp')).toBeVisible();
   const lines = await link.evaluate((el) => {
     const range = document.createRange();
     range.selectNodeContents(el);
@@ -438,4 +447,641 @@ test('an error on a twin step is a note, not more coral text that looks like the
   const colours = await page.evaluate(() => ({ title: getComputedStyle(document.querySelector('h1') as Element).color, error: getComputedStyle(document.querySelector('.error') as Element).color, ground: getComputedStyle(document.querySelector('.error') as Element).backgroundColor }));
   expect(colours.error, 'not the colour of the title').not.toBe(colours.title);
   expect(colours.ground, 'it has a ground of its own').not.toBe('rgba(0, 0, 0, 0)');
+});
+
+/**
+ * The fields of the open view whose text is smaller than 16 px: iPhone Safari zooms into the page when such a field
+ * is tapped, and does not zoom back. Boxes to tick and file pickers show no text. `seen` collects every field met.
+ */
+async function smallFields(page: Page, seen: Set<string>): Promise<string[]> {
+  const fields = await page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('input, select, textarea')]
+    .filter((el) => !['checkbox', 'radio', 'file', 'hidden'].includes(el.type))
+    .map((el) => ({ name: el.id || ([...el.attributes].find((a) => a.name.startsWith('data-'))?.name ?? el.tagName.toLowerCase()), size: parseFloat(getComputedStyle(el).fontSize) })));
+  for (const field of fields) seen.add(field.name);
+  return fields.filter((field) => field.size < 16).map((field) => `${field.name} ${field.size}px`);
+}
+
+test('every field to type or pick in has text of at least 16 px, so an iPhone does not zoom into the page when it is tapped @phone', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const seen = new Set<string>(), small: string[] = [];
+  const check = async (where: string): Promise<void> => { for (const field of await smallFields(page, seen)) small.push(`${where}: ${field}`); };
+  const open = async (hash: string): Promise<void> => { await page.evaluate((h) => { location.hash = h; }, hash); };
+
+  // Home, with "Is a card already describing you?" and the language in the footer, and the same question on its own.
+  await page.goto('/');
+  await expect(page.locator('.drop')).toBeVisible();
+  await check('home');
+  await page.goto('/#/peek');
+  await expect(page.locator('.peek-form')).toBeVisible();
+  await check('peek');
+  // The card typed in, and the one screen after screenshots were read, where one's own country and age are asked.
+  await page.goto('/#/add?type');
+  await expect(page.locator('#flow-title')).toBeVisible();
+  await check('typed card');
+  await page.addInitScript(() => {
+    globalThis.Tesseract = { createWorker: async () => ({ recognize: async () => ({ data: { text: 'Your audio twin is close to\nBarcelona, Spain\nAge: Star sign:\n33 Virgo\nUsually listens: Joined Spotify:\nLate night June 2020\nHow you’re connected\nYou two hop from Zoom Free One to Zoom Free Two without missing a beat. 5 of your\ntop artists are the same.' } }) }) };
+  });
+  await page.goto('/');
+  await page.locator('.drop input[type="file"]').setInputFiles({ name: 'card.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
+  await expect(page.locator('[data-quick-you]')).toBeVisible({ timeout: 60_000 });
+  await check('one screen');
+  await page.goto('/#/key');
+  await expect(page.locator('#key-in')).toBeVisible();
+  await check('key');
+  await page.goto('/#/compare');
+  await expect(page.locator('#key-in, #cmp-in').first()).toBeAttached();
+  await check('compare');
+
+  // With a card: one's search, the card's own settings with its short text, the people and a chat.
+  const { keyA } = await connectedPair(request);
+  const me = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${keyA}` } })).json()) as { status: { links: { pair: string }[] } };
+  await page.goto(`/#/me?k=${keyA}`);
+  // The two are connected: their story opens first, and Escape leaves it for the search behind it.
+  await expect(page.locator('.story')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tabs')).toBeVisible();
+  await check('my search');
+  await open('#/card');
+  await expect(page.locator('#card-bio')).toBeVisible();
+  await check('card');
+  await open('#/people');
+  await page.click('[data-search-toggle]');
+  await expect(page.locator('#ppl-q')).toBeVisible();
+  await check('people');
+  await open(`#/messages?c=${encodeURIComponent(me.status.links[0]?.pair ?? '')}`);
+  await expect(page.locator('[data-chat-input]')).toBeVisible();
+  await check('chat');
+
+  for (const name of ['lang', 'f-self-country', 'f-self-age', 'key-in', 'card-bio', 'ppl-q', 'data-chat-input']) expect([...seen], `the walk met ${name}`).toContain(name);
+  expect(small, 'fields with text under 16 px').toEqual([]);
+});
+
+test('a key link on a throttled network shows a loading mark while the app starts', async ({ browser, request }) => {
+  const tag = `Wait${Date.now()}`;
+  const saved = await request.post('/api/entries/', { data: { alias: 'Waiting', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 62 }, claim: { country: 'NZ', age: 76, link: { artists: [`${tag} One`, `${tag} Two`] } } } });
+  expect(saved.status()).toBe(201);
+  const key = await keep(saved);
+  /** A page whose app scripts are held back (a slow phone, for as long as the test wants) or refused (`fail`). */
+  const open = async (path: string, options: { reducedMotion?: 'reduce'; fail?: boolean } = {}) => {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: options.reducedMotion ?? 'no-preference' })).newPage();
+    const held: (() => Promise<void>)[] = [];
+    let go = false;
+    await page.route(/\/_next\/static\/.*\.js/, (route) => { if (options.fail) void route.abort(); else if (go) void route.continue(); else held.push(() => route.continue()); });
+    await page.goto(path, { waitUntil: 'commit' });
+    await expect(page.locator('html')).toHaveAttribute('data-app', '');
+    return { page, release: async () => { go = true; for (const next of held.splice(0)) await next(); } };
+  };
+  /** The mark as the stylesheet draws it: whether it is shown inside the viewport, its text, and whether it moves. */
+  const mark = (page: Page) => page.evaluate(() => {
+    const s = getComputedStyle(document.body, '::after');
+    const x = parseFloat(s.left) + parseFloat(s.marginLeft), y = parseFloat(s.top) + parseFloat(s.marginTop), w = parseFloat(s.width), h = parseFloat(s.height);
+    const inView = w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= innerWidth && y + h <= innerHeight;
+    const shown = s.content !== 'none' && s.display !== 'none' && s.visibility === 'visible' && Number(s.opacity) > 0 && s.backgroundImage !== 'none' && inView;
+    const moves = document.getAnimations().some((a) => a.effect instanceof KeyframeEffect && a.effect.pseudoElement === '::after' && a.effect.getKeyframes().some((k) => 'backgroundSize' in k));
+    return { shown, text: s.content, moves };
+  });
+
+  // Every language path: the mark is there at the first paint, before any script of the app has run, and it says nothing.
+  for (const locale of LOCALES) {
+    const { page } = await open(`${homePath(locale)}#/me?k=${key}`);
+    await expect.poll(() => mark(page), { message: locale }).toEqual({ shown: true, text: '""', moves: true });
+    await page.context().close();
+  }
+
+  // The app takes over: the mark goes in the same step as the page's content comes back.
+  const slow = await open(`/#/me?k=${key}`);
+  await slow.release();
+  await expect(slow.page.locator('html')).not.toHaveAttribute('data-app', '');
+  expect((await mark(slow.page)).shown).toBe(false);
+  await expect(slow.page.locator('.me')).toBeVisible();
+  await slow.page.context().close();
+
+  // Reduced motion: still there, but still.
+  const calm = await open(`/#/me?k=${key}`, { reducedMotion: 'reduce' });
+  await expect.poll(() => mark(calm.page)).toEqual({ shown: true, text: '""', moves: false });
+  await calm.page.context().close();
+
+  // The app never arrives: the content comes back by itself, and the mark goes with the hiding, not stays forever.
+  const broken = await open(`/#/me?k=${key}`, { fail: true });
+  await expect(broken.page.locator('main')).toBeVisible();
+  expect((await mark(broken.page)).shown).toBe(false);
+  await expect(broken.page.locator('html')).toHaveAttribute('data-app', '');
+  await broken.page.context().close();
+});
+
+test('an empty field\'s line has at least 3:1', async ({ page }) => {
+  await page.goto('/');
+  await sixSteps(page);
+  // The line against whatever lies behind the field, as rendered, by the WCAG formula.
+  const lines = (): Promise<Record<string, number>> => page.evaluate(() => {
+    const rgb = (colour: string): number[] => (colour.match(/[\d.]+/g) ?? []).map(Number);
+    const lum = ([r = 0, g = 0, b = 0]: number[]): number => [r, g, b].map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const out: Record<string, number> = {};
+    for (const id of ['f-claim-age', 'f-claim-sign']) {
+      const field = document.getElementById(id)!;
+      let ground: Element | null = field.parentElement, back = 'rgba(0, 0, 0, 0)';
+      while (ground && (back = getComputedStyle(ground).backgroundColor) && rgb(back)[3] === 0) ground = ground.parentElement;
+      if (!ground) back = getComputedStyle(document.documentElement).backgroundColor;
+      const [a, b] = [lum(rgb(getComputedStyle(field).borderBottomColor)), lum(rgb(back))];
+      out[id] = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+    return out;
+  });
+  await expect(page.locator('#f-claim-age')).toHaveValue('');
+  await expect(page.locator('#f-claim-sign')).toHaveValue('');
+  const resting = await lines();
+  for (const [id, ratio] of Object.entries(resting)) expect(ratio, `#${id} at rest: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+  // The focused line stays the clearer one.
+  await page.locator('#f-claim-age').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#f-claim-age')).toBeFocused();
+  await page.waitForTimeout(300); // the colour fades over 0.25 s
+  expect((await lines())['f-claim-age'], 'focused').toBeGreaterThan(resting['f-claim-age']! + 1);
+});
+
+// ---------- Large text, landscape, touch ----------
+
+/** The text size a person chose in their device settings, as far as the page can see it: rem follows it (the test's own stand-in for 200 %). */
+const largeText = (page: Page): Promise<void> => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+
+/** Elements whose right edge is past the window's: what the person cannot read at all, since the page clips what sticks out instead of scrolling it. */
+const pastRightEdge = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const out = new Set<string>();
+  for (const el of document.querySelectorAll('main *, .bar *, .tabs *, .legal *')) {
+    const box = el.getBoundingClientRect();
+    // The aura is meant to bleed past the edges.
+    if (box.width && box.right > innerWidth + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.aura')) out.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ends at ${Math.round(box.right)}`);
+  }
+  if (document.documentElement.scrollWidth > innerWidth) out.add(`the page is ${document.documentElement.scrollWidth} wide`);
+  return [...out].slice(0, 6);
+});
+
+/** What a sheet or a card clips instead of showing: an element that sticks out of the nearest ancestor that hides its overflow is cut off, and the page itself is not wider for it. */
+const cutByParent = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const out = new Set<string>();
+  for (const el of document.querySelectorAll('main *')) {
+    const box = el.getBoundingClientRect();
+    if (!box.width || el.closest('.aura, .sr, canvas') || getComputedStyle(el).position === 'fixed') continue;
+    for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (!/hidden|clip/.test(getComputedStyle(up).overflowX)) continue;
+      const room = up.getBoundingClientRect();
+      if (room.width > 2 && (box.right > room.right + 1 || box.left < room.left - 1)) out.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} (${Math.round(box.left)}-${Math.round(box.right)}) is cut by ${up.tagName.toLowerCase()}.${String(up.className).split(' ')[0]} (${Math.round(room.left)}-${Math.round(room.right)})`);
+      break;
+    }
+  }
+  return [...out].slice(0, 6);
+});
+
+/** Two controls that are both on the screen and lie on top of each other: the story's "Pause" and "Skip". */
+const overlapping = (page: Page, a: string, b: string): Promise<boolean> => page.evaluate(([a, b]) => {
+  const one = document.querySelector(a as string)?.getBoundingClientRect(), two = document.querySelector(b as string)?.getBoundingClientRect();
+  return Boolean(one && two && one.left < two.right && two.left < one.right && one.top < two.bottom && two.top < one.bottom);
+}, [a, b]);
+
+/** A card nobody fits (countries and ages no other test uses): its owner's own search, with the tabs, and no story in front of it. */
+async function lonelyCard(request: APIRequestContext): Promise<string> {
+  const tag = `Lay${Date.now()}x${Math.floor(Math.random() * 1000)}`;
+  const response = await request.post('/api/entries/', { data: { alias: 'Lonely', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'FJ', age: 80 + Math.floor(Math.random() * 25) }, claim: { country: 'SB', age: 70 + Math.floor(Math.random() * 25), link: { artists: [`${tag} One`, `${tag} Two`] } } } });
+  expect(response.status()).toBe(201);
+  return keep(response);
+}
+
+const RECOGNISE = '#/you?p=Barcelona%2C%20Spain&c=ES&a=33&s=virgo&l=latenight&j=2020-6&r=Trueno';
+
+for (const locale of LOCALES) {
+  test(`at 200 % text on a 360 px phone nothing of the add flow, the card, compare or "Is this you?" is wider than the screen (${locale}) `, async ({ browser, request }) => {
+    const key = await lonelyCard(request);
+    const context = await browser.newContext({ viewport: { width: 360, height: 640 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const home = homePath(locale);
+    for (const hash of ['#/add', RECOGNISE]) {
+      await page.goto(`${home}${hash}`);
+      await expect(page.locator('main h1').first()).toBeVisible();
+      await largeText(page);
+      expect(await pastRightEdge(page), `${locale} ${hash.slice(0, 8)}`).toEqual([]);
+    }
+    // The owner's own views, one card kept in the browser.
+    await page.evaluate((k) => localStorage.setItem('wat.key', k), key);
+    await page.goto(`${home}#/me`);
+    await expect(page.locator('.tabs')).toBeVisible();
+    await largeText(page);
+    for (const hash of ['#/me', '#/compare', '#/edit', '#/people', '#/messages']) {
+      await page.evaluate((to) => { location.hash = to; }, hash);
+      await expect(page).toHaveURL(new RegExp(`${hash}$`));
+      await page.waitForTimeout(700); // the view's own load and its entrance
+      expect(await pastRightEdge(page), `${locale} ${hash}`).toEqual([]);
+    }
+    // The three tabs stay three: no label runs into the next one or out of its own third.
+    const crowded = await page.evaluate(() => [...document.querySelectorAll('.tabs a')].flatMap((tab) => {
+      const range = document.createRange();
+      range.selectNodeContents(tab.querySelector('.tab-label') ?? tab);
+      const text = range.getBoundingClientRect(), own = tab.getBoundingClientRect();
+      return text.left < own.left - 1 || text.right > own.right + 1 ? [`${tab.textContent} sticks out of its tab`] : [];
+    }));
+    expect(crowded, `${locale}: the tab labels`).toEqual([]);
+    await context.close();
+  });
+}
+
+/** A card whose two places are known and that has no address yet: the saved screen and "my search" then show where else to look, the distance picture and the weekly note. */
+async function placedCard(request: APIRequestContext): Promise<string> {
+  const tag = `Lay${Date.now()}x${Math.floor(Math.random() * 1000)}`;
+  const response = await request.post('/api/entries/', { data: { alias: 'Placed', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'FJ', place: { label: 'Suva, Fiji', lat: -18.14, lon: 178.44 }, age: 80 + Math.floor(Math.random() * 25) }, claim: { country: 'SB', place: { label: 'Honiara, Solomon Islands', lat: -9.43, lon: 159.95 }, age: 70 + Math.floor(Math.random() * 25), link: { artists: [`${tag} One`, `${tag} Two`] } } } });
+  expect(response.status()).toBe(201);
+  return keep(response);
+}
+
+/** The button is on the screen after scrolling to it and nothing stands over its centre: a person can press it. */
+async function reachable(page: Page, selector: string): Promise<string[]> {
+  return page.evaluate((selector) => {
+    const el = document.querySelector<HTMLElement>(selector);
+    if (!el) return [`${selector} is not there`];
+    el.scrollIntoView({ block: 'center' });
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const problems: string[] = [];
+    if (box.left < 0 || box.right > innerWidth + 0.5 || box.top < -0.5 || box.bottom > innerHeight + 0.5) problems.push(`${selector} is at ${Math.round(box.left)}-${Math.round(box.right)} x ${Math.round(box.top)}-${Math.round(box.bottom)} of ${innerWidth} x ${innerHeight}`);
+    if (!(hit === el || el.contains(hit))) problems.push(`${selector} is covered by ${hit?.tagName.toLowerCase()}.${String(hit?.className).split(' ')[0]}`);
+    return problems;
+  }, selector);
+}
+
+// The blocks of the first screen, the share block, "where twins are wanted", the check with its widened answer, the comparison of tastes, the
+// saved screen (where else to look, the distance picture, the weekly note) and the guides came after #153 and were never measured at large text.
+const SCREENS: [string, number, number, boolean][] = [['a phone at 200 % text', 360, 640, true], ['a phone held sideways', 844, 390, false], ['the narrowest phone', 320, 568, false]];
+for (const [label, width, height, large] of SCREENS) {
+  for (const locale of ['en', 'de', 'tr'] as const) {
+    test(`on ${label} the first screen, the share block, the check, the taste link, the saved screen and the guides stay inside the screen and keep their main button in reach (${locale})`, async ({ browser, request }) => {
+      const key = await placedCard(request);
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      const home = homePath(locale);
+      const prefix = locale === 'en' ? '' : `/${locale}`;
+      // Where twins are wanted: only countries with ten twin cards in the last days, which this server's few cards never reach.
+      await page.route('**/api/pulse/', async (route) => {
+        const answer = await route.fetch();
+        const body = await answer.json() as { stand: object };
+        await route.fulfill({ response: answer, json: { ...body, stand: { ...body.stand, wanted: [['DE', 41], ['ES', 33], ['TR', 12]] } } });
+      });
+      // The check "Is a card already describing you?" with the answer of a widened crowd (the answer's own count is no business of this test).
+      await page.route('**/api/peek/', (route) => route.fulfill({ json: { count: 12, scope: 'country', ages: [25, 33] } }));
+      const look = async (url: string, ready: string, name: string, mainButton?: string): Promise<void> => {
+        await page.goto(url);
+        await expect(page.locator(ready).first(), `${name} is there`).toBeVisible();
+        if (large) await largeText(page);
+        await page.waitForTimeout(700); // the entrance of the view
+        expect(await pastRightEdge(page), `${label}, ${locale}: ${name}`).toEqual([]);
+        expect(await cutByParent(page), `${label}, ${locale}: ${name}: nothing is clipped by its own sheet`).toEqual([]);
+        expect(await overlapping(page, '.story-pause', '.story-skip'), `${label}, ${locale}: ${name}: Pause and Skip`).toBe(false);
+        if (mainButton) expect(await reachable(page, mainButton), `${label}, ${locale}: ${name}: the main button`).toEqual([]);
+      };
+      // The home page: the first screen with its card drawing and hook, the proof, where twins are wanted, the check and the share block.
+      await look(home, '.home-action .btn', 'the home page', '.home-action .btn');
+      await expect(page.locator('[data-home-share]')).toHaveCount(1);
+      await expect(page.locator('[data-wanted] li')).toHaveCount(3);
+      await look(`${home}#/peek`, '.peek-form', 'the check', '.peek-form button[type="submit"]');
+      await page.locator('#f-self-country').selectOption('DE');
+      await page.locator('#f-self-sign').selectOption('leo');
+      await page.locator('#f-self-age').fill('26');
+      await page.locator('.peek-form button[type="submit"]').click();
+      await expect(page.locator('[data-peek-answer]')).toBeVisible();
+      await page.waitForTimeout(700);
+      expect(await pastRightEdge(page), `${label}, ${locale}: the widened answer`).toEqual([]);
+      expect(await reachable(page, '[data-peek-answer] .btn'), `${label}, ${locale}: the widened answer: the main button`).toEqual([]);
+      // The comparison of tastes: the sender's side, and a friend who opened the link.
+      await look(`${home}#/compare/taste`, 'main h1', 'the taste link', 'main form button[type="submit"], main .btn');
+      await look(`${home}${tasteLink('', ['Radiohead', 'Björk', 'Beach House', 'Mitski']).slice(1)}`, 'main h1', 'the taste comparison a friend opened');
+      // The owner's own screens, one card kept in the browser.
+      await page.evaluate((k) => localStorage.setItem('wat.key', k), key);
+      await look(`${home}#/saved`, '[data-elsewhere]', 'the saved screen', '.invite .btn');
+      await expect(page.locator('[data-weekly]'), 'the weekly note can be asked for').toHaveCount(1);
+      await look(`${home}#/me`, '[data-elsewhere]', 'my search');
+      await expect(page.locator('[data-far]'), 'the distance picture').toHaveCount(1);
+      // The guides: the share block at their end and the comparison.
+      await page.evaluate(() => localStorage.removeItem('wat.key'));
+      for (const guide of ['audio-twin-finders-compared', 'audio-twin-faq']) await look(`${prefix}/${guide}/`, '[data-share-end]', `the guide ${guide}`);
+      await context.close();
+    });
+  }
+}
+
+/** Every button of the match story, one picture after the other: is it on the screen without scrolling? */
+async function storyButtonsOnScreen(page: Page): Promise<string[]> {
+  const problems: string[] = [];
+  for (let step = 0; step < 6 && (await page.locator('.story').count()); step += 1) {
+    const seen = await page.evaluate(() => {
+      const title = document.querySelector('.story h1')?.textContent ?? '';
+      const buttons = [...document.querySelectorAll<HTMLElement>('.story [data-story="next"], .story [data-connect]')].map((el) => {
+        const box = el.getBoundingClientRect();
+        const centre = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return { name: el.textContent ?? '', top: box.top, bottom: box.bottom, hit: el === centre || el.contains(centre) };
+      });
+      const skip = document.querySelector<HTMLElement>('.story [data-story="skip"]')?.getBoundingClientRect();
+      const skipHit = skip ? document.elementFromPoint(skip.left + skip.width / 2, skip.top + skip.height / 2)?.closest('[data-story="skip"]') !== null : true;
+      return { title, buttons, skipHit, height: innerHeight, scrolled: scrollY };
+    });
+    for (const button of seen.buttons) {
+      if (button.top < 0 || button.bottom > seen.height + 0.5) problems.push(`"${button.name}" on "${seen.title}" is at ${Math.round(button.top)}-${Math.round(button.bottom)} of ${seen.height}`);
+      if (!button.hit) problems.push(`"${button.name}" on "${seen.title}" is covered`);
+    }
+    if (!seen.skipHit) problems.push(`"Skip" on "${seen.title}" is covered`);
+    if (!seen.buttons.length) break;
+    await page.locator('.story [data-story="next"]').click();
+    await page.waitForTimeout(300);
+  }
+  return problems;
+}
+
+for (const [label, width, height, large] of [['a phone held sideways', 844, 390, false], ['a phone at 200 % text', 360, 640, true]] as const) {
+  for (const locale of ['en', 'fr', 'pl'] as const) {
+    test(`the match story keeps Next and "Say hi" on the screen on ${label} (${locale}) `, async ({ browser, request }) => {
+      const { keyA } = await connectedPair(request);
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      await page.goto(`${homePath(locale)}#/me?k=${keyA}`);
+      await expect(page.locator('.story.kind-mutual')).toBeVisible();
+      if (large) await largeText(page);
+      await page.waitForTimeout(400);
+      expect(await storyButtonsOnScreen(page)).toEqual([]);
+      await context.close();
+    });
+  }
+}
+
+test('the names on the artist tiles of the match story are never broken inside a word', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request, true, ['Ana', 'Bea'], ['Tame Impala', 'Charli xcx']);
+  for (const [width, height] of [[320, 568], [360, 640], [844, 390]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/#/me?k=${keyA}`);
+    await expect(page.locator('.story.kind-mutual')).toBeVisible();
+    await page.locator('.story [data-story="next"]').click();
+    await expect(page.locator('.story.kind-shared')).toBeVisible();
+    await page.waitForTimeout(400);
+    const broken = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const name of document.querySelectorAll<HTMLElement>('.tile b')) {
+        const tile = name.closest<HTMLElement>('.tile');
+        if (tile) tile.style.transform = 'none'; // a tilted cover would put one line at two heights
+        const text = name.firstChild;
+        if (!text || !tile || getComputedStyle(tile.closest('.tiles') as Element).display === 'none') continue;
+        const content = text.textContent ?? '';
+        let top: number | null = null;
+        for (let i = 0; i < content.length; i += 1) {
+          const range = document.createRange();
+          range.setStart(text, i);
+          range.setEnd(text, i + 1);
+          const box = range.getBoundingClientRect();
+          if (!box.width) continue;
+          if (top !== null && Math.abs(box.top - top) > 3 && content[i] !== ' ' && content[i - 1] !== ' ') out.push(`"${content}" breaks before "${content.slice(i)}"`);
+          top = box.top;
+        }
+      }
+      return out;
+    });
+    expect(broken, `${width}x${height}`).toEqual([]);
+    await context.close();
+  }
+});
+
+test('a deep link or a reload shows the title without a dark frame around it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const hash of ['#/add', '#/pulse']) {
+    await page.goto(`/${hash}`);
+    const title = page.locator('main h1').first();
+    await expect(title).toBeFocused();
+    expect(await title.evaluate((el) => el.matches(':focus-visible')), 'a load makes it focus-visible, which is how the frame came').toBe(true);
+    expect(await title.evaluate((el) => getComputedStyle(el).boxShadow), hash).toBe('none');
+  }
+});
+
+test('the forms of the add flow have a veil under the header, so scrolled text does not run under the mark', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/#/add');
+  await expect(page.locator('.flow')).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.bar') as Element, '::before').content)).not.toBe('none');
+});
+
+test('the install pill does not cover "Back" on the check "Is a card already describing you?"', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/peek');
+  await expect(page.locator('.peek-form')).toBeVisible();
+  await page.evaluate(() => dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: () => Promise.resolve() })));
+  const pill = page.locator('#install');
+  await expect(pill).toBeAttached();
+  const back = page.locator('main .btn-line', { hasText: MESSAGES.en.back });
+  await back.scrollIntoViewIfNeeded();
+  const [pillBox, backBox] = await Promise.all([pill.boundingBox(), back.boundingBox()]);
+  expect(pillBox && backBox, 'both are laid out').toBeTruthy();
+  const rows = (box: { y: number; height: number } | null): [number, number] => [box?.y ?? 0, (box?.y ?? 0) + (box?.height ?? 0)];
+  const [pillTop, pillBottom] = rows(pillBox), [backTop, backBottom] = rows(backBox);
+  expect(Math.min(pillBottom, backBottom) - Math.max(pillTop, backTop), 'the pill and Back share no rows of the screen').toBeLessThanOrEqual(0);
+});
+
+test('on a touch screen the guides can be opened from the home page: they are there without hovering', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  const guides = page.locator('.legal-guides a');
+  await expect(guides).toHaveCount(9);
+  const links = await guides.evaluateAll((anchors) => anchors.map((a) => {
+    a.scrollIntoView({ block: 'center' });
+    const box = a.getBoundingClientRect(), hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return { href: (a as HTMLAnchorElement).getAttribute('href'), seen: Number(getComputedStyle(a.closest('nav') as Element).opacity), tappable: a === hit || a.contains(hit) };
+  }));
+  for (const link of links) expect(link, `the link ${link.href} can be seen and tapped`).toMatchObject({ seen: 1, tappable: true });
+  await guides.filter({ hasText: MESSAGES.en.guideNav['audio-twin-faq'] }).tap();
+  await expect(page).toHaveURL(/\/audio-twin-faq\//);
+  await context.close();
+});
+
+test('the artist\'s share links are text links under one main button, not a row of pills', async ({ browser, request }) => {
+  const lone = await request.post('/api/entries/', { data: { alias: 'Lonely', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 64 }, claim: { country: 'NZ', age: 78, link: { artists: [`Lay${Date.now()} One`, `Lay${Date.now()} Two`] } } } });
+  expect(lone.status()).toBe(201);
+  const key = await keep(lone);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  const nets = page.locator('[data-net]');
+  await expect(nets.first()).toBeAttached();
+  for (const look of await nets.evaluateAll((all) => all.map((a) => { const s = getComputedStyle(a); return { shadow: s.boxShadow, underline: s.textDecorationLine }; }))) expect(look).toEqual({ shadow: 'none', underline: 'underline' });
+  await context.close();
+});
+
+test('the switch for a yes in advance keeps its fine print behind a line of its own, as the first switch does', async ({ browser, request }) => {
+  const key = await lonelyCard(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await expect(page.locator('.tabs')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/card'; });
+  await expect(page.locator('[data-advance]')).toBeVisible();
+  const more = page.locator('[data-advance-hint]');
+  await expect(more.locator('summary')).toHaveText(MESSAGES.en.advanceMore);
+  await expect(more.locator('.hint'), 'folded: the page does not open with ten lines of fine print').toBeHidden();
+  await more.locator('summary').click();
+  await expect(more.locator('.hint')).toHaveText(MESSAGES.en.advanceHint);
+  await context.close();
+});
+
+// ---------- Polish of release 4: what a reviewer saw on screenshots ----------
+
+/** What the match story shows on this picture: the boxes of its text and of its buttons, as they stand on the screen (text scrolled out of its own row is cut off there, not shown). */
+async function storyBoxes(page: Page): Promise<{ title: string; facts: boolean; text: Box[]; buttons: Box[]; h1: Box | null; list: Box | null; scrolls: boolean; height: number }> {
+  return page.evaluate(() => {
+    const row = document.querySelector('.story-text')!.getBoundingClientRect();
+    const box = (el: Element): Box | null => {
+      const r = el.getBoundingClientRect();
+      const left = Math.max(r.left, row.left), right = Math.min(r.right, row.right), top = Math.max(r.top, row.top), bottom = Math.min(r.bottom, row.bottom);
+      return right - left > 1 && bottom - top > 1 ? { left, right, top, bottom } : null;
+    };
+    const own = (el: Element | null): Box | null => (el ? (({ left, right, top, bottom }) => ({ left, right, top, bottom }))(el.getBoundingClientRect()) : null);
+    const present = (list: (Box | null)[]): Box[] => list.filter((b): b is Box => b !== null);
+    return {
+      title: document.querySelector('.story h1')?.textContent ?? '',
+      facts: Boolean(document.querySelector('.story.has-facts')),
+      text: present([...document.querySelectorAll('.story-text h1, .story-text p, .story-text li, .story-text figcaption')].map(box)),
+      buttons: present([...document.querySelectorAll('.story-nav button, .story-nav .hint')].map((el) => own(el))),
+      h1: own(document.querySelector('.story h1')), list: own(document.querySelector('.story-facts')),
+      scrolls: document.querySelector('.story-text')!.scrollHeight > document.querySelector('.story-text')!.clientHeight + 1,
+      height: innerHeight,
+    };
+  });
+}
+interface Box { left: number; right: number; top: number; bottom: number }
+const meets = (a: Box, b: Box): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+for (const locale of ['en', 'de', 'tr'] as const) {
+  test(`held sideways, the match story's text and its buttons have rows of their own, and the title stays clear of the two bodies (${locale})`, async ({ browser, request }) => {
+    const { keyA } = await connectedPair(request, false);
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`${homePath(locale)}#/me?k=${keyA}`);
+    await expect(page.locator('.story')).toBeVisible();
+    const view = shots({ W: 844, H: 390 });
+    const seen: string[] = [];
+    for (let step = 0; step < 8; step += 1) {
+      await page.waitForTimeout(250);
+      const now = await storyBoxes(page);
+      const connect = (await page.locator('.story-nav.connect').count()) > 0;
+      seen.push(connect ? 'connect' : now.facts ? 'facts' : 'picture');
+      const name = `"${now.title}" (${seen.at(-1)})`;
+      for (const text of now.text) for (const button of now.buttons) expect(meets(text, button), `${name}: the text is not under a button`).toBe(false);
+      for (const button of now.buttons) expect(button.top >= 0 && button.bottom <= now.height + 0.5, `${name}: the buttons are on the screen`).toBe(true);
+      expect(now.scrolls, `${name}: it all fits its row, nothing to scroll to`).toBe(false);
+      // The bodies of the picture: at the top of the middle of the screen, small; the avatars and the covers of the other pictures are part of the text.
+      if (!connect) {
+        const small = now.facts, cs = small ? view.hero.cs * 0.42 : view.hero.cs, cy = small ? 390 * 0.17 : view.hero.cy;
+        const cells = pairCells(small ? 118 : 190);
+        const bodies: Box = { left: view.hero.cx + Math.min(...cells.map((c) => c.x - c.r)) * cs, right: view.hero.cx + Math.max(...cells.map((c) => c.x + c.r)) * cs, top: cy + Math.min(...cells.map((c) => c.y - c.r)) * cs, bottom: cy + Math.max(...cells.map((c) => c.y + c.r)) * cs };
+        for (const part of [now.h1, now.list]) if (part) expect(meets(part, bodies), `${name}: the title and the facts do not lie over the bodies (${JSON.stringify(bodies)})`).toBe(false);
+      }
+      if (connect) break;
+      await page.keyboard.press('ArrowRight');
+    }
+    expect(seen, 'the walk reached the facts and the question').toEqual(expect.arrayContaining(['facts', 'connect']));
+    await context.close();
+  });
+}
+
+/** The lowest row of the drawn mark on the first screen: the coral stripes of its beads show on no ring of the aura. Null when no bead is drawn. */
+async function markBottom(page: Page, helper: Page): Promise<number | null> {
+  await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>('.scrolly > .frame:first-child > *, .bar, .legal')) el.style.visibility = 'hidden'; });
+  const png = (await page.screenshot()).toString('base64');
+  return helper.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width; canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let last: number | null = null;
+    for (let y = 0; y < canvas.height; y += 1) {
+      let coral = 0;
+      for (let x = 0; x < canvas.width; x += 1) { const i = (y * canvas.width + x) * 4, r = pixels[i] ?? 0, g = pixels[i + 1] ?? 0, b = pixels[i + 2] ?? 0; if (r > 200 && g < 160 && b > 90 && b < 190 && r - g > 70) coral += 1; }
+      if (coral >= 4) last = y;
+    }
+    return last;
+  }, png);
+}
+
+for (const [width, height] of [[390, 844], [320, 568]] as const) {
+  for (const locale of ['en', 'de', 'tr'] as const) {
+    test(`on the first screen at ${width} x ${height} the label and the hook do not lie over the mark (${locale})`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      const helper = await browser.newPage();
+      await page.goto(homePath(locale));
+      await expect(page.locator('.scrolly > .frame:first-child .kicker')).toBeVisible();
+      await page.waitForTimeout(1500); // the mark takes its place when the font has loaded and the label has its height
+      const label = await page.locator('.scrolly > .frame:first-child .kicker').boundingBox();
+      // Where the browser has no graphics at all (the GPU and its software fallback switched off) the page gives up the picture, and there is nothing to lie under the words.
+      test.skip(!(await page.evaluate(() => document.documentElement.classList.contains('has-field'))), 'this browser draws no picture');
+      const bottom = await markBottom(page, helper);
+      if (width === 390) expect(bottom, 'a phone with room draws the mark').not.toBeNull();
+      expect(bottom === null || bottom <= (label?.y ?? 0), `the mark ends at ${bottom}, the label starts at ${label?.y}`).toBe(true);
+      await helper.close();
+      await context.close();
+    });
+  }
+}
+
+for (const locale of ['en', 'de', 'tr'] as const) {
+  test(`"Is this you?" on a 390 x 844 phone has both answers whole above the fold (${locale})`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`${homePath(locale)}${RECOGNISE}`);
+    const answers = page.locator('.recognise .row button');
+    await expect(answers).toHaveCount(2);
+    await page.waitForTimeout(1200); // the clues are printed one after the other
+    for (const answer of await answers.all()) {
+      const box = await answer.boundingBox();
+      expect(box && box.y >= 0 && box.y + box.height <= 844, `"${await answer.textContent()}" is at ${box?.y}-${box && box.y + box.height} of 844`).toBe(true);
+    }
+    await context.close();
+  });
+}
+
+test('small things a reviewer saw: air above the comparison lines, a chat box with one ring, a taste link that wraps, a friend\'s form without a gap, a guide without an empty stretch', async ({ browser, request }) => {
+  const key = await lonelyCard(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await expect(page.locator('[data-compare-way]')).toBeVisible();
+  const gap = await page.evaluate(() => { const way = document.querySelector('[data-compare-way]')!, before = way.previousElementSibling!; return way.getBoundingClientRect().top - before.getBoundingClientRect().bottom; });
+  expect(gap, 'the line sits clear of what is above it').toBeGreaterThanOrEqual(20);
+  // The taste link when it can only be shown as text: one long word.
+  await page.goto('/#/compare/taste');
+  await expect(page.locator('[data-taste-status]')).toBeAttached();
+  expect(await page.locator('[data-taste-status]').evaluate((el) => getComputedStyle(el).overflowWrap)).toBe('anywhere');
+  // A friend's side: no empty line and no extra margin between the heading and the field.
+  await page.goto(`/${tasteLink('', ['Radiohead', 'Björk']).slice(1)}`);
+  const sheet = page.locator('[data-taste-form]');
+  await expect(sheet).toBeVisible();
+  const lift = await page.evaluate(() => { const form = document.querySelector('[data-taste-form]')!, heading = form.previousElementSibling!, error = form.querySelector('.error'); return { gap: form.getBoundingClientRect().top - heading.getBoundingClientRect().bottom, error: error ? getComputedStyle(error).display : 'none' }; });
+  expect(lift.gap, 'heading and form').toBeLessThan(24);
+  expect(lift.error, 'the empty error line takes no room').toBe('none');
+  // A guide: the room under the share links is the install pill and a little air.
+  await page.goto('/audio-twin-faq/');
+  expect(await page.locator('article.legal-page').evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))).toBeLessThanOrEqual(120);
+  await context.close();
+});
+
+test('the chat box has one ring: the typed text has no halo of its own and the send arrow has room', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${keyA}`);
+  await page.locator('[data-story="skip"]').click();
+  await page.locator('main .btn').first().click();
+  const input = page.locator('[data-chat-input]');
+  await input.fill('A long line of text that goes on and on and on and on, so that the box has to grow and wrap onto a second line.');
+  const look = await input.evaluate((el) => { const send = document.querySelector('[data-chat-send]')!.getBoundingClientRect(), box = el.getBoundingClientRect(); return { shadow: getComputedStyle(el).boxShadow, room: send.left - box.right }; });
+  expect(look.shadow, 'no halo inside the ring').toBe('none');
+  expect(look.room, 'the arrow is beside the text, not on it').toBeGreaterThanOrEqual(4);
+  await context.close();
 });

@@ -43,6 +43,14 @@ export function regionName(cc: string, locale: string): string {
     return cc;
   }
 }
+/** A language's name in the reader's language ("Französisch" in a German sentence), never in its own spelling: "Text und Bild sind auf Français" reads as a mistake. */
+export function languageName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
 /** The name a reader of this language knows the city by. */
 export const cityName = (city: City, locale: string): string => city.shown[locale] ?? ((locale !== 'de' && city.names[1]) || city.names[0] || '');
 export const placeLabel = (city: City, locale: string): string => `${cityName(city, locale)}, ${regionName(city.cc, locale)}`;
@@ -102,7 +110,7 @@ export class PlaceIndex {
   readonly regionCodes = new Map<string, string>();
   readonly #byName = new Map<string, City[]>();
   readonly #known = new Map<string, City>();
-  readonly #loads = new Map<string, Promise<void>>();
+  readonly #loads = new Map<string, Promise<boolean>>();
   readonly #listeners = new Set<() => void>();
   readonly #fetchText: (path: string) => Promise<string>;
   #version = 0;
@@ -156,22 +164,26 @@ export class PlaceIndex {
     if (added) { this.#version++; for (const listener of this.#listeners) listener(); }
   }
 
-  #load(file: string): Promise<void> {
+  /** Resolves to whether the file is in; a failed download is forgotten, so the next keystroke tries again. */
+  #load(file: string): Promise<boolean> {
     let pending = this.#loads.get(file);
     if (!pending) {
-      // A failed download is forgotten, so the next keystroke tries again.
-      pending = this.#fetchText(file).then((text) => this.#add(parseCities(text)), () => { this.#loads.delete(file); });
+      pending = this.#fetchText(file).then((text) => { this.#add(parseCities(text)); return true; }, () => { this.#loads.delete(file); return false; });
       this.#loads.set(file, pending);
     }
     return pending;
   }
 
-  /** Afterwards everything that can match these texts is loaded: suggestions and coordinates are complete. */
-  async ensure(...texts: string[]): Promise<void> {
-    await Promise.all([...new Set(texts.map(cityShard).filter(Boolean))].map((k) => this.#load(`/cities/${k}.txt`)));
+  /**
+   * Afterwards everything that can match these texts is loaded: suggestions and coordinates are complete. False when a file
+   * could not be fetched: a city that is missing then is not known to be unknown (offline, "Oslo" is no stranger).
+   */
+  async ensure(...texts: string[]): Promise<boolean> {
+    const done = await Promise.all([...new Set(texts.map(cityShard).filter(Boolean))].map((k) => this.#load(`/cities/${k}.txt`)));
+    return done.every(Boolean);
   }
   /** The whole list: for text recognition (reads arbitrary places) and geolocation (looks for the nearest city). */
-  loadAll(): Promise<void> { return this.#load('/cities.txt'); }
+  async loadAll(): Promise<void> { await this.#load('/cities.txt'); }
 
   /**
    * Unambiguous or nothing: "Valencia" without a country stays open until the country is chosen.

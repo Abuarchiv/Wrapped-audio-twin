@@ -49,6 +49,11 @@ export interface Entry {
    * yes too.
    */
   advance?: boolean;
+  /**
+   * The card is or was listed for people like this person. Its owner's facts and taste have then been readable, so a card
+   * could have been written from them: such a card never gets this person's yes in advance (see `advance`), now or later.
+   */
+  listedOnce?: boolean;
 }
 export interface StoredEntry extends Entry { id: string }
 
@@ -93,20 +98,22 @@ export interface Link {
 }
 /**
  * A card that might describe the viewer but is not shown as a connection. The viewer sees what that card says about
- * them (data about the viewer) and, for `ask: 'artist'`, its first connection artist; what is asked is the check question.
+ * them (data about the viewer) and, for `ask: 'artist'`, the connection artist their own card names too; what is asked is the
+ * check question.
  */
 export interface Candidate {
   /** Same pair id as for links. */
   pair: string;
   card: Pick<PublicCard, 'country' | 'place' | 'age' | 'sign' | 'listen' | 'joined'>;
   /**
-   * What the viewer has to name. `artist`: the second artist of the connection card, which the viewer's own card shows
-   * when the two twins see one card. `song`: the song Wrapped gifted from the viewer's own top tracks, for a card whose
-   * connection card is not the viewer's own (twins are not necessarily mutual), where only the viewer's own listening
-   * can answer.
+   * What the viewer has to name. `artist`: the other artist of the connection card than `artist`, which the viewer's own
+   * card shows when the two twins see one card. `pair`: both artists, in any order, where the viewer's own card names
+   * neither, so the offer shows none (see `offeredArtist`). `song`: the song Wrapped gifted from the viewer's own top
+   * tracks, for a card whose connection card is not the viewer's own (twins are not necessarily mutual), where only the
+   * viewer's own listening can answer.
    */
-  ask: 'artist' | 'song';
-  /** The first artist of the connection card; empty for `ask: 'song'`, which shows nothing of the card's music. */
+  ask: 'artist' | 'pair' | 'song';
+  /** For `ask: 'artist'`, the artist of the connection card that the viewer's own card names too, in the viewer's spelling; empty otherwise. */
   artist: string;
   /** Only the basics, compared with the viewer's own card. */
   checks: Checks;
@@ -120,7 +127,7 @@ export interface Status {
 
 export type MailState = 'ok' | 'asked' | 'limit' | 'failed' | null;
 
-/** `[longitude, latitude, strength]` of a 5° cell centre. */
+/** `[longitude, latitude, strength]` of a 5° cell centre that holds at least `MIN_PLACE` cards (src/domain/stand.ts). The strength is always 1: it stays in the answer for readers that expect three numbers. */
 export type PulseCell = [number, number, number];
 /**
  * The public state of the search, as totals no single card can be read from: cards added in the last day and week,
@@ -132,6 +139,8 @@ export interface Stand {
   countries: number;
   /** Country codes. */
   places: [string, number][];
+  /** Country codes the twin cards of the last three days name most, each from ten cards on (at most three). An answer cached before this existed has none. */
+  wanted: [string, number][];
   artists: [string, number][];
   genres: [string, number][];
   sign: Sign | null; listen: ListenTime | null;
@@ -144,14 +153,20 @@ export interface NewsResponse { added: number; inCountry: boolean; country: stri
  * How many stored cards describe a twin with the asked country, age (a year either way) and star sign. Nothing else.
  * `null`: fewer than three. One card or two are never told, so that no single card can be read from the answers.
  */
-export interface PeekResponse { count: number | null }
+/**
+ * The cards that describe a twin like the asker, from ten on: `scope` says which crowd was counted, the narrowest of ten or
+ * more: a star sign within three ages, any sign within six ages (`ages` is that band), or the country alone. `count: null`
+ * is the same answer for none and for a few.
+ */
+export type PeekScope = 'sign' | 'age' | 'country';
+export type PeekResponse = { count: null } | { count: number; scope: PeekScope; ages: [number, number] | null };
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean; stand: Stand }
 /** Artists that at least five cards name, in one spelling, the most named first: what the form suggests while someone types. */
 export interface ArtistsResponse { artists: string[] }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */
 /** `rev`: the revision of the cards and verdicts that `entry` and `status` are from (-1: unknown). */
-export interface MeResponse { rev: number; entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
+export interface MeResponse { rev: number; entry: Entry; status: Status; mail: 'ok' | 'asked' | null; /** The person asked for the weekly note (it is sent only to a confirmed address). */ weekly: boolean; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
 /** What GET /api/me answers when the page names the `rev` it already has: everything but `entry` and `status`, which are the same. */
 export type MeUnchanged = Omit<MeResponse, 'entry' | 'status'> & { unchanged: true };
 /** One open chat in the message list: with a connected twin or with someone who said hi back. Newest message first. */
@@ -172,13 +187,15 @@ export interface ChatMessage { id: string; mine: boolean; body: string; at: numb
 export interface MessagesResponse { messages: ChatMessage[]; open: boolean }
 export interface UpdateEntryResponse { ok: true; mail: MailState }
 export interface EmailResponse { mail: MailState }
+export interface WeeklyResponse { weekly: boolean }
 export interface VerdictResponse { status: Status }
 /** `correct: false` means the typed artist was not the hidden one. */
 export interface CandidateResponse { correct: boolean; status: Status }
 export interface MailActionResponse { state: 'ok' | 'stopped' }
 
 /** Stable machine-readable error codes. The browser translates the ones a person can run into. */
-export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'internal';
+/** `conflict`: a request id came again with another card (the browser then names its draft anew). */
+export type ErrorCode = 'invalid' | 'too_large' | 'rate_limited' | 'rate_limited_day' | 'unauthorized' | 'mail_link_invalid' | 'link_gone' | 'not_found' | 'unavailable' | 'conflict' | 'internal';
 export interface ErrorResponse { error: string; code: ErrorCode }
 
 /**
@@ -247,23 +264,10 @@ export interface PersonProfile extends Person {
   twinFits: boolean;
 }
 /**
- * "Who I'm looking for": the twin card without the second connection artist, which is the check question that keeps
- * anyone from claiming to be someone's twin.
+ * "Who I'm looking for": of the twin card only its first connection artist. The twin's facts and the rest of the connection
+ * card stay with the card: next to the person's own facts they would be both halves of a card that mirrors theirs.
  */
-export interface TwinSummary {
-  country: string | null;
-  place: string | null;
-  age: number | null;
-  sign: Sign | null;
-  listen: ListenTime | null;
-  joined: Joined | null;
-  /** The first connection artist only. */
-  artist: string | null;
-  shared: number | null;
-  genre: string | null;
-  song: Song | null;
-  gift: { title: string; artist: string | null; plays: number | null } | null;
-}
+export interface TwinSummary { artist: string }
 /** `rows`: group the people by the reason they are listed instead of returning one flat page. */
 export interface PeopleQuery { by?: PeopleFilter; q?: string; country?: string; offset?: number; rows?: boolean }
 /** What a row of people has in common: they said hi, listen to one artist, or share the city, country, age, star sign or listening time. */

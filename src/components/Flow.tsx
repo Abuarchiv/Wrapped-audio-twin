@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, errorText } from '../client/api.ts';
+import { api, ApiError, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, JOIN_YEARS, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, JOIN_YEARS, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, draftRequest, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { limitProblem } from '../client/limits.ts';
@@ -14,7 +14,6 @@ import { forgetCarried, ownFacts, peekCarried } from '../client/recognition.ts';
 import { MAX_SCAN_IMAGES, loadProgress, parseSummary, parseWrapped, scanImages, scanMegabytes, slowConnection, stopLoading, warmScan } from '../client/scan.ts';
 import { flowCellsHeight, flowScene, readingCardsScene, workScene } from '../client/scenes.ts';
 import { session } from '../client/session.ts';
-import { pointsElsewhere } from '../domain/chat.ts';
 import { LISTEN_TIMES, SIGNS } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { AreaField, CheckField, FieldLabel, SelectField, TextField } from './fields.tsx';
@@ -63,6 +62,10 @@ export function Flow(props: FlowProps) {
   const [typed, setTyped] = useState('');
   /** Whether the twin's place has been checked against the known cities since it was last typed. */
   const [placeChecked, setPlaceChecked] = useState(false);
+  /** The place a save was already held back for, so that asking is once: a second save of the same words goes through. */
+  const [askedPlace, setAskedPlace] = useState('');
+  /** Counts the holds that move the cursor to the "did you mean" tap; the typed screen focuses it when this changes. */
+  const [meanFocus, setMeanFocus] = useState(0);
   const [locateStatus, setLocateStatus] = useState<string | null>(null);
   const [scanStatus, setScanStatus] = useState('');
   /** On the one-screen way a failed read is told at the top, where the card is: a line under the buttons goes unseen. */
@@ -203,19 +206,48 @@ export function Flow(props: FlowProps) {
     if (problem) { setError(problem); return; }
     await store(mode === 'edit' ? draft : { ...draft, adult: true, store: true });
   };
+  /**
+   * "Barcelona" alone is Barcelona in Spain and in Venezuela: with no country field on the typed screen the city has to come
+   * with its country, and the biggest city of that name is offered as a tap, never taken silently.
+   */
+  const placeMeanFor = (card: Draft): string | null => {
+    const typedName = fold(card.claim.place.split(',')[0] ?? '');
+    if (!typedName || draftCity(index, card, 'claim')) return null;
+    return index.suggest(card.claim.place, locale).find((label) => fold(label.split(',')[0] ?? '') === typedName) ?? null;
+  };
   /** The typed way: the twin's place and artists. Whoever typed this was never shown the guess of their own country, so it is not stored. */
   const typedSave = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
+    if (busy) return;
     const problem = typedProblem(draft, t);
     if (problem) { setError(problem.text); setErrorPath(problem.path); document.getElementById(fieldId(problem.path))?.focus(); return; }
+    // A city that is not placed is saved with its name and no spot on the map, so it is not compared: that is said before it
+    // happens, once. Someone who never left the field (Enter in an artist field) has seen neither the hint nor the tap.
+    const place = draft.claim.place;
+    // Busy from here on, not from the request: the check can wait for a city file, and a second tap or Enter in that time
+    // would start a second save, and so a second card.
+    setBusy(true);
+    if (askedPlace !== place) {
+      // A file that did not come says nothing about the city: offline, a known place is not told it is unknown.
+      const loaded = await index.ensure(place);
+      const mean = placeMeanFor(draft);
+      if (loaded && (mean || !draftCity(index, draft, 'claim'))) {
+        setAskedPlace(place);
+        setPlaceChecked(true);
+        setErrorPath('claim.place');
+        setError(t.placeHeld);
+        setBusy(false);
+        if (mean) setMeanFocus((n) => n + 1); else document.getElementById(fieldId('claim.place'))?.focus();
+        return;
+      }
+    }
     await store({ ...draft, adult: true, store: true, self: { ...draft.self, country: draft.guessed.self ? '' : draft.self.country } });
   };
   const store = async (card: Draft): Promise<void> => {
     // Whatever the server would refuse for its length or range is named here, with the field, in the reader's language.
+    // This includes a name with a link, handle or number. The profile text is not edited in this form, so it is not judged here.
     const long = limitProblem(card, t);
-    if (long) { setError(long.text); setErrorPath(long.path); return; }
-    // The server refuses these too: the name and the profile text are read by strangers, so no link, handle or number goes in them.
-    if (pointsElsewhere(card.alias) || pointsElsewhere(card.bio)) { setError(t.chat.refused); return; }
+    if (long) { setError(long.text); setErrorPath(long.path); setBusy(false); document.getElementById(fieldId(long.path))?.focus(); return; }
     setError('');
     setErrorPath(null);
     setBusy(true);
@@ -226,12 +258,20 @@ export function Flow(props: FlowProps) {
         setLastMail((await api.updateEntry(payload)).mail);
         go('#/me');
       } else {
-        const { token, mail } = await api.createEntry(payload);
+        // A draft that changed since a try the server stored is another card: it is named anew and saved as such.
+        const { token, mail } = await api.createEntry(payload, draftRequest()).catch((err: unknown) => {
+          if (err instanceof ApiError && err.code === 'conflict') return api.createEntry(payload, draftRequest(true));
+          // The card the first try stored was deleted meanwhile: the person is told so, and saving again makes a new card.
+          if (err instanceof ApiError && err.status === 410) draftRequest(true);
+          throw err;
+        });
         setLastMail(mail);
         session.set(token);
         clearDraft();
         setNewCardStep(0); // otherwise the next card would start at the last step
-        go('#/saved');
+        // Replaced, not pushed: Back from the saved screen would otherwise open the empty form of a card that now exists, and
+        // typing it again makes a second card that the first one is offered back to its own owner against.
+        hashStore.replace('#/saved');
       }
       // Funnel: a card was saved. Only the event name leaves the page.
       void api.count('saved').catch(() => {});
@@ -364,14 +404,14 @@ export function Flow(props: FlowProps) {
   });
   useEffect(() => { addEventListener('paste', pasted); return () => removeEventListener('paste', pasted); }, []);
   // Someone who opens the page to pick screenshots will pick them: load the reading tool while they look for the pictures,
-  // unless the connection is one where 6 MB should wait for a tap.
+  // unless the connection is one where 6 MB should wait for a tap. Someone who chose to type picks none.
   useEffect(() => {
-    if (mode !== 'new' || slowConnection()) return;
+    if (mode !== 'new' || typing || slowConnection()) return;
     const idle = (globalThis as { requestIdleCallback?: (run: () => void) => number }).requestIdleCallback;
     const timer = idle ? undefined : setTimeout(() => warmScan(locale), 1500);
     const handle = idle?.(() => warmScan(locale));
     return () => { if (timer) clearTimeout(timer); if (handle !== undefined) (globalThis as { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback?.(handle); };
-  }, [mode, locale]);
+  }, [mode, typing, locale]);
   // Screenshots dropped on the home page: read them as soon as the form is open.
   useEffect(() => {
     const files = mode === 'new' ? takeScreenshots() : null;
@@ -435,14 +475,12 @@ export function Flow(props: FlowProps) {
   if (telling) return <Reveal clues={telling} onDone={() => setTelling(null)} />;
 
   if (oneScreen) {
-    // "Barcelona" alone is Barcelona in Spain and in Venezuela: with no country field on this screen the city has to come with
-    // its country, and the biggest city of that name is offered as a tap, never taken silently.
-    const typedName = fold(draft.claim.place.split(',')[0] ?? '');
-    const placeMean = placeChecked && typedName && !draftCity(index, draft, 'claim') ? suggestions.find((label) => fold(label.split(',')[0] ?? '') === typedName) ?? null : null;
+    const placeMean = placeChecked ? placeMeanFor(draft) : null;
+    const placeUnknown = placeChecked && draft.claim.place !== '' && !placeMean && !draftCity(index, draft, 'claim');
     return (
       <Typed
         bind={bind} cities={suggestions} onPlaceBlur={() => void settlePlace('claim', draft, 'place')}
-        placeHint={placeChecked && draft.claim.place && !placeMean && !draftCity(index, draft, 'claim') ? t.placeUnknownTyped : t.claimCountryHint} placeMean={placeMean}
+        placeHint={placeUnknown ? t.placeUnknownTyped : t.claimCountryHint} placeMean={placeMean} placeNote={placeMean ? t.didMean(placeMean) : placeUnknown ? t.placeUnknownTyped : ''} meanFocus={meanFocus}
         onPlaceMean={(label) => { bind('claim.place').onChange(label); void settlePlace('claim', setText(draft, 'claim.place', label), 'place'); }}
         error={error} errorPath={errorPath} busy={busy} onSave={(e) => void typedSave(e)} onBack={back} object={object} titleRef={titleRef}
       />
@@ -486,7 +524,7 @@ export function Flow(props: FlowProps) {
             </fieldset>
           )}
           {ready && mode === 'new' && <p className="hint wide">{t.qConsent} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>}
-          {ready && <button className="btn btn-wide" type="submit" data-quick-save disabled={busy}>{mode === 'edit' ? t.saveChanges : t.qGo}</button>}
+          {ready && <button className="btn btn-wide" type="submit" data-quick-save disabled={busy}>{busy ? t.saving : mode === 'edit' ? t.saveChanges : t.qGo}</button>}
           {ready && !linked && <p className="hint wide need-link" data-need-link>{t.qNeedLink}</p>}
           <label className={ready ? 'btn-line btn-wide scan-pick' : 'btn btn-wide scan-pick'}>
             <input className="sr" type="file" accept="image/*" multiple data-scan="claim" onClick={() => warmScan(locale)} onChange={(e) => { void scan('claim', [...(e.target.files ?? [])], !ready && mode === 'new'); e.target.value = ''; }} />
@@ -525,8 +563,8 @@ export function Flow(props: FlowProps) {
       title: t.s2t, intro: t.s2,
       body: (
         <>
-          <TextField {...bind('claim.a1')} label={t.linkFrom} />
-          <TextField {...bind('claim.a2')} label={t.linkTo} />
+          <TextField {...bind('claim.a1')} label={t.linkFrom} srLabel={t.linkFromWho} />
+          <TextField {...bind('claim.a2')} label={t.linkTo} srLabel={t.linkToWho} />
           <TextField {...bind('claim.shared')} label={t.linkShared} numeric />
           <TextField {...bind('claim.genre')} label={t.linkGenre} />
           <TextField {...bind('claim.songT')} label={`${t.linkSong}: ${t.songTitle}`} />

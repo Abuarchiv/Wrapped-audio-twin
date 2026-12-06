@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
+import { findersText } from '../src/client/share-kit.ts';
+import type { PosterClaim } from '../src/client/poster-text.ts';
+import { languageName } from '../src/client/places.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
 const PORT = process.env.E2E_PORT ?? 4391;
@@ -83,7 +86,7 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   expect([whatsapp.host, telegram.host, reddit.host, x.host]).toEqual(['wa.me', 't.me', 'www.reddit.com', 'x.com']);
   const link = telegram.searchParams.get('url') ?? '';
   const text = telegram.searchParams.get('text') ?? '';
-  expect(link.startsWith(`${PUBLIC}/#/you?`), 'the recognition link, on the public address').toBe(true);
+  expect(link.startsWith(`${PUBLIC}/de/you/#/you?`), 'the recognition link, on the public address, in the twin\'s language: the path is all a chat\'s bot reads').toBe(true);
   expect(text, 'written in the language of the twin\'s country').toContain(MESSAGES.de.shareWanted);
   expect(text).toContain(MESSAGES.de.shareAsk);
   expect(text, 'the clues Wrapped gave').toContain('Berlin');
@@ -94,7 +97,7 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   expect(x.searchParams.get('url')).toBe(link);
   for (const secret of [`${tag} Secret`, `${tag} Own`, 'Porto', `Sender ${tag}`, key]) expect(`${link} ${text} ${Object.values(hrefs).join(' ')}`, `${secret} stays off`).not.toContain(secret);
   // What the sender sees in their own language: why the words are German, and the advice on posting safely.
-  await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.en.shareLangNote('Deutsch'));
+  await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.en.shareLangNote(languageName('de', 'en')));
   await expect(sender.page.locator('[data-share-note]')).toContainText(MESSAGES.en.shareAdvice);
   // The poster's words follow: the twin's language, not the sender's.
   await expect(sender.page.locator('[data-poster]')).toBeEnabled();
@@ -108,12 +111,12 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   expect(await sender.page.locator('script[src]').evaluateAll((s) => s.map((e) => (e as HTMLScriptElement).src).filter((src) => !src.startsWith(location.origin)))).toEqual([]);
   await sender.context.close();
 
-  // The twin opens the link on a German phone. The address names no language: the device decides, and the clues survive that.
+  // The twin opens the link on a German phone. The clues survive the page that carries the preview.
   const before = await pulse();
   const twin = await visit(browser, 'de-DE');
   problems.push(...watch(twin.page));
   await twin.page.goto(link.replace(PUBLIC, LOCAL));
-  await expect(twin.page).toHaveURL(/\/de\/#\/you\?/);
+  await expect(twin.page).toHaveURL(/\/de\/you\/#\/you\?/);
   await expect(twin.page.locator('[data-recognise="ask"] h1')).toHaveText(MESSAGES.de.recTitle);
   const facts = twin.page.locator('[data-recognise] .facts .v');
   await expect(facts).toHaveText(['Berlin, Deutschland', '28', MESSAGES.de.signs[4] ?? '', MESSAGES.de.listens[2] ?? '', 'Juni 2019']);
@@ -173,6 +176,92 @@ test('the share kit writes for where the twin lives, and the link it carries ope
   expect((await search(key2 ?? '')).links.map((l) => l.kind)).toEqual(['mutual']);
   await twin.context.close();
   expect(problems).toEqual([]);
+});
+
+/** What the apps that build a link preview send: they fetch the address without running a script and never see the part after the "#". */
+const PREVIEW_BOTS = {
+  WhatsApp: 'WhatsApp/2.23.20.0 A',
+  Telegram: 'TelegramBot (like TwitterBot)',
+  X: 'Twitterbot/1.0',
+  Facebook: 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+  Slack: 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)',
+  Discord: 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
+  LinkedIn: 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)',
+  Apple: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1)',
+};
+
+test('the recognition link\'s preview invites in the twin\'s language, to every app that builds one, whatever language that app asks in', async ({ request }) => {
+  const meta = (html: string, key: string): string | null => new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`).exec(html)?.[1]?.replaceAll('&amp;', '&').replaceAll('&#x27;', '\'') ?? null;
+  for (const locale of Object.keys(MESSAGES) as (keyof typeof MESSAGES)[]) {
+    const t = MESSAGES[locale], path = locale === 'en' ? '/you/' : `/${locale}/you/`;
+    for (const [name, agent] of Object.entries(PREVIEW_BOTS)) {
+      // Whatever the bot asks in (its servers sit in other countries): the language is the path's.
+      const res = await request.get(path, { headers: { 'user-agent': agent, 'accept-language': locale === 'es' ? 'de' : 'es' }, maxRedirects: 0 });
+      expect(res.status(), `${name} ${path}: the page itself, no redirect to a language chosen by the bot's address`).toBe(200);
+      const html = await res.text();
+      const line = `${t.recTitle} ${t.youLine}`;
+      expect(meta(html, 'og:title'), `${name} ${locale}: title`).toBe(line.replace(/\.$/, ''));
+      expect(meta(html, 'og:description'), `${name} ${locale}: description`).toBe(t.youLinkDesc);
+      expect(meta(html, 'og:image'), `${name} ${locale}: its own picture`).toBe(`https://twin.example/og/you-${locale}.jpg`);
+      expect(meta(html, 'twitter:image'), `${name} ${locale}: X reads this one`).toBe(`https://twin.example/og/you-${locale}.jpg`);
+      expect(meta(html, 'og:image:alt'), `${name} ${locale}: alt text`).toBe(line);
+      expect(meta(html, 'og:locale')).toMatch(new RegExp(`^${locale}_`));
+      expect(meta(html, 'robots'), 'a page for previews is not for search').toBe('noindex,follow');
+      expect(html, 'the home page is the one that counts').toContain(`<link rel="canonical" href="https://twin.example${locale === 'en' ? '/' : `/${locale}/`}"`);
+      expect(html, 'no clue travels in the page: it is the same for every link').not.toMatch(/Berlin|Trueno|virgo/i);
+    }
+    // A person's browser is not sent elsewhere either: the address is the page, in the language it names.
+    const person = await request.get(path, { headers: { 'accept-language': 'es', 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1' }, maxRedirects: 0 });
+    expect(person.status(), `${path} for a person`).toBe(200);
+    const picture = await request.get(`/og/you-${locale}.jpg`);
+    expect(picture.status(), `the picture of ${locale}`).toBe(200);
+    expect(picture.headers()['content-type']).toBe('image/jpeg');
+    expect((await picture.body()).length, 'a real picture').toBeGreaterThan(20_000);
+  }
+  // The home page keeps its own preview, and nothing about the sender or the clues is asked of the server: the sitemap leaves the page out.
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  expect(sitemap).not.toContain('/you/');
+  const home = await (await request.get('/de/', { headers: { 'user-agent': PREVIEW_BOTS.WhatsApp } })).text();
+  expect(meta(home, 'og:title')).toBe(MESSAGES.de.metaTitle);
+  expect(meta(home, 'robots')).toBeNull();
+});
+
+test('"where else your twin may have posted" is on the saved screen and in "my search": plain searches on other sites, opened only by a tap and sent nowhere else', async ({ browser, request }) => {
+  test.setTimeout(180_000);
+  const tag = `W${Date.now().toString(36)}`;
+  const key = await senderCard(request, tag, berlinTwin(tag));
+  const query = `"${tag} First" "${tag} Secret" "audio twin"`;
+  for (const [path, locale] of [['/#/saved', 'en-US'], ['/#/me', 'en-US'], ['/de/#/saved', 'de-DE']] as const) {
+    const t = MESSAGES[locale === 'de-DE' ? 'de' : 'en'];
+    const person = await visit(browser, locale, key);
+    const problems = watch(person.page);
+    await person.page.goto(path);
+    const where = person.page.locator('[data-elsewhere]');
+    await expect(where.getByRole('heading', { name: t.elsewhere.title }), `${path}: the question`).toBeVisible();
+    await expect(where.locator('.hint'), 'it says plainly what these are').toHaveText(t.elsewhere.hint);
+    const links = where.locator('a[data-search]');
+    await expect(links).toHaveCount(5);
+    expect(await links.evaluateAll((all) => all.map((a) => a.getAttribute('data-search')))).toEqual(['reddit', 'x', 'bluesky', 'threads', 'communities']);
+    expect(await links.evaluateAll((all) => all.map((a) => [a.getAttribute('target'), a.getAttribute('rel')])), 'every link leaves in a new tab without the address or the page behind it').toEqual(Array(5).fill(['_blank', 'noreferrer noopener']));
+    const hrefs = await links.evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
+    expect(hrefs.map((h) => new URL(h).host)).toEqual(['www.reddit.com', 'x.com', 'bsky.app', 'www.threads.com', 'www.reddit.com']);
+    for (const href of hrefs.slice(0, 4)) expect(new URL(href).searchParams.get('q'), 'the two artists and "audio twin"').toBe(query);
+    expect(new URL(hrefs[4] ?? '').searchParams.get('q'), 'the twin\'s city').toBe('Berlin');
+    await expect(links.nth(1)).toHaveAccessibleName(t.elsewhere.search('X'));
+    await expect(links.nth(4)).toHaveText(t.elsewhere.communities('Berlin'));
+    // Nothing is requested from those sites until a tap, and the tap sends nothing to us.
+    await person.page.waitForTimeout(1500);
+    expect(person.elsewhere, `${path}: no request to any other site before a tap`).toEqual([]);
+    const before = person.toServer.length;
+    await person.context.route('https://www.reddit.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
+    const [popup] = await Promise.all([person.page.waitForEvent('popup'), links.first().click()]);
+    expect(popup.url()).toBe(hrefs[0]);
+    expect(await popup.evaluate(() => document.referrer), 'the other site is not told where the tap came from').toBe('');
+    expect(await popup.evaluate(() => window.opener), 'and cannot reach back').toBeNull();
+    expect(person.toServer.slice(before).filter((line) => line.includes(tag)), 'the tap sends nothing to our server').toEqual([]);
+    await person.context.close();
+    expect(problems).toEqual([]);
+  }
 });
 
 test('someone who says "That\'s me" without being the twin saves a card that finds nobody: the proof is on the connection card, not in the link', async ({ browser, request }) => {
@@ -269,7 +358,7 @@ test('a twin in a country with none of our languages gets English, whatever the 
   expect(text).toContain(MESSAGES.en.shareWanted);
   expect(text).toContain('Tokyo');
   expect(text).not.toContain(`${tag} Secret`);
-  await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.de.shareLangNote('English'));
+  await expect(sender.page.locator('[data-share-lang]')).toHaveText(MESSAGES.de.shareLangNote(languageName('en', 'de')));
   await expect(sender.page.locator('[data-poster]')).toBeEnabled();
   expect(await sender.drawn()).toContain(MESSAGES.en.storyCall);
   // The copy button takes the text and the link together.
@@ -339,7 +428,7 @@ test('while the twin\'s language is on its way the links wait, and when it canno
   const failed = await visit(browser, 'en-US', key);
   await failed.context.route(/texts-de/, (route) => route.abort());
   await failed.page.goto('/#/saved');
-  await expect(failed.page.locator('[data-share-lang="failed"]')).toHaveText(MESSAGES.en.shareLangFailed('Deutsch', 'English'));
+  await expect(failed.page.locator('[data-share-lang="failed"]')).toHaveText(MESSAGES.en.shareLangFailed(languageName('de', 'en'), languageName('en', 'en')));
   const text = new URL(await failed.page.locator('[data-net="telegram"]').getAttribute('href') ?? '').searchParams.get('text') ?? '';
   expect(text).toContain(MESSAGES.en.shareWanted);
   expect(text, 'the clues are still the twin\'s').toContain('Berlin');
@@ -353,4 +442,53 @@ test('someone who already has a card here is told that "That\'s me" starts a sec
   await returning.page.goto('/#/you?p=Berlin&c=DE&a=28');
   await expect(returning.page.locator('[data-rec-have]')).toHaveText(MESSAGES.en.recHaveCard(MESSAGES.en.mine));
   await returning.context.close();
+});
+
+test('copying for other finders sends no request', async ({ browser, request }) => {
+  const tag = `F${Date.now().toString(36)}`;
+  const claim = berlinTwin(tag);
+  const key = await senderCard(request, tag, claim);
+  const expected = findersText(MESSAGES.en, 'en', claim as unknown as PosterClaim) ?? '';
+  expect(expected).toContain('Berlin');
+
+  const sender = await visit(browser, 'en-US', key);
+  const problems = watch(sender.page);
+  await sender.context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await sender.page.goto('/#/me');
+  const button = sender.page.locator('[data-nets] [data-finders-copy]');
+  await expect(button).toHaveText(MESSAGES.en.findersCopy);
+  await expect(sender.page.locator('[data-finders-note] a')).toHaveAttribute('href', '/audio-twin-finders-compared/');
+  // With the keyboard: focus the button, as a person without a mouse would. Focus scrolls the page, and links that come
+  // into view (the footer's guides) are prefetched by Next: that settles first, so any request after it is the copy's.
+  await button.focus();
+  let seen = -1;
+  await expect.poll(() => { const now = sender.toServer.length + sender.elsewhere.length, quiet = now === seen; seen = now; return quiet; }, { intervals: [1500] }).toBe(true);
+  const before = { toServer: sender.toServer.length, elsewhere: sender.elsewhere.length };
+  await sender.page.keyboard.press('Enter');
+  await expect(sender.page.locator('.invite .status-live')).toHaveText(MESSAGES.en.findersCopied);
+  expect(await sender.page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
+  expect(sender.toServer.slice(before.toServer), 'nothing goes to this site').toEqual([]);
+  expect(sender.elsewhere.slice(before.elsewhere), 'nothing goes anywhere else').toEqual([]);
+  expect(expected).not.toContain(`${tag} Secret`);
+  expect(problems).toEqual([]);
+  await sender.context.close();
+
+  // Without the Clipboard API the text is shown to copy by hand, as with the other copy buttons.
+  const bare = await visit(browser, 'en-US', key);
+  await bare.context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined }));
+  await bare.page.goto('/#/me');
+  await bare.page.locator('[data-finders-copy]').click();
+  // Its lines stay lines, so what is copied by hand pastes as it was written, not as one run-on line.
+  const shown = bare.page.locator('.invite .status-live');
+  await expect(shown).toHaveText(expected.replace(/\s+/g, ' '));
+  expect((await shown.innerText()).split('\n')).toEqual(expected.split('\n'));
+  await bare.context.close();
+
+  // With the clue side turned off, nothing about the twin is offered here either.
+  const off = await visit(browser, 'en-US', key);
+  await off.context.addInitScript(() => localStorage.setItem('wat.posterClues', 'off'));
+  await off.page.goto('/#/me');
+  await expect(off.page.locator('[data-nets] [data-copy]')).toBeVisible();
+  await expect(off.page.locator('[data-finders-copy]')).toHaveCount(0);
+  await off.context.close();
 });

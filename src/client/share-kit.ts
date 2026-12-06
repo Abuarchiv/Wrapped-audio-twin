@@ -6,10 +6,11 @@ import type { Messages } from '../i18n/index.ts';
 import { PUBLIC_INVITE_URL, xIntent } from './invite.ts';
 import type { PlaceIndex } from './places.ts';
 import { clueRows } from './poster-text.ts';
-import type { PosterClaim, PosterTexts } from './poster-text.ts';
+import type { PosterClaim, PosterRow, PosterTexts } from './poster-text.ts';
 import { cluesOfClaim, recognitionLink } from './recognition.ts';
 
 export type ShareTexts = Pick<Messages, 'shareWanted' | 'shareAsk' | 'inviteMsg'> & PosterTexts;
+export type FinderTexts = Pick<Messages, 'findersOpen' | 'shareAsk'> & PosterTexts;
 export interface Post { text: string; url: string }
 
 export const NETWORKS = ['whatsapp', 'telegram', 'reddit', 'x'] as const;
@@ -30,6 +31,9 @@ export function twinCountry(claim: PosterClaim, index: PlaceIndex): string | nul
   return (claim.place?.label ? index.resolve(claim.place.label)?.cc : null) ?? null;
 }
 
+/** "Age: 33". French writes a no-break space before the colon. */
+const fact = (row: PosterRow, locale: Locale): string => `${row.label}${locale === 'fr' ? '\u00a0' : ''}: ${row.value}`;
+
 /**
  * The post for a twin card, in the language of `t`. Without any clue on the card it is the plain invitation, which
  * gives a reader nothing to recognise but also nothing to leak. When names run long, the last clues go first: the call
@@ -39,13 +43,28 @@ export function postFor(t: ShareTexts, locale: Locale, claim: PosterClaim | null
   const clues = claim ? cluesOfClaim(claim) : null;
   if (!clues) return { text: t.inviteMsg, url: PUBLIC_INVITE_URL };
   const { rows, hop } = clueRows(clues, t, locale);
-  const facts = rows.map((row) => `${row.label}${locale === 'fr' ? '\u00a0' : ''}: ${row.value}`);
+  const facts = rows.map((row) => fact(row, locale));
   // The hop ends in a blank (the second artist, which is the secret), written as an ellipsis.
   const items = hop ? [...facts, `${hop} …`] : facts;
   // Blanks collapse, but a no-break space stays: French writes one before "?" and ":" (#106) and a post must keep it.
   const build = (): string => `${t.shareWanted} ${items.join(' · ')} ${t.shareAsk}`.replace(/[^\S\u00a0\u202f]+/g, ' ');
   while (items.length > 0 && [...build()].length > MAX_TEXT) items.pop();
-  return { text: build(), url: recognitionLink(clues) };
+  return { text: build(), url: recognitionLink(clues, locale) };
+}
+
+/**
+ * The twin's clues as plain text to paste into another finder or a post, in the language of `t`: one line saying what it
+ * is, one line per clue, and the recognition link that lets the twin answer. Built from the same clues as the link
+ * (`cluesOfClaim`), so it can never carry more: never the second artist, the song or anything about the card's owner.
+ * Null when the card carries no clue: there would be nothing to recognise. Made in the browser; nothing is sent.
+ */
+export function findersText(t: FinderTexts, locale: Locale, claim: PosterClaim | null | undefined): string | null {
+  const clues = claim ? cluesOfClaim(claim) : null;
+  if (!clues) return null;
+  const { rows, hop } = clueRows(clues, t, locale);
+  const lines = rows.map((row) => fact(row, locale));
+  if (hop) lines.push(`${hop} …`);
+  return [t.findersOpen, ...lines, `${t.shareAsk} ${recognitionLink(clues, locale)}`].join('\n');
 }
 
 /** Percent-encoded, spaces as %20: the share addresses of chat apps do not all read the "+" of a form. */
@@ -59,4 +78,13 @@ export function networkUrl(network: Network, { text, url }: Post): string {
     case 'reddit': return `https://www.reddit.com/submit?${query({ url, title: text })}`;
     case 'x': return xIntent(text, url);
   }
+}
+
+/**
+ * The plain invitation as links to the four networks, before there is a card: the reader's own words, the public address,
+ * and nothing else (no key, no clue of a card, no query string that could count who came from where).
+ */
+export function invitationLinks(t: ShareTexts, locale: Locale): { network: Network; name: string; href: string; post: Post }[] {
+  const post = postFor(t, locale, null);
+  return NETWORKS.map((network) => ({ network, name: NETWORK_NAMES[network], href: networkUrl(network, post), post }));
 }

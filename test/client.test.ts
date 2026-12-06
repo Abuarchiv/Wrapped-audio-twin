@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { notePeople, SEEN_MAX } from '../src/client/people-seen.ts';
-import { attention, candidateGroups, candidatesTitle, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
+import { attention, candidateGroups, candidatesTitle, clueSummary, coincidence, twinWaiting, oddsText, sharedMusic, stageOf } from '../src/client/cards.ts';
 import { icebreakers } from '../src/client/icebreakers.ts';
 import { getText, setText, fieldId } from '../src/client/draft-fields.ts';
 import { canonicalArtist, didYouMean, suggestArtists } from '../src/client/artists.ts';
 import { limitProblem } from '../src/client/limits.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, draftCity, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, typedProblem, withOwnFacts } from '../src/client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, STEP_COUNT, blankDraft, clearDraft, draftCity, draftRequest, draftCoords, fromBirthday, fromEntry, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, stepError, stepIsEmpty, toPayload, typedProblem, withOwnFacts } from '../src/client/draft.ts';
 import { hasTwinClue } from '../src/client/draft.ts';
 import type { Draft } from '../src/client/draft.ts';
 import { parseHash } from '../src/client/hash-route.ts';
@@ -316,6 +316,26 @@ test('the match story leaves out the facts when none of them can be checked: the
   assert.equal(slides.at(-1)?.kind, 'connect', 'the question to connect still ends it');
 });
 
+test('one line before the evidence: how many clues fit, how many differ, which card describes whom, in every language; none without a clue to check', () => {
+  const entry = normalizeEntry({ consent: { adult: true, store: true }, claim: { country: 'ES', age: 33, link: { artists: ['Trueno', 'Kacey Musgraves'] } } });
+  const card: PublicCard = { country: 'DE', place: 'Berlin', age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 9 }, link: { artists: ['Trueno'], shared: 5, genre: null, song: null }, gift: { title: null, artist: null, plays: null } };
+  const checks: Checks = { country: 'agree', place: 'agree', age: 'agree', sign: 'disagree', joined: 'unknown' };
+  const link = (over: Partial<Link>): Link => ({ pair: 'a:b', kind: 'mutual', aboutMe: { card, checks }, myCard: checks, contradictions: 1, me: { confirm: null, share: false }, them: { confirm: null, open: false }, connected: false, bits: 30, alias: null, together: [], ...over });
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    const line = clueSummary(link({}), entry.claim, t, locale);
+    assert.ok(line?.includes(t.clues.fit(2, 3, 1)), `${locale}: two of the three clues that can be checked fit, one differs (those with no check are not counted)`);
+    assert.ok(line?.endsWith(t.clues.mutual), `${locale}: which card describes whom`);
+    assert.doesNotMatch(String(line), /undefined|NaN/, locale);
+    assert.ok(clueSummary(link({ kind: 'inbound' }), entry.claim, t, locale)?.endsWith(t.clues.inbound), `${locale}: inbound`);
+    assert.equal(clueSummary(link({ aboutMe: { card, checks: { country: 'unknown', age: 'unknown' } } }), entry.claim, t, locale), null, `${locale}: nothing that can be checked, no line`);
+    const slides = storySlides(link({}), entry, shots({ W: 390, H: 844 }), t, locale);
+    assert.equal(slides[0]?.summary, line, `${locale}: the story starts with it`);
+    assert.ok(slides.slice(1).every((slide) => slide.summary === undefined), `${locale}: and only there`);
+  }
+  assert.match(clueSummary(link({}), entry.claim, MESSAGES.en, 'en') ?? '', /2 of 3/);
+});
+
 test('people seen before: none new on the first visit, then only the unknown ones, per card and capped', () => {
   const data = new Map<string, string>();
   const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); } };
@@ -417,6 +437,8 @@ test('a field the server would refuse is named by what the form calls it, so the
     assert.equal(problem({ genre: 'g'.repeat(81) })?.text, t.errLong(t.linkGenre, 80), `${locale}: a genre`);
     assert.equal(problem({}, { songs: `Fine – Song\n${'s'.repeat(241)}` })?.path, 'self.songs', `${locale}: one long line in a list`);
     assert.equal(limitProblem({ ...withClaim({}), alias: 'a'.repeat(41) }, t)?.path, 'alias', `${locale}: the name`);
+    assert.deepEqual(limitProblem({ ...withClaim({}), alias: '0151/2345/67/89' }, t), { path: 'alias', text: `${t.alias}: ${t.chat.refused}` }, `${locale}: a number in the name is named with its field`);
+    assert.equal(limitProblem({ ...withClaim({}), bio: '0151/2345/67/89' }, t), null, `${locale}: the profile text is not edited in this form, so it does not stop it`);
     assert.equal(problem({ shared: '99', age: '17' }, {}, ['claim.age'])?.path, 'claim.age', `${locale}: only the asked fields count`);
     assert.equal(limitProblem(withClaim({ place: 'Lisbon', age: '33', shared: '50', plays: '100000', a1: 'Neon Heron', a2: 'Paper Orbit' }, { age: '110' }), t), null, `${locale}: the limits themselves are fine`);
     // Each step names its own fields before it lets the person on.
@@ -459,4 +481,19 @@ test('artists are suggested from the cards\' own spellings, taken over when type
   assert.equal(didYouMean(known, 'Beach House'), null, 'a listed name is right');
   assert.equal(didYouMean(known, 'Unlisted Band'), null, 'nothing is near');
   assert.equal(didYouMean(known, 'Bad'), null, 'too short to guess');
+});
+
+test('The save of a draft keeps one request id for every try, across a reload of the tab, and a new card gets a new one', () => {
+  const tab = new Map<string, string>();
+  Object.assign(globalThis, { sessionStorage: { getItem: (k: string) => tab.get(k) ?? null, setItem: (k: string, v: string) => void tab.set(k, v), removeItem: (k: string) => void tab.delete(k) } });
+  const first = draftRequest();
+  assert.match(first, /^[A-Za-z0-9_-]{43}$/, '32 random bytes, as the server expects them');
+  assert.equal(draftRequest(), first, 'a retry sends the same id');
+  assert.equal(tab.get('wat.draft.request'), first, 'kept in the tab with the draft, so a reload keeps it');
+  const renamed = draftRequest(true);
+  assert.notEqual(renamed, first, 'a draft the server knew with another card is named anew');
+  assert.equal(draftRequest(), renamed);
+  clearDraft();
+  assert.equal(tab.has('wat.draft.request'), false, 'saved: the id goes with the draft');
+  assert.notEqual(draftRequest(), renamed, 'the next card has an id of its own');
 });

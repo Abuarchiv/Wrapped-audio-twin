@@ -5,12 +5,23 @@ import { FINALE_ONE, dropScene, finaleScene, homeScene, introScene } from '../cl
 import { useApp } from './app-context.ts';
 import { Words } from './CountUp.tsx';
 import { prefersReducedMotion } from './hooks.ts';
+import { HomeExample } from './HomeExample.tsx';
+import { HomeShare, ProofMoment, WantedMoment } from './HomeProof.tsx';
 import { Moment, StageHeld } from './Moment.tsx';
 import { PeekMoment } from './Peek.tsx';
 import { StandMoments } from './Pulse.tsx';
 
 // Only the very first picture after loading the page opens out of the colour.
 let opened = false;
+
+/** Where the label of the first screen starts, in page coordinates. Laid out, not drawn: the entrance moves the plate by a transform, and that is not meant. */
+function plateTop(root: HTMLElement | null): number | undefined {
+  const plate = root?.querySelector<HTMLElement>('.frame .plate');
+  if (!plate?.offsetParent) return undefined;
+  let y = 0;
+  for (let n: HTMLElement | null = plate; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+  return y;
+}
 
 export interface HomeStoryProps {
   /** Files hover over the window. */
@@ -19,6 +30,8 @@ export interface HomeStoryProps {
   note: string;
   /** Opens the file picker. */
   pick(): void;
+  /** Pairs of invented strangers the stress test tried, for the proof below the first screen. */
+  tries: number;
 }
 
 /**
@@ -26,7 +39,7 @@ export interface HomeStoryProps {
  * over the screenshots. Below it comes the state of the search, one screen per fact (see `StandMoments`), the question
  * whether a card already describes the reader, and at the end two bodies that scrolling pulls together until they are one, with the same task again.
  */
-export function HomeStory({ over, note, pick }: HomeStoryProps) {
+export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
   const { t, stage, layout } = useApp();
   const root = useRef<HTMLDivElement>(null);
   // One "started" per visit, however often the task is clicked: the home page shows it twice.
@@ -37,6 +50,17 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
     stage.story('match');
     stage.show(dropScene(stage.shots()));
   }, [stage, layout, over]);
+  // The mark stands in the room above the label, and the label's height depends on the language and on the font that has loaded by now:
+  // when it changes, the mark follows.
+  useEffect(() => {
+    const plate = root.current?.querySelector('.frame .plate');
+    if (!plate) return;
+    const refit = (): void => { if (opened && !over && scrollY < innerHeight / 2) stage.show(homeScene(stage.shots(), plateTop(root.current))); };
+    const watcher = new ResizeObserver(refit);
+    watcher.observe(plate);
+    void document.fonts?.ready.then(refit);
+    return () => watcher.disconnect();
+  }, [stage, layout, over]);
   // Cookieless funnel count: only the event name is sent, nothing about the person.
   const countStart = (): void => {
     if (started.current) return;
@@ -45,7 +69,11 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
   };
   const action = (extra?: ReactNode) => (
     <div className="home-action">
-      <button type="button" className="btn" onClick={() => { countStart(); pick(); }} onPointerEnter={() => stage.field.beat(0.22)}>{t.dropPick}</button>
+      {/* That the pictures stay on the device is said right beside the button that opens the gallery. */}
+      <div className="pick-row">
+        <button type="button" className="btn" aria-describedby="drop-promise" onClick={() => { countStart(); pick(); }} onPointerEnter={() => stage.field.beat(0.22)}>{t.dropPick}</button>
+        <span className="stays" data-stays>{t.front.stays}</span>
+      </div>
       <a className="textlink" href="#/add?type" data-go onClick={countStart}>{t.dropType}</a>
       {extra}
     </div>
@@ -58,7 +86,7 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
           story="you" className="frame"
           scene={(s) => {
             if (!opened) { opened = true; stage.show(introScene(s), { snap: true }); }
-            return homeScene(s);
+            return homeScene(s, plateTop(root.current));
           }}
         >
           <div className="plate" hidden={over}>
@@ -67,17 +95,23 @@ export function HomeStory({ over, note, pick }: HomeStoryProps) {
             <p className="sub">{t.r2s}</p>
           </div>
           <div className="frame-foot">
-            {/* Which pictures to choose, and that they stay here, before the first tap opens the gallery. */}
-            <p className="drop-hint">{t.dropPromise}</p>
+            {/* Which pictures to bring and what comes out, drawn, before the first tap opens the gallery. The words are for those who do not see the drawing. */}
+            <p className="sr" id="drop-promise">{t.dropPromise}</p>
+            <HomeExample />
             {/* The note only says something when a pick went wrong. */}
             {action(<p className="drop-note" role="status">{note}</p>)}
             <button type="button" className="nextb" data-next onClick={down}><span aria-hidden="true">↓</span>{t.state.title}</button>
           </div>
         </Moment>
         <StandMoments />
+        {/* Why the numbers can be trusted, and where twins are wanted. */}
+        <ProofMoment tries={tries} />
+        <WantedMoment />
         {/* Before the last screen asks for a card: is one already about the reader? */}
         <PeekMoment />
         <Finale>{action()}</Finale>
+        {/* A pair forms only if the twin hears of the site too: the invitation does not wait for a card. */}
+        <HomeShare />
         {/* On the aura, type is stage ink in the poster voice. */}
         <p className="drop-word poster" hidden={!over}>{t.dropRelease}</p>
       </div>

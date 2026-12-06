@@ -9,7 +9,7 @@ import { cluesWanted, subscribeClues, wantClues } from '../src/client/poster-pre
 import { carriedOf, cluesOfClaim, ownFacts, readRecognition, recognitionLink, verifyPlace, withClues } from '../src/client/recognition.ts';
 import type { Clues } from '../src/client/recognition.ts';
 import { clueRows } from '../src/client/poster-text.ts';
-import { NETWORKS, networkUrl, postFor, twinCountry } from '../src/client/share-kit.ts';
+import { NETWORKS, findersText, networkUrl, postFor, twinCountry } from '../src/client/share-kit.ts';
 import type { Network } from '../src/client/share-kit.ts';
 import { LEGAL, legalOperator } from '../src/content/legal.ts';
 import { LOCALES } from '../src/domain/locales.ts';
@@ -42,10 +42,10 @@ test('the clues of a twin card: place, age, sign, listening time, join date and 
 
 test('the recognition link: public address, everything after the "#", and it reads back as it was written', () => {
   const clues = cluesOfClaim(claim()) as Clues;
-  const link = recognitionLink(clues);
+  const link = recognitionLink(clues, 'es');
   const url = new URL(link);
   assert.equal(url.origin, 'https://wrappedaudiotwin.com');
-  assert.equal(url.pathname, '/', 'no language in the address: the reader\'s device decides');
+  assert.equal(url.pathname, '/es/you/', 'the language of the post is in the path, where a bot that builds the preview can read it: the clues after the "#" never reach it');
   assert.equal(url.search, '', 'nothing in the part a server sees');
   assert.match(url.hash, /^#\/you\?/);
   assert.deepEqual(arrive(link), clues);
@@ -56,7 +56,7 @@ test('the recognition link: public address, everything after the "#", and it rea
     { place: null, country: null, age: null, sign: null, listen: null, joined: { y: 2019, m: null }, artist: null },
     { place: 'Zürich & Bern? #1', country: 'CH', age: 110, sign: 'aquarius', listen: 'morning', joined: { y: 2008, m: 12 }, artist: 'AC/DC ñ 東京事変 100%' },
   ];
-  for (const shape of shapes) assert.deepEqual(arrive(recognitionLink(shape)), shape, JSON.stringify(shape));
+  for (const shape of shapes) assert.deepEqual(arrive(recognitionLink(shape, 'en')), shape, JSON.stringify(shape));
 });
 
 test('the recognition link says nothing about the sender and never the second artist', () => {
@@ -64,7 +64,7 @@ test('the recognition link says nothing about the sender and never the second ar
     alias: 'SenderAlias', email: 'sender@mail.example', self: { country: 'IS', age: 47, place: { label: 'Reykjavik', lat: 64.1, lon: -21.9 }, artists: ['OwnTopArtist'], sign: 'taurus' },
     claim: claim(), key: 'K'.repeat(43),
   };
-  const link = recognitionLink(cluesOfClaim(entry.claim) as Clues);
+  const link = recognitionLink(cluesOfClaim(entry.claim) as Clues, 'fr');
   for (const secret of ['SenderAlias', 'sender@mail', 'Reykjavik', 'OwnTopArtist', 'taurus', 'KKKK', 'Kacey', 'Musgraves', '47']) assert.ok(!link.includes(secret), `${secret} must not be in ${link}`);
   assert.ok(link.length < 200, 'short enough for a chat');
 });
@@ -165,7 +165,9 @@ test('the post is written in the twin\'s language, names the clues, ends in the 
   for (const locale of LOCALES) {
     const t = MESSAGES[locale];
     const post = postFor(t, locale, claim());
-    assert.equal(post.url, recognitionLink(cluesOfClaim(claim()) as Clues));
+    assert.equal(post.url, recognitionLink(cluesOfClaim(claim()) as Clues, locale));
+    assert.equal(new URL(post.url).pathname, locale === 'en' ? '/you/' : `/${locale}/you/`, `${locale}: the preview of the link is in the language of the text beside it`);
+    assert.equal(new URL(post.url).search, '', `${locale}: the language is all the path says`);
     assert.ok(post.text.includes(t.shareWanted) && post.text.includes(t.shareAsk), `${locale}: says what it is and asks`);
     assert.ok(post.text.includes('33') && post.text.includes('Trueno'), `${locale}: age and first artist are in the text`);
     assert.ok(post.text.includes(t.signs[SIGNS_INDEX.virgo] ?? '?'), `${locale}: the sign in that language`);
@@ -223,7 +225,7 @@ test('the page that opens: the rows of the clues in the reader\'s language, the 
 test('every text of the recognition link and the share kit exists in every language and is filled in', () => {
   for (const locale of LOCALES) {
     const t = MESSAGES[locale];
-    for (const key of ['shareWanted', 'shareAsk', 'copyPost', 'shareAdvice', 'shareCluesOff', 'recTitle', 'recLede', 'recYes', 'recNo', 'recNote', 'recThanks', 'recThanksText', 'recAdd', 'recBad', 'recBadText'] as const) {
+    for (const key of ['shareWanted', 'shareAsk', 'copyPost', 'shareAdvice', 'shareCluesOff', 'findersOpen', 'findersCopy', 'findersCopied', 'findersNote', 'recTitle', 'recLede', 'recYes', 'recNo', 'recNote', 'recThanks', 'recThanksText', 'recAdd', 'recBad', 'recBadText'] as const) {
       assert.ok(t[key].trim().length > 2, `${locale}.${key}`);
       assert.doesNotMatch(t[key], /undefined|\$\{|\{\}/, `${locale}.${key}`);
     }
@@ -233,7 +235,7 @@ test('every text of the recognition link and the share kit exists in every langu
     assert.match(t.shareLangFailed('Deutsch', 'English'), /Deutsch.*English|English.*Deutsch/, `${locale}: names both languages`);
     assert.match(t.recHaveCard(t.mine), new RegExp(t.mine), `${locale}: names where the first card is`);
     for (const text of [t.shareAdvice, t.shareLangFailed('A', 'B'), t.recHaveCard('M'), t.shareCluesOff]) assert.doesNotMatch(text, /undefined|\$\{|\{\}/, locale);
-    if (locale !== 'en') for (const key of ['shareWanted', 'shareAsk', 'shareAdvice', 'shareCluesOff', 'recTitle', 'recYes', 'recNo', 'recThanks'] as const) assert.notEqual(t[key], MESSAGES.en[key], `${locale}.${key} is not the English text`);
+    if (locale !== 'en') for (const key of ['shareWanted', 'shareAsk', 'shareAdvice', 'shareCluesOff', 'findersOpen', 'findersCopy', 'findersCopied', 'findersNote', 'recTitle', 'recYes', 'recNo', 'recThanks'] as const) assert.notEqual(t[key], MESSAGES.en[key], `${locale}.${key} is not the English text`);
   }
 });
 
@@ -281,18 +283,18 @@ const sender = (): StoredEntry => entry('sender', {
   self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, sign: 'taurus', listen: 'morning', joined: { y: 2018, m: 2 }, artists: ['Own1'] },
   claim: { country: 'NO', place: { label: 'Tromso', lat: 69.65, lon: 18.96 }, age: 28, sign: 'leo', listen: 'evening', joined: { y: 2019, m: 6 }, link: { artists: ['Trueno', SECRET], shared: 4, genre: 'indie', song: { title: 'Song', artist: 'X' } }, gift: { title: 'Gift', artist: 'G', plays: 3 } },
 });
-/** A card saved by someone whose own details come from the link, with `typed` added by hand (nothing, or the month). */
-function strangerFromLink(link: string, typed: { joined?: { y: number; m: number } } = {}): StoredEntry {
+/** A card saved by someone whose own details come from the link, with `typed` added by hand (nothing, the month, an own artist). */
+function strangerFromLink(link: string, typed: { joined?: { y: number; m: number }; artists?: string[] } = {}): StoredEntry {
   const own = withClues(blankDraft(), arrive(link) as Clues).self;
   return entry('stranger', {
-    self: { country: own.country, place: { label: own.place, lat: 69.65, lon: 18.96 }, age: Number(own.age), sign: own.sign, listen: own.listen, joined: typed.joined ?? { y: Number(own.jy), m: own.jm ? Number(own.jm) : null } },
+    self: { country: own.country, place: { label: own.place, lat: 69.65, lon: 18.96 }, age: Number(own.age), sign: own.sign, listen: own.listen, joined: typed.joined ?? { y: Number(own.jy), m: own.jm ? Number(own.jm) : null }, ...(typed.artists ? { artists: typed.artists } : {}) },
     // Their own card says nothing about the sender: the stranger has seen no connection card.
     claim: { country: 'JP', place: { label: 'Tokyo', lat: 35.7, lon: 139.7 }, age: 40, link: { artists: ['Foo', 'Bar'] } },
   });
 }
 
 test('someone who only opened the link and said "That\'s me" never sees the sender\'s card, whatever the crowd or how rare the place', () => {
-  const link = recognitionLink(cluesOfClaim(sender().claim) as Clues);
+  const link = recognitionLink(cluesOfClaim(sender().claim) as Clues, 'en');
   for (const size of SIZES) {
     const crowd = crowdOf(size);
     const stranger = strangerFromLink(link);
@@ -303,12 +305,13 @@ test('someone who only opened the link and said "That\'s me" never sees the send
   }
 });
 
-test('the same test has teeth: a person who also types the join month does reach a one-way match in some crowds, as with the poster before', () => {
-  const link = recognitionLink(cluesOfClaim(sender().claim) as Clues);
+test('the same test has teeth: a person who also types the join month and the one artist the link shows does reach a one-way match in some crowds, as with the poster before', () => {
+  const link = recognitionLink(cluesOfClaim(sender().claim) as Clues, 'en');
   let reached = 0;
   for (const size of SIZES) {
     const crowd = crowdOf(size);
-    const typed = strangerFromLink(link, { joined: { y: 2019, m: 6 } });
+    // A place and its country count once now, so the month alone no longer gets there: the artist the link shows has to be typed too.
+    const typed = strangerFromLink(link, { joined: { y: 2019, m: 6 }, artists: ['Trueno'] });
     const all = [...crowd, sender(), typed];
     reached += statusFor(typed, all, new Map(), buildStats(all)).links.length;
   }
@@ -379,4 +382,65 @@ test('the switch for the twin\'s clues is one choice for the picture, the text a
   wantClues(false);
   assert.deepEqual(heard, [false, true], 'and nobody hears it after they stopped listening');
   wantClues(true);
+});
+
+test('the copy for other finders carries the twin\'s clues and never the second artist or anything about the owner', () => {
+  const full = claim();
+  // What the person's own card says, slipped in beside the claim: the text is built from the twin's clues alone.
+  const owner = { alias: 'Owner Alias', email: 'owner@example.com', self: { place: { label: 'Porto' }, age: 61, artists: ['Owner Band'] } };
+  const minimum = claim({ country: null, place: null, age: null, sign: null, listen: null, joined: null, link: { artists: ['Trueno', 'Kacey Musgraves'], shared: null, genre: null, song: null } });
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    const labels = [t.twinPlace, t.age, t.sign, t.listen, t.joined];
+    for (const [name, card, facts] of [['full', { ...full, ...owner } as ClaimCard, 5], ['minimum', minimum, 0]] as const) {
+      const text = findersText(t, locale, card);
+      assert.ok(text, `${locale} ${name}: a card with clues has a text`);
+      const lines = text.split('\n');
+      assert.equal(lines[0], t.findersOpen, `${locale} ${name}: it opens by saying what it is`);
+      assert.equal(lines.at(-1), `${t.shareAsk} ${recognitionLink(cluesOfClaim(card) as Clues, locale)}`, `${locale} ${name}: it ends in the recognition link`);
+      const clues = lines.slice(1, -1);
+      assert.equal(clues.length, facts + 1, `${locale} ${name}: one line per fact and the hop`);
+      for (const line of clues.slice(0, facts)) {
+        const label = labels.find((l) => line.startsWith(l));
+        assert.ok(label, `${locale} ${name}: "${line}" starts with a label`);
+        assert.match(line.slice(label.length), /^\u00a0?: \S/, `${locale} ${name}: "${line}" has a value`);
+      }
+      assert.equal(clues.at(-1), `${t.storyHop('Trueno')} …`, `${locale} ${name}: the first artist, then the blank`);
+      for (const line of lines) assert.ok(line.trim().length > 0, `${locale} ${name}: no empty line`);
+      assert.doesNotMatch(text, /undefined|null|NaN|\$\{/, `${locale} ${name}`);
+      assert.doesNotMatch(text, /Kacey|Musgraves|Dry Spell|Bby Wow|Karol|Latin R&B|Owner|owner@|Porto|61/, `${locale} ${name}: nothing beyond the clues`);
+      assert.doesNotMatch(text, /[?&]k=|#\/me|wat\.key/, `${locale} ${name}: never the private link`);
+    }
+    assert.ok(findersText(t, locale, full)?.includes('33'), `${locale}: the age is there`);
+    assert.ok(findersText(t, locale, full)?.includes(t.signs[SIGNS_INDEX.virgo] ?? '?'), `${locale}: the sign in that language`);
+  }
+  const en = findersText(MESSAGES.en, 'en', full)?.split('\n');
+  assert.deepEqual(en?.slice(1, -1), ['Close to: Barcelona, Spain', 'Age: 33', 'Star sign: Virgo', 'Usually listens: Late night', 'Joined: June 2020', 'You two hop from Trueno to …']);
+  // A lone artist may be the second one (storage drops empty slots): it never goes in, and a card with nothing else has no text.
+  assert.equal(findersText(MESSAGES.en, 'en', claim({ ...minimum, link: { artists: ['Kacey Musgraves'], shared: null, genre: null, song: null } })), null);
+  assert.equal(findersText(MESSAGES.en, 'en', null), null);
+});
+
+// The public artist of a card is the one it typed first, everywhere it was ever public: a profile or a post read before a
+// change of that rule, put next to one read after, would hold the whole pair. Both orders, so that neither the alphabet
+// nor any other fixed order can pass for it.
+test('a card typed [A, B] shows A and hides B on its profile, in the people list, the recognition link, the post and the poster, whichever sorts first', async () => {
+  const { musicOf, twinSummary, givesAway } = await import('../src/domain/people.ts');
+  const { posterClues } = await import('../src/client/poster-text.ts');
+  for (const [shown, hidden] of [['Kacey Musgraves', 'Trueno'], ['Trueno', 'Kacey Musgraves']] as const) {
+    const c = claim({ link: { artists: [shown, hidden], shared: 5, genre: 'Latin R&B', song: null } });
+    const at = `typed ${shown} + ${hidden}`;
+    assert.deepEqual(twinSummary(c), { artist: shown }, `${at}: profile`);
+    // A card made from the twin screenshots alone: the connection card stands in for the person's own artists.
+    assert.deepEqual(musicOf({ self: { artists: [], genres: [] } as unknown as StoredEntry['self'], claim: c }).artists, [shown], `${at}: list`);
+    assert.equal(givesAway({ claim: c }, hidden), true, `${at}: the hidden one is the secret`);
+    assert.equal(givesAway({ claim: c }, shown), false, `${at}: the shown one is not`);
+    assert.equal(cluesOfClaim(c)?.artist, shown, `${at}: clues`);
+    const link = recognitionLink(cluesOfClaim(c) as Clues, 'en');
+    assert.equal(new URL(link.replace('#/you?', '?')).searchParams.get('r'), shown, `${at}: the link's r=`);
+    const post = postFor(MESSAGES.en, 'en', c);
+    assert.ok(post.text.includes(shown) && !post.text.includes(hidden) && !post.url.includes(encodeURIComponent(hidden)), `${at}: post ${post.text} ${post.url}`);
+    const poster = posterClues(c, MESSAGES.en, 'en');
+    assert.ok(JSON.stringify(poster).includes(shown) && !JSON.stringify(poster).includes(hidden), `${at}: poster ${JSON.stringify(poster)}`);
+  }
 });

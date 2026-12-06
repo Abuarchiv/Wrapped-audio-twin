@@ -20,6 +20,9 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
   const [bio, setBio] = useState(data.entry.bio ?? '');
   const [visible, setVisible] = useState(data.people.visible);
   const [advance, setAdvance] = useState(data.entry.advance === true);
+  // The tick shows what the server holds (`data.weekly`, which a changed address resets). What was just asked shows until the server's answer arrives, and not a moment longer.
+  const [asked, setAsked] = useState<{ on: boolean; from: boolean } | null>(null);
+  const weekly = asked && asked.from === data.weekly ? asked.on : data.weekly;
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
@@ -52,6 +55,12 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
     // Switching it on can say yes to a pair that waits: the search behind this view has to look again.
     api.setAdvance(on).then((res) => { setAdvance(res.advance); onChanged(); }, (err: unknown) => { setAdvance(!on); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
   };
+  const toggleWeekly = (on: boolean): void => {
+    setAsked({ on, from: data.weekly });
+    setBusy(true);
+    setStatus('');
+    api.setWeekly(on).then((res) => { setAsked({ on: res.weekly, from: data.weekly }); onChanged(); }, (err: unknown) => { setAsked(null); setStatus(errorText(err, t)); }).finally(() => setBusy(false));
+  };
   const remove = (): void => {
     if (!deleteArmed) { setDeleteArmed(true); return; }
     api.deleteEntry().then(() => { session.clear(); refreshPulse(); onDeleted(); }, (err: unknown) => setStatus(errorText(err, t)));
@@ -82,7 +91,11 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
         <input type="checkbox" data-advance checked={advance} disabled={busy} onChange={(e) => toggleAdvance(e.target.checked)} />
         <span>{t.advanceSwitch}</span>
       </label>
-      <p className="hint" data-advance-hint>{t.advanceHint}</p>
+      {/* The fine print folds away as the one of the first switch does: a consent is a line of its own, and what it covers is one tap behind it. */}
+      <details className="more" data-advance-hint>
+        <summary>{t.advanceMore}</summary>
+        <p className="hint">{t.advanceHint}</p>
+      </details>
       {profile?.photoHidden && <p className="callout" data-photo-hidden>{t.profPhotoHidden}</p>}
       {visible && profile && <ProfileView profile={profile} own />}
       <form className="bio-form" noValidate onSubmit={(e) => { e.preventDefault(); if (pointsElsewhere(bio)) { setStatus(t.chat.refused); return; } run(() => api.setBio(bio.trim() || null), t.bioSaved); }}>
@@ -96,7 +109,17 @@ export function CardAdmin({ data, onDeleted, onChanged }: { data: MeResponse; on
         {profile?.photo && <button type="button" className="btn-line" data-photo-remove disabled={busy} onClick={() => run(() => api.deletePhoto(), '')}>{t.profPhotoRemove}</button>}
       </div>
       <p className="hint">{t.profPhotoHint}</p>
-      {mailAction && <Notify stored={data.mail != null} pending={data.mail === 'asked' ? entry.email : null} onStored={() => onChanged()} />}
+      {/* The weekly note belongs to an address: it can be asked for here once one is stored (an unconfirmed one gets nothing until it is). */}
+      {entry.email && pulse?.mail !== false && (
+        <>
+          <label className="check">
+            <input type="checkbox" data-weekly checked={weekly} disabled={busy} onChange={(e) => toggleWeekly(e.target.checked)} />
+            <span>{t.weeklyOn}</span>
+          </label>
+          <p className="hint" data-weekly-hint>{t.weeklyHint}</p>
+        </>
+      )}
+      {mailAction && <Notify stored={data.mail != null} pending={data.mail === 'asked' ? entry.email : null} weekly={data.weekly} onStored={() => onChanged()} />}
       <section className="panel" aria-label={t.edit}>
         <div className="row">
           <a className="btn-line" href="#/edit">{t.edit}</a>

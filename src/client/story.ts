@@ -2,7 +2,7 @@
 // It plays once per pair and stage; after that only via "Watch again".
 import type { Entry, Link } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
-import { linkRows, sharedMusic, stageOf, titleOf } from './cards.ts';
+import { clueSummary, linkRows, sharedMusic, stageOf, titleOf } from './cards.ts';
 import type { FactRow, Music } from './cards.ts';
 import type { FieldTarget } from './field.ts';
 import { storyScene } from './scenes.ts';
@@ -11,6 +11,8 @@ import type { Shots, Story } from './scenes.ts';
 export interface Slide {
   title: string;
   text?: string;
+  /** One line under the text: how many clues fit (see `clueSummary`). Only on the picture the story starts with. */
+  summary?: string;
   facts?: FactRow[];
   /** The colour this picture speaks in. */
   story: Story;
@@ -50,10 +52,12 @@ export function storySlides(link: Link, entry: Entry, s: Shots, t: Messages, loc
     return hasMusic ? [mutual, slide('match', 'none', { kind: 'shared', title: t.cn.music, music, last: t.cn.hi })] : [{ ...mutual, last: t.cn.hi }];
   }
   const label = entry.claim.place?.label;
+  const line = clueSummary(link, entry.claim, t, locale);
+  const summary = line ? { summary: line } : {};
   // Facts nobody can check say nothing: since the short way in asks nothing about the person, that is the usual case.
   const facts = linkRows(link, entry.claim, t, locale).slice(0, s.m ? 5 : 6);
   const slides: (Slide | null)[] = [
-    slide('you', 'swarm', { title: t.y1a, text: t.y1b }),
+    slide('you', 'swarm', { title: t.y1a, text: t.y1b, ...summary }),
     slide('twin', 'far', link.aboutMe ? { title: t.y2a, text: t.y2b } : { title: t.y2c, text: t.y2d }),
     link.myCard && label ? slide('twin', 'near', { kind: 'place', title: t.y3, text: label }) : null,
     facts.some((r) => r.outcome !== 'unknown') ? slide('proof', 'small', { title: link.aboutMe ? t.y4in : t.y4out, facts }) : null,

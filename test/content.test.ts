@@ -8,7 +8,8 @@ import { HOW_TO } from '../src/content/guides/how-to.ts';
 import { assertMatchDemo, runMatchDemo } from '../src/content/guides/match-demo.ts';
 import { NEWSROOM } from '../src/content/guides/not-showing.ts';
 import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
-import { DEFAULT_LOCALE, GUIDE_SLUGS, LEGAL_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, buildDate, homePath, isGuideSlug, isLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
+import { UPDATED } from '../src/content/updated.ts';
+import { DEFAULT_LOCALE, GUIDE_SLUGS, LEGAL_SLUGS, LOCALES, LOCALE_NAMES, OG_LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, homePath, isGuideSlug, isLocale, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { normalizeEntry } from '../src/server/entry.ts';
 import { IMMUTABLE, ONE_WEEK, securityHeaders } from '../src/server/headers.ts';
@@ -23,7 +24,8 @@ test('every language is complete: interface texts, legal texts, emails, and the 
     assert.deepEqual(Object.keys(t).sort(), Object.keys(en).sort(), `${locale}: same texts as English`);
     for (const key of Object.keys(en)) {
       assert.equal(shape(t[key]), shape(en[key]), `${locale}.${key}`);
-      if (typeof t[key] === 'string') assert.ok((t[key] as string).trim().length > 0, `${locale}.${key} is empty`);
+      // The hidden words of the artist fields are empty where the visible label already names the field (see en.ts).
+      if (typeof t[key] === 'string' && !['linkFromWho', 'linkToWho'].includes(key)) assert.ok((t[key] as string).trim().length > 0, `${locale}.${key} is empty`);
     }
     assert.equal(MESSAGES[locale].signs.length, 12);
     assert.equal(MESSAGES[locale].listens.length, 4);
@@ -98,9 +100,8 @@ test('the public address comes only from PUBLIC_URL or a production build', () =
 });
 
 test('robots.txt and sitemap: every page, each with all its translations', () => {
-  const origin = 'https://twin.example', sitemap = sitemapXml(origin, '2026-12-04');
-  assert.equal(sitemap.match(/<lastmod>2026-12-04<\/lastmod>/g)?.length, 117, 'every page says when it was last built');
-  assert.match(sitemapXml(origin), /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, 'by default, today');
+  const origin = 'https://twin.example', sitemap = sitemapXml(origin);
+  assert.equal(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)?.length, 117, 'every page says when its text last changed');
   assert.match(robotsTxt(origin), /Disallow: \/api\/[\s\S]*Sitemap: https:\/\/twin\.example\/sitemap\.xml/);
   assert.doesNotMatch(robotsTxt(''), /Sitemap/);
   assert.equal(sitemap.match(/<loc>/g)?.length, 117);
@@ -138,7 +139,7 @@ test('guides: every language has its own readable page with links and structured
       assert.ok(page.title.length <= 60, `${where}: title has ${page.title.length} characters`);
       assert.ok(page.description.length >= 120 && page.description.length <= 165, `${where}: description has ${page.description.length} characters`);
       assert.equal(page.jsonLd.inLanguage, locale, where);
-      assert.equal(page.jsonLd.dateModified, buildDate(), `${where}: modified on the day it was built`);
+      assert.equal(page.jsonLd.dateModified, UPDATED[slug].modified, `${where}: modified on the day its text last changed`);
       assert.ok(page.crumb.length > 5, `${where}: named in the breadcrumb trail`);
       assert.ok(!titles.has(page.title), `${where}: title is unique`);
       titles.add(page.title);
@@ -305,5 +306,26 @@ test('retention is told as "without a visit" in every language: the privacy text
     assert.match(privacy, visit[locale] ?? /^$/, `${locale}: privacy`);
     assert.doesNotMatch(privacy, /without a change|ohne Änderung|sin cambios|sem alteração|sans modification|senza modifiche|zonder wijziging|bez zmian|değişiklik olmadan/, `${locale}: privacy still says "without a change"`);
     assert.doesNotMatch(MESSAGES[locale].keyGone, /without a change|ohne Änderung|sin cambios|sem alterações|sans modification|senza modifiche|zonder wijziging|bez zmian|değişiklik olmadığı/, `${locale}: keyGone`);
+  }
+});
+
+test('every language has the self-check section: the same steps and the same links as in English, last in the safety guide', () => {
+  // The section is the guide's last one and holds its steps in one list, so that a reader can follow it with the page open.
+  const section = (locale: (typeof LOCALES)[number]): string => searchGuide(locale, 'is-audio-twin-finder-safe').sections.at(-1)?.[1] ?? '';
+  const hrefs = (html: string): string[] => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!);
+  const english = section('en');
+  assert.equal(english.match(/<ol data-self-check>/g)?.length, 1, 'one list of steps');
+  const steps = english.match(/<li>/g)?.length ?? 0;
+  assert.equal(steps, 5, 'network view, phone, security policy, code, who runs it');
+  for (const locale of LOCALES) {
+    const html = section(locale), page = guidePage(locale, 'is-audio-twin-finder-safe').html, home = homePath(locale);
+    assert.equal(html.match(/<ol data-self-check>/g)?.length, 1, `${locale}: one list of steps`);
+    assert.equal(html.match(/<li>/g)?.length, steps, `${locale}: as many steps as in English`);
+    assert.equal(html.match(/<li><strong>/g)?.length, steps, `${locale}: every step starts with what it checks`);
+    // The same links in the same order; only the pages of this site take the language's prefix.
+    assert.deepEqual(hrefs(html).map((href) => href.replace('{home}', '/')), hrefs(english).map((href) => href.replace('{home}', '/')), `${locale}: the same links as in English`);
+    assert.ok(page.includes(`href="${pagePath(locale, 'imprint')}"`), `${locale}: leads to the legal notice in its own language`);
+    assert.ok(page.includes(`href="${home}"`), `${locale}: leads to the start page, where a screenshot is read`);
+    assert.doesNotMatch(html, / style=|<script/, `${locale}: nothing inline`);
   }
 });

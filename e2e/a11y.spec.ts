@@ -46,7 +46,7 @@ async function connected(request: APIRequestContext): Promise<{ ana: string; bea
 
 test.afterAll(async ({ playwright }) => {
   const request = await playwright.request.newContext({ baseURL: `http://localhost:${Number(process.env.E2E_PORT) || 4391}` });
-  for (const key of made) await request.delete('/api/me/', { headers: { authorization: `Bearer ${key}` } });
+  for (const key of made.splice(0)) await request.delete('/api/me/', { headers: { authorization: `Bearer ${key}` } });
   await request.dispose();
 });
 
@@ -216,4 +216,133 @@ test('the link to the source has a name in the language of the page', async ({ p
     if (locale !== 'en') expect(label, locale).not.toBe(en.sourceLabel);
     expect(label, `${locale}: still names what the link shows`).toContain('Open Source');
   }
+});
+
+/** The real numbers, with enough facts that the pill in the top row has several to tell and the places have a screen of their own. */
+async function busyPulse(page: Page): Promise<void> {
+  await page.route('**/api/pulse/', async (route) => {
+    const real = (await (await route.fetch()).json()) as { entries: number; stand: Record<string, unknown> };
+    const places = [['DE', 9], ['ES', 6], ['FR', 4], ['IT', 2]];
+    await route.fulfill({ json: { ...real, entries: Math.max(real.entries, 40), stand: { ...real.stand, day: 3, twins: 2, countries: places.length, places } } });
+  });
+}
+
+for (const how of ['calm', 'reduced motion'] as const) {
+  test(`calm background stops the pill and the equalizer (${how})`, async ({ browser }) => {
+    const context = await browser.newContext({ locale: 'en-US', reducedMotion: how === 'calm' ? 'no-preference' : 'reduce' }), page = await context.newPage();
+    await busyPulse(page);
+    await page.clock.install();
+    await page.goto('/');
+    const fact = page.locator('.nowp-fact');
+    await expect(fact).toBeVisible();
+    await page.clock.pauseAt(new Date(Date.now() + 1000)); // from here on only the test moves time
+    if (how === 'calm') {
+      await page.getByRole('button', { name: en.calm }).click();
+      await expect(page.getByRole('button', { name: en.calm })).toHaveAttribute('aria-pressed', 'true');
+    }
+    const before = await fact.textContent();
+    await page.clock.fastForward(10_000); // the pill turns every 3.6 s
+    await expect(fact, 'the pill holds its fact').toHaveText(before ?? '');
+    const endless = await page.evaluate(() => document.getAnimations()
+      .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity)
+      .map((a) => `${(a as CSSAnimation).animationName} on ${((a.effect as KeyframeEffect).target as Element | null)?.parentElement?.className}`));
+    expect(endless, 'nothing moves without end').toEqual([]);
+    await context.close();
+  });
+}
+
+test('the places region is named with its number', async ({ page }) => {
+  await busyPulse(page);
+  for (const path of ['/', '/#/pulse']) {
+    await page.goto(path);
+    await expect(page.locator('.m-places'), path).toHaveAccessibleName(`4 ${en.state.inPlaces}`);
+    await expect(page.getByRole('region', { name: `4 ${en.state.inPlaces}` }), path).toHaveCount(1);
+  }
+});
+
+test('every navigation landmark in #/me holds a link', async ({ browser, request }) => {
+  const { ana } = await twins(request);
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
+  await page.goto(`/#/me?k=${ana}`);
+  await expect(page).toHaveURL(/#\/me$/);
+  await expect(page.locator('main h1').first()).toBeAttached();
+  const navs = await page.getByRole('navigation').all();
+  for (const nav of navs) expect(await nav.getByRole('link', { includeHidden: true }).count(), `${await nav.getAttribute('aria-label')} is no empty landmark`).toBeGreaterThan(0);
+  await context.close();
+});
+
+test('going back home puts focus on the heading', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('main h1')).toBeAttached();
+  await expect(page.locator('main h1'), 'opening the home page leaves focus where the browser puts it').not.toBeFocused();
+  await page.evaluate(() => { location.hash = '#/key'; });
+  await expect(page.locator('main h1')).toHaveText(en.keyTitle);
+  await page.locator('main').getByRole('link', { name: en.back, exact: true }).click();
+  await expect(page.locator('main h1'), 'Back says where it led').toBeFocused();
+  // The browser's own back button does the same.
+  await page.evaluate(() => { location.hash = '#/key'; });
+  await expect(page.locator('main h1')).toHaveText(en.keyTitle);
+  await page.goBack();
+  await expect(page.locator('main h1')).toBeFocused();
+  expect(await page.evaluate(() => scrollY), 'the heading takes focus without a jump').toBe(0);
+});
+
+test('a key press never takes the focus under the tab bar of a phone: the end of "My search" is reached with every control in view', async ({ browser, request }) => {
+  test.slow();
+  const tag = `Fo${Date.now() % 1e6}`;
+  const key = await post(request, { alias: 'Lonely', lang: 'en', consent: { adult: true, store: true }, self: { country: 'TV', age: 82 + (pairs++ % 9) }, claim: { country: 'NR', age: 71, link: { artists: [`${tag} One`, `${tag} Two`] } } });
+  for (const [width, height] of [[390, 800], [360, 640]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/#/me?k=${key}`);
+    await expect(page.locator('.tabs')).toBeVisible();
+    await page.waitForTimeout(800);
+    const covered: string[] = [];
+    // From the top to the last control of the footer. A control that is scrolled to still has to show above the bar.
+    for (let press = 0; press < 90; press += 1) {
+      await page.keyboard.press('Tab');
+      const hidden = await page.evaluate(() => {
+        const el = document.activeElement, bar = document.querySelector('.tabs')?.getBoundingClientRect();
+        if (!el || el === document.body || !bar || el.closest('.tabs')) return null;
+        const box = el.getBoundingClientRect();
+        return box.height > 0 && box.bottom > bar.top + 1 && box.top < bar.bottom ? `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 24)}" at ${Math.round(box.top)}-${Math.round(box.bottom)}, the bar from ${Math.round(bar.top)}` : null;
+      });
+      if (hidden) covered.push(hidden);
+    }
+    expect(covered, `${width}x${height}`).toEqual([]);
+    await context.close();
+  }
+});
+
+test('the date of our own row in the comparison of finders is readable: 4.5 to 1 at least', async ({ page }) => {
+  for (const path of ['/audio-twin-finders-compared/', '/de/audio-twin-finders-compared/']) {
+    await page.goto(path);
+    const ratio = await page.locator('.finders-table tr.us .seen').first().evaluate((el) => {
+      const channels = (css: string): number[] => (css.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+      const light = (css: string): number => { const [r = 0, g = 0, b = 0] = channels(css).map((c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      let ground: Element | null = el, back = 'rgba(0, 0, 0, 0)';
+      while (ground && /rgba\(.*, 0\)$/.test(back)) { back = getComputedStyle(ground).backgroundColor; ground = ground.parentElement; }
+      const [a, b] = [light(getComputedStyle(el).color), light(back)].sort((x, y) => y - x);
+      return ((a ?? 0) + 0.05) / ((b ?? 0) + 0.05);
+    });
+    expect(ratio, path).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('the language list changes the page when a language is chosen, not at every arrow key on the way to it', async ({ page }) => {
+  await page.goto('/');
+  const list = page.locator('footer #lang');
+  await list.focus();
+  // A browser that changes a closed list at every arrow key: the change arrives while the key is down.
+  await page.keyboard.down('ArrowDown');
+  await list.evaluate((select: HTMLSelectElement) => { select.value = 'it'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.keyboard.up('ArrowDown');
+  await page.waitForTimeout(800);
+  await expect(page, 'still the same page').toHaveURL(/localhost:\d+\/$/);
+  await expect(list, 'the list shows the language that was picked').toHaveValue('it');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/it\/$/);
+  // A pick with the pointer (or a touch) has no key to wait for.
+  await page.locator('footer #lang').selectOption('nl');
+  await expect(page).toHaveURL(/\/nl\/$/);
 });

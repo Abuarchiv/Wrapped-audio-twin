@@ -59,7 +59,13 @@ const SWARM: readonly (readonly [x: number, y: number, r: number])[] = [
 const SWARM_NARROW: typeof SWARM = [
   [0.05, 0.2, 20], [0.95, 0.15, 28], [0.03, 0.5, 14], [0.98, 0.46, 16], [0.08, 0.93, 24], [0.93, 0.9, 18], [0.3, 0.09, 12], [0.7, 0.07, 15],
 ];
-const swarmCells = ({ W, H }: Viewport, cx: number, cy: number, cs: number): Cell[] => (isMobile(W) ? SWARM_NARROW : SWARM).map(([x, y, r]) => ({ x: (x * W - cx) / cs, y: (y * H - cy) / cs, r: r / cs }));
+// Held sideways the top corners belong to the header, "Pause" and "Skip" (a bead under "Skip" read as a button with a ball on it), and the middle to the text.
+const SWARM_SIDEWAYS: typeof SWARM = [
+  [0.05, 0.42, 20], [0.95, 0.38, 28], [0.03, 0.6, 14], [0.98, 0.62, 16], [0.08, 0.93, 24], [0.93, 0.9, 18], [0.3, 0.08, 12], [0.45, 0.07, 15],
+];
+/** The height under which the stylesheet lays the match story out sideways (`max-height: 520px`). */
+const SIDEWAYS = 520;
+const swarmCells = ({ W, H }: Viewport, cx: number, cy: number, cs: number): Cell[] => (H <= SIDEWAYS ? SWARM_SIDEWAYS : isMobile(W) ? SWARM_NARROW : SWARM).map(([x, y, r]) => ({ x: (x * W - cx) / cs, y: (y * H - cy) / cs, r: r / cs }));
 
 export interface Shots extends Viewport {
   /** Narrow screens get their own composition. */
@@ -78,8 +84,28 @@ export function shots({ W, H }: Viewport): Shots {
 const shown = (story: Story, o: FieldTarget): FieldTarget => ({ cshow: 1, free: 1, ink: STORY_INK[story], ...o });
 
 // ---------- Home: told by scrolling. The mark first, then the state of the search, then the two as one ----------
-/** The first screen: the mark in its rings. */
-export const homeScene = (s: Shots): FieldTarget => shown('you', { ...s.hero, cells: MARK });
+/** Below this height the first screen's text (the hook, the drawing of the card, the buttons) reaches up to where the mark stands. */
+export const SHORT_HOME = 720;
+/**
+ * The first screen: the mark in its rings. On a short phone it keeps to the top and shrinks, so that the hook is not printed
+ * over it (the drawing of the card under the hook took the room that the mark had at 568 px).
+ */
+export const homeScene = (s: Shots, plateTop?: number): FieldTarget => {
+  const natural = { ...s.hero, ...(s.m && s.H < SHORT_HOME ? { cy: s.H * 0.2, cs: s.hero.cs * 0.65 } : {}) };
+  if (plateTop === undefined) return shown('you', { ...natural, cells: MARK });
+  // The label and the hook are as tall as the language makes them (five lines of German, three of English), and they stand at the bottom: the mark gets
+  // the room between the top row and the label, centred in it, and gives way where there is none (320 x 568 in German).
+  const room = plateTop - MARK_GAP - TOP_ROW;
+  if (room < MARK_MIN) return shown('you', { ...natural, cshow: 0, cells: MARK });
+  const cs = Math.min(natural.cs, room / (MARK_UP + MARK_DOWN));
+  return shown('you', { ...natural, cs, cy: TOP_ROW + (room - (MARK_UP + MARK_DOWN) * cs) / 2 + MARK_UP * cs, cells: MARK });
+};
+/** The mark's extent above and below its centre, in its own units (see MARK: the top bead and the lowest). */
+const MARK_UP = 172, MARK_DOWN = 166;
+/** The top row of the page (the way back, the count, the mark) is about this tall; the label sits this far under the mark. */
+const TOP_ROW = 58, MARK_GAP = 12;
+/** Under this much room the mark would be a speck: it is left out. */
+const MARK_MIN = 56;
 export type Moment = 'count' | 'pairs' | 'places' | 'artists' | 'genres' | 'typical';
 /**
  * One moment of the state of the search. Each has a look of its own, as each story of Wrapped has: heat in streaks,

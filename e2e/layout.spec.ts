@@ -279,9 +279,16 @@ test('a name of about twenty letters without a space stays inside the connected 
 test('the way back to a card in the phone header breaks into two balanced lines, not a long one and a stray word @phone', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
+  // The link has the room the live fact beside it leaves: alone it fits on one line, so the fact has to be there, and long.
+  // Which cards the server holds depends on the tests that ran before this one, so the numbers are given here.
+  await page.route('**/api/pulse/', async (route) => {
+    const real = (await (await route.fetch()).json()) as { entries: number; stand: Record<string, unknown> };
+    await route.fulfill({ json: { ...real, entries: 1020, stand: { ...real.stand, day: 1020 } } });
+  });
   await page.goto('/');
   const link = page.locator('.bar-link').first();
   await expect(link).toBeVisible();
+  await expect(page.locator('.nowp')).toBeVisible();
   const lines = await link.evaluate((el) => {
     const range = document.createRange();
     range.selectNodeContents(el);

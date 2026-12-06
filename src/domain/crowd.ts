@@ -14,7 +14,7 @@
 // otherwise (everybody lives in one country), the bound says so too.
 import { musicOf } from './people.ts';
 import type { StoredEntry } from './types.ts';
-import { bandOf, blend, candidateBar, km, M, MARGIN, MIN_U_PAIR, norm, placeU, prepare, PRIOR_U, sameOnCardNorm, score, strong, threshold, uniq } from './match.ts';
+import { bandOf, blend, candidateBar, km, M, MARGIN, MIN_U_PAIR, norm, placeU, prepare, PRIOR_U, sameOnCardNorm, samePerson, score, strong, threshold, uniq } from './match.ts';
 import type { Bands, Best, Query, Scan, Score, Stats } from './match.ts';
 
 const SELF_ARTIST = 0, SELF_GENRE = 1, SELF_SONG = 2, CLAIM_ARTIST = 3, CLAIM_GENRE = 4, CLAIM_SONG = 5, GIFT_TITLE = 6, GIFT_ARTIST = 7;
@@ -398,16 +398,19 @@ export class Crowd implements Scan {
 
     for (let i = 0; i < n; i++) {
       let d = constant + (bonus[i] as number) + (tab[code[i] as number] as number);
-      const sc = sCountry[i] as number;
-      if (country !== 0 && sc !== 0) d += sc === country ? wCountry[0] : wCountry[1];
+      // A place within 300 km says the country already, so then the country adds nothing (as in `score`).
+      let covered = false;
       if (place && bands) {
         const lat = sLat[i] as number;
         if (lat === lat) {
           let b = 3;
           if (Math.abs(place.lat - lat) <= FAR_LAT) { pb.lat = lat; pb.lon = sLon[i] as number; b = bandOf(km(pa, pb)); }
           d += wPlace[b] as number;
+          covered = b < 3;
         }
       }
+      const sc = sCountry[i] as number;
+      if (country !== 0 && sc !== 0) { if (sc !== country) d += wCountry[1]; else if (!covered) d += wCountry[0]; }
       const sa = sAge[i] as number;
       if (age >= 0 && sa >= 0) { const diff = Math.abs(age - sa); d += diff === 0 ? wAge[0] : diff === 1 ? wAge[1] : wAge[2]; }
       const ss = sSign[i] as number;
@@ -459,7 +462,8 @@ export class Crowd implements Scan {
     // Who else comes within the margin? Whoever is further behind cannot change `clear`.
     take(this.select(bound, best.r.bits - MARGIN, false));
     let second = -Infinity;
-    for (const [row, r] of scored) if (row !== best.row) second = Math.max(second, r.bits);
+    // Another person, as in `bestFor`: a second card of the best one is no rival of it.
+    for (const [row, r] of scored) if (row !== best.row && r.bits > second && !samePerson(best.row.e, row.e)) second = r.bits;
     const clear = best.r.bits - second >= MARGIN;
     return { best: { x: best.row.e, r: best.r }, second, valid: clear && strong(best.r, st.n), clear };
   }
@@ -526,9 +530,7 @@ export class Crowd implements Scan {
     const out: StoredEntry[] = [];
     const offer = threshold(size);
     for (let i = 0; i < n; i++) {
-      let d = 0;
-      const cc = cCountry[i] as number;
-      if (country !== 0 && cc !== 0) d += cc === country ? demo.country[0] : demo.country[1];
+      let d = 0, covered = false; // a place within 300 km says the country already (as in `score`)
       if (there) {
         const lat = cLat[i] as number;
         if (lat === lat) {
@@ -540,9 +542,12 @@ export class Crowd implements Scan {
             let bands = places.get(row.spot);
             if (!bands) places.set(row.spot, (bands = placeU({ lat, lon: row.cLon }, st)));
             d += lg(M.place[b] ?? M.place[3], bands[b] ?? bands[3]);
+            covered = true;
           }
         }
       }
+      const cc = cCountry[i] as number;
+      if (country !== 0 && cc !== 0) { if (cc !== country) d += demo.country[1]; else if (!covered) d += demo.country[0]; }
       const ca = cAge[i] as number;
       if (age >= 0 && ca >= 0) { const diff = ca - age; d += diff === 0 ? demo.age[0] : diff === 1 ? demo.age[1] : diff === -1 ? demo.age[2] : demo.age[3]; }
       const cs = cSign[i] as number;

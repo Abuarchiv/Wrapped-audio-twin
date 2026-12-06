@@ -186,7 +186,7 @@ export function Pulse() {
       </section>
     );
   }
-  if (!pulse) return <section className="flow solo" aria-busy="true"><p className="quiet loading"><span className="eq" aria-hidden="true"><i /><i /><i /></span></p></section>;
+  if (!pulse) return <section className="flow solo" aria-busy="true"><p className="quiet loading" role="status"><span className="eq" aria-hidden="true"><i /><i /><i /></span>{t.loading}</p></section>;
   return (
     <section className="pulse scrolly">
       <h1 className="sr" tabIndex={-1} ref={titleRef}>{t.state.title}</h1>

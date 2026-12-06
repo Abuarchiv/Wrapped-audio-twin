@@ -42,6 +42,18 @@ export function linkRows(link: Link, ownClaim: ClaimCard, t: Messages, locale: s
     : factRows({ ...ownClaim, place: ownClaim.place?.label ?? null }, link.myCard, t, locale);
 }
 
+/**
+ * One line before the evidence of a connection: how many of the clues it shows fit, how many differ, and which card
+ * describes which person. The clues that cannot be checked are not counted (the short way in asks nothing about the person), and
+ * without one that can there is no line.
+ */
+export function clueSummary(link: Link, ownClaim: ClaimCard, t: Messages, locale: string): string | null {
+  const rows = linkRows(link, ownClaim, t, locale).filter((row) => row.outcome !== 'unknown');
+  if (rows.length === 0) return null;
+  const differ = rows.filter((row) => row.outcome === 'disagree').length;
+  return `${t.clues.fit(rows.length - differ, rows.length, differ)} ${t.clues[link.kind]}`;
+}
+
 export const outcomeText = (t: Messages, outcome: Outcome): string => ({ agree: t.agree, near: t.near, disagree: t.disagree, unknown: t.unknownCheck })[outcome];
 
 /** 1: found, not yet decided by both. 2: both confirmed. 3: connected, the chat is open. */
@@ -54,6 +66,12 @@ export const twinWaiting = (status: Pick<MeResponse['status'], 'links' | 'candid
   status.links.filter((l) => l.me.confirm == null).length + (status.links.some((l) => l.connected) ? 0 : status.candidates?.length ?? 0);
 export const titleOf = (link: Link, t: Messages): string => (link.connected ? t.foundTitle : { mutual: t.mutualTitle, inbound: t.inboundTitle, outbound: t.outboundTitle }[link.kind]);
 export const introOf = (link: Link, t: Messages): string => (link.connected ? t.foundText : { mutual: t.mutualText, inbound: t.inboundText, outbound: t.outboundText }[link.kind]);
+/**
+ * What a person who said yes but is not open to be contacted yet is told. "You have both confirmed" is only true when the
+ * other side has: a possible twin who named the song is a yes from one side, and the card's owner has heard nothing. Nor does
+ * the chat open "as soon as the twin says yes" while this person is not open on their own side: both conditions are named.
+ */
+export const yesWithoutChatText = (link: Link, t: Messages): string => (link.them.confirm === 1 ? t.waitShare : t.waitYesFirst);
 
 /** The music two connected twins share: what their connection cards named, and what both put on their own card. */
 export interface Music { artists: string[]; song: Song | null; genre: string | null }

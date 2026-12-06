@@ -139,6 +139,8 @@ export interface Stand {
   countries: number;
   /** Country codes. */
   places: [string, number][];
+  /** Country codes the twin cards of the last three days name most, each from ten cards on (at most three). An answer cached before this existed has none. */
+  wanted: [string, number][];
   artists: [string, number][];
   genres: [string, number][];
   sign: Sign | null; listen: ListenTime | null;
@@ -151,14 +153,20 @@ export interface NewsResponse { added: number; inCountry: boolean; country: stri
  * How many stored cards describe a twin with the asked country, age (a year either way) and star sign. Nothing else.
  * `null`: fewer than three. One card or two are never told, so that no single card can be read from the answers.
  */
-export interface PeekResponse { count: number | null }
+/**
+ * The cards that describe a twin like the asker, from ten on: `scope` says which crowd was counted, the narrowest of ten or
+ * more: a star sign within three ages, any sign within six ages (`ages` is that band), or the country alone. `count: null`
+ * is the same answer for none and for a few.
+ */
+export type PeekScope = 'sign' | 'age' | 'country';
+export type PeekResponse = { count: null } | { count: number; scope: PeekScope; ages: [number, number] | null };
 export interface PulseResponse { entries: number; cells: PulseCell[]; mail: boolean; stand: Stand }
 /** Artists that at least five cards name, in one spelling, the most named first: what the form suggests while someone types. */
 export interface ArtistsResponse { artists: string[] }
 export interface CreateEntryResponse { token: string; mail: MailState }
 /** `people.hi`: people who said hi to this person and wait for an answer. `unread`: per pair, how many of the twin's messages this person has not read yet. */
 /** `rev`: the revision of the cards and verdicts that `entry` and `status` are from (-1: unknown). */
-export interface MeResponse { rev: number; entry: Entry; status: Status; mail: 'ok' | 'asked' | null; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
+export interface MeResponse { rev: number; entry: Entry; status: Status; mail: 'ok' | 'asked' | null; /** The person asked for the weekly note (it is sent only to a confirmed address). */ weekly: boolean; people: { visible: boolean; total: number; hi: number }; unread: Record<string, number>; chats: ChatSummary[] }
 /** What GET /api/me answers when the page names the `rev` it already has: everything but `entry` and `status`, which are the same. */
 export type MeUnchanged = Omit<MeResponse, 'entry' | 'status'> & { unchanged: true };
 /** One open chat in the message list: with a connected twin or with someone who said hi back. Newest message first. */
@@ -179,6 +187,7 @@ export interface ChatMessage { id: string; mine: boolean; body: string; at: numb
 export interface MessagesResponse { messages: ChatMessage[]; open: boolean }
 export interface UpdateEntryResponse { ok: true; mail: MailState }
 export interface EmailResponse { mail: MailState }
+export interface WeeklyResponse { weekly: boolean }
 export interface VerdictResponse { status: Status }
 /** `correct: false` means the typed artist was not the hidden one. */
 export interface CandidateResponse { correct: boolean; status: Status }

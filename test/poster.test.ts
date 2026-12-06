@@ -1,6 +1,8 @@
 // The story poster: what its text says (pure), and that text always fits its box.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { paintStory } from '../src/client/poster.ts';
+import type { Painter } from '../src/client/poster.ts';
 import { fitText } from '../src/client/poster-fit.ts';
 import type { Measure } from '../src/client/poster-fit.ts';
 import { hasClues, posterClues } from '../src/client/poster-text.ts';
@@ -110,4 +112,34 @@ test('story poster: the listening time is written the way Spotify’s card write
   const listens = (time: ClaimCard['listen']) => posterClues(claim({ listen: time }), MESSAGES.en, 'en').rows.find((row) => row.label === 'Usually listens')?.value;
   assert.deepEqual(['morning', 'afternoon', 'evening', 'latenight'].map((t) => listens(t as ClaimCard['listen'])), ['Morning', 'Afternoon', 'Early evening', 'Late night']);
   assert.equal(posterClues(claim({ place: { label: 'Leipzig, Germany, Germany', lat: null, lon: null } }), MESSAGES.en, 'en').rows[0]?.value, 'Leipzig, Germany');
+});
+
+test('story poster: a label that is longer than its half of the row shrinks instead of running into the label beside it (every language)', () => {
+  // Widths of the display face as measured in a browser: capitals set wide and spaced are about 0.85 em a letter, the tall voice of the values 0.39, the plain voice 0.6.
+  const wide = (style: { stretch: string }): number => ({ expanded: 0.85, 'extra-condensed': 0.39, 'extra-expanded': 0.8 })[style.stretch as 'expanded'] ?? 0.6;
+  // A card with few facts says them larger (the largest labels), and that is where a long label meets its neighbour first.
+  const fewer = { place: null, country: null };
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    const labels: { text: string; width: number; x: number; row: number }[] = [];
+    type Face = { stretch: string };
+    const measure = (style: Face) => (text: string, size: number): number => Array.from(text).length * size * wide(style);
+    const painter = {
+      g: new Proxy({}, { get: () => () => undefined, set: () => true }) as unknown as CanvasRenderingContext2D,
+      color: '#fff',
+      setFont: () => undefined,
+      measure,
+      fit: (text: string, style: Face, maxWidth: number, maxSize: number, minSize: number, maxLines: number) => fitText(text, measure(style), { maxWidth, maxSize, minSize, maxLines }),
+      paint: (fitted: { size: number; lines: string[] }, style: Face, _ink: string, x: number, y: number) => {
+        const text = fitted.lines.join(' ');
+        if (style.stretch === 'expanded') labels.push({ text, width: measure(style)(text, fitted.size), x, row: y });
+        return y;
+      },
+    };
+    paintStory(t, posterClues(claim(fewer), t, locale), painter as unknown as Painter);
+    assert.ok(labels.length >= 2, `${locale}: the labels of the figures are painted`);
+    // The two columns of a row start 40 px (the gap) after the half that the first one has: no label may need more than its half.
+    const half = Math.max(...labels.map((l) => l.x)) - Math.min(...labels.map((l) => l.x)) - 40;
+    for (const label of labels) assert.ok(label.width <= half, `${locale}: "${label.text}" is ${Math.round(label.width)} px wide in a column of ${half}`);
+  }
 });

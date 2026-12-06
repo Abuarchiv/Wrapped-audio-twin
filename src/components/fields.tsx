@@ -22,13 +22,16 @@ function ScanNote({ mark }: { mark: ScanMark | undefined }) {
   return mark === 'check' ? <span className="hint scan-note">{t.scanCheck}</span> : null;
 }
 
-export function FieldLabel({ text, optional }: { text: string; optional: boolean }) {
+/** `sr` is read after the visible words and not shown: for a label that alone does not name the field ("to"). */
+export function FieldLabel({ text, optional, sr }: { text: string; optional: boolean; sr?: string }) {
   const { t } = useSite();
-  return <>{text}{optional && <> <span className="opt">({t.optional})</span></>}</>;
+  return <>{text}{sr && <span className="sr"> – {sr}</span>}{optional && <> <span className="opt">({t.optional})</span></>}</>;
 }
 
 interface TextFieldProps extends FieldBinding {
   label: string;
+  /** Words only a screen reader hears after the label. */
+  srLabel?: string;
   optional?: boolean;
   wide?: boolean;
   hint?: string;
@@ -36,11 +39,11 @@ interface TextFieldProps extends FieldBinding {
   numeric?: boolean;
   input?: InputHTMLAttributes<HTMLInputElement>;
 }
-export function TextField({ path, value, onChange, mark, label, optional = true, wide = false, hint, numeric = false, input }: TextFieldProps) {
+export function TextField({ path, value, onChange, mark, label, srLabel, optional = true, wide = false, hint, numeric = false, input }: TextFieldProps) {
   const id = fieldId(path);
   return (
     <div className={wide ? 'field wide' : 'field'}>
-      <label htmlFor={id}><FieldLabel text={label} optional={optional} /></label>
+      <label htmlFor={id}><FieldLabel text={label} optional={optional} {...(srLabel ? { sr: srLabel } : {})} /></label>
       <input
         className={inputClass(mark)} id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)}
         autoComplete="off" aria-describedby={hint ? `${id}-h` : undefined} aria-invalid={mark === 'check' || undefined}
@@ -79,6 +82,8 @@ export function SelectField({ path, value, onChange, mark, label, options, optio
 
 interface ArtistFieldProps extends FieldBinding {
   label: string;
+  /** Words only a screen reader hears after the label. */
+  srLabel?: string;
   /** The artists the site's cards name often enough to suggest. */
   known: readonly string[];
   /** The save was refused because of this field. */
@@ -89,14 +94,14 @@ interface ArtistFieldProps extends FieldBinding {
  * cards use, takes the listed spelling over once the person leaves the field (capitals, accents, "the"), and offers the
  * listed artist a slip of a letter away. A name nobody listed stays as typed: the list only helps.
  */
-export function ArtistField({ path, value, onChange, label, known, invalid }: ArtistFieldProps) {
+export function ArtistField({ path, value, onChange, label, srLabel, known, invalid }: ArtistFieldProps) {
   const { t } = useSite();
   const id = fieldId(path);
   const options = useMemo(() => suggestArtists(known, value), [known, value]);
   const mean = useMemo(() => didYouMean(known, value), [known, value]);
   return (
     <div className="field wide">
-      <label htmlFor={id}><FieldLabel text={label} optional={false} /></label>
+      <label htmlFor={id}><FieldLabel text={label} optional={false} {...(srLabel ? { sr: srLabel } : {})} /></label>
       <input
         className="input" id={id} data-k={path} value={value} list={`${id}-l`} autoComplete="off" autoCapitalize="words" spellCheck={false}
         aria-invalid={invalid || undefined} aria-describedby={mean ? `${id}-h` : undefined}

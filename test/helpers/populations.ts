@@ -3,6 +3,7 @@
 import type { StoredEntry } from '../../src/domain/types.ts';
 import { normalizeEntry } from '../../src/server/entry.ts';
 import { pairKey } from '../../src/domain/match.ts';
+import { STRESS_PAIRS, STRESS_STRANGERS } from '../../src/domain/stress-figures.ts';
 
 let seed = 42;
 export const reseed = (n: number): void => { seed = n; };
@@ -33,15 +34,15 @@ export function population({ niche, slips = false }: { niche: boolean; slips?: b
   // With `slips` the connection card is the whole card: the count of shared artists and the song as well.
   const more = (): object => (slips ? { shared: int(3, 50), song: { title: `Song ${int(1, 400)}`, artist: pick(POP) } } : {});
   const withMore = (card: object, extra: object): object => ({ ...card, link: { ...(card as { link: object }).link, ...extra } });
-  // 1400 people whose twin has not signed up: their Wrapped describes a person who is not here.
-  for (let i = 0; i < 1400; i++) {
+  // People whose twin has not signed up: their Wrapped describes a person who is not here.
+  for (let i = 0; i < STRESS_STRANGERS; i++) {
     const self = { ...person(), artists: [pick(POP), pick(POP), pick(POP)], genres: ['pop'] };
     const ghost = person();
     list.push(make(`solo${i}`, self, withMore(cardOf(ghost, sharedArtists()), more())));
   }
-  // 50 real, mutual pairs.
+  // Real, mutual pairs.
   const pairs = new Set<string>();
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < STRESS_PAIRS; i++) {
     const shared = sharedArtists(), extra = more();
     const a = { ...person(), artists: [...shared, pick(POP)], genres: ['pop'] };
     const b = { ...person(), artists: [...shared, pick(POP)], genres: ['pop'] };
@@ -100,7 +101,9 @@ export function oneWayPopulation(own: Own): { list: StoredEntry[]; pairs: Set<st
 // search that leaves out far-off cards is most tempted to leave out this one, though it describes B.
 export function oneWayOfferPopulation({ whole = false }: { whole?: boolean } = {}): { list: StoredEntry[]; pairs: Set<string> } {
   const list: StoredEntry[] = [];
-  const gift = (): object => ({ title: `Song ${int(1, 400)}`, artist: pick(POP) });
+  // The song Wrapped gifted is "selected from your Twin's top tracks": with `whole`, B's own top songs hold it (see below).
+  let lastGift = { title: '', artist: '' };
+  const gift = (): object => (lastGift = { title: `Song ${int(1, 400)}`, artist: pick(POP) });
   // With `whole`, the card does not say when its person listens (a field Wrapped shows only some of the time).
   const claimOf = (about: Person, artists: string[], link: object = {}, noListen = false): object => ({ ...withLink(cardOf(about, artists), link), ...(noListen ? { listen: null } : {}), gift: gift() });
   // A connection card names two different artists; B's own card is typed in full.
@@ -116,7 +119,9 @@ export function oneWayOfferPopulation({ whole = false }: { whole?: boolean } = {
     while (a.country === b.country) a = person();
     list.push(
       make(`oa${i}`, { ...a, artists: [pick(POP)], genres: ['pop'] }, claimOf(b, [pick(NICHE), pick(POP)], whole1(), whole)),
-      make(`ob${i}`, b, claimOf(person(), two(), whole1())),
+      // A city and its country count once, so in the dense world (six cities hold everybody) a person's basics alone stay short of the
+      // bar of a card that is another one; the gifted song among their own top songs is what a real one-way twin has beyond them.
+      make(`ob${i}`, whole ? { ...b, songs: [`${lastGift.title} - ${lastGift.artist}`] } : b, claimOf(person(), two(), whole1())),
     );
     pairs.add(pairKey(`oa${i}`, `ob${i}`));
   }

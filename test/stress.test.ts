@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import { buildStats, pairKey, statusFor } from '../src/domain/match.ts';
 import type { Status, StoredEntry } from '../src/domain/types.ts';
 import { crowd, REALISTIC } from './helpers/crowd.ts';
+import { STRANGER_TRIES, strangerTries } from '../src/domain/stress-figures.ts';
 import { oneWayOfferPopulation, oneWayPopulation, population, quickPopulation, rnd } from './helpers/populations.ts';
 import type { Own } from './helpers/populations.ts';
 
-function measure(opts: { niche: boolean; slips?: boolean }): { recall: number; wrong: number } {
+function measure(opts: { niche: boolean; slips?: boolean }): { recall: number; wrong: number; tries: number } {
   const { list, pairs } = population(opts);
   const st = buildStats(list);
   const found = new Set<string>(), wrong = new Set<string>();
@@ -16,13 +17,16 @@ function measure(opts: { niche: boolean; slips?: boolean }): { recall: number; w
     if (opts.slips && u.id.startsWith('solo') && i % 8) continue;
     for (const l of statusFor(u, list, new Map(), st).links) (pairs.has(l.pair) ? found : wrong).add(l.pair);
   }
-  return { recall: found.size / pairs.size, wrong: wrong.size };
+  return { recall: found.size / pairs.size, wrong: wrong.size, tries: strangerTries(list.length, pairs.size) };
 }
 
 test('dense population, only popular artists: no false match', () => {
   const r = measure({ niche: false });
-  console.log(`  popular: ${Math.round(r.recall * 100)} % of the real pairs found, ${r.wrong} false connections`);
+  console.log(`  popular: ${Math.round(r.recall * 100)} % of the real pairs found, ${r.wrong} false connections in ${r.tries} pairs of strangers`);
   assert.equal(r.wrong, 0);
+  // This is the run that looks at every person, so every pair of strangers in it was a try. The home page and the match guide
+  // say "no false connection in N tries" with this N: it has to be the number this run really covered.
+  assert.equal(r.tries, STRANGER_TRIES, 'the sentence on the site names the pairs of strangers this run looked at');
 });
 
 test('dense population, popular artists, whole connection card, two own details typed wrong on each card: no false match', () => {

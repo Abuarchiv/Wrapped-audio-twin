@@ -43,7 +43,7 @@ export default function App({ Component, pageProps }: AppProps<{ slug?: unknown 
   const { slug } = pageProps;
   return (
     <ErrorBoundary>
-      <Shell locale={locale} home={router.pathname === '/'} slug={isGuideSlug(slug) || isSearchGuideSlug(slug) || isLegalSlug(slug) ? slug : ''}>
+      <Shell locale={locale} home={router.pathname === '/' || router.pathname === '/you'} slug={isGuideSlug(slug) || isSearchGuideSlug(slug) || isLegalSlug(slug) ? slug : ''}>
         <Component {...pageProps} />
       </Shell>
     </ErrorBoundary>

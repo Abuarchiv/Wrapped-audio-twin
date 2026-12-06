@@ -455,9 +455,6 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 /* The footer always sits at the bottom, on short pages too. Nothing a scene animates may widen the page: a phone would zoom out to fit it and push the header off the screen. */
 main { min-height: calc(100svh - 3.4rem); overflow-x: clip; }
 main[data-view='story'] { min-height: 100svh; }
-/* The guide links form a quiet row of their own above the usual footer line, under the guides only (the home page and the app's views do not list them). */
-.legal-guides { display: flex; flex: 0 0 100%; flex-wrap: wrap; justify-content: inherit; gap: 0 clamp(0.8rem, 3.6vw, 1.6rem); order: -1; font-size: 0.92em; }
-.legal-guides a { padding-block: 0.3rem; }
 .flow.solo > .row { margin-top: 1.5rem; }
 .legal a { display: inline-flex; align-items: center; padding-block: 0.6rem; color: var(--dim); text-underline-offset: 0.2em; }
 /* Every footer link is a 44 px target. On the home page the pill stays as low as before: the targets reach out of it. */
@@ -1148,7 +1145,7 @@ body:has(.feed) .bar::before { content: ''; position: absolute; inset: 0 0 -1.2r
 /* At the end of the page the footer pill hangs into the last screen: the action stays above it. */
 .finale > .moment.frame { padding-bottom: 4.2rem; }
 /* A short screen has room for the line and the action, not for more. */
-@media (max-height: 700px) { .finale .sub, .finale .ramp { display: none; } }
+@media (max-height: 700px) { .finale .sub { display: none; } }
 
 /* The state of the search as a view of its own: the same moments, then the way on. */
 .pulse > .row { justify-content: center; padding: 0 1.25rem 1.2rem; }
@@ -1368,7 +1365,6 @@ html[data-app] body::after {
 .live b { color: var(--story); font-weight: 700; }
 .live:empty { display: none; }
 .guide .live { color: var(--dim); text-shadow: none; }
-.m-wanted .bars i { background: linear-gradient(90deg, #b4544b, var(--coral) 55%, #ffd5d0); }
 /* The invitation on the home page: not a moment, a quiet closing block under the last screen. */
 .home-share { position: relative; display: grid; justify-items: center; gap: 1rem; padding: 5rem var(--gut) 3rem; text-align: center; }
 .home-share .say { max-width: 14em; text-shadow: var(--halo-text); }
@@ -1390,8 +1386,6 @@ html[data-app] body::after {
 /* The same for a tick box: its words (the weekly note, a yes in advance) wrap inside the sheet instead of running out of it. */
 .check { grid-template-columns: auto minmax(0, 1fr); }
 .check span { overflow-wrap: anywhere; }
-/* The footer is one line that does not wrap; a guide's name longer than the screen ("Audio Twin görünmüyor mu?" at 200 % text) widened the whole page by a pixel. */
-.legal-guides a { white-space: normal; overflow-wrap: anywhere; }
 .bars b, .guide a { overflow-wrap: anywhere; }
 .bars li { grid-template-columns: minmax(0, 1fr) auto; }
 /* The top row is fixed and as tall as its text (about 3.95rem): when the first screen is taller than the window, as at 200 % text, its first line must start below

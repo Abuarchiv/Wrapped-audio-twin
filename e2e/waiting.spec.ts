@@ -178,3 +178,19 @@ test.describe('a twin waits for the answer', () => {
     expect(returning, 'the answer sits where it sat on the first visit').toBe(first);
   });
 });
+
+test('in "my search" the row of new cards is left out while every card is new: it would repeat the row of all cards', async ({ page, request }) => {
+  const mine = await fastCard(request, 'AllNew', 'NZ');
+  let day = 12;
+  await page.route('**/api/pulse/', async (route) => {
+    const real = (await (await route.fetch()).json()) as { stand: Record<string, unknown> };
+    await route.fulfill({ json: { ...real, entries: 12, stand: { ...real.stand, day } } });
+  });
+  await page.goto(`/#/me?k=${mine}`);
+  const glance = page.locator('[data-pulse-glance]');
+  await expect(glance.locator('.k', { hasText: en.state.rowCards })).toBeVisible();
+  await expect(glance.locator('.k', { hasText: en.state.rowNew })).toHaveCount(0);
+  day = 5;
+  await page.reload();
+  await expect(glance.locator('.k', { hasText: en.state.rowNew })).toBeVisible();
+});

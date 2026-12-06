@@ -65,7 +65,7 @@ export function PulseGlance() {
   const rows: [string, string][] = [];
   if (pulse && stand && pulse.entries >= 2) {
     rows.push([t.state.rowCards, number.format(pulse.entries)]);
-    if (stand.day > 0) rows.push([t.state.rowNew, number.format(stand.day)]);
+    if (stand.day > 0 && stand.day < pulse.entries) rows.push([t.state.rowNew, number.format(stand.day)]); // not the same number twice, as in the top row
     // Also at nought: "no pair yet" is the honest answer, and a number that hides until it is good news looks like a broken counter.
     rows.push([t.state.rowPairs, number.format(stand.twins)]);
     if (top) rows.push([t.state.rowTop, regionName(top[0], locale)]);
@@ -110,7 +110,7 @@ export function StandMoments() {
         )}
       </Moment>
       {stand.twins > 0 && (
-        <Moment story="match" scene={(s) => momentScene(s, 'pairs')} className="m-pairs">
+        <Moment story="match" scene={(s) => momentScene(s, 'pairs')} className="m-pairs" carry>
           {(seen) => (
             <>
               <CountUp to={stand.twins} locale={locale} run={seen} onDone={() => stage.field.beat(1.3)} />

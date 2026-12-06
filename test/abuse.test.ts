@@ -744,10 +744,11 @@ test('the both-artists question counts the same tries: five an hour per card, te
   const s = await startApi();
   try {
     // Xavi's card is offered to every card that says what Una's says. Una's cards name no connection artist, so they are
-    // shown none and asked for both.
+    // shown none and asked for both. The join date is a fifth fact that agrees: with four, his card is no longer offered once
+    // several cards say the same about their owner.
     await s.call('POST', '/api/entries', { alias: 'Xavi', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'FR', age: 44 },
-      claim: { country: 'DE', place: { label: 'Leipzig', lat: 51.34, lon: 12.37 }, age: 29, sign: 'pisces', listen: 'evening', link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7 } } });
-    const una = { alias: 'Una', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'DE', place: { label: 'Leipzig', lat: 51.34, lon: 12.37 }, age: 29, sign: 'pisces', listen: 'evening' }, claim: { country: 'FR', age: 50 } };
+      claim: { country: 'DE', place: { label: 'Leipzig', lat: 51.34, lon: 12.37 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 3 }, link: { artists: ['Paper Orbit', 'Neon Heron'], shared: 7 } } });
+    const una = { alias: 'Una', contact: '', lang: 'en', consent: { adult: true, store: true }, self: { country: 'DE', place: { label: 'Leipzig', lat: 51.34, lon: 12.37 }, age: 29, sign: 'pisces', listen: 'evening', joined: { y: 2016, m: 3 } }, claim: { country: 'FR', age: 50 } };
     const offered = async (): Promise<{ token: string; pair: string }> => {
       const token = (await s.call<CreateEntryResponse>('POST', '/api/entries', una)).json.token;
       const [c] = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json.status.candidates;

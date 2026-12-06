@@ -49,7 +49,7 @@ export function postFor(t: ShareTexts, locale: Locale, claim: PosterClaim | null
   // Blanks collapse, but a no-break space stays: French writes one before "?" and ":" (#106) and a post must keep it.
   const build = (): string => `${t.shareWanted} ${items.join(' · ')} ${t.shareAsk}`.replace(/[^\S\u00a0\u202f]+/g, ' ');
   while (items.length > 0 && [...build()].length > MAX_TEXT) items.pop();
-  return { text: build(), url: recognitionLink(clues) };
+  return { text: build(), url: recognitionLink(clues, locale) };
 }
 
 /**
@@ -64,7 +64,7 @@ export function findersText(t: FinderTexts, locale: Locale, claim: PosterClaim |
   const { rows, hop } = clueRows(clues, t, locale);
   const lines = rows.map((row) => fact(row, locale));
   if (hop) lines.push(`${hop} …`);
-  return [t.findersOpen, ...lines, `${t.shareAsk} ${recognitionLink(clues)}`].join('\n');
+  return [t.findersOpen, ...lines, `${t.shareAsk} ${recognitionLink(clues, locale)}`].join('\n');
 }
 
 /** Percent-encoded, spaces as %20: the share addresses of chat apps do not all read the "+" of a form. */
@@ -78,4 +78,13 @@ export function networkUrl(network: Network, { text, url }: Post): string {
     case 'reddit': return `https://www.reddit.com/submit?${query({ url, title: text })}`;
     case 'x': return xIntent(text, url);
   }
+}
+
+/**
+ * The plain invitation as links to the four networks, before there is a card: the reader's own words, the public address,
+ * and nothing else (no key, no clue of a card, no query string that could count who came from where).
+ */
+export function invitationLinks(t: ShareTexts, locale: Locale): { network: Network; name: string; href: string; post: Post }[] {
+  const post = postFor(t, locale, null);
+  return NETWORKS.map((network) => ({ network, name: NETWORK_NAMES[network], href: networkUrl(network, post), post }));
 }

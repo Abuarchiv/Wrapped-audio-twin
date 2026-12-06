@@ -75,31 +75,32 @@ function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit
   const [typing, setTyping] = useState(!known);
   const [noArmed, setNoArmed] = useState(false);
   const [status, setStatus] = useState('');
+  // Once the tries are used up, "That's me" waits: another tap is refused too, and "That's not me" is no try, so it stays.
+  const [limited, setLimited] = useState(false);
   const inputId = `cand-${candidate.pair}`;
   const rows = factRows(
     { ...candidate.card, link: { artists: [], shared: null, genre: null, song: null }, gift: { title: null, artist: null, plays: null } },
     candidate.checks, t, locale,
   );
 
-  const run = (call: () => Promise<{ correct: boolean; status: Status }>, onDone: (correct: boolean) => void): void => {
+  const run = (call: () => Promise<{ correct: boolean; status: Status }>, onDone: (correct: boolean) => void, isTry = false): void => {
     setBusy(true);
     setStatus('');
     call().then((res) => { onDone(res.correct); onStatus(res.status); }, (err: unknown) => {
       if (err instanceof ApiError && (err.status === 404 || err.status === 401)) onGone();
-      else setStatus(err instanceof ApiError && err.code === 'rate_limited' ? t.candLimit : errorText(err, t));
+      else if (err instanceof ApiError && err.code === 'rate_limited') { setStatus(t.candLimit); if (isTry) setLimited(true); }
+      else setStatus(errorText(err, t));
     }).finally(() => setBusy(false));
   };
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     if (!answer.trim() || (both && !second.trim())) return;
     const sent = both ? `${answer.trim()}\n${second.trim()}` : answer.trim();
-    run(() => api.answerCandidate(candidate.pair, sent), (correct) => { if (!correct) { setStatus(song ? t.candSongWrong : both ? t.candPairWrong : t.candWrong); setTyping(true); } });
+    run(() => api.answerCandidate(candidate.pair, sent), (correct) => { if (!correct) { setStatus(song ? t.candSongWrong : both ? t.candPairWrong : t.candWrong); setTyping(true); } }, true);
   };
   return (
     <article className="link-card" aria-label={song ? t.candOneTitle : t.candTitle}>
-      {/* Only the viewer's own facts the card agrees with: with none, there is nothing to show, and the question carries it. */}
-      {rows.length > 0 && <p className="quiet">{t.candEcho}</p>}
-      {rows.length > 0 && <FactList rows={rows} />}
+      {/* The question comes before the evidence, as on a connection: with the rows above it, the field sat two screens down on a phone. */}
       <form className="notify" noValidate onSubmit={submit}>
         <p className="quiet">{song ? t.candSongAsk : both ? t.candPairAsk : typing ? t.candAsk(candidate.artist) : t.candOwnAsk(candidate.artist, known)}</p>
         <div className="row">
@@ -107,12 +108,15 @@ function CandidateCard({ candidate, busy, setBusy, onStatus, onGone, own }: Omit
           {typing && <input className="input" id={inputId} type="text" autoComplete="off" maxLength={120} placeholder={song ? t.candSongLabel : both ? t.candPairLabel(1) : t.candLabel} value={answer} disabled={busy} onChange={(e) => setAnswer(e.target.value)} />}
           {both && <label className="sr" htmlFor={`${inputId}-2`}>{t.candPairLabel(2)}</label>}
           {both && <input className="input" id={`${inputId}-2`} type="text" autoComplete="off" maxLength={120} placeholder={t.candPairLabel(2)} value={second} disabled={busy} onChange={(e) => setSecond(e.target.value)} />}
-          <button type="submit" className="btn" data-cand-yes disabled={busy || !answer.trim() || (both && !second.trim())}>{t.candYes}</button>
+          <button type="submit" className="btn" data-cand-yes disabled={busy || limited || !answer.trim() || (both && !second.trim())}>{t.candYes}</button>
           {/* Saying no is final, so it takes a second click. */}
           <button type="button" className="btn-line btn-danger" data-cand-no disabled={busy} onClick={() => (noArmed ? run(() => api.rejectCandidate(candidate.pair), () => undefined) : setNoArmed(true))}>{noArmed ? t.noSure : t.no}</button>
         </div>
       </form>
       <p className="status-live" role="status" aria-live="polite">{status}</p>
+      {/* Only the viewer's own facts the card agrees with: with none, there is nothing to show, and the question carries it. */}
+      {rows.length > 0 && <p className="quiet">{t.candEcho}</p>}
+      {rows.length > 0 && <FactList rows={rows} />}
     </article>
   );
 }

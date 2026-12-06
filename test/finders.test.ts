@@ -66,8 +66,12 @@ test('comparison: no judgement words about other sites, in any column or languag
 test('comparison: cells carry what the sites print, including both halves of a statement', () => {
   const row = (host: string, locale: (typeof LOCALES)[number] = 'en'): string[] => cells(FINDERS.find((f) => f.host === host)!, locale);
   const col = { languages: 0, people: 1, shots: 2, consent: 3, ads: 4, age: 5, count: 6 };
-  // audiotwinapp.com and audiotwinned.com: privacy and terms pages say 16 and over, with contact exchange limited to 18 and over.
-  for (const host of ['audiotwinapp.com', 'audiotwinned.com']) assert.equal(row(host)[col.age], '16; contact exchange from 18', host);
+  // audiotwinned.com and findmyaudiotwin.app: privacy and terms pages say 16 and over, with contact exchange limited to 18 and over.
+  for (const host of ['audiotwinned.com', 'findmyaudiotwin.app']) assert.equal(row(host)[col.age], '16; contact exchange from 18', host);
+  // audiotwinapp.com: its terms ("you're 18 or older") and privacy page ("aged 18 and over") raised it from 16 on 5 December; no page of it says 16.
+  assert.equal(row('audiotwinapp.com')[col.age], '18');
+  // audio-twins.app: its terms say 13 and over, and limit only the optional list of close listeners to 18 and over.
+  assert.equal(row('audio-twins.app')[col.age], '13; its Closest listeners list from 18');
   // spotifytwin.fly.dev: its Terms of Use say "at least 13 years old".
   assert.equal(row('spotifytwin.fly.dev')[col.age], '13');
   // findyouraudiotwin.com: the box to tick on its form reads "I'm 18 or older", and the email on it is marked optional.
@@ -91,7 +95,31 @@ test('comparison: cells carry what the sites print, including both halves of a s
 test('comparison: a site is "not stated" on age only after a page that could say it was read', () => {
   // The age of every row with a stated age came from a page; where it is "not stated", the privacy page, the FAQ and the about page were read.
   const unstated = FINDERS.filter((f) => f.age === 'notStated').map((f) => f.host);
-  assert.deepEqual(unstated, ['audiotwins.com'], 're-read its pages (and add the new row here) before another site is "not stated" on age');
+  assert.deepEqual(unstated, ['audiotwin.net', 'audiotwins.com'], 're-read its pages (and add the new row here) before another site is "not stated" on age');
+});
+
+test('comparison: the finders other sites and the press name are in the table, each with what its own pages say', () => {
+  const hosts = FINDERS.map((f) => f.host);
+  for (const host of ['wheresmytwin.com', 'findaudiotwin.co', 'audio-twins.app', 'audio-twin.app', 'twin-finder.com', 'findmyaudiotwin.app', 'youraudiotwin.com', 'audiotwins.app', 'audiotwin.net']) assert.ok(hosts.includes(host), host);
+  const row = (host: string, locale: (typeof LOCALES)[number] = 'en'): string[] => cells(FINDERS.find((f) => f.host === host)!, locale);
+  const col = { languages: 0, people: 1, shots: 2, consent: 3, ads: 4, age: 5, count: 6 };
+  // The number of twins found, where a site states one, sits beside its count and says what the site counts.
+  assert.equal(row('wheresmytwin.com')[col.count], '51,057 people searching; 3 twins found');
+  assert.equal(row('audiotwinapp.com')[col.count], '460,895 people searching; 34 twins on each other’s cards');
+  assert.equal(row('spotifytwin.fly.dev')[col.count], '17,447 people searching; 3 matches made, 10 more likely pairs yet to confirm');
+  assert.equal(row('audiotwin.co')[col.count], '521,306 people searching; 7,810 pairs matched');
+  assert.equal(row('audiotwins.app')[col.count], '3,596,695+ people searching; 85,168+ pairs matched');
+  assert.equal(row('twin-finder.com')[col.count], '1,582 people searching; 1,633 twins found');
+  assert.deepEqual(FINDERS.filter((f) => f.found).map((f) => f.host), ['audiotwin.co', 'audiotwinapp.com', 'audiotwins.app', 'spotifytwin.fly.dev', 'twin-finder.com', 'wheresmytwin.com'], 'no found number for a site whose pages state none');
+  // A number the site itself calls an illustration is printed with that word.
+  assert.match(row('audiotwin.net')[col.count]!, /projected community activity.*illustration, not a tally/);
+  // A page that does not say where screenshots are read says nothing about it; it is not turned into "typed form".
+  assert.equal(row('audiotwins.app')[col.shots], 'Not stated');
+  assert.equal(row('twin-finder.com')[col.shots], 'Uploaded and read on a server');
+  assert.match(row('twin-finder.com')[col.consent]!, /Instagram name opens for whoever unlocks you/);
+  // audiotwinapp.com's privacy page says a labelled partner box MAY be shown; its home page says "no ads". The cell says what the privacy page says, in every language.
+  const may: Record<(typeof LOCALES)[number], RegExp> = { en: /may be shown/, de: /kann gezeigt werden/, es: /puede mostrarse/, pt: /pode ser exibida/, fr: /peut s’afficher/, it: /può essere mostrato/, nl: /kan getoond worden/, pl: /może się pokazać/, tr: /gösterilebilir/ };
+  for (const locale of LOCALES) assert.match(row('audiotwinapp.com', locale)[col.ads]!, may[locale], `${locale}: a box that may be shown is not a box that is shown`);
 });
 
 test('comparison: no judgement words in any language, and the same claims everywhere', () => {
@@ -204,7 +232,7 @@ test('safety guide: every place in the code it names exists, and the same places
 // number in it comes from the code: a file that moves, a number that changes or a rule that loosens turns this red.
 test('safety guide: the self-check names files that exist, the header the site sends, and the numbers the code keeps', async () => {
   const exists = (file: string): boolean => existsSync(new URL(`../${file}`, import.meta.url));
-  const section = (locale: (typeof LOCALES)[number]): string => guidePage(locale, 'is-audio-twin-finder-safe').html.split('<h2>').at(-1)!;
+  const section = (locale: (typeof LOCALES)[number]): string => guidePage(locale, 'is-audio-twin-finder-safe').html.split('<h2>').at(-1)!.split('<aside class="invite" data-share-end')[0]!; // the share block that ends every guide is not part of it
   const scan = source('src/client/scan.ts'), api = source('src/server/api.ts'), store = source('src/server/store.ts');
   const csp = securityHeaders(false).find((h) => h.key === 'content-security-policy')!.value.split('; ');
   // The tab of the network view as Chrome, Edge and Firefox name it in each language (devtools-frontend and firefox-l10n, read 2026-12-05).

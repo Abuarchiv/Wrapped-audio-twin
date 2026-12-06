@@ -58,13 +58,26 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
   await page.goBack();
 
   // The card says nothing about the person: it asks for one detail, right here, in the order that adds the most certainty. The same
-  // component asks after saving (`Surer`), so nobody is asked twice or in two wordings.
+  // component asks after saving (`Surer`), so nobody is asked twice or in two wordings. The twin's star sign comes first (the card has
+  // the twin's age): with it the link and the poster say enough for the twin to recognise themselves, and the page says that.
   const ask = page.locator('[data-surer]');
   await expect(ask).toHaveCount(1);
-  await expect(ask).toHaveAttribute('data-surer', 'country');
-  await expect(ask).toContainText(en.sr.country);
+  await expect(ask).toHaveAttribute('data-surer', 'twinSign');
+  await expect(ask).toContainText(en.sr.twinSign);
+  await expect(ask.locator('[data-surer-why]')).toHaveText(en.sr.recognise);
   expect(await top(page, '[data-surer]'), 'the ask comes before the card to post').toBeLessThan(await top(page, '.panel.share'));
+  await ask.locator('select').selectOption('leo');
+  await ask.locator('button[type=submit]').click();
+  await expect(ask).toHaveAttribute('data-surer', 'country');
+  await expect(ask.locator('[data-surer-why]'), 'the reason is for the two the poster shows').toHaveCount(0);
   await ask.locator('select').selectOption('FI');
+  await ask.locator('button[type=submit]').click();
+  // The person's own city comes next: it is compared with the city on the twin's card.
+  await expect(ask).toHaveAttribute('data-surer', 'place');
+  await ask.locator('input').fill('Helsin');
+  const city = page.locator('#surer-cities option[value^="Helsinki" i]').first();
+  await city.waitFor({ state: 'attached' });
+  await ask.locator('input').fill((await city.getAttribute('value')) ?? '');
   await ask.locator('button[type=submit]').click();
   await expect(ask).toHaveAttribute('data-surer', 'age');
   await ask.locator('input').fill('17');
@@ -72,10 +85,10 @@ test('waiting is worth coming back to: what is new, the honest odds, the next mi
   await expect(ask.locator('.error')).toHaveText(en.errRange(en.myAge, 18, 110));
   await ask.locator('input').fill('34');
   await ask.locator('button[type=submit]').click();
-  await expect(ask).toHaveAttribute('data-surer', 'twinJoined');
+  await expect(ask).toHaveAttribute('data-surer', 'sign');
   // What was saved is on the card, the rest of it untouched.
-  const saved = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { country: string; link: { artists: string[] } } } };
-  expect([saved.entry.self.country, saved.entry.self.age, saved.entry.claim.country, saved.entry.claim.link.artists]).toEqual(['FI', 34, 'FI', ['Waiting One', 'Waiting Two']]);
+  const saved = (await (await request.get('/api/me/', { headers: { authorization: `Bearer ${mine}` } })).json()) as { entry: { self: { country: string; age: number }; claim: { country: string; sign: string; link: { artists: string[] } } } };
+  expect([saved.entry.self.country, saved.entry.self.age, saved.entry.claim.country, saved.entry.claim.sign, saved.entry.claim.link.artists]).toEqual(['FI', 34, 'FI', 'leo', ['Waiting One', 'Waiting Two']]);
 
   // The same page a minute later is the same visit: the news does not vanish with a reload.
   await page.reload();
@@ -145,6 +158,8 @@ test.describe('a twin waits for the answer', () => {
       const yes = p.locator('[data-cand-yes]').first();
       await expect(yes).toBeVisible();
       await p.waitForTimeout(1500); // the news arrives meanwhile: it must not push the question down once it does
+      // Positions are compared to a fraction of a pixel: what is still rising into place (slow without a graphics card) is not where it will stand.
+      await p.evaluate(() => Promise.race([Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)), new Promise((done) => setTimeout(done, 4000))]));
       return (await yes.boundingBox())?.y ?? Number.NaN;
     };
     // A first visit on another device: nothing to be new since.
@@ -157,7 +172,8 @@ test.describe('a twin waits for the answer', () => {
     const returning = await answerAt(page);
     const news = (await (await asked).json()) as { added: number };
     expect(news.added, 'there is news to tell, and it is not told above the question').toBeGreaterThan(0);
-    await expect(page.locator('.me-head .lede'), 'while a possible twin waits, the heading is the question and no news line sits above it').toHaveCount(0);
+    // The line is always in the page (a live region that is there before it says anything is what gets read out); here it stays empty.
+    await expect(page.locator('.me-head .lede'), 'while a possible twin waits, the heading is the question and no news line sits above it').toHaveText('');
     expect(returning, 'the answer sits where it sat on the first visit').toBe(first);
   });
 });

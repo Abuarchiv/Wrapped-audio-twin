@@ -252,7 +252,7 @@ test('Store: a change of the in-memory cards is always followed by moving the re
   const lines = source.split('\n');
   const writes = lines.map((text, i) => ({ text, i })).filter(({ text }) => /^\s+change\(/.test(text));
   assert.ok(writes.length >= 4, 'the writes were found');
-  for (const { text, i } of writes) assert.match(lines[i + 1] ?? '', /await bump\(\)/, `after "${text.trim()}" (line ${i + 1}) comes bump()`);
+  for (const { text, i } of writes) assert.match(lines[i + 1] ?? '', /await bump\(/, `after "${text.trim()}" (line ${i + 1}) comes bump()`);
 });
 
 test(`Store (${backend}): a yes in advance carries its mark to other instances, a yes by hand replaces it`, async () => {
@@ -339,6 +339,8 @@ test(`Store (${backend}): the purge removes what is left of a card that is gone,
     const lost = `${gone}:${kept}`, live = `${kept}:${third}`;
     await raw.all("INSERT INTO mail VALUES (?, 'gone@example.org', ?, 1, 0, '')", [gone, `c-${gone}`]);
     await raw.all("INSERT INTO photos VALUES (?, 't', 'f', 0)", [gone]);
+    await raw.all('INSERT INTO weekly VALUES (?, 0, 0)', [gone]);
+    await store.startWeekly(kept, now);
     for (const [pair, person] of [[lost, gone], [lost, kept]] as const) {
       await raw.all('INSERT INTO verdicts VALUES (?, ?, 1, 1, ?)', [pair, person, now]);
       await raw.all('INSERT INTO advances VALUES (?, ?)', [pair, person]);
@@ -353,12 +355,13 @@ test(`Store (${backend}): the purge removes what is left of a card that is gone,
     assert.equal((await store.sync()).verdicts.has(`${lost}|${kept}`), true);
 
     assert.equal(await store.purge(now - 180 * 86_400_000), 0, 'no card is old enough');
-    for (const table of ['mail', 'photos', 'verdicts', 'advances', 'hellos', 'flags', 'messages']) {
-      const left = await raw.all(`SELECT * FROM ${table} WHERE ${table === 'mail' || table === 'photos' ? 'id' : 'pair'} LIKE ?`, [`%${gone}%`]);
+    for (const table of ['mail', 'photos', 'weekly', 'verdicts', 'advances', 'hellos', 'flags', 'messages']) {
+      const left = await raw.all(`SELECT * FROM ${table} WHERE ${table === 'mail' || table === 'photos' || table === 'weekly' ? 'id' : 'pair'} LIKE ?`, [`%${gone}%`]);
       assert.deepEqual(left, [], `${table}: nothing of the deleted card`);
     }
     assert.equal((await store.sync()).verdicts.has(`${lost}|${kept}`), false, 'and the instance forgets the verdict');
     assert.equal((await store.mail(kept))?.email, 'kept@example.org');
+    assert.equal(await store.weekly(kept), now, 'the weekly note of a card that is there stays asked for');
     assert.equal((await store.sync()).verdicts.has(`${live}|${kept}`), true);
     assert.equal((await store.hellos(kept)).size, 1);
     assert.equal((await store.messages(live)).length, 1);
@@ -447,4 +450,54 @@ test(`Store (${backend}): a request id is kept for its day only: the next save o
     assert.equal(await store.claimSave(fresh, { id: 'card-new', sealed: 's', digest: 'd' }, now), null);
     assert.deepEqual((await raw.all<{ rid: string }>('SELECT rid FROM saves WHERE rid IN (?, ?)', [old, fresh])).map((r) => r.rid), [fresh], 'no purge needed');
   } finally { await store.close(); }
+});
+
+test(`Store (${backend}): a write that no search reads moves the revision but not the search's generation`, async () => {
+  const store = await openStore(await driver());
+  try {
+    const id = `match-${Date.now()}`, other = `${id}-b`, now = Date.now();
+    const base = card('Match');
+    await store.insert(id, `h-${id}`, base, now);
+    const seen = async (): Promise<{ rev: number; gen: number; match: number }> => { const s = await store.sync(); return { rev: s.rev, gen: s.gen, match: s.match }; };
+    const was = await seen();
+    for (const [what, change] of [['visible', { visible: true }], ['bio', { bio: 'hello' }], ['advance', { advance: true }], ['email', { email: 'a@example.org' }]] as const) {
+      const before = await seen();
+      await store.update(id, { ...base, ...change }, now);
+      const after = await seen();
+      assert.notEqual(after.rev, before.rev, `${what}: the page has to learn of it`);
+      assert.equal(after.match, before.match, `${what}: the twin searches stay valid`);
+    }
+    const before = await seen();
+    await store.update(id, { ...base, alias: 'Other name' }, now);
+    assert.equal((await seen()).match, before.match + 1, 'a field a search reads (the alias is shown to a connected twin)');
+    await store.insert(other, `h-${other}`, card('B'), now);
+    assert.equal((await seen()).match, before.match + 2, 'a new card');
+    await store.setVerdict(`${id}:${other}`, id, 1, 1, now);
+    assert.equal((await seen()).match, before.match + 3, 'a verdict');
+    assert.ok((await seen()).match > was.match);
+    // What another instance wrote is not known to be harmless.
+    const two = await openStore(await driver());
+    try {
+      await two.sync();
+      const mine = (await seen()).match;
+      await two.update(id, { ...base, visible: true }, now + 1);
+      assert.ok((await store.sync()).match > mine, 'a reload after another instance wrote starts the searches again');
+    } finally { await two.close(); }
+  } finally { await store.close(); }
+});
+
+test(`Store (${backend}): instances that start together on a new schema all come up`, { skip: pg ? false : 'the creation of a table races on Postgres only' }, async () => {
+  const fresh = await ownSchema(TEST_DATABASE_URL as string);
+  try {
+    // Six rounds: without the lock about four starts in five fail with "duplicate key value violates unique constraint pg_type_typname_nsp_index".
+    for (let round = 0; round < 6; round++) {
+      const schema = await ownSchema(TEST_DATABASE_URL as string);
+      const drivers = await Promise.all(Array.from({ length: 6 }, () => pgDriver(schema.url)));
+      try {
+        const results = await Promise.allSettled(drivers.map((d) => openStore(d)));
+        assert.deepEqual(results.filter((r) => r.status === 'rejected').map((r) => String((r as PromiseRejectedResult).reason)), [], `round ${round}`);
+        await Promise.all(results.map((r) => r.status === 'fulfilled' ? r.value.close() : undefined));
+      } finally { await schema.drop(); }
+    }
+  } finally { await fresh.drop(); }
 });

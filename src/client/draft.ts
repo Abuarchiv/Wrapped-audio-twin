@@ -224,6 +224,13 @@ export function hasTwinClue(c: ClaimDraft): boolean {
   return Boolean(tidyPlace(said(c.place)) || c.country || (a1 && a2 && a1 !== a2) || (said(c.songT) && said(c.songA)) || (said(c.giftT) && said(c.giftA)));
 }
 
+/**
+ * Whether the draft holds something the person put there. Opening the form alone fills in a guess of their own country
+ * (from the connection), and a draft that is only that guess says nothing about them: whatever reads the draft to find
+ * "the card being typed" must not take it over a saved card.
+ */
+export const hasOwnWords = (d: Draft): boolean => Boolean(d.self.age || d.self.place || (d.self.country && !d.guessed.self) || hasTwinClue(d.claim));
+
 /** Where the form ends: name and email, the one consent and the save button. The steps about the person can be skipped to reach it. */
 export const FINISH_STEP = STEP_COUNT - 1;
 /** The step that closes the twin's cards: from here on a card can already be saved. */

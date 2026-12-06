@@ -862,8 +862,9 @@ test('people: a profile shows more of the card under the same rules, and one\'s 
     assert.deepEqual([p.json.alias, p.json.bio, p.json.genres, p.json.joined, p.json.artistsShared], ['Kira', 'Night bus playlists', ['dream pop', 'shoegaze'], { y: 2015, m: 4 }, 2]);
     assert.deepEqual(p.json.artists.slice(0, 2), ['Shared Star', 'Common Band']);
     const text = JSON.stringify(p.json);
-    for (const hidden of ['@kira', 'kira@example.org', '"lat"', '"lon"', 'Kira Twin Two', '174.76']) assert.equal(text.includes(hidden), false, hidden);
-    assert.deepEqual(p.json.twin, { artist: 'Kira Twin One' }, 'who Kira is looking for: the first connection artist, never the twin\'s facts beside her own');
+    // Of "Kira Twin One" and "Kira Twin Two" the one later in the alphabet is the one anyone may see (`pairSides`).
+    for (const hidden of ['@kira', 'kira@example.org', '"lat"', '"lon"', 'Kira Twin One', '174.76']) assert.equal(text.includes(hidden), false, hidden);
+    assert.deepEqual(p.json.twin, { artist: 'Kira Twin Two' }, 'who Kira is looking for: the artist anyone may see, never the twin\'s facts beside her own');
     for (const hidden of ['NZ', 'Auckland']) assert.equal(text.includes(hidden), false, hidden);
     // Own profile: exactly what others see, nothing "in common".
     const own = await s.call<PersonProfile>('POST', '/api/me/profile', {}, tk);
@@ -882,7 +883,7 @@ test('people: a profile shows more of the card under the same rules, and one\'s 
   }
 });
 
-test('people: a pair one\'s own twin search claims cannot be greeted or opened; the other side\'s search is not told by either', async () => {
+test('people: a pair one\'s own twin search claims cannot be greeted or opened until the other one says hi; the other side\'s search is not told by either', async () => {
   const mails: Mail[] = [];
   const s = await startApi({ send: async (m: Mail) => { mails.push(m); } });
   try {
@@ -897,13 +898,17 @@ test('people: a pair one\'s own twin search claims cannot be greeted or opened; 
       const r = await s.call<ErrorResponse>('POST', path, body, tu);
       assert.deepEqual([r.code, r.json.code], [404, 'link_gone'], `${path}: Una's own search holds the pair`);
     }
-    // Whether Una's search shows Xavi's card turns on the second artist of both cards. Refusing Xavi would tell him his
-    // card's artist was right, so he is answered like for anyone listed, and Una hears nothing and sees no hello.
+    assert.equal((await s.call<PeopleResponse>('POST', '/api/me/people', {}, tu)).json.people.some((p) => p.pair === pair), false);
+    // Whether Una's search shows Xavi's card turns on the hidden artist of both cards. Refusing Xavi would tell him his
+    // card's artist was right, so he is answered like for anyone listed. His hello reaches Una like any other: she is
+    // mailed, sees him with it in her list, can open him and say hi back.
     const before = mails.length;
     assert.equal((await s.call('POST', '/api/me/profile', { pair }, tx)).code, 200);
     assert.equal((await s.call('POST', '/api/me/hello', { pair }, tx)).code, 200);
-    assert.equal(mails.length, before, 'no mail about a hello Una cannot see');
-    assert.equal((await s.call<PeopleResponse>('POST', '/api/me/people', {}, tu)).json.people.some((p) => p.pair === pair), false);
+    assert.deepEqual(mails.slice(before).map((m) => m.to), ['una@example.org'], 'a hello is never a dead letter');
+    assert.equal((await s.call<PeopleResponse>('POST', '/api/me/people', {}, tu)).json.people.find((p) => p.pair === pair)?.hi.them, true);
+    assert.equal((await s.call('POST', '/api/me/profile', { pair }, tu)).code, 200);
+    assert.equal((await s.call('POST', '/api/me/hello', { pair }, tu)).code, 200);
   } finally {
     await s.close();
   }

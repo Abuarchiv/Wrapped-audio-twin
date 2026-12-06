@@ -603,7 +603,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const x = pair === undefined ? u : db.entries.get(other(pair, u.id) ?? '');
       // The viewer's own twin search can claim the pair: then it belongs there, not here. The other side's search is not
       // asked: whether it shows the viewer's card depends on the hidden second artist on both cards, so a profile that went
-      // away there would tell a stranger that the artist their card guessed was right (see `seenBy` in match.ts).
+      // away there would tell a stranger that the artist their card guessed was right.
       const profile = x && (pair === undefined || pairKey(u.id, x.id) === pair) ? profileFor(u, x, await store.hellos(u.id), twinPairs(u), x.id !== u.id && couldDescribe(x, u, statsOf())) : null;
       if (!profile || !x) return error(404, 'link_gone', 'This person is not listed (any more).');
       const photo = await store.photo(x.id);
@@ -674,10 +674,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
         const said = await store.hellos(u.id);
         const again = said.get(`${pair}|${u.id}`) === 1, mutual = said.get(`${pair}|${x.id}`) === 1;
         await store.setHello(pair, u.id, 1, now);
-        // Where the other person's twin search holds the pair, their list does not show the hello, so neither may a mail. The
-        // hello is kept and answered like any other: refusing it would tell the sender what that search shows (see the
-        // profile). A hello back opens the chat, which both see, so that one is told.
-        if (!again && (mutual || !twinPairs(x).has(pair))) await tell(x.id, pair, mutual ? 'mutual' : 'hello');
+        if (!again) await tell(x.id, pair, mutual ? 'mutual' : 'hello');
       }
       return reply(200, await people(u, {}));
     }

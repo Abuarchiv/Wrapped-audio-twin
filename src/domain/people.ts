@@ -1,6 +1,6 @@
 // People like you: everyone who opted in and shares something with a card, ranked by what they share.
 // Both directions: only people who are listed themselves see the list.
-import { km, norm, pairKey, same, sameOnCardNorm } from './match.ts';
+import { km, norm, pairKey, pairSides, same, sameOnCardNorm } from './match.ts';
 import type { ClaimCard, Entry, Place, GroupKind, PeopleGroup, PeopleQuery, PeopleReason, PeopleResponse, Person, PersonProfile, StoredEntry, TwinSummary } from './types.ts';
 
 export const PAGE = 20;
@@ -83,7 +83,7 @@ const INVISIBLE = /\p{Cf}/gu;
 export function givesAway(e: Pick<StoredEntry, 'claim'>, ...texts: (string | null | undefined)[]): boolean {
   const { link, gift } = e.claim;
   // A secret in its own credited form ("Mamichula (feat. X)") is found by its title alone, which is what `norm` keeps.
-  const secrets = [link.artists[1], link.song?.title, gift.title].map(norm).filter(Boolean).map((k) => {
+  const secrets = [pairSides(link.artists).hidden, link.song?.title, gift.title].map(norm).filter(Boolean).map((k) => {
     const words = k.split(' ');
     return { k, n: words.length, tight: words.join(''), sorted: [...words].sort().join(' ') };
   });
@@ -120,9 +120,9 @@ export function musicOf(e: Pick<StoredEntry, 'self' | 'claim'>): { artists: stri
   if (!kept) {
     const { link } = e.claim;
     musicKept.set(e, (kept = {
-      // Only the first connection artist: the second one is what makes a twin match and must never be learnable from this
+      // Only the connection artist anyone may see: the hidden one (`pairSides`) is what makes a twin match and must never be learnable from this
       // list, not even as one of the person's own top artists (see `givesAway`).
-      artists: (e.self.artists.length ? e.self.artists : link.artists.slice(0, 1)).filter((a) => !givesAway(e, a)),
+      artists: (e.self.artists.length ? e.self.artists : [pairSides(link.artists).shown ?? '']).filter((a) => a && !givesAway(e, a)),
       genres: e.self.genres.length ? e.self.genres : link.genre ? [link.genre] : [],
     }));
   }
@@ -195,13 +195,15 @@ const FILTER: Record<NonNullable<PeopleQuery['by']>, (p: Person) => boolean> = {
 };
 
 /**
- * Whether `x` is listed for `u`: both switched on (`u` need not be with `anyViewer`), not a twin pair, and neither hid
- * the other. The one rule behind the list, hellos and profiles.
+ * Whether `x` is listed for `u`: both switched on (`u` need not be with `anyViewer`), not a twin pair unless `x` said hi,
+ * and neither hid the other. The one rule behind the list, hellos and profiles. A hello stays answerable where `u`'s twin
+ * search holds the pair: `x` cannot be told that it does (whether it does turns on both cards' hidden artist), so `x` may
+ * say hi, and a hello nobody could see or answer would wait forever.
  */
 export function listed(u: StoredEntry, x: StoredEntry, hellos: Hellos, twinPairs: ReadonlySet<string>, anyViewer = false): boolean {
-  const pair = pairKey(u.id, x.id);
-  return x.id !== u.id && (anyViewer || u.visible === true) && x.visible === true && !twinPairs.has(pair)
-    && hellos.get(`${pair}|${u.id}`) !== 0 && hellos.get(`${pair}|${x.id}`) !== 0;
+  const pair = pairKey(u.id, x.id), hi = hellos.get(`${pair}|${x.id}`);
+  return x.id !== u.id && (anyViewer || u.visible === true) && x.visible === true && (!twinPairs.has(pair) || hi === 1)
+    && hellos.get(`${pair}|${u.id}`) !== 0 && hi !== 0;
 }
 
 /** A distance as a profile shows it: under 10 km is 0, then steps of 10 km up to 100, of 50 up to 1,000, of 100 above. */
@@ -212,12 +214,12 @@ export function roundKm(d: number): number {
 }
 
 /**
- * The twin card for a profile: its first connection artist and nothing else, or null when the card names none. Never the
+ * The twin card for a profile: the connection artist anyone may see (`pairSides`) and nothing else, or null when the card names none. Never the
  * twin's own facts: put next to the person's own facts, which the profile shows, they are both halves of a card that
- * mirrors theirs. The first artist is no secret: the card's own invitations show it, and the person's top artists hold it.
+ * mirrors theirs. That artist is no secret: the card's own invitations show it, and the person's top artists hold it.
  */
 export function twinSummary(c: ClaimCard): TwinSummary | null {
-  const artist = c.link.artists[0];
+  const artist = pairSides(c.link.artists).shown;
   return artist ? { artist } : null;
 }
 
@@ -318,13 +320,14 @@ export function peopleCounts(
   // Who is out for this viewer (a twin pair, or one of the two hid the other) and who said hi: both lists are short.
   const out = new Set<string>(), said = new Set<string>();
   const partner = (pair: string): string | null => { const ids = pair.split(':'); const x = ids.length === 2 ? ids.find((id) => id !== u.id) : undefined; return x !== undefined && ids.includes(u.id) && pairKey(u.id, x) === pair ? x : null; };
-  for (const pair of twinPairs) { const x = partner(pair); if (x) out.add(x); }
   for (const [key, state] of hellos) {
     const [pair = '', person = ''] = key.split('|'), x = partner(pair);
     if (!x) continue;
     if (state === 0) out.add(x);
     else if (person === x) said.add(x);
   }
+  // A twin pair is out of the list, unless the other one said hi (see `listed`).
+  for (const pair of twinPairs) { const x = partner(pair); if (x && !said.has(x)) out.add(x); }
   const isListed = (x: StoredEntry | undefined): x is StoredEntry => x !== undefined && x.visible === true && x.id !== u.id && !out.has(x.id);
   const um = musicOf(u), mineArtists = uniq(um.artists), mineGenres = uniq(um.genres);
   const meets = (mine: readonly string[], theirs: readonly string[]): boolean => mine.some((a) => theirs.some((b) => same(a, b)));

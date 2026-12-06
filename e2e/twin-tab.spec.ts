@@ -188,3 +188,17 @@ test('the key form: an empty field asks for the link, the field comes right afte
   expect(await page.locator('[data-key-mail]').evaluate((el) => Boolean(el.compareDocumentPosition(document.querySelector('[data-keyform]')!) & Node.DOCUMENT_POSITION_PRECEDING)), 'the mail note comes after the form').toBe(true);
   await expect(page.locator('#key-in')).toBeInViewport();
 });
+
+test('on the smallest phone the switch that shows a person to others stands above the tab bar', async ({ browser, request }) => {
+  const key = await post(request, { lang: 'de', self: { country: 'PT', age: 44 }, claim: { country: 'NO', age: 39, link: { artists: [`Gate${Date.now().toString(36)} One`, 'Two'] } } });
+  const context = await phone(browser, 320, 568), page = await context.newPage();
+  await page.goto(`/de/#/me?k=${key}`);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = '#/people'; });
+  const button = page.locator('[data-show-me]').first();
+  await expect(button).toBeVisible();
+  await page.evaluate(() => Promise.race([Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)), new Promise((done) => setTimeout(done, 4000))]));
+  const [box, bar] = await Promise.all([button.boundingBox(), page.locator('.tabs').boundingBox()]);
+  expect(box!.y + box!.height, 'the switch ends above the tab bar').toBeLessThanOrEqual(bar!.y);
+  await context.close();
+});

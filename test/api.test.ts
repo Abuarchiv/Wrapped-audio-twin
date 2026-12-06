@@ -2065,7 +2065,7 @@ test('Saving: a request id is honoured for a day; after that it opens nothing, a
     assert.notEqual((late.body as CreateEntryResponse).token, key, 'a day later the id no longer opens the first card');
     assert.equal((await driver.all('SELECT * FROM saves')).length, 1);
     t.mock.timers.setTime(start + 50 * HOUR_MS);
-    await api({ method: 'GET', path: '/api/pulse', ip: '10.5.5.5', body: undefined }); // the first request of a new day purges
+    await api({ method: 'GET', path: '/api/purge', ip: '10.5.5.5', body: undefined }); // the daily cron's call purges
     assert.deepEqual(await driver.all('SELECT * FROM saves'), [], 'nothing older than a day is kept');
   } finally {
     await store.close();

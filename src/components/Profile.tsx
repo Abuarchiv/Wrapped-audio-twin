@@ -171,6 +171,13 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
   const [chat, setChat] = useState<MeResponse | null>(null);
   // Saying hi back makes it mutual: the story first, then the chat.
   const [moment, setMoment] = useState<MeResponse | null>(null);
+  // What the tab bar's dots count (hellos, unread messages, a twin to answer), as on the other views of the home.
+  const [home, setHome] = useState<MeResponse | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.me().then((me) => { if (live) setHome(me); }, () => undefined);
+    return () => { live = false; };
+  }, [attempt]);
   const arrived = useEffectEvent((profile: PersonProfile) => setLoaded({ kind: 'ready', profile }));
   const failed = useEffectEvent((err: unknown) => setLoaded({ kind: 'gone', message: err instanceof ApiError && err.status === 404 ? gone : errorText(err, t) }));
   useEffect(() => {
@@ -193,7 +200,7 @@ function ProfileLoader({ pair, gone }: { pair: string; gone: string }) {
   return (
     <>
     {/* A profile is opened from People and leads back there: the tabs stay, with People as the place one is in. */}
-    <HomeTabs tab="people" data={null} />
+    <HomeTabs tab="people" data={home} />
     <section className="me profile-page" aria-labelledby="prof-title">
       <h1 className="sr" id="prof-title" tabIndex={-1} ref={titleRef}>{name}</h1>
       {loaded.kind === 'loading' && <p className="quiet" role="status">{t.checkingSearch}</p>}

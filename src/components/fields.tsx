@@ -13,6 +13,10 @@ export interface FieldBinding {
   onChange(value: string): void;
   /** Set while the value comes from a screenshot and has not been edited. */
   mark?: ScanMark | undefined;
+  /** The last save was refused because of this field: it is marked invalid. */
+  invalid?: boolean | undefined;
+  /** Why, said right under the field, where the cursor lands, instead of under the buttons. */
+  error?: string | undefined;
 }
 
 // Read from a screenshot: a quiet mark. Hard to read: the field asks for a second look until it is edited.
@@ -20,6 +24,11 @@ const inputClass = (mark: ScanMark | undefined): string => (mark ? `input scan-$
 function ScanNote({ mark }: { mark: ScanMark | undefined }) {
   const { t } = useSite();
   return mark === 'check' ? <span className="hint scan-note">{t.scanCheck}</span> : null;
+}
+/** The ids a field is described by: its hint, and the reason a save was refused, once there is one. */
+const describedBy = (id: string, hint: boolean, error: string | undefined): string | undefined => [hint ? `${id}-h` : '', error ? `${id}-e` : ''].filter(Boolean).join(' ') || undefined;
+function FieldError({ id, error }: { id: string; error: string | undefined }) {
+  return error ? <span className="error field-error" id={`${id}-e`}>{error}</span> : null;
 }
 
 /** `sr` is read after the visible words and not shown: for a label that alone does not name the field ("to"). */
@@ -39,17 +48,18 @@ interface TextFieldProps extends FieldBinding {
   numeric?: boolean;
   input?: InputHTMLAttributes<HTMLInputElement>;
 }
-export function TextField({ path, value, onChange, mark, label, srLabel, optional = true, wide = false, hint, numeric = false, input }: TextFieldProps) {
+export function TextField({ path, value, onChange, mark, invalid, error, label, srLabel, optional = true, wide = false, hint, numeric = false, input }: TextFieldProps) {
   const id = fieldId(path);
   return (
     <div className={wide ? 'field wide' : 'field'}>
       <label htmlFor={id}><FieldLabel text={label} optional={optional} {...(srLabel ? { sr: srLabel } : {})} /></label>
       <input
         className={inputClass(mark)} id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)}
-        autoComplete="off" aria-describedby={hint ? `${id}-h` : undefined} aria-invalid={mark === 'check' || undefined}
+        autoComplete="off" aria-describedby={describedBy(id, Boolean(hint), error)} aria-invalid={invalid || mark === 'check' || undefined}
         {...(numeric ? { inputMode: 'numeric', pattern: '[0-9]*', maxLength: 6 } : {})}
         {...input}
       />
+      <FieldError id={id} error={error} />
       {hint && <span className="hint" id={`${id}-h`}>{hint}</span>}
       <ScanNote mark={mark} />
     </div>
@@ -65,15 +75,16 @@ interface SelectFieldProps extends FieldBinding {
   /** One short line under the field: what the field wants. */
   hint?: string;
 }
-export function SelectField({ path, value, onChange, mark, label, options, optional = true, empty, hint }: SelectFieldProps) {
+export function SelectField({ path, value, onChange, mark, invalid, error, label, options, optional = true, empty, hint }: SelectFieldProps) {
   const id = fieldId(path);
   return (
     <div className="field">
       <label htmlFor={id}><FieldLabel text={label} optional={optional} /></label>
-      <select className={inputClass(mark)} id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={mark === 'check' || undefined} aria-describedby={hint ? `${id}-h` : undefined}>
+      <select className={inputClass(mark)} id={id} data-k={path} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid || mark === 'check' || undefined} aria-describedby={describedBy(id, Boolean(hint), error)}>
         <option value="">{empty}</option>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>
+      <FieldError id={id} error={error} />
       {hint && <span className="hint" id={`${id}-h`}>{hint}</span>}
       <ScanNote mark={mark} />
     </div>
@@ -114,12 +125,13 @@ export function ArtistField({ path, value, onChange, label, srLabel, known, inva
   );
 }
 
-export function AreaField({ path, value, onChange, mark, label, placeholder, optional = true }: FieldBinding & { label: string; placeholder: string; optional?: boolean }) {
+export function AreaField({ path, value, onChange, mark, invalid, error, label, placeholder, optional = true }: FieldBinding & { label: string; placeholder: string; optional?: boolean }) {
   const id = fieldId(path);
   return (
     <div className="field wide">
       <label htmlFor={id}><FieldLabel text={label} optional={optional} /></label>
-      <textarea className={inputClass(mark)} id={id} data-k={path} rows={4} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={mark === 'check' || undefined} />
+      <textarea className={inputClass(mark)} id={id} data-k={path} rows={4} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid || mark === 'check' || undefined} aria-describedby={describedBy(id, false, error)} />
+      <FieldError id={id} error={error} />
       <ScanNote mark={mark} />
     </div>
   );

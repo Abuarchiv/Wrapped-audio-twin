@@ -54,7 +54,7 @@ export interface ShellProps {
 const PULSE_SEEN = 'wat.pulse';
 const AWAY_MS = 60_000;
 // The footer leads to every guide, on every page: this is how search engines reach them from the home page.
-const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026', 'audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
+export const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026', 'audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
 
 /** A card with no name and no artists of its own has no initial: a "?" reads as help, a person reads as "mine". */
 function Person() {

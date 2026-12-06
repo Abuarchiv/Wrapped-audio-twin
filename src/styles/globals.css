@@ -186,6 +186,7 @@ details.home-faq > summary::after { content: '+'; }
 details.home-faq[open] > summary::after { content: '−'; }
 details.home-faq > summary:hover { color: var(--story); }
 details.home-faq > h2:first-of-type { margin-top: 1rem; }
+.home-guides { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin-top: 2.2rem; }
 
 /* ---------- Adding a card ---------- */
 /* Every step is a frame of the story: a live fact on top, one line in the middle, the fields below it. */

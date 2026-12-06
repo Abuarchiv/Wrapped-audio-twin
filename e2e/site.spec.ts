@@ -50,8 +50,9 @@ test('every page is complete HTML for search engines, in its own language', asyn
     expect(footer, path).toMatch(/<select id="lang" aria-label="[^"]+">/);
     expect(footer.match(/<option /g), `${path}: every language can be chosen`).toHaveLength(LOCALES.length);
     expect(footer, path).toContain(`<a id="guide" href="${pagePath(locale, 'audio-twin')}">`);
-    // Every page leads to every guide of its language from the footer: plain links, so search engines find them.
-    for (const guide of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) if (guide !== 'audio-twin') expect(footer, `${path}: footer links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
+    // Every page leads to every guide of its language: plain links, so search engines find them. The home page's footer stays one line, and its page holds them.
+    const linking = slug === '' ? html : footer;
+    for (const guide of [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS]) if (guide !== 'audio-twin') expect(linking, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
     const structured = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>(.+?)<\/script>/g)].map((m) => JSON.parse(m[1] ?? '') as Record<string, unknown>);
     expect(structured.every((d) => d['@context'] === 'https://schema.org' && typeof d['@type'] === 'string'), `${path}: valid structured data`).toBe(true);
     const crumbs = structured.find((d) => d['@type'] === 'BreadcrumbList');
@@ -1894,6 +1895,7 @@ test('the footer keeps to its links: no switch for the background, no guide list
   await expect(faq.locator('h3').first()).toBeHidden();
   await faq.locator('summary').click();
   await expect(faq.locator('h3').first()).toBeVisible();
+  await expect(faq.locator('.home-guides a'), 'the guides wait inside the folded questions').toHaveCount(9);
   // Under a guide the guides are still listed, and the footer has no background switch there either.
   await page.goto('/audio-twin/');
   await expect(page.locator('footer .legal-guides a')).toHaveCount(9);

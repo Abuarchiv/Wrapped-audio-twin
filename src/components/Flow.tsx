@@ -4,7 +4,7 @@ import { api, ApiError, errorText } from '../client/api.ts';
 import { monthName } from '../client/cards.ts';
 import { fieldId, getText, setText } from '../client/draft-fields.ts';
 import type { TextPath } from '../client/draft-fields.ts';
-import { COMPARE_STEP_COUNT, FINISH_STEP, JOIN_YEARS, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, draftRequest, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveError, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, toPayload, typedProblem } from '../client/draft.ts';
+import { COMPARE_STEP_COUNT, FINISH_STEP, JOIN_YEARS, LAST_TWIN_STEP, STEP_COUNT, clearDraft, draftCity, draftRequest, fromBirthday, fromEntry, blankDraft, hasTwinClue, loadDraft, mergeScan, mergeSummary, quickSaveProblem, replaceScan, sameCountry, saveDraft, stepError, stepIsEmpty, stepProblem, toPayload, typedProblem } from '../client/draft.ts';
 import type { Draft, ScanMark } from '../client/draft.ts';
 import { go, hashStore, parseHash } from '../client/hash-route.ts';
 import { limitProblem } from '../client/limits.ts';
@@ -122,6 +122,9 @@ export function Flow(props: FlowProps) {
     path,
     value: getText(draft, path),
     mark: marks[path],
+    invalid: errorPath === path,
+    // The steps say why under the field itself. The two short screens keep one line of their own for it.
+    error: full && errorPath === path ? error : undefined,
     onChange(value) {
       setDraft((d) => setText(d, path, value));
       if (marks[path]) setMarks((m) => { const rest = { ...m }; delete rest[path]; return rest; });
@@ -169,9 +172,21 @@ export function Flow(props: FlowProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- index.version stands for "more cities have loaded"
   const suggestions = useMemo(() => index.suggest(typed, locale), [index, index.version, typed, locale]);
 
+  /**
+   * A refused save names its field: the field is marked and the cursor goes there, as on the typed screen. A field that is
+   * not on this screen (a step skipped past) cannot be marked, so the reason is then said under the step.
+   */
+  const refuse = (problem: { path: TextPath | null; text: string }): void => {
+    const field = problem.path ? document.getElementById(fieldId(problem.path)) : null;
+    setError(problem.text);
+    setErrorPath(field ? problem.path : null);
+    setBusy(false);
+    field?.focus();
+  };
   const goTo = (next: number): void => { setError(''); setErrorPath(null); setScanStatus(''); setStep(next); scrollTo(0, 0); };
   const back = (): void => {
     if (oneScreen) { setError(''); setErrorPath(null); if (typing) go('#/'); else { setOneScreen(false); scrollTo(0, 0); } }
+    else if (!full) go(mode === 'edit' ? '#/me' : '#/');
     else if (step === 0 && mode !== 'compare' && !(mode === 'new' && typing)) { setError(''); setFull(false); scrollTo(0, 0); }
     else if (step === 0) go(mode === 'edit' ? '#/me' : mode === 'compare' ? '#/compare' : '#/');
     else if (step === FINISH_STEP && quickFrom !== null) { const from = quickFrom; setQuickFrom(null); goTo(from); }
@@ -179,8 +194,8 @@ export function Flow(props: FlowProps) {
   };
   /** The default way in: twin card and connection card are enough, everything about the person can follow. */
   const saveNow = (): void => {
-    const problem = quickSaveError(draft, t);
-    if (problem) { setError(problem); return; }
+    const problem = quickSaveProblem(draft, t);
+    if (problem) { refuse(problem); return; }
     setQuickFrom(step);
     goTo(FINISH_STEP);
   };
@@ -193,8 +208,8 @@ export function Flow(props: FlowProps) {
   };
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
-    const problem = stepError(step, draft, t);
-    if (problem) { setError(problem); return; }
+    const problem = stepProblem(step, draft, t);
+    if (problem) { refuse(problem); return; }
     if (step < stepCount - 1) { goTo(step + 1); return; }
     if (mode === 'compare') { go('#/compare'); return; }
     await store(draft);
@@ -202,8 +217,8 @@ export function Flow(props: FlowProps) {
   /** The one-screen way: the twin's cards are enough, and the button itself is the consent it names right above it. */
   const quickSave = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
-    const problem = quickSaveError(draft, t);
-    if (problem) { setError(problem); return; }
+    const problem = quickSaveProblem(draft, t);
+    if (problem) { refuse(problem); return; }
     await store(mode === 'edit' ? draft : { ...draft, adult: true, store: true });
   };
   /**
@@ -220,7 +235,7 @@ export function Flow(props: FlowProps) {
     e.preventDefault();
     if (busy) return;
     const problem = typedProblem(draft, t);
-    if (problem) { setError(problem.text); setErrorPath(problem.path); document.getElementById(fieldId(problem.path))?.focus(); return; }
+    if (problem) { refuse(problem); return; }
     // A city that is not placed is saved with its name and no spot on the map, so it is not compared: that is said before it
     // happens, once. Someone who never left the field (Enter in an artist field) has seen neither the hint nor the tap.
     const place = draft.claim.place;
@@ -247,7 +262,7 @@ export function Flow(props: FlowProps) {
     // Whatever the server would refuse for its length or range is named here, with the field, in the reader's language.
     // This includes a name with a link, handle or number. The profile text is not edited in this form, so it is not judged here.
     const long = limitProblem(card, t);
-    if (long) { setError(long.text); setErrorPath(long.path); setBusy(false); document.getElementById(fieldId(long.path))?.focus(); return; }
+    if (long) { refuse(long); return; }
     setError('');
     setErrorPath(null);
     setBusy(true);
@@ -505,7 +520,7 @@ export function Flow(props: FlowProps) {
         {/* What the reading was not sure of is said right where the card is: a wrong city or song looks as certain as a right one. */}
         {ready && checkNames && (
           <p className="warn wide" role="status" data-scan-check>
-            {t.scanUnclear(checkNames)} <button type="button" className="textlink" data-scan-check-open onClick={() => { setError(''); setFull(true); scrollTo(0, 0); }}>{t.qEdit}</button>
+            {t.scanUnclear(checkNames)} <button type="button" className="textlink" data-scan-check-open onClick={() => { setError(''); setErrorPath(null); setFull(true); scrollTo(0, 0); }}>{t.qEdit}</button>
           </p>
         )}
         {ready && <DraftCard draft={draft} />}
@@ -514,15 +529,18 @@ export function Flow(props: FlowProps) {
               Without them, a card whose connection names popular artists can not be told apart from hundreds. */}
           {ready && (
             <fieldset className="quick-you wide" data-quick-you>
-              <legend className="hint">{t.qYou}</legend>
-              <SelectField {...countryBinding('self')} label={t.country} options={countries} empty={t.chooseCountry} optional={false} />
-              <TextField {...bind('self.age')} label={t.myAge} numeric optional={false} input={{ placeholder: t.age }} />
+              {/* Nothing about oneself is needed to save (quickSaveProblem), so both fields say they are optional, as every other optional field does. */}
+              <legend className="hint">{t.qYou} <span className="opt">({t.optional})</span></legend>
+              <SelectField {...countryBinding('self')} label={t.country} options={countries} empty={t.chooseCountry} />
+              <TextField {...bind('self.age')} label={t.myAge} numeric input={{ placeholder: t.age }} />
+              {/* The two fields people mix up: the country is where the person lives, the age a real one. Said where they are
+                  typed, as one line under both: the age column is too narrow for words. A warning about them comes after it. */}
+              <p className="hint" data-quick-you-hint>{t.qYouHint}</p>
               {clash}
-              {/* The two fields people mix up: the country is where the person lives, the age a real one. Said where they are typed. */}
-              <p className="hint">{t.myCountryHint}</p>
-              <p className="hint">{t.myAgeHint}</p>
             </fieldset>
           )}
+          {/* Why the save was refused, right under the two fields it is most often about, not under the buttons. */}
+          <p className="error" role="alert">{error}</p>
           {ready && mode === 'new' && <p className="hint wide">{t.qConsent} <a className="textlink" href="#/privacy">{t.privacyLink}</a></p>}
           {ready && <button className="btn btn-wide" type="submit" data-quick-save disabled={busy}>{busy ? t.saving : mode === 'edit' ? t.saveChanges : t.qGo}</button>}
           {ready && !linked && <p className="hint wide need-link" data-need-link>{t.qNeedLink}</p>}
@@ -533,9 +551,11 @@ export function Flow(props: FlowProps) {
           <p className="status-live" id="scan-status" aria-live="polite">{scanStatus}</p>
           {scanning && <button type="button" className="textlink" data-scan-cancel onClick={cancelScan}>{t.scanCancel}</button>}
           {!ready && !scanStatus && slowConnection() && <p className="hint wide" data-scan-size>{t.scanSize(String(Math.round(scanMegabytes(locale))))}</p>}
-          <p className="error" role="alert">{error}</p>
-          <button type="button" className="textlink" data-full onClick={() => { setError(''); if (ready) setFull(true); else setOneScreen(true); scrollTo(0, 0); }}>{ready ? t.qEdit : t.qType}</button>
+          {/* Once the line above the card offers to edit it, a second offer here would only repeat it. */}
+          {!(ready && checkNames) && <button type="button" className="textlink" data-full onClick={() => { setError(''); setErrorPath(null); if (ready) setFull(true); else setOneScreen(true); scrollTo(0, 0); }}>{ready ? t.qEdit : t.qType}</button>}
           {!ready && <a className="textlink" href="https://www.spotify.com/wrapped/" target="_blank" rel="noopener noreferrer" data-open-wrapped>{t.qOpenWrapped}</a>}
+          {/* Changing a card is a step away from one's search, and every step of the form has its way back. */}
+          {mode === 'edit' && <button type="button" className="btn-line" data-back onClick={back}>{t.back}</button>}
         </form>
       </section>
     );
@@ -593,7 +613,9 @@ export function Flow(props: FlowProps) {
             <input
               className="input" id={fieldId('self.place')} data-k="self.place" list="cities" placeholder={t.myPlaceHint} autoComplete="off"
               value={draft.self.place} onChange={(e) => bind('self.place').onChange(e.target.value)} onBlur={() => void settlePlace('self', draft, 'place')}
+              aria-invalid={errorPath === 'self.place' || undefined} aria-describedby={errorPath === 'self.place' ? `${fieldId('self.place')}-e` : undefined}
             />
+            {errorPath === 'self.place' && <span className="error field-error" id={`${fieldId('self.place')}-e`}>{error}</span>}
             <button type="button" className="textlink" data-locate onClick={locate}>{t.locate}</button>
             <span className="hint" id="locate-status" aria-live="polite">{locateStatus ?? (draft.self.geo ? t.located : '')}</span>
           </div>
@@ -660,7 +682,8 @@ export function Flow(props: FlowProps) {
       </div>
       <form className="form" noValidate data-flow key={`form-${step}`} onSubmit={(e) => void submit(e)}>
         {current.body}
-        <p className="error" role="alert">{error}</p>
+        {/* A reason that names a field stands under that field; this line keeps the ones that name none. */}
+        <p className="error" role="alert">{errorPath ? '' : error}</p>
         {blocked && !error && <p className="hint wide" data-need-clue>{stepError(step, draft, t)}</p>}
         <div className="flow-nav">
           <button type="button" className="btn-line" data-back onClick={back}>{t.back}</button>

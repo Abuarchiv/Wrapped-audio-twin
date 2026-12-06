@@ -51,6 +51,8 @@ function CardCompare({ code, badLink, onTaste }: { code: string | null; badLink:
   const [theirs, setTheirs] = useState<CompareCard | null>(() => theirCard.get());
   const [mine, setMine] = useState<Mine | null | undefined>(undefined);
   const [bad, setBad] = useState(false);
+  /** "Compare" was pressed with nothing pasted: that is no broken link, and saying so would send the person to the wrong problem. */
+  const [empty, setEmpty] = useState(false);
   const [status, setStatus] = useState('');
   const [pasted, setPasted] = useState('');
   const copy = useCopy(setStatus, t.copied);
@@ -98,10 +100,12 @@ function CardCompare({ code, badLink, onTaste }: { code: string | null; badLink:
   };
   const open = (e: FormEvent): void => {
     e.preventDefault();
+    if (!pasted.trim()) { setEmpty(true); setBad(false); document.getElementById('cmp-in')?.focus(); return; }
+    setEmpty(false);
     const taste = readTasteCode(pasted); // a friend's list of artists, pasted here, opens the short answer instead
     if (taste) { onTaste(taste); return; }
     const card = readCompareCode(pasted);
-    if (!card) { setBad(true); return; }
+    if (!card) { setBad(true); document.getElementById('cmp-in')?.focus(); return; }
     theirCard.set(card);
     setTheirs(card);
     setBad(false);
@@ -168,8 +172,8 @@ function CardCompare({ code, badLink, onTaste }: { code: string | null; badLink:
           </>
         ) : (
           <form className="form" noValidate data-cmpform onSubmit={open}>
-            <div className="field wide"><label htmlFor="cmp-in">{t.cmpPaste}</label><input className="input" id="cmp-in" autoComplete="off" spellCheck={false} value={pasted} onChange={(e) => setPasted(e.target.value)} /></div>
-            <p className="error" role="alert">{badLink ? t.tasteBad : bad ? t.cmpBad : ''}</p>
+            <div className="field wide"><label htmlFor="cmp-in">{t.cmpPaste}</label><input className="input" id="cmp-in" autoComplete="off" spellCheck={false} value={pasted} aria-invalid={empty || bad || undefined} aria-describedby="cmp-error" onChange={(e) => { setPasted(e.target.value); setEmpty(false); }} /></div>
+            <p className="error" role="alert" id="cmp-error">{empty ? t.cmpPasteFirst : badLink ? t.tasteBad : bad ? t.cmpBad : ''}</p>
             <div className="flow-nav"><span /><button className="btn" type="submit">{t.cmpOpen}</button></div>
           </form>
         )}

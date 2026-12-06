@@ -438,7 +438,7 @@ export const pt: Messages = {
   tasteTheirs: 'Os artistas favoritos do outro',
   tasteClear: 'Remover a lista do outro',
   tasteBad: 'Não conseguimos ler este link. Peça ao outro que o envie de novo, completo.',
-  tasteScore: (n: number): string => `Vocês ouvem ${n} % parecido.`,
+  tasteScore: (n: number): string => `Vocês ouvem ${n}\u00a0% parecido.`,
   tasteShared: 'Vocês dois têm',
   tasteNoShared: 'Nenhum artista em comum ainda.',
   tasteBasis: 'Calculado só com as duas listas: os artistas em comum, contados duas vezes, sobre as duas listas. Não diz nada sobre Audio Twins.',

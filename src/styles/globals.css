@@ -249,6 +249,8 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .error, .warn { padding: 0.55rem 0.9rem; border-radius: 12px; background: rgb(20 20 20 / 0.85); box-shadow: inset 3px 0 0 var(--coral); color: var(--ink); font-weight: 600; }
 .error { min-height: 1.5rem; }
 .error:empty { min-height: 0; padding: 0; box-shadow: none; background: none; }
+/* A field a save was refused for has the warning's colour on its line, so it is found without reading the reason first. */
+.input[aria-invalid='true'] { border-color: var(--coral); }
 /* The reason a save was refused, under the field it names: the cursor is there, so the words are too. */
 .field-error { margin-top: 0.4rem; font-size: 0.88rem; }
 .flow-nav { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-top: 1.2rem; }

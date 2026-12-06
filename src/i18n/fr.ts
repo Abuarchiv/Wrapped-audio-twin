@@ -188,7 +188,7 @@ export const fr: Messages = {
 
   keyTitle: 'Revenir avec ton lien',
   keyText: 'Colle ton lien privé. Tu l’as vu en enregistrant ta carte, et ta page de recherche l’affiche de nouveau.',
-  keyMail: 'Tu viens d’un e-mail ? Les e-mails ne contiennent jamais ton lien : nous ne le gardons pas nous-mêmes, donc nous ne pouvons pas l’envoyer. Ouvre ta recherche dans le navigateur où tu as enregistré la carte, copie le lien là-bas et colle-le ici.',
+  keyMail: 'Tu viens d’un e-mail\u00a0? Les e-mails ne contiennent jamais ton lien\u00a0: nous ne le gardons pas nous-mêmes, donc nous ne pouvons pas l’envoyer. Ouvre ta recherche dans le navigateur où tu as enregistré la carte, copie le lien là-bas et colle-le ici.',
   keyNone: 'Pas encore de carte\u00a0?',
   keyOpen: 'Ouvrir ma recherche',
   keyBad: 'Cela ne ressemble pas à ton lien. Sa dernière partie fait 43 caractères.',

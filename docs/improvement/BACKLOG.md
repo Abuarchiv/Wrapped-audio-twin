@@ -301,6 +301,7 @@ gewichtet.
 - Depends on: –
 - Files: `.github/workflows/test.yml`, `playwright.config.ts`, `e2e/site.spec.ts`, `e2e/guides.spec.ts`
 - Erledigt 2026-12-05: PR #141 (`improve/ci-time`). E2E läuft in vier Shards, längster Job 403 s statt 1.340 s von 1.500 s; jeder der 138 Tests läuft genau einmal (Vereinigung der Shard-Listen gleich der Gesamtliste). Verifiziert: drei grüne CI-Läufe des PR, unabhängiger Review freigegeben. Wartet auf den Merge.
+- Nachtrag 2026-12-06: In vier von acht Läufen mit Shards (zwei auf #141, zwei auf #158) bestand der Test „Is a card already describing you?“ erst im zweiten Versuch. Ursache belegt: Der Test setzte seine Datei auf das erste Datei-Feld im Dokument, sobald die Adresse `#/add` zeigte; in diesem Augenblick ist das noch das Feld der Startseite. Erzwungen scheitert der alte Selektor jedes Mal, der neue (`input[data-scan="claim"]`) besteht. Commit 403bb38 in #141, vom Orchestrator, ohne zweiten Review. Die Seite selbst hat keinen Fehler. Nicht geklärt: warum die Shards das Fenster häufiger treffen als der ungeteilte Lauf.
 
 ### B-022 Die echte Texterkennung läuft in einem Test    [ ] open
 - Sources: QA-03

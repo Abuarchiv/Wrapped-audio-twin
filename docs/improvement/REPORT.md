@@ -117,6 +117,11 @@ zu nehmen.
 - Barrierefreiheit (#156): Die runden Felder in zwei Formularen haben weiter 1,78:1; echte Screenreader und echtes
   iOS-Safari wurden nicht benutzt, nur Chromium.
 
+- Tests, die in der CI erst im zweiten Versuch bestanden (je einmal in rund dreißig angesehenen Läufen, Ursache nicht
+  untersucht): `e2e/waiting.spec.ts` „a possible twin…“ (auf zwei Branches, lokal eine Abweichung von 0,4 px im
+  Layout), `e2e/site.spec.ts` „Cancel stops the download of the reading too“ (auf `main`), `e2e/a11y.spec.ts` „the clues
+  told back after the screenshots…“. Gehört zu B-038.
+
 ### Nicht begonnen
 
 B-010 (wartet auf den Betreiber), B-022, B-023, B-026, B-027 (Ratgeber), B-028 (zweiter Browser), B-029, B-030,

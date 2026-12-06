@@ -8,6 +8,7 @@ import { FINDERS, OURS, SEEN, cells, dateIn, finderTable } from '../src/content/
 import { guidePage, searchGuide } from '../src/content/guides/index.ts';
 import { LOCALES, REPO_URL, SEARCH_GUIDE_SLUGS, buildDate, homePath, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
+import { LEGAL, OPERATOR, legalOperator } from '../src/content/legal.ts';
 import { securityHeaders } from '../src/server/headers.ts';
 import { SAVE_RETRY_MS } from '../src/server/store.ts';
 import { LEGAL, legalOperator } from '../src/content/legal.ts';
@@ -158,7 +159,7 @@ test('safety guide: every place in the code it names exists, and the same places
   for (const locale of LOCALES) assert.deepEqual(named(locale), english, `${locale}: the same claims, the same files`);
   for (const locale of LOCALES) {
     const html = guidePage(locale, 'is-audio-twin-finder-safe').html;
-    assert.equal(html.match(/<h2>/g)?.length, 6, `${locale}: four questions, who runs it, and what no finder can promise`);
+    assert.equal(html.match(/<h2>/g)?.length, 7, `${locale}: four questions, who runs it, what no finder can promise, and how to check it yourself`);
     assert.ok(html.includes(`href="${pagePath(locale, 'audio-twin-finders-compared')}"`), `${locale}: leads to the comparison`);
     assert.match(html, /connect-src 'self'/, `${locale}: names the rule that keeps screenshots on the device`);
   }
@@ -198,6 +199,90 @@ test('safety guide: every place in the code it names exists, and the same places
   }
   assert.match(source('docs/architecture.md'), /`wat_key` cookie/, 'the promises table names the cookie too');
   assert.doesNotMatch(source('docs/architecture.md'), /The only cookie remembers a language/);
+});
+
+// The self-check tells a reader what they will see in their own browser and which lines of code to read. Every name and
+// number in it comes from the code: a file that moves, a number that changes or a rule that loosens turns this red.
+test('safety guide: the self-check names files that exist, the header the site sends, and the numbers the code keeps', async () => {
+  const exists = (file: string): boolean => existsSync(new URL(`../${file}`, import.meta.url));
+  const section = (locale: (typeof LOCALES)[number]): string => guidePage(locale, 'is-audio-twin-finder-safe').html.split('<h2>').at(-1)!;
+  const scan = source('src/client/scan.ts'), api = source('src/server/api.ts'), store = source('src/server/store.ts');
+  const csp = securityHeaders(false).find((h) => h.key === 'content-security-policy')!.value.split('; ');
+  // The tab of the network view as Chrome, Edge and Firefox name it in each language (devtools-frontend and firefox-l10n, read 2026-12-05).
+  const tab: Record<(typeof LOCALES)[number], string[]> = {
+    en: ['Network'], de: ['Netzwerk', 'Netzwerkanalyse'], es: ['Red'], pt: ['Rede'], fr: ['Réseau'], it: ['Rete'], nl: ['Netwerk'], pl: ['Sieć'], tr: ['Ağ'],
+  };
+  const retention = /const RETENTION_DAYS = (\d+);/.exec(api)?.[1];
+  assert.ok(retention, 'src/server/api.ts sets how long a card without a visit is kept');
+  // A visit and a change both move `updated`, and the deletion goes by `updated`: "without a visit" is what the code does.
+  assert.match(store, /async touch\(id, now\) \{[\s\S]*?UPDATE entries SET updated = \?/, 'a visit moves the date the deletion reads');
+  assert.match(store, /async purge\(cutoff[^)]*\) \{[\s\S]*?FROM entries WHERE updated < \?/, 'the deletion takes the cards not visited since the cutoff');
+  assert.match(api, /store\.purge\(now - RETENTION_DAYS \* DAY_MS\)|cutoff = now - RETENTION_DAYS \* DAY_MS/, 'the cutoff is RETENTION_DAYS back');
+  // The key: hashed with SHA-256 before it is written, so the database never holds it in readable form.
+  assert.match(api, /const hash = \(text: string\): string => createHash\('sha256'\)/);
+  assert.match(api, /store\.insert\(id, hash\(token\)/, 'the key is written as its hash');
+  // The short request the network view shows while reading: it only reads, and it carries nothing.
+  assert.match(api, /route === 'GET \/api\/where'/);
+  assert.match(source('src/client/api.ts'), /request<[^>]+>\('GET', '\/api\/where'\)/);
+  for (const locale of LOCALES) {
+    const html = section(locale), at = `${locale} self-check`;
+    // 1. What the network view shows: the files of the reading tool, by the names the browser lists, all of them this site's own.
+    const named = [...html.matchAll(/<code>([^<]+)<\/code>/g)].map((m) => m[1]!);
+    for (const file of ['tesseract.min.js', 'worker.min.js']) {
+      assert.ok(named.includes(file), `${at}: names ${file}`);
+      assert.ok(exists(`public/vendor/tesseract/${file}`), `${at}: public/vendor/tesseract/${file} exists`);
+      assert.ok(scan.includes(`\${base}${file}`), `${at}: src/client/scan.ts loads ${file}`);
+    }
+    assert.ok(named.includes('tesseract-core'), `${at}: names the engine by the start of its name`);
+    assert.match(scan, /`\$\{base\}tesseract-core\$\{hasSimd\(\) \? '-simd' : ''\}-lstm\.wasm\.js`/, 'the engine is one of two files whose names start with tesseract-core');
+    for (const file of ['tesseract-core-simd-lstm.wasm.js', 'tesseract-core-lstm.wasm.js']) assert.ok(exists(`public/vendor/tesseract/${file}`), file);
+    const own = new RegExp(`\\b${locale}: '(\\w+)'`).exec(/const OCR_LANGUAGE[^\n]+/.exec(scan)![0])?.[1];
+    const models = named.filter((name) => name.endsWith('.traineddata.gz'));
+    assert.deepEqual(models, ['eng.traineddata.gz', ...(own ? [`${own}.traineddata.gz`] : [])], `${at}: the language models this page language loads`);
+    for (const model of models) assert.ok(exists(`public/vendor/tesseract/lang/${model}`), `${at}: ${model} exists`);
+    assert.ok(named.includes('cities.txt') && exists('public/cities.txt') && scan.includes(`'/cities.txt'`), `${at}: cities.txt is loaded and exists`);
+    assert.ok(named.includes('where/') && named.includes('blob:'), `${at}: names the short request and the pictures the browser makes itself`);
+    // The list is not complete without the site's own page files and the logo of the card: they are named as a group, and are this site's too.
+    assert.ok(named.includes('_next/') && exists('public/brand/mark-badge.png'), `${at}: says that page files under _next/ and a small logo appear as well`);
+    assert.ok(tab[locale].every((name) => html.includes(name)), `${at}: the tab is called ${tab[locale].join(' / ')}`);
+    assert.match(html, /F12/, `${at}: how to open the developer tools`);
+    assert.match(html, /Cmd \+ Option \+ I/, `${at}: and on a Mac`);
+    // 2. The policy: every directive the section quotes is one the site sends, and it quotes the two that keep pictures here.
+    const quoted = named.filter((name) => /^[a-z-]+-src /.test(name));
+    assert.deepEqual(quoted, ["default-src 'self'", "connect-src 'self'"], `${at}: quotes default-src and connect-src`);
+    for (const directive of quoted) assert.ok(csp.includes(directive), `${at}: the site sends ${directive}`);
+    assert.ok(named.includes('content-security-policy'), `${at}: names the header`);
+    // 3. The code: the files linked, in this order, and the numbers they keep.
+    const linked = [...html.matchAll(new RegExp(`href="${REPO_URL}/blob/main/([^"]+)"`, 'g'))].map((m) => m[1]!);
+    assert.deepEqual(linked, ['src/server/headers.ts', 'src/server/api.ts', 'src/server/api.ts', 'src/server/store.ts', 'src/domain/chat.ts'], `${at}: the files that keep the promises`);
+    for (const file of linked) assert.ok(exists(file), `${at}: ${file} exists`);
+    assert.match(html, /SHA-256/, `${at}: names the hash function`);
+    assert.equal(html.match(/\b\d{2,3}\b/g)?.filter((n) => n !== '256').join(), retention, `${at}: says ${retention} days, the number in src/server/api.ts, and no other number`);
+    assert.match(html, /@/, `${at}: says that @ handles are refused`);
+    // 4. Who runs it: the legal notice, which names the operator and how to reach them.
+    assert.ok(html.includes(`href="${pagePath(locale, 'imprint')}"`), `${at}: leads to the legal notice`);
+    const imprint = LEGAL[locale].imprint[1](legalOperator(locale));
+    assert.ok(OPERATOR.name && imprint.includes(OPERATOR.name) && imprint.includes(OPERATOR.email), `${at}: the legal notice names the operator and an email address`);
+  }
+  // The phone step: offline reading fails only the very first time, because public/sw.js keeps none of the reading tool, and works
+  // on later visits, once the page is open, because the browser keeps /vendor/ for good. The section says both; a change to either header turns this red.
+  const { default: config } = await import('../next.config.ts');
+  const vendor = (await config.headers?.() ?? []).find((rule) => rule.source.endsWith('/vendor/:path*'))?.headers.find((h) => h.key === 'cache-control')?.value;
+  assert.equal(vendor, 'public, max-age=31536000, immutable', 'the reading tool is kept by the browser after the first time');
+  assert.doesNotMatch(source('public/sw.js'), /vendor/, 'the service worker does not fetch the reading tool ahead of time');
+  const later: Record<(typeof LOCALES)[number], RegExp> = {
+    en: /very first time in a browser.*keeps it: on later visits, once the page is open/, de: /allerersten Mal in einem Browser.*sobald die Seite offen ist/,
+    es: /primera vez en un navegador.*una vez abierta la página/, pt: /primeiríssima vez em um navegador.*com a página já aberta/,
+    fr: /toute première fois dans un navigateur.*une fois la page ouverte/, it: /primissima volta in un browser.*una volta aperta la pagina/,
+    nl: /allereerste keer in een browser.*zodra de pagina open is/, pl: /pierwszym razem w danej przeglądarce.*gdy strona jest już otwarta/,
+    tr: /bir tarayıcıdaki ilk seferde.*sayfa açıldıktan sonra/,
+  };
+  for (const locale of LOCALES) assert.match(section(locale), later[locale], `${locale} self-check: offline fails only the very first time in a browser; later, with the page open, it reads offline`);
+  // The chat filter refuses what the section says it refuses, and lets a plain message through.
+  assert.ok(exists('src/domain/chat.ts'), 'src/domain/chat.ts exists');
+  const { checkMessage } = await import('../src/domain/chat.ts');
+  for (const text of ['see https://example.org', 'my insta is @bea', 'bea@example.org', 'call +49 151 2345 6789']) assert.equal(checkMessage(text), null, text);
+  assert.equal(checkMessage('Same song on repeat since June'), 'Same song on repeat since June');
 });
 
 test('llms.txt: plain text with only statements the code backs, and a link to every guide', () => {

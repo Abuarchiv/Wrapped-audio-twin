@@ -904,7 +904,8 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .profile-who { display: grid; gap: 0.35rem; min-width: 12rem; flex: 1; container-type: inline-size; }
 .profile-name { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 130%; /* Large, but never wider than the longest word of the name (the face is about 1.2 em per letter at this width). */
   font-size: min(clamp(1.6rem, 1.1rem + 2vw, 2.6rem), max(1.1rem, calc(100cqw / (var(--chars, 8) * 1.2)))); line-height: 1.05; overflow-wrap: break-word; hyphens: auto; }
-.profile .match-line { margin: 0.2rem 0 0; text-align: left; max-width: 15em; }
+/* One sentence among others on the card, not a headline: as large as a list of four artists can be and still read as a sentence. */
+.profile .match-line { margin: 0.2rem 0 0; text-align: left; max-width: none; font-size: clamp(1.3rem, 1rem + 1.2vw, 1.9rem); font-stretch: 115%; }
 .profile-rest { margin: -0.6rem 0 0; }
 .profile section { display: grid; gap: 0.8rem; }
 .profile h2 { color: var(--story); font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 1.05rem; }
@@ -914,7 +915,7 @@ main[data-view='home'] ~ .legal { width: fit-content; max-width: calc(100% - 1re
 .profile-act .btn { min-height: 3.2rem; padding-inline: 2rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; }
 .chips li { padding: 0.4rem 0.85rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); font-size: 0.9rem; }
-.chips li.shared { box-shadow: inset 0 0 0 1.5px var(--lav); color: var(--lav); font-weight: 700; }
+.chips li.chip-shared { box-shadow: inset 0 0 0 1.5px var(--lav); color: var(--lav); font-weight: 700; }
 .profile-page .profile { margin-bottom: 2rem; padding: clamp(1.2rem, 4vw, 2rem); border-radius: 28px; background: var(--raise); }
 .more-menu { justify-self: start; }
 .more-menu summary { display: grid; place-items: center; width: 2.6rem; height: 2.2rem; border-radius: 999px; background: rgb(255 255 255 / 0.1); color: var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer; list-style: none; }

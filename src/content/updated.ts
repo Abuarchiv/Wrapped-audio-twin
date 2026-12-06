@@ -21,7 +21,7 @@ export const UPDATED: Record<PageSlug, PageDates> = {
   'audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: 'a95032052c4163a5' },
   'audio-twin-not-showing': { published: '2026-12-03', modified: '2026-12-06', hash: '8f910149a859f399' },
   'audio-twin-match': { published: '2026-12-03', modified: '2026-12-06', hash: '45a15be138348c87' },
-  'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: '3da26b9e89f4828c' },
+  'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: 'c1470fe2c0a4eade' },
   'contact-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: '64252149956ea895' },
   'audio-twin-card-checklist': { published: '2026-12-03', modified: '2026-12-06', hash: '6a5ce078f33a9333' },
   'spotify-wrapped-2026': { published: '2026-12-03', modified: '2026-12-06', hash: '9c3eb5786f58393c' },

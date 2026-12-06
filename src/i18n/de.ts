@@ -556,7 +556,7 @@ export const de: Messages = {
   pplAnyCountry: 'Alle Länder',
   pplSomeone: 'Jemand',
   pplWhy: {
-    artists: (n: number): string => n === 1 ? '1 gemeinsamer Artist' : `${n} gemeinsame Artists`,
+    artists: (n: number): string => n === 1 ? '1 gemeinsamer Künstler' : `${n} gemeinsame Künstler`,
     genres: (n: number): string => n === 1 ? '1 gemeinsames Genre' : `${n} gemeinsame Genres`,
     city: 'gleiche Stadt', country: 'gleiches Land', age: 'dein Alter', sign: 'gleiches Sternzeichen',
     listen: 'hört, wenn du hörst', joined: 'im selben Jahr zu Spotify',

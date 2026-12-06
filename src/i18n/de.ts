@@ -553,7 +553,7 @@ export const de: Messages = {
     invalid: 'Bitte prüfe deine Angaben und versuch es noch einmal.',
     generic: 'Etwas ist schiefgelaufen. Versuch es gleich noch einmal.',
   },
-  dropTitle: 'Wer hört wie du?',
+  dropTitle: 'Wrapped hat dir einen Fremden gezeigt: Stadt, Alter, Sternzeichen.',
   dropRelease: 'Hier loslassen.',
   dropPick: 'Screenshots wählen',
   dropType: 'Lieber abtippen',
@@ -594,6 +594,19 @@ export const de: Messages = {
     someSub: 'Sie beschreiben jemanden wie dich. Ob eine davon dein Twin ist, zeigt sich, sobald deine Karte da ist.',
     add: 'Meine Karte anlegen',
     again: 'Angaben ändern',
+  },
+  // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
+  front: {
+    out: 'Zwei Karten, die einander beschreiben.',
+    stays: 'Bleibt auf deinem Gerät',
+    proof: {
+      say: (n: string): string => `Kein falscher Treffer in ${n} Versuchen.`,
+      sub: 'Ein Versuch ist ein Paar erfundener Fremder, das unser Stresstest durch die echten Suchregeln schickt. Echte Twins können sich anders verhalten.',
+      link: 'So funktioniert der Abgleich',
+      sofar: 'Bisher',
+    },
+    wanted: { say: 'Wo gerade Twins gesucht werden', sub: 'Die Länder, die Twin-Karten in den letzten 3 Tagen am häufigsten nennen. Nur Summen: Ein Land erscheint ab 10 Karten.' },
+    share: { say: 'Dein Twin muss das auch erfahren.', sub: 'Ein Paar braucht euch beide hier. Schick die Einladung an jemanden, der eine Audio-Twin-Karte bekommen hat. Sie verrät nichts über dich.' },
   },
   savedCount: 'Karten sind jetzt dabei. Deine ist eine davon.',
   // Verbinden mit dem Twin, und der Chat.

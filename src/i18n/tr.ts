@@ -548,7 +548,7 @@ export const tr: Messages = {
     invalid: 'Lütfen bilgilerini kontrol et ve tekrar dene.',
     generic: 'Bir şeyler ters gitti. Birazdan tekrar dene.',
   },
-  dropTitle: 'Senin gibi kim dinliyor?',
+  dropTitle: 'Wrapped sana bir yabancının şehrini, yaşını ve burcunu gösterdi.',
   dropRelease: 'Buraya bırak.',
   dropPick: 'Ekran görüntüleri seç',
   dropType: 'Onun yerine yaz',
@@ -589,6 +589,19 @@ export const tr: Messages = {
     someSub: 'Senin gibi birini anlatıyorlar. Biri ikizin mi, kartın eklenince görünür.',
     add: 'Kartımı ekle',
     again: 'Bilgilerimi değiştir',
+  },
+  // The first screen's drawing and the proof, the wish list and the invitation below it (home page and guides).
+  front: {
+    out: 'Birbirini anlatan iki kart.',
+    stays: 'Cihazında kalır',
+    proof: {
+      say: (n: string): string => `${n} denemede tek bir yanlış eşleşme yok.`,
+      sub: 'Bir deneme, stres testimizin gerçek arama kurallarından geçirdiği uydurma iki yabancıdır. Gerçek ikizler farklı davranabilir.',
+      link: 'Eşleşme nasıl çalışır',
+      sofar: 'Şimdiye kadar',
+    },
+    wanted: { say: 'Şu an nerede ikiz aranıyor', sub: 'İkiz kartlarının son 3 günde en çok andığı ülkeler. Yalnızca toplamlar: Bir ülke 10 karttan itibaren görünür.' },
+    share: { say: 'İkizin de bunu öğrenmeli.', sub: 'Bir çift için ikinizin de burada olması gerekir. Daveti Audio Twin kartı almış birine gönder. Senin hakkında hiçbir şey söylemez.' },
   },
   savedCount: 'kart şimdi burada. Seninki de bunlardan biri.',
   // Connecting with the twin, and the chat.

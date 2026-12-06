@@ -17,17 +17,17 @@ export interface PageDates {
 }
 
 export const UPDATED: Record<PageSlug, PageDates> = {
-  '': { published: '2026-12-03', modified: '2026-12-06', hash: 'b4d3d885aafb1ec7' },
-  'audio-twin': { published: '2026-12-03', modified: '2026-12-05', hash: '8db33a58e1802d38' },
-  'audio-twin-not-showing': { published: '2026-12-03', modified: '2026-12-05', hash: '9d51eac626b7fa01' },
-  'audio-twin-match': { published: '2026-12-03', modified: '2026-12-05', hash: 'df76e59f18700a5d' },
-  'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-05', hash: '74c6f71bcfc4adef' },
-  'contact-audio-twin': { published: '2026-12-03', modified: '2026-12-05', hash: 'c18b7ef633bb2ae9' },
-  'audio-twin-card-checklist': { published: '2026-12-03', modified: '2026-12-05', hash: 'a3899163c2b86248' },
-  'spotify-wrapped-2026': { published: '2026-12-03', modified: '2026-12-05', hash: 'b3957aedf88550f0' },
-  'audio-twin-faq': { published: '2026-12-05', modified: '2026-12-05', hash: 'd99cd5f0b5124745' },
-  'is-audio-twin-finder-safe': { published: '2026-12-05', modified: '2026-12-05', hash: 'f930933c705071f8' },
-  'audio-twin-finders-compared': { published: '2026-12-05', modified: '2026-12-05', hash: '231aa219c62e8561' },
+  '': { published: '2026-12-03', modified: '2026-12-06', hash: '875513dc97c572a8' },
+  'audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: 'a95032052c4163a5' },
+  'audio-twin-not-showing': { published: '2026-12-03', modified: '2026-12-06', hash: '8f910149a859f399' },
+  'audio-twin-match': { published: '2026-12-03', modified: '2026-12-06', hash: '45a15be138348c87' },
+  'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: '3da26b9e89f4828c' },
+  'contact-audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: '64252149956ea895' },
+  'audio-twin-card-checklist': { published: '2026-12-03', modified: '2026-12-06', hash: '6a5ce078f33a9333' },
+  'spotify-wrapped-2026': { published: '2026-12-03', modified: '2026-12-06', hash: '9c3eb5786f58393c' },
+  'audio-twin-faq': { published: '2026-12-05', modified: '2026-12-06', hash: 'd8baeaeaeafcb1f1' },
+  'is-audio-twin-finder-safe': { published: '2026-12-05', modified: '2026-12-06', hash: 'f19ec7eebbae8715' },
+  'audio-twin-finders-compared': { published: '2026-12-05', modified: '2026-12-06', hash: 'c45455807793822a' },
   imprint: { published: '2026-12-03', modified: '2026-12-05', hash: '7f9e5d574afde33b' },
   privacy: { published: '2026-12-03', modified: '2026-12-05', hash: '242b15d87c57b70f' },
 };

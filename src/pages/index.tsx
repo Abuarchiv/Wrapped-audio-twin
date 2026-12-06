@@ -8,17 +8,18 @@ import { homeLinks } from '../content/guides/index.ts';
 import type { HomeLinks } from '../content/guides/index.ts';
 import { UPDATED } from '../content/updated.ts';
 import { DEFAULT_LOCALE, isLocale, publicOrigin } from '../domain/locales.ts';
+import { STRANGER_TRIES } from '../domain/stress-figures.ts';
 
-interface HomeProps { origin: string; links: HomeLinks }
+interface HomeProps { origin: string; links: HomeLinks; tries: number }
 
 export const getStaticProps: GetStaticProps<HomeProps> = ({ locale }) => ({
-  props: { origin: publicOrigin(), links: homeLinks(isLocale(locale) ? locale : DEFAULT_LOCALE) },
+  props: { origin: publicOrigin(), links: homeLinks(isLocale(locale) ? locale : DEFAULT_LOCALE), tries: STRANGER_TRIES },
 });
 
 // Proves to Bing Webmaster Tools that the site is ours. Public by nature, and only valid on the real address.
 const BING_VERIFICATION = { origin: 'https://wrappedaudiotwin.com', content: 'C8B021B8FABF8A235B1BCDDBACD5B39B' };
 
-export default function Home({ origin, links }: HomeProps) {
+export default function Home({ origin, links, tries }: HomeProps) {
   const { t, locale } = useSite();
   const interactive = useOptionalApp() !== null;
   const app = {
@@ -38,7 +39,7 @@ export default function Home({ origin, links }: HomeProps) {
       <Seo locale={locale} slug="" origin={origin} type="website" title={t.metaTitle} description={t.metaDesc} ogAlt={t.ogAlt} jsonLd={[app, ...site]} />
       {origin === BING_VERIFICATION.origin && locale === DEFAULT_LOCALE && <Head><meta name="msvalidate.01" content={BING_VERIFICATION.content} /></Head>}
       {/* The server sends the plain page; the drop zone takes over once the scene behind it exists. */}
-      {interactive ? <HomeDrop /> : <HomeStatic links={links} />}
+      {interactive ? <HomeDrop tries={tries} /> : <HomeStatic links={links} tries={tries} />}
     </>
   );
 }

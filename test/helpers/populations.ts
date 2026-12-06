@@ -3,6 +3,7 @@
 import type { StoredEntry } from '../../src/domain/types.ts';
 import { normalizeEntry } from '../../src/server/entry.ts';
 import { pairKey } from '../../src/domain/match.ts';
+import { STRESS_PAIRS, STRESS_STRANGERS } from '../../src/domain/stress-figures.ts';
 
 let seed = 42;
 export const reseed = (n: number): void => { seed = n; };
@@ -33,15 +34,15 @@ export function population({ niche, slips = false }: { niche: boolean; slips?: b
   // With `slips` the connection card is the whole card: the count of shared artists and the song as well.
   const more = (): object => (slips ? { shared: int(3, 50), song: { title: `Song ${int(1, 400)}`, artist: pick(POP) } } : {});
   const withMore = (card: object, extra: object): object => ({ ...card, link: { ...(card as { link: object }).link, ...extra } });
-  // 1400 people whose twin has not signed up: their Wrapped describes a person who is not here.
-  for (let i = 0; i < 1400; i++) {
+  // People whose twin has not signed up: their Wrapped describes a person who is not here.
+  for (let i = 0; i < STRESS_STRANGERS; i++) {
     const self = { ...person(), artists: [pick(POP), pick(POP), pick(POP)], genres: ['pop'] };
     const ghost = person();
     list.push(make(`solo${i}`, self, withMore(cardOf(ghost, sharedArtists()), more())));
   }
-  // 50 real, mutual pairs.
+  // Real, mutual pairs.
   const pairs = new Set<string>();
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < STRESS_PAIRS; i++) {
     const shared = sharedArtists(), extra = more();
     const a = { ...person(), artists: [...shared, pick(POP)], genres: ['pop'] };
     const b = { ...person(), artists: [...shared, pick(POP)], genres: ['pop'] };

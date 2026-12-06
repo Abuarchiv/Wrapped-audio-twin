@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { FINDERS } from '../src/content/guides/finders.ts';
 import { LOCALES, pagePath } from '../src/domain/locales.ts';
 
 const ORIGIN = 'https://twin.example'; // PUBLIC_URL of the test build, see playwright.config.ts
@@ -14,7 +15,7 @@ for (const lang of LOCALES) test(`the comparison of finders reads on a phone and
       await page.setViewportSize({ width, height });
       await page.goto(pagePath(lang, 'audio-twin-finders-compared'));
       const rows = page.locator('table.finders-table tbody tr');
-      await expect(rows, `${lang} ${width}: one row per finder`).toHaveCount(15);
+      await expect(rows, `${lang} ${width}: one row per finder`).toHaveCount(FINDERS.length);
       await expect(rows.first(), 'this site is listed too, first').toHaveClass(/us/);
       const first = rows.first().locator('td').first();
       await expect(first).toBeVisible();

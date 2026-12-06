@@ -7,7 +7,7 @@ import { go } from '../client/hash-route.ts';
 import { COUNTRIES, regionName } from '../client/places.ts';
 import { storyScene } from '../client/scenes.ts';
 import { SIGNS } from '../domain/types.ts';
-import type { PeekResponse } from '../domain/types.ts';
+import type { PeekResponse, Sign } from '../domain/types.ts';
 import { useApp } from './app-context.ts';
 import { CountUp, Words } from './CountUp.tsx';
 import { SelectField, TextField } from './fields.tsx';
@@ -23,7 +23,7 @@ export function PeekMoment() {
   const { t, locale, setNewCardStep } = useApp();
   // The fields are those of the card's own half, so the labels and the look are the ones people meet again in the form.
   const [own, setOwn] = useState({ country: '', age: '', sign: '' });
-  // null: not asked. `{ count: null }`: asked, and fewer than three cards fit (the server never says one or two).
+  // null: not asked. `{ count: null }`: asked, and not even a country has ten cards that fit (the server never says one to nine).
   const [answer, setAnswer] = useState<PeekResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,6 +34,11 @@ export function PeekMoment() {
 
   const countries = useMemo(() => COUNTRIES.map((cc) => [cc, regionName(cc, locale)] as const).sort((a, b) => a[1].localeCompare(b[1], locale)), [locale]);
   const signs = SIGNS.map((sign, i) => [sign, t.signs[i] ?? sign] as const);
+  // Which crowd the number counts. The answer widens until ten cards fit, so it always says what it counted: the country, the
+  // band of ages if one was kept, and the star sign only if the crowd is that narrow.
+  const crowd = answer?.count == null ? '' : [
+    regionName(own.country, locale), answer.ages && t.peek.years(...answer.ages), answer.scope === 'sign' ? t.signs[SIGNS.indexOf(own.sign as Sign)] : '',
+  ].filter(Boolean).join(' · ');
   const bind = (path: TextPath): FieldBinding => {
     const key = path.slice(5) as keyof typeof own;
     return { path, value: own[key], onChange: (value) => { setOwn((o) => ({ ...o, [key]: value })); setError(''); } };
@@ -73,7 +78,7 @@ export function PeekMoment() {
   };
 
   return (
-    <Moment story="you" scene={(s) => storyScene(s, 'you', 'small')} className="m-peek" id="peek" aria-labelledby={answer?.count != null ? 'peek-count peek-title' : 'peek-title'}>
+    <Moment story="you" scene={(s) => storyScene(s, 'you', 'small')} className="m-peek" id="peek" aria-labelledby={answer?.count != null ? 'peek-count peek-title peek-crowd' : 'peek-title'}>
       {(seen) => answer === null ? (
         <>
           <Words as="h2" className="say" id="peek-title" text={t.peek.title} />
@@ -90,7 +95,8 @@ export function PeekMoment() {
         <>
           {answer.count !== null && <CountUp to={answer.count} locale={locale} run={seen} id="peek-count" />}
           <Words as="h2" className="say" id="peek-title" text={answer.count !== null ? t.peek.some(answer.count) : t.peek.none} />
-          <p className="sub">{answer.count !== null ? t.peek.someSub : t.peek.noneSub}</p>
+          {answer.count !== null && <p className="sub" id="peek-crowd" data-peek-crowd>{crowd}</p>}
+          <p className="sub">{answer.count === null ? t.peek.noneSub : answer.scope === 'sign' ? t.peek.someSub : `${t.peek.wider} ${t.peek.someSub}`}</p>
           <div className="home-action" data-peek-answer={answer.count ?? 'few'}>
             <button type="button" className="btn" ref={addRef} onClick={add}>{t.peek.add}</button>
             <button type="button" className="textlink" onClick={() => setAnswer(null)}>{t.peek.again}</button>

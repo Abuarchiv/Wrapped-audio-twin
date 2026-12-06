@@ -36,6 +36,7 @@ import { SavedStory } from './SavedStory.tsx';
 // with the matching code it runs in the browser.
 const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });
 const Compare = dynamic(() => import('./Compare.tsx').then((m) => m.Compare), { ssr: false });
+const TasteSend = dynamic(() => import('./Taste.tsx').then((m) => m.TasteSend), { ssr: false });
 // The page a recognition link opens needs none of that until someone follows such a link.
 const Recognise = dynamic(() => import('./Recognise.tsx').then((m) => m.Recognise), { ssr: false });
 
@@ -55,6 +56,11 @@ const PULSE_SEEN = 'wat.pulse';
 const AWAY_MS = 60_000;
 // The footer leads to every guide, on every page: this is how search engines reach them from the home page.
 const GUIDE_LINKS = ['what-is-audio-twin', 'audio-twin-match', 'audio-twin-card-checklist', 'audio-twin-not-showing', 'contact-audio-twin', 'spotify-wrapped-2026', 'audio-twin-faq', 'is-audio-twin-finder-safe', 'audio-twin-finders-compared'] as const;
+
+/** A card with no name and no artists of its own has no initial: a "?" reads as help, a person reads as "mine". */
+function Person() {
+  return <svg className="own-person" viewBox="0 0 16 16" width="16" height="16" focusable="false"><circle cx="8" cy="5.2" r="2.9" fill="currentColor" /><path d="M2.4 14c.5-3 2.8-4.7 5.6-4.7s5.1 1.7 5.6 4.7z" fill="currentColor" /></svg>;
+}
 
 /** Everything around the content: the scene behind it, header and footer, and the views that live behind the "#". */
 export function Shell({ locale, t, home, slug, children }: ShellProps) {
@@ -171,6 +177,12 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     location.assign(pagePath(value, slug) + location.hash);
   };
 
+  // Chromium on Windows and Linux and Firefox change the value of a closed list at every arrow key, and with it the page: reaching the ninth
+  // language takes eight reloads, each one sending the keyboard back to the top. A choice made with the arrows waits for Enter or for leaving the list.
+  const [chosen, setChosen] = useState<string>(locale);
+  const byArrow = useRef(false), waitingFor = useRef<string | null>(null);
+  const settle = (): void => { const value = waitingFor.current; waitingFor.current = null; if (value) changeLanguage(value); };
+
   return (
     <SiteContext value={site}>
       <AppContext value={app}>
@@ -195,7 +207,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
               ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
               : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
             <a className="own-mark" href={away && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={away && waiting > 0 ? `${t.manage}, ${t.chat.unread(waiting)}` : t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
-              <span aria-hidden="true">{sessionKey && markText ? markText : '·'}</span>
+              <span aria-hidden="true">{sessionKey && markText === '?' ? <Person /> : sessionKey && markText ? markText : '·'}</span>
               {away && waiting > 0 && <span className="dot" data-waiting-count={waiting} />}
             </a>
             {/* What waits is said when it changes, wherever the person is reading: a dot cannot be heard. */}
@@ -220,9 +232,10 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
                   : view === 'profile' ? <ProfilePage pair={route.params.get('pair') ?? ''} />
                   : view === 'key' ? <KeyForm />
                     : view === 'saved' ? (sessionKey ? <SavedStory /> : children)
-                      : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop'} code={route.params.get('c') ?? ''} />
-                        : view === 'compare' ? <Compare code={route.params.get('c')} />
+                      : view === 'mail' ? <MailAction stop={route.params.get('do') === 'stop' || route.params.get('do') === 'stopweekly'} weekly={route.params.get('do') === 'stopweekly'} code={route.params.get('c') ?? ''} />
+                        : view === 'compare' ? <Compare code={route.params.get('c')} taste={route.params.get('a')} />
                           : view === 'compare/card' ? <Flow key="compare" mode="compare" />
+                            : view === 'compare/taste' ? <TasteSend />
                             : view === 'pulse' ? <Pulse />
                             : view === 'peek' ? <Peek />
                             : view === 'you' ? <Recognise params={route.params} />
@@ -242,7 +255,9 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
           </a>
           <InstallButton t={t} />
           <button type="button" className="calm" aria-pressed={calm} onClick={() => calmStore.set(!calm)}>{t.calm}</button>
-          <select id="lang" aria-label={t.language} value={locale} onChange={(e) => changeLanguage(e.target.value)}>
+          <select id="lang" aria-label={t.language} value={chosen} onChange={(e) => { setChosen(e.target.value); if (byArrow.current) waitingFor.current = e.target.value; else changeLanguage(e.target.value); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') settle(); else byArrow.current = e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' || e.key === 'PageUp' || e.key === 'PageDown'; }}
+            onKeyUp={() => { byArrow.current = false; }} onBlur={settle}>
             {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
           </select>
         </footer>

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
-import { attention, candidatesTitle, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf } from '../client/cards.ts';
+import { nextPiece, whatToAdd } from '../client/pieces.ts';
+import { attention, candidatesTitle, clueSummary, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf, yesWithoutChatText } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
 import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
@@ -8,7 +9,7 @@ import type { Stage as SearchStage, Story as StoryName } from '../client/scenes.
 import { regionName } from '../client/places.ts';
 import { session } from '../client/session.ts';
 import { markStorySeen, storyDue } from '../client/story.ts';
-import { enterVisit } from '../client/visit.ts';
+import { awayDays, enterVisit, returnEvent } from '../client/visit.ts';
 import type { ChatSummary, ClaimCard, Entry, Link, MeResponse, NewsResponse, Status } from '../domain/types.ts';
 import { FactList } from './FactList.tsx';
 import { useApp } from './app-context.ts';
@@ -17,6 +18,7 @@ import { CardAdmin } from './CardAdmin.tsx';
 import { HomeTabs } from './HomeTabs.tsx';
 import { Messages } from './Messages.tsx';
 import { Candidates } from './Candidates.tsx';
+import { Elsewhere } from './Elsewhere.tsx';
 import { Invitation } from './Invitation.tsx';
 import { KeyForm } from './KeyForm.tsx';
 import { KeyLink } from './KeyLink.tsx';
@@ -27,7 +29,8 @@ import { ChatHost } from './ChatHost.tsx';
 import { MutualMoment } from './MutualMoment.tsx';
 import { PulseGlance } from './Pulse.tsx';
 import { Story } from './Story.tsx';
-import { Surer } from './Surer.tsx';
+import { readAway, Surer } from './Surer.tsx';
+import { FarShare } from './FarShare.tsx';
 import { FoundShare } from './FoundShare.tsx';
 import { TwinPair } from './TwinPair.tsx';
 
@@ -79,9 +82,16 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
   const [checking, setChecking] = useState(true);
   const [refreshProblem, setRefreshProblem] = useState('');
   // What is new since the last visit to this page on this device (a time only this device knows), asked once the card is here.
-  const [since] = useState(() => enterVisit(session.key(), Date.now()));
+  // The same note tells how long the device was away, which is counted once the card has opened: a bare event name, no card, no key.
+  const [{ since, back }] = useState(() => {
+    const now = Date.now(), back = returnEvent(awayDays(session.key(), now));
+    return { since: enterVisit(session.key(), now), back };
+  });
   const [news, setNews] = useState<NewsResponse | null>(null);
   const cardHere = loaded.kind === 'ready';
+  useEffect(() => {
+    if (back && cardHere) void api.count(back).catch(() => { /* a counter that is down must not touch the page */ });
+  }, [back, cardHere]);
   useEffect(() => {
     if (since === null || !cardHere) return;
     let live = true;
@@ -188,7 +198,7 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
       <Overview
         data={data} onReplay={play}
         onStatus={(status) => { setStatus(status); playIfDue({ ...data, status }); }}
-        onEmail={(email) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', entry: { ...data.entry, email } } })}
+        onEmail={(email, weekly) => setLoaded({ kind: 'ready', data: { ...data, mail: 'asked', weekly: weekly ?? data.weekly, entry: { ...data.entry, email } } })}
         onRefresh={refresh} checking={checking} refreshNote={checking ? t.checkingSearch : refreshProblem}
         onChat={setChat} news={news}
       />
@@ -257,7 +267,7 @@ interface OverviewProps {
   /** Opens the chat of a connected pair. */
   onChat(pair: string): void;
   /** An address for notifications was just stored. */
-  onEmail(email: string): void;
+  onEmail(email: string, weekly?: boolean): void;
   /** Asks the server again. */
   onRefresh(): void;
   checking: boolean;
@@ -277,6 +287,8 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   const titleRef = useTitleFocus();
   // While a decision is on its way to the server, nothing else may be decided or reloaded.
   const [deciding, setDeciding] = useState(false);
+  // "Not now" in the block that asks for what is missing: it is away for this visit (the block keeps that, so the page does too).
+  const [away, setAway] = useState(readAway);
 
   // An address that has not answered its confirmation mail yet: it can be sent again or changed on this page.
   const pending = data.mail === 'asked' ? entry.email : null;
@@ -312,6 +324,7 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
     <section className={first ? 'panel share' : 'panel share first'} aria-label={first ? undefined : t.postCard} aria-labelledby={first ? 'inv' : undefined}>
       <PosterCard offer={offer} bare={!first} />
       <Invitation poster={offer.poster} bare={!first} claim={entry.claim} />
+      <Elsewhere claim={entry.claim} />
     </section>
   );
   // What waits for an answer comes first, before any search content: a twin to decide about, a possible twin, a hello.
@@ -325,21 +338,35 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
   // The rest of the card, one piece at a time, makes the search surer: the one place on this page that asks for a missing own
   // detail (`Surer`, which the screen after saving uses too, so nobody is asked twice or in two wordings). Not while a twin or a
   // possible twin waits: their question is the one thing to answer then.
-  const ask = !first && !asking && <Surer entry={entry} onSaved={onRefresh} />;
+  const ask = !first && !asking && <Surer entry={entry} onSaved={onRefresh} onAway={() => setAway(true)} />;
+  // Nothing found, and nothing left to ask for right now: say once what would let a card find this person. A card that
+  // describes them but is not their twin's own (twins are not always mutual) can only find a person who says enough about
+  // themselves, and that is lost by design when they say nothing: the line says so instead of "Your search is running" alone.
+  const add = !first && !asking && searchStage === 0 && (away || !nextPiece(entry)) ? whatToAdd(entry) : null;
   const waiting = <>{hello}{ask}</>;
   // The private comparison is for two people who found each other somewhere else: one sentence, right below what waits.
-  const way = searchStage < 3 && <p className="quiet way" data-compare-way>{t.standCompare} <a className="textlink" href="#/compare">{t.cmpNav}</a></p>;
+  const way = searchStage < 3 && (
+    <>
+      <p className="quiet way" data-compare-way>{t.standCompare} <a className="textlink" href="#/compare">{t.cmpNav}</a></p>
+      <p className="quiet way" data-taste-way>{t.tasteWay} <a className="textlink" href="#/compare/taste">{t.tasteNav}</a></p>
+    </>
+  );
   return (
     <section className="me">
       <div className="duo" aria-hidden="true" ref={duo} />
       <header className="me-head">
         <h1 className="say" tabIndex={-1} ref={titleRef}>{first ? titleOf(first, t) : asking ? candidatesTitle(status.candidates, t) : t.openTitle}</h1>
-        {lede && <p className="lede">{lede}</p>}
+        {/* The line is always here, so that what arrives later ("43 new since your last visit", asked once the card is on the page)
+            is a change of a live region and is read out; an empty one takes no room. */}
+        <p className="lede" role="status" data-lede>{lede}</p>
         <p className="status-live" id="refresh-status" role="status">{refreshNote}</p>
       </header>
       {/* Someone who might be the twin comes before everything else: one tap claims it. */}
       {searchStage < 3 && <Candidates candidates={status.candidates} busy={deciding} setBusy={setDeciding} onStatus={onStatus} onGone={onRefresh} own={entry.claim.link.artists} titled={!asking} />}
       {!first && waiting}
+      {add && (
+        <p className="quiet way" data-add={add}>{t.honest[add]} <a className="textlink" href="#/edit">{t.honest.add}</a></p>
+      )}
       {!first && way}
       {/* While nobody is found, the card to post is the one thing to do here. */}
       {!first && share}
@@ -350,13 +377,17 @@ function Overview({ data, onStatus, onReplay, onChat, onEmail, onRefresh, checki
       {first && waiting}
       {first && way}
       {/* Connected: messages only reach someone who is not on the page if there is an address to tell. */}
-      {searchStage === 3 && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about="chat" />}
+      {searchStage === 3 && <Notify stored={data.mail != null} pending={pending} weekly={data.weekly} onStored={onEmail} about="chat" />}
       {/* While nobody is found there is something to read: how the search stands, and what to do about the odds. */}
       {searchStage < 3 && <PulseGlance />}
       {/* While the search is open, the address can be left right here. The line below then needs no pointer to it. */}
       {/* A found twin who has not said yes yet: the mail is about that answer, not about a twin showing up. */}
-      {wantsPoster && <Notify stored={data.mail != null} pending={pending} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
+      {wantsPoster && <Notify stored={data.mail != null} pending={pending} weekly={data.weekly} onStored={onEmail} about={first ? 'answer' : 'twin'} />}
       {first && share}
+      {/* A picture to post that needs no twin: how far away the two places on the card are. */}
+      {searchStage < 3 && <FarShare entry={entry} />}
+      {/* How long the card lives, in one line: people who wait for a twin come back, and a visit is what keeps the card. */}
+      <p className="hint" data-keep>{t.keepLine}</p>
       {/* The only way back from another browser or device, so it is always at hand and not behind a menu. */}
       <KeyLink />
     </section>
@@ -415,11 +446,13 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
     }).finally(() => setBusy(false));
   };
   const title = titleOf(link, t);
+  const summary = clueSummary(link, ownClaim, t, locale);
   return (
     <article className="link-card" aria-label={title}>
       {showTitle && <h2>{title}</h2>}
       {/* Checking the facts is for deciding. Once this person said yes, only the wait is left; the story still replays them. */}
       {link.me.confirm !== 1 && <p className="quiet">{introOf(link, t)}</p>}
+      {link.me.confirm !== 1 && summary && <p className="quiet" data-summary>{summary}</p>}
       {/* The question comes before the evidence: with eleven rows above it, the answer sat two screens down on a phone. */}
       {link.me.confirm == null ? (
         <>
@@ -447,7 +480,7 @@ function LinkCard({ link, showTitle, ownClaim, alias, busy, setBusy, onStatus, o
         </>
       ) : (
         <>
-          <p className="quiet">{t.waitShare}</p>
+          <p className="quiet">{yesWithoutChatText(link, t)}</p>
           {!link.me.share && <div className="row"><button type="button" className="btn" data-sharenow disabled={busy} onClick={() => decide(true, true)}>{t.shareNow}</button></div>}
         </>
       )}

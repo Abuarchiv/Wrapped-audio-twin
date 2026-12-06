@@ -42,10 +42,10 @@ test('the clues of a twin card: place, age, sign, listening time, join date and 
 
 test('the recognition link: public address, everything after the "#", and it reads back as it was written', () => {
   const clues = cluesOfClaim(claim()) as Clues;
-  const link = recognitionLink(clues);
+  const link = recognitionLink(clues, 'es');
   const url = new URL(link);
   assert.equal(url.origin, 'https://wrappedaudiotwin.com');
-  assert.equal(url.pathname, '/', 'no language in the address: the reader\'s device decides');
+  assert.equal(url.pathname, '/es/you/', 'the language of the post is in the path, where a bot that builds the preview can read it: the clues after the "#" never reach it');
   assert.equal(url.search, '', 'nothing in the part a server sees');
   assert.match(url.hash, /^#\/you\?/);
   assert.deepEqual(arrive(link), clues);
@@ -56,7 +56,7 @@ test('the recognition link: public address, everything after the "#", and it rea
     { place: null, country: null, age: null, sign: null, listen: null, joined: { y: 2019, m: null }, artist: null },
     { place: 'Zürich & Bern? #1', country: 'CH', age: 110, sign: 'aquarius', listen: 'morning', joined: { y: 2008, m: 12 }, artist: 'AC/DC ñ 東京事変 100%' },
   ];
-  for (const shape of shapes) assert.deepEqual(arrive(recognitionLink(shape)), shape, JSON.stringify(shape));
+  for (const shape of shapes) assert.deepEqual(arrive(recognitionLink(shape, 'en')), shape, JSON.stringify(shape));
 });
 
 test('the recognition link says nothing about the sender and never the second artist', () => {
@@ -64,7 +64,7 @@ test('the recognition link says nothing about the sender and never the second ar
     alias: 'SenderAlias', email: 'sender@mail.example', self: { country: 'IS', age: 47, place: { label: 'Reykjavik', lat: 64.1, lon: -21.9 }, artists: ['OwnTopArtist'], sign: 'taurus' },
     claim: claim(), key: 'K'.repeat(43),
   };
-  const link = recognitionLink(cluesOfClaim(entry.claim) as Clues);
+  const link = recognitionLink(cluesOfClaim(entry.claim) as Clues, 'fr');
   for (const secret of ['SenderAlias', 'sender@mail', 'Reykjavik', 'OwnTopArtist', 'taurus', 'KKKK', 'Kacey', 'Musgraves', '47']) assert.ok(!link.includes(secret), `${secret} must not be in ${link}`);
   assert.ok(link.length < 200, 'short enough for a chat');
 });
@@ -165,7 +165,9 @@ test('the post is written in the twin\'s language, names the clues, ends in the 
   for (const locale of LOCALES) {
     const t = MESSAGES[locale];
     const post = postFor(t, locale, claim());
-    assert.equal(post.url, recognitionLink(cluesOfClaim(claim()) as Clues));
+    assert.equal(post.url, recognitionLink(cluesOfClaim(claim()) as Clues, locale));
+    assert.equal(new URL(post.url).pathname, locale === 'en' ? '/you/' : `/${locale}/you/`, `${locale}: the preview of the link is in the language of the text beside it`);
+    assert.equal(new URL(post.url).search, '', `${locale}: the language is all the path says`);
     assert.ok(post.text.includes(t.shareWanted) && post.text.includes(t.shareAsk), `${locale}: says what it is and asks`);
     assert.ok(post.text.includes('33') && post.text.includes('Trueno'), `${locale}: age and first artist are in the text`);
     assert.ok(post.text.includes(t.signs[SIGNS_INDEX.virgo] ?? '?'), `${locale}: the sign in that language`);
@@ -281,18 +283,18 @@ const sender = (): StoredEntry => entry('sender', {
   self: { country: 'PT', place: { label: 'Porto', lat: 41.15, lon: -8.61 }, age: 31, sign: 'taurus', listen: 'morning', joined: { y: 2018, m: 2 }, artists: ['Own1'] },
   claim: { country: 'NO', place: { label: 'Tromso', lat: 69.65, lon: 18.96 }, age: 28, sign: 'leo', listen: 'evening', joined: { y: 2019, m: 6 }, link: { artists: ['Trueno', SECRET], shared: 4, genre: 'indie', song: { title: 'Song', artist: 'X' } }, gift: { title: 'Gift', artist: 'G', plays: 3 } },
 });
-/** A card saved by someone whose own details come from the link, with `typed` added by hand (nothing, or the month). */
-function strangerFromLink(link: string, typed: { joined?: { y: number; m: number } } = {}): StoredEntry {
+/** A card saved by someone whose own details come from the link, with `typed` added by hand (nothing, the month, an own artist). */
+function strangerFromLink(link: string, typed: { joined?: { y: number; m: number }; artists?: string[] } = {}): StoredEntry {
   const own = withClues(blankDraft(), arrive(link) as Clues).self;
   return entry('stranger', {
-    self: { country: own.country, place: { label: own.place, lat: 69.65, lon: 18.96 }, age: Number(own.age), sign: own.sign, listen: own.listen, joined: typed.joined ?? { y: Number(own.jy), m: own.jm ? Number(own.jm) : null } },
+    self: { country: own.country, place: { label: own.place, lat: 69.65, lon: 18.96 }, age: Number(own.age), sign: own.sign, listen: own.listen, joined: typed.joined ?? { y: Number(own.jy), m: own.jm ? Number(own.jm) : null }, ...(typed.artists ? { artists: typed.artists } : {}) },
     // Their own card says nothing about the sender: the stranger has seen no connection card.
     claim: { country: 'JP', place: { label: 'Tokyo', lat: 35.7, lon: 139.7 }, age: 40, link: { artists: ['Foo', 'Bar'] } },
   });
 }
 
 test('someone who only opened the link and said "That\'s me" never sees the sender\'s card, whatever the crowd or how rare the place', () => {
-  const link = recognitionLink(cluesOfClaim(sender().claim) as Clues);
+  const link = recognitionLink(cluesOfClaim(sender().claim) as Clues, 'en');
   for (const size of SIZES) {
     const crowd = crowdOf(size);
     const stranger = strangerFromLink(link);
@@ -303,12 +305,13 @@ test('someone who only opened the link and said "That\'s me" never sees the send
   }
 });
 
-test('the same test has teeth: a person who also types the join month does reach a one-way match in some crowds, as with the poster before', () => {
-  const link = recognitionLink(cluesOfClaim(sender().claim) as Clues);
+test('the same test has teeth: a person who also types the join month and the one artist the link shows does reach a one-way match in some crowds, as with the poster before', () => {
+  const link = recognitionLink(cluesOfClaim(sender().claim) as Clues, 'en');
   let reached = 0;
   for (const size of SIZES) {
     const crowd = crowdOf(size);
-    const typed = strangerFromLink(link, { joined: { y: 2019, m: 6 } });
+    // A place and its country count once now, so the month alone no longer gets there: the artist the link shows has to be typed too.
+    const typed = strangerFromLink(link, { joined: { y: 2019, m: 6 }, artists: ['Trueno'] });
     const all = [...crowd, sender(), typed];
     reached += statusFor(typed, all, new Map(), buildStats(all)).links.length;
   }

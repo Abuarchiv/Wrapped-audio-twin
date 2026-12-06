@@ -3,7 +3,9 @@ import { Fragment } from 'react';
 import type { HomeLinks } from '../content/guides/index.ts';
 import { AUTHOR_URL } from '../domain/locales.ts';
 import { useSite } from './app-context.ts';
+import { HomeExample } from './HomeExample.tsx';
 import { HomeFaq } from './HomeFaq.tsx';
+import { ShareLinks } from './ShareLinks.tsx';
 
 /** The first screen without scripts: the same line, one way in, and the way back for people who have a key. */
 export function HomeIntro() {
@@ -15,6 +17,7 @@ export function HomeIntro() {
         <span className="say">{t.dropTitle}</span>
       </h1>
       <p className="sub">{t.r1s}</p>
+      <HomeExample />
       <div className="go">
         <a className="btn" data-go href="#/add">{t.start}</a>
         <Link className="textlink" href="/audio-twin-card-checklist/" locale={locale}>{t.cardHelp}</Link>
@@ -28,7 +31,7 @@ export function HomeIntro() {
 }
 
 /** Readable home content for crawlers and visitors before JavaScript is available. */
-export function HomeStatic({ links }: { links: HomeLinks }) {
+export function HomeStatic({ links, tries }: { links: HomeLinks; tries: number }) {
   const { t, locale } = useSite();
   return (
     <section className="static">
@@ -41,6 +44,9 @@ export function HomeStatic({ links }: { links: HomeLinks }) {
         <ul>
           <li>{t.v1k}: {t.v1}</li><li>{t.v2k}: {t.v2}</li><li>{t.v3k}: {t.v3}</li><li>{t.v4k}: {t.v4}</li>
         </ul>
+        <h2>{t.front.proof.say(new Intl.NumberFormat(locale).format(tries))}</h2><p>{t.front.proof.sub}</p>
+        <h2>{t.front.share.say}</h2><p>{t.front.share.sub}</p>
+        <ShareLinks />
         <HomeFaq />
         <p>
           <Link className="textlink" href="/audio-twin/" locale={locale}>{t.guide}</Link>

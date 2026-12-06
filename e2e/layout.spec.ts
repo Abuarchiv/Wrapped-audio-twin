@@ -2,6 +2,7 @@
 // visitor's language. Each test makes its own cards, so the tests do not disturb each other or the other specs.
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
+import { tasteLink } from '../src/client/compare.ts';
 import { LOCALES, homePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 
@@ -45,7 +46,7 @@ test.afterEach(async ({ request }) => {
 
 /** Two cards that describe each other and that no other card of the run resembles (ages and join year differ per call). */
 let serial = 0;
-async function connectedPair(request: APIRequestContext, answered = true, names: [string, string] = ['Ana', 'Bea']): Promise<{ keyA: string; keyB: string }> {
+async function connectedPair(request: APIRequestContext, answered = true, names: [string, string] = ['Ana', 'Bea'], artists?: [string, string]): Promise<{ keyA: string; keyB: string }> {
   serial += 1;
   const tag = `Lay${serial}x${Date.now() % 100_000}`;
   const ageA = 18 + Math.floor(Math.random() * 40), ageB = 18 + Math.floor(Math.random() * 40), joined = { y: 2006 + Math.floor(Math.random() * 20), m: 1 + Math.floor(Math.random() * 12) };
@@ -53,8 +54,8 @@ async function connectedPair(request: APIRequestContext, answered = true, names:
     alias, lang: 'en', consent: ONE_AT_A_TIME, visible: true,
     self: { artists: artists.slice(0, 2), ...own }, claim: { ...twin, link: { artists, shared: 5, genre: 'latin r&b' } },
   });
-  const a = await request.post('/api/entries/', { data: card(names[0], { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, [`${tag} One`, `${tag} Two`]) });
-  const b = await request.post('/api/entries/', { data: card(names[1], { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [`${tag} One`]) });
+  const a = await request.post('/api/entries/', { data: card(names[0], { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.39, lon: 2.17 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, artists ?? [`${tag} One`, `${tag} Two`]) });
+  const b = await request.post('/api/entries/', { data: card(names[1], { country: 'ES', place: { label: 'Barcelona, Spain', lat: 41.5, lon: 2.1 }, age: ageB, sign: 'virgo', listen: 'latenight', joined }, { country: 'DE', place: { label: 'Berlin, Germany', lat: 52.52, lon: 13.4 }, age: ageA, sign: 'pisces', listen: 'evening', joined }, [artists?.[0] ?? `${tag} One`]) });
   expect(a.status()).toBe(201);
   expect(b.status()).toBe(201);
   const keyA = await keep(a), keyB = await keep(b);
@@ -438,4 +439,329 @@ test('an error on a twin step is a note, not more coral text that looks like the
   const colours = await page.evaluate(() => ({ title: getComputedStyle(document.querySelector('h1') as Element).color, error: getComputedStyle(document.querySelector('.error') as Element).color, ground: getComputedStyle(document.querySelector('.error') as Element).backgroundColor }));
   expect(colours.error, 'not the colour of the title').not.toBe(colours.title);
   expect(colours.ground, 'it has a ground of its own').not.toBe('rgba(0, 0, 0, 0)');
+});
+
+// ---------- Large text, landscape, touch ----------
+
+/** The text size a person chose in their device settings, as far as the page can see it: rem follows it (the test's own stand-in for 200 %). */
+const largeText = (page: Page): Promise<void> => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+
+/** Elements whose right edge is past the window's: what the person cannot read at all, since the page clips what sticks out instead of scrolling it. */
+const pastRightEdge = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const out = new Set<string>();
+  for (const el of document.querySelectorAll('main *, .bar *, .tabs *, .legal *')) {
+    const box = el.getBoundingClientRect();
+    // The aura is meant to bleed past the edges.
+    if (box.width && box.right > innerWidth + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.aura')) out.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ends at ${Math.round(box.right)}`);
+  }
+  if (document.documentElement.scrollWidth > innerWidth) out.add(`the page is ${document.documentElement.scrollWidth} wide`);
+  return [...out].slice(0, 6);
+});
+
+/** What a sheet or a card clips instead of showing: an element that sticks out of the nearest ancestor that hides its overflow is cut off, and the page itself is not wider for it. */
+const cutByParent = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const out = new Set<string>();
+  for (const el of document.querySelectorAll('main *')) {
+    const box = el.getBoundingClientRect();
+    if (!box.width || el.closest('.aura, .sr, canvas') || getComputedStyle(el).position === 'fixed') continue;
+    for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (!/hidden|clip/.test(getComputedStyle(up).overflowX)) continue;
+      const room = up.getBoundingClientRect();
+      if (room.width > 2 && (box.right > room.right + 1 || box.left < room.left - 1)) out.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} (${Math.round(box.left)}-${Math.round(box.right)}) is cut by ${up.tagName.toLowerCase()}.${String(up.className).split(' ')[0]} (${Math.round(room.left)}-${Math.round(room.right)})`);
+      break;
+    }
+  }
+  return [...out].slice(0, 6);
+});
+
+/** Two controls that are both on the screen and lie on top of each other: the story's "Pause" and "Skip". */
+const overlapping = (page: Page, a: string, b: string): Promise<boolean> => page.evaluate(([a, b]) => {
+  const one = document.querySelector(a as string)?.getBoundingClientRect(), two = document.querySelector(b as string)?.getBoundingClientRect();
+  return Boolean(one && two && one.left < two.right && two.left < one.right && one.top < two.bottom && two.top < one.bottom);
+}, [a, b]);
+
+/** A card nobody fits (countries and ages no other test uses): its owner's own search, with the tabs, and no story in front of it. */
+async function lonelyCard(request: APIRequestContext): Promise<string> {
+  const tag = `Lay${Date.now()}x${Math.floor(Math.random() * 1000)}`;
+  const response = await request.post('/api/entries/', { data: { alias: 'Lonely', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'FJ', age: 80 + Math.floor(Math.random() * 25) }, claim: { country: 'SB', age: 70 + Math.floor(Math.random() * 25), link: { artists: [`${tag} One`, `${tag} Two`] } } } });
+  expect(response.status()).toBe(201);
+  return keep(response);
+}
+
+const RECOGNISE = '#/you?p=Barcelona%2C%20Spain&c=ES&a=33&s=virgo&l=latenight&j=2020-6&r=Trueno';
+
+for (const locale of LOCALES) {
+  test(`at 200 % text on a 360 px phone nothing of the add flow, the card, compare or "Is this you?" is wider than the screen (${locale}) `, async ({ browser, request }) => {
+    const key = await lonelyCard(request);
+    const context = await browser.newContext({ viewport: { width: 360, height: 640 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const home = homePath(locale);
+    for (const hash of ['#/add', RECOGNISE]) {
+      await page.goto(`${home}${hash}`);
+      await expect(page.locator('main h1').first()).toBeVisible();
+      await largeText(page);
+      expect(await pastRightEdge(page), `${locale} ${hash.slice(0, 8)}`).toEqual([]);
+    }
+    // The owner's own views, one card kept in the browser.
+    await page.evaluate((k) => localStorage.setItem('wat.key', k), key);
+    await page.goto(`${home}#/me`);
+    await expect(page.locator('.tabs')).toBeVisible();
+    await largeText(page);
+    for (const hash of ['#/me', '#/compare', '#/edit', '#/people', '#/messages']) {
+      await page.evaluate((to) => { location.hash = to; }, hash);
+      await expect(page).toHaveURL(new RegExp(`${hash}$`));
+      await page.waitForTimeout(700); // the view's own load and its entrance
+      expect(await pastRightEdge(page), `${locale} ${hash}`).toEqual([]);
+    }
+    // The three tabs stay three: no label runs into the next one or out of its own third.
+    const crowded = await page.evaluate(() => [...document.querySelectorAll('.tabs a')].flatMap((tab) => {
+      const range = document.createRange();
+      range.selectNodeContents(tab.querySelector('.tab-label') ?? tab);
+      const text = range.getBoundingClientRect(), own = tab.getBoundingClientRect();
+      return text.left < own.left - 1 || text.right > own.right + 1 ? [`${tab.textContent} sticks out of its tab`] : [];
+    }));
+    expect(crowded, `${locale}: the tab labels`).toEqual([]);
+    await context.close();
+  });
+}
+
+/** A card whose two places are known and that has no address yet: the saved screen and "my search" then show where else to look, the distance picture and the weekly note. */
+async function placedCard(request: APIRequestContext): Promise<string> {
+  const tag = `Lay${Date.now()}x${Math.floor(Math.random() * 1000)}`;
+  const response = await request.post('/api/entries/', { data: { alias: 'Placed', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'FJ', place: { label: 'Suva, Fiji', lat: -18.14, lon: 178.44 }, age: 80 + Math.floor(Math.random() * 25) }, claim: { country: 'SB', place: { label: 'Honiara, Solomon Islands', lat: -9.43, lon: 159.95 }, age: 70 + Math.floor(Math.random() * 25), link: { artists: [`${tag} One`, `${tag} Two`] } } } });
+  expect(response.status()).toBe(201);
+  return keep(response);
+}
+
+/** The button is on the screen after scrolling to it and nothing stands over its centre: a person can press it. */
+async function reachable(page: Page, selector: string): Promise<string[]> {
+  return page.evaluate((selector) => {
+    const el = document.querySelector<HTMLElement>(selector);
+    if (!el) return [`${selector} is not there`];
+    el.scrollIntoView({ block: 'center' });
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const problems: string[] = [];
+    if (box.left < 0 || box.right > innerWidth + 0.5 || box.top < -0.5 || box.bottom > innerHeight + 0.5) problems.push(`${selector} is at ${Math.round(box.left)}-${Math.round(box.right)} x ${Math.round(box.top)}-${Math.round(box.bottom)} of ${innerWidth} x ${innerHeight}`);
+    if (!(hit === el || el.contains(hit))) problems.push(`${selector} is covered by ${hit?.tagName.toLowerCase()}.${String(hit?.className).split(' ')[0]}`);
+    return problems;
+  }, selector);
+}
+
+// The blocks of the first screen, the share block, "where twins are wanted", the check with its widened answer, the comparison of tastes, the
+// saved screen (where else to look, the distance picture, the weekly note) and the guides came after #153 and were never measured at large text.
+const SCREENS: [string, number, number, boolean][] = [['a phone at 200 % text', 360, 640, true], ['a phone held sideways', 844, 390, false], ['the narrowest phone', 320, 568, false]];
+for (const [label, width, height, large] of SCREENS) {
+  for (const locale of ['en', 'de', 'tr'] as const) {
+    test(`on ${label} the first screen, the share block, the check, the taste link, the saved screen and the guides stay inside the screen and keep their main button in reach (${locale})`, async ({ browser, request }) => {
+      const key = await placedCard(request);
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      const home = homePath(locale);
+      const prefix = locale === 'en' ? '' : `/${locale}`;
+      // Where twins are wanted: only countries with ten twin cards in the last days, which this server's few cards never reach.
+      await page.route('**/api/pulse/', async (route) => {
+        const answer = await route.fetch();
+        const body = await answer.json() as { stand: object };
+        await route.fulfill({ response: answer, json: { ...body, stand: { ...body.stand, wanted: [['DE', 41], ['ES', 33], ['TR', 12]] } } });
+      });
+      // The check "Is a card already describing you?" with the answer of a widened crowd (the answer's own count is no business of this test).
+      await page.route('**/api/peek/', (route) => route.fulfill({ json: { count: 12, scope: 'country', ages: [25, 33] } }));
+      const look = async (url: string, ready: string, name: string, mainButton?: string): Promise<void> => {
+        await page.goto(url);
+        await expect(page.locator(ready).first(), `${name} is there`).toBeVisible();
+        if (large) await largeText(page);
+        await page.waitForTimeout(700); // the entrance of the view
+        expect(await pastRightEdge(page), `${label}, ${locale}: ${name}`).toEqual([]);
+        expect(await cutByParent(page), `${label}, ${locale}: ${name}: nothing is clipped by its own sheet`).toEqual([]);
+        expect(await overlapping(page, '.story-pause', '.story-skip'), `${label}, ${locale}: ${name}: Pause and Skip`).toBe(false);
+        if (mainButton) expect(await reachable(page, mainButton), `${label}, ${locale}: ${name}: the main button`).toEqual([]);
+      };
+      // The home page: the first screen with its card drawing and hook, the proof, where twins are wanted, the check and the share block.
+      await look(home, '.home-action .btn', 'the home page', '.home-action .btn');
+      await expect(page.locator('[data-home-share]')).toHaveCount(1);
+      await expect(page.locator('[data-wanted] li')).toHaveCount(3);
+      await look(`${home}#/peek`, '.peek-form', 'the check', '.peek-form button[type="submit"]');
+      await page.locator('#f-self-country').selectOption('DE');
+      await page.locator('#f-self-sign').selectOption('leo');
+      await page.locator('#f-self-age').fill('26');
+      await page.locator('.peek-form button[type="submit"]').click();
+      await expect(page.locator('[data-peek-answer]')).toBeVisible();
+      await page.waitForTimeout(700);
+      expect(await pastRightEdge(page), `${label}, ${locale}: the widened answer`).toEqual([]);
+      expect(await reachable(page, '[data-peek-answer] .btn'), `${label}, ${locale}: the widened answer: the main button`).toEqual([]);
+      // The comparison of tastes: the sender's side, and a friend who opened the link.
+      await look(`${home}#/compare/taste`, 'main h1', 'the taste link', 'main form button[type="submit"], main .btn');
+      await look(`${home}${tasteLink('', ['Radiohead', 'Björk', 'Beach House', 'Mitski']).slice(1)}`, 'main h1', 'the taste comparison a friend opened');
+      // The owner's own screens, one card kept in the browser.
+      await page.evaluate((k) => localStorage.setItem('wat.key', k), key);
+      await look(`${home}#/saved`, '[data-elsewhere]', 'the saved screen', '.invite .btn');
+      await expect(page.locator('[data-weekly]'), 'the weekly note can be asked for').toHaveCount(1);
+      await look(`${home}#/me`, '[data-elsewhere]', 'my search');
+      await expect(page.locator('[data-far]'), 'the distance picture').toHaveCount(1);
+      // The guides: the share block at their end and the comparison.
+      await page.evaluate(() => localStorage.removeItem('wat.key'));
+      for (const guide of ['audio-twin-finders-compared', 'audio-twin-faq']) await look(`${prefix}/${guide}/`, '[data-share-end]', `the guide ${guide}`);
+      await context.close();
+    });
+  }
+}
+
+/** Every button of the match story, one picture after the other: is it on the screen without scrolling? */
+async function storyButtonsOnScreen(page: Page): Promise<string[]> {
+  const problems: string[] = [];
+  for (let step = 0; step < 6 && (await page.locator('.story').count()); step += 1) {
+    const seen = await page.evaluate(() => {
+      const title = document.querySelector('.story h1')?.textContent ?? '';
+      const buttons = [...document.querySelectorAll<HTMLElement>('.story [data-story="next"], .story [data-connect]')].map((el) => {
+        const box = el.getBoundingClientRect();
+        const centre = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return { name: el.textContent ?? '', top: box.top, bottom: box.bottom, hit: el === centre || el.contains(centre) };
+      });
+      const skip = document.querySelector<HTMLElement>('.story [data-story="skip"]')?.getBoundingClientRect();
+      const skipHit = skip ? document.elementFromPoint(skip.left + skip.width / 2, skip.top + skip.height / 2)?.closest('[data-story="skip"]') !== null : true;
+      return { title, buttons, skipHit, height: innerHeight, scrolled: scrollY };
+    });
+    for (const button of seen.buttons) {
+      if (button.top < 0 || button.bottom > seen.height + 0.5) problems.push(`"${button.name}" on "${seen.title}" is at ${Math.round(button.top)}-${Math.round(button.bottom)} of ${seen.height}`);
+      if (!button.hit) problems.push(`"${button.name}" on "${seen.title}" is covered`);
+    }
+    if (!seen.skipHit) problems.push(`"Skip" on "${seen.title}" is covered`);
+    if (!seen.buttons.length) break;
+    await page.locator('.story [data-story="next"]').click();
+    await page.waitForTimeout(300);
+  }
+  return problems;
+}
+
+for (const [label, width, height, large] of [['a phone held sideways', 844, 390, false], ['a phone at 200 % text', 360, 640, true]] as const) {
+  for (const locale of ['en', 'fr', 'pl'] as const) {
+    test(`the match story keeps Next and "Say hi" on the screen on ${label} (${locale}) `, async ({ browser, request }) => {
+      const { keyA } = await connectedPair(request);
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      await page.goto(`${homePath(locale)}#/me?k=${keyA}`);
+      await expect(page.locator('.story.kind-mutual')).toBeVisible();
+      if (large) await largeText(page);
+      await page.waitForTimeout(400);
+      expect(await storyButtonsOnScreen(page)).toEqual([]);
+      await context.close();
+    });
+  }
+}
+
+test('the names on the artist tiles of the match story are never broken inside a word', async ({ browser, request }) => {
+  const { keyA } = await connectedPair(request, true, ['Ana', 'Bea'], ['Tame Impala', 'Charli xcx']);
+  for (const [width, height] of [[320, 568], [360, 640], [844, 390]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`/#/me?k=${keyA}`);
+    await expect(page.locator('.story.kind-mutual')).toBeVisible();
+    await page.locator('.story [data-story="next"]').click();
+    await expect(page.locator('.story.kind-shared')).toBeVisible();
+    await page.waitForTimeout(400);
+    const broken = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const name of document.querySelectorAll<HTMLElement>('.tile b')) {
+        const tile = name.closest<HTMLElement>('.tile');
+        if (tile) tile.style.transform = 'none'; // a tilted cover would put one line at two heights
+        const text = name.firstChild;
+        if (!text || !tile || getComputedStyle(tile.closest('.tiles') as Element).display === 'none') continue;
+        const content = text.textContent ?? '';
+        let top: number | null = null;
+        for (let i = 0; i < content.length; i += 1) {
+          const range = document.createRange();
+          range.setStart(text, i);
+          range.setEnd(text, i + 1);
+          const box = range.getBoundingClientRect();
+          if (!box.width) continue;
+          if (top !== null && Math.abs(box.top - top) > 3 && content[i] !== ' ' && content[i - 1] !== ' ') out.push(`"${content}" breaks before "${content.slice(i)}"`);
+          top = box.top;
+        }
+      }
+      return out;
+    });
+    expect(broken, `${width}x${height}`).toEqual([]);
+    await context.close();
+  }
+});
+
+test('a deep link or a reload shows the title without a dark frame around it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const hash of ['#/add', '#/pulse']) {
+    await page.goto(`/${hash}`);
+    const title = page.locator('main h1').first();
+    await expect(title).toBeFocused();
+    expect(await title.evaluate((el) => el.matches(':focus-visible')), 'a load makes it focus-visible, which is how the frame came').toBe(true);
+    expect(await title.evaluate((el) => getComputedStyle(el).boxShadow), hash).toBe('none');
+  }
+});
+
+test('the forms of the add flow have a veil under the header, so scrolled text does not run under the mark', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/#/add');
+  await expect(page.locator('.flow')).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.bar') as Element, '::before').content)).not.toBe('none');
+});
+
+test('the install pill does not cover "Back" on the check "Is a card already describing you?"', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/peek');
+  await expect(page.locator('.peek-form')).toBeVisible();
+  await page.evaluate(() => dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: () => Promise.resolve() })));
+  const pill = page.locator('#install');
+  await expect(pill).toBeAttached();
+  const back = page.locator('main .btn-line', { hasText: MESSAGES.en.back });
+  await back.scrollIntoViewIfNeeded();
+  const [pillBox, backBox] = await Promise.all([pill.boundingBox(), back.boundingBox()]);
+  expect(pillBox && backBox, 'both are laid out').toBeTruthy();
+  const rows = (box: { y: number; height: number } | null): [number, number] => [box?.y ?? 0, (box?.y ?? 0) + (box?.height ?? 0)];
+  const [pillTop, pillBottom] = rows(pillBox), [backTop, backBottom] = rows(backBox);
+  expect(Math.min(pillBottom, backBottom) - Math.max(pillTop, backTop), 'the pill and Back share no rows of the screen').toBeLessThanOrEqual(0);
+});
+
+test('on a touch screen the guides can be opened from the home page: they are there without hovering', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  const guides = page.locator('.legal-guides a');
+  await expect(guides).toHaveCount(9);
+  const links = await guides.evaluateAll((anchors) => anchors.map((a) => {
+    a.scrollIntoView({ block: 'center' });
+    const box = a.getBoundingClientRect(), hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return { href: (a as HTMLAnchorElement).getAttribute('href'), seen: Number(getComputedStyle(a.closest('nav') as Element).opacity), tappable: a === hit || a.contains(hit) };
+  }));
+  for (const link of links) expect(link, `the link ${link.href} can be seen and tapped`).toMatchObject({ seen: 1, tappable: true });
+  await guides.filter({ hasText: MESSAGES.en.guideNav['audio-twin-faq'] }).tap();
+  await expect(page).toHaveURL(/\/audio-twin-faq\//);
+  await context.close();
+});
+
+test('the artist\'s share links are text links under one main button, not a row of pills', async ({ browser, request }) => {
+  const lone = await request.post('/api/entries/', { data: { alias: 'Lonely', lang: 'en', consent: ONE_AT_A_TIME, self: { country: 'IS', age: 64 }, claim: { country: 'NZ', age: 78, link: { artists: [`Lay${Date.now()} One`, `Lay${Date.now()} Two`] } } } });
+  expect(lone.status()).toBe(201);
+  const key = await keep(lone);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  const nets = page.locator('[data-net]');
+  await expect(nets.first()).toBeAttached();
+  for (const look of await nets.evaluateAll((all) => all.map((a) => { const s = getComputedStyle(a); return { shadow: s.boxShadow, underline: s.textDecorationLine }; }))) expect(look).toEqual({ shadow: 'none', underline: 'underline' });
+  await context.close();
+});
+
+test('the switch for a yes in advance keeps its fine print behind a line of its own, as the first switch does', async ({ browser, request }) => {
+  const key = await lonelyCard(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`/#/me?k=${key}`);
+  await expect(page.locator('.tabs')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/card'; });
+  await expect(page.locator('[data-advance]')).toBeVisible();
+  const more = page.locator('[data-advance-hint]');
+  await expect(more.locator('summary')).toHaveText(MESSAGES.en.advanceMore);
+  await expect(more.locator('.hint'), 'folded: the page does not open with ten lines of fine print').toBeHidden();
+  await more.locator('summary').click();
+  await expect(more.locator('.hint')).toHaveText(MESSAGES.en.advanceHint);
+  await context.close();
 });

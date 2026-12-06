@@ -63,7 +63,8 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # 197 tests on one worker took longer than 25 minutes on the runner and the job was cancelled. Shards (#141) replace this limit when they land.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

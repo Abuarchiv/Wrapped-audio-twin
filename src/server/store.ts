@@ -5,6 +5,7 @@
 import type { Entry, StoredEntry } from '../domain/types.ts';
 import type { Verdict } from '../domain/match.ts';
 import { tidied } from '../domain/people.ts';
+import { searchKey } from '../domain/search-key.ts';
 import type { HelloState } from '../domain/people.ts';
 import type { PhotoReason } from './photo.ts';
 
@@ -12,6 +13,8 @@ type Param = string | number | null;
 type Row = Record<string, unknown>;
 export interface Driver {
   all<T extends Row = Row>(sql: string, params?: readonly Param[]): Promise<T[]>;
+  /** Creates the tables and indexes. Where instances start together, this must serialise them (see `pgDriver`); without it the statements run one after the other. */
+  schema?(statements: readonly string[]): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -53,12 +56,19 @@ const DDL = [
   // A copy of a chat, kept only when someone reported it, for review. Deleted with the retention period.
   'CREATE TABLE IF NOT EXISTS reports (pair TEXT NOT NULL, reporter TEXT NOT NULL, at BIGINT NOT NULL, copy TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS reports_at ON reports (at)',
+  // The weekly note: a row means "yes, send me the note". `since` is where the cards it counts begin (the yes, then the last note);
+  // `last` is when it was last tried, and moves on its own after a note that could not be sent. Goes with the address and the card.
+  'CREATE TABLE IF NOT EXISTS weekly (id TEXT PRIMARY KEY, last BIGINT NOT NULL, since BIGINT NOT NULL)',
 ];
+/** The key of the advisory lock that serialises the creation of the tables (any number, the same for every instance). */
+const SCHEMA_LOCK = 727_410_917;
 /** How many messages of one chat are kept and returned: the newest ones. */
 const CHAT_KEEP = 200;
 // Timestamps come from the instances' clocks. This is how far they may drift apart without a reload missing a change.
 const OVERLAP_MS = 120_000;
 const DAY_MS = 86_400_000;
+/** The UTC date a time falls on, as the counters of the day are named. */
+const dayOf = (at: number): string => new Date(at).toISOString().slice(0, 10);
 /** How often an instance deletes expired rate-limit rows. */
 const PRUNE_MS = 60_000;
 /** Cards deleted per statement, and the most cards one purge run takes on. */
@@ -106,6 +116,12 @@ export async function pgDriver(url: string, env: Record<string, string | undefin
   pool.on('error', (e) => console.error('Database: an idle connection was dropped:', e.message));
   return {
     all: async <T extends Row>(sql: string, params: readonly Param[] = []) => { let i = 0; return (await pool.query(sql.replace(/\?/g, () => `$${++i}`), [...params])).rows as T[]; },
+    // CREATE TABLE IF NOT EXISTS is not safe when two sessions create the same new table at once: both pass the check and the
+    // second fails on the catalogue (duplicate key in pg_type, pg_class). After a deploy that adds a table, every instance that
+    // starts in the same moment would answer 503 once. The statements go as one block behind an advisory lock, so they run one
+    // instance after the other. A block is one statement, hence one transaction: the lock (the `xact` kind) ends with it and
+    // also holds behind a pooler that lends a connection per statement, where a lock of the session could never be released.
+    schema: async (statements) => { await pool.query(`DO $$ BEGIN PERFORM pg_advisory_xact_lock(${SCHEMA_LOCK}); ${statements.join('; ')}; END $$`); },
     close: () => pool.end(),
   };
 }
@@ -125,6 +141,13 @@ export interface MailRow { id: string; email: string; code: string; ok: number; 
 export interface Snapshot {
   rev: number;
   gen: number;
+  /**
+   * Changes whenever the twin search may have changed: a card with another own or claimed detail, a new or deleted card, a
+   * verdict, and anything another instance wrote. A write that no part of the search reads (see `searchKey`: the listing
+   * switch, the profile text, the yes in advance and the notification address) moves `gen` and `rev` but not this, so
+   * what was worked out from the cards alone stays valid.
+   */
+  match: number;
   entries: Map<string, StoredEntry>;
   /** When each card was first saved. */
   created: Map<string, number>;
@@ -164,10 +187,14 @@ export interface Store {
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
   allowCandidateAnswer(person: string, max: number, windowMs: number, now: number): Promise<boolean>;
-  /** Adds one to a public counter (a funnel step). No person is attached. */
-  bump(event: string): Promise<void>;
+  /** Adds one to a public counter (a funnel step), in the total and in the count of the day `now` falls on. No person is attached. */
+  bump(event: string, now?: number): Promise<void>;
   /** The public counters, by event name. */
   events(): Promise<Record<string, number>>;
+  /** The same counters for each of the last `days` days up to `now` (UTC dates, days without an event left out): a trend without snapshots. */
+  eventDays(now: number, days: number): Promise<Record<string, Record<string, number>>>;
+  /** How many cards ask for the weekly note: a total, nobody. */
+  weeklyCount(): Promise<number>;
   mail(id: string): Promise<MailRow | null>;
   /** The newest messages of a pair, oldest first. */
   messages(pair: string): Promise<MessageRow[]>;
@@ -181,8 +208,28 @@ export interface Store {
   dropMessages(pair: string): Promise<void>;
   /** Keeps a copy of a chat for review. */
   report(pair: string, reporter: string, copy: string, now: number): Promise<void>;
+  /** When the weekly note of a card was last tried (or asked for), or null while it is off. */
+  weekly(id: string): Promise<number | null>;
+  /** Turns the weekly note on, counted from `now`. Does nothing for a card that has it on already. */
+  startWeekly(id: string, now: number): Promise<void>;
+  delWeekly(id: string): Promise<void>;
+  /** Cards that want the note and have a confirmed address, whose last try is no newer than `before`: the one with the oldest news first. */
+  weeklyDue(before: number, limit: number): Promise<{ id: string; last: number; since: number }[]>;
+  /** Moves the last try from `from` to `to.last` (and where the counting begins to `to.since`), only if nobody else did meanwhile: the one that gets true sends the note. */
+  moveWeekly(id: string, from: number, to: { last: number; since: number }): Promise<boolean>;
   mailByCode(code: string): Promise<MailRow | null>;
   setMail(row: MailRow): Promise<void>;
+  /**
+   * Changes the list of events told, only while the address is still the one the caller read (`code`) and confirmed:
+   * `edit` gets the list as it is now and answers the new one, or null to leave it. It is a compare-and-swap that tries
+   * again when somebody else changed the list in between, so two events reported at once both stay, and an address that
+   * was removed or changed meanwhile is never written back. Returns whether the list was written.
+   */
+  editTold(id: string, code: string, edit: (told: string) => string | null): Promise<boolean>;
+  /** Notes that the confirmation mail went out, for the address with this `code`: no row (the address was removed meanwhile) means no write. */
+  markAsked(id: string, code: string, now: number): Promise<void>;
+  /** Confirms the address with this `code`. A row that is gone stays gone. */
+  confirmMail(code: string): Promise<void>;
   delMail(id: string): Promise<void>;
   close(): Promise<void>;
 }
@@ -196,8 +243,8 @@ const forget = (m: Maps, ids: ReadonlySet<string>): void => {
 };
 
 export async function openStore(db: Driver): Promise<Store> {
-  for (const s of DDL) await db.all(s);
-  const cache: Snapshot = { rev: -1, gen: 0, ...emptyMaps() };
+  if (db.schema) await db.schema(DDL); else for (const s of DDL) await db.all(s);
+  const cache: Snapshot = { rev: -1, gen: 0, match: 0, ...emptyMaps() };
   // marks: newest timestamp seen for cards and verdicts
   let loaded = false, marks = { cards: 0, verdicts: 0 };
   // While the snapshot is read anew, the writes made here are kept and replayed onto the new maps before they go live.
@@ -252,7 +299,7 @@ export async function openStore(db: Driver): Promise<Store> {
         journal = null;
       }
     }
-    cache.rev = rev; cache.gen++;
+    cache.rev = rev; cache.gen++; cache.match++; // what another instance wrote is not known: everything derived is made again
   }
   // Requests that arrive while the snapshot is being read wait for that one read instead of starting their own.
   let flight: Promise<void> | null = null;
@@ -266,10 +313,12 @@ export async function openStore(db: Driver): Promise<Store> {
     }
   }
   // After every write: bump the counter. If it is exactly one above our own, nobody wrote in between.
-  async function bump(): Promise<void> {
+  // `matching`: the change reaches the twin search (see `Snapshot.match`).
+  async function bump(matching: boolean): Promise<void> {
     const v = (await db.all<{ v: number }>("INSERT INTO meta VALUES ('rev', 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1 RETURNING v"))[0]?.v ?? -1;
     cache.rev = v === cache.rev + 1 ? v : -1;
     cache.gen++;
+    if (matching) cache.match++;
   }
   // Everything that hangs on the card goes first and the card itself last: a deletion that breaks half-way then leaves a
   // card that can be deleted again, instead of an address or a photo that nobody can reach any more.
@@ -279,11 +328,12 @@ export async function openStore(db: Driver): Promise<Store> {
       const batch = ids.slice(i, i + BATCH), marks = batch.map(() => '?').join(', ');
       const pairs = batch.map(() => 'pair LIKE ? OR pair LIKE ?').join(' OR '), like = batch.flatMap((id) => [`${id}:%`, `%:${id}`]);
       await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
+      await db.all(`DELETE FROM weekly WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
       for (const table of ['messages', 'flags', 'hellos', 'verdicts', 'advances']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
       await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
       change((into) => forget(into, new Set(batch)));
-      await bump();
+      await bump(true);
     }
   }
   const remove = (id: string): Promise<void> => removeMany([id]);
@@ -297,12 +347,15 @@ export async function openStore(db: Driver): Promise<Store> {
     async insert(id, tokenHash, entry, now) {
       await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?)', [id, tokenHash, JSON.stringify(entry), now, now]);
       change((into) => { into.entries.set(id, tidied({ ...entry, id })); into.created.set(id, now); });
-      await bump();
+      await bump(true);
     },
     async update(id, entry, now) {
       await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ?', [JSON.stringify(entry), now, id]);
+      // Judged against the card as this instance holds it: if another instance changed it meanwhile, the revision no longer
+      // follows ours and the next read starts everything again (`refresh`), so a wrong "no change" cannot outlive it.
+      const was = cache.entries.get(id), matching = !was || searchKey(was) !== searchKey(entry);
       change((into) => { into.entries.set(id, { ...entry, id }); });
-      await bump();
+      await bump(matching);
     },
     async touch(id, now) {
       // Not a change of the card: the snapshot and its revision stay as they are, and a card visited today is not written again.
@@ -314,6 +367,7 @@ export async function openStore(db: Driver): Promise<Store> {
       await removeMany(old.map((r) => r.id));
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
+      await db.all("DELETE FROM meta WHERE k LIKE 'evd:%' AND k < ?", [`evd:${dayOf(cutoff)}`]); // the counters of a day go with the cards of that age
       return old.length;
     },
     async setVerdict(pair, person, confirm, share, now, early = false) {
@@ -324,13 +378,13 @@ export async function openStore(db: Driver): Promise<Store> {
         const written = await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO NOTHING RETURNING pair', [pair, person, confirm, share, now]);
         if (written.length === 0) return false;
         change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share, early: true }); });
-        await bump();
+        await bump(true);
         return true;
       }
       await db.all('DELETE FROM advances WHERE pair = ? AND person = ?', [pair, person]);
       await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at', [pair, person, confirm, share, now]);
       change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share }); });
-      await bump();
+      await bump(true);
       return true;
     },
     async hellos(person) {
@@ -388,10 +442,20 @@ export async function openStore(db: Driver): Promise<Store> {
       }
       return false;
     },
-    async bump(event) {
+    async bump(event, now = Date.now()) {
       // `meta.v`, not `v`: Postgres refuses the bare name as ambiguous between the stored and the new row.
-      await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1', [`ev:${event}`]);
+      for (const k of [`ev:${event}`, `evd:${dayOf(now)}:${event}`]) await db.all('INSERT INTO meta (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1', [k]);
     },
+    async eventDays(now, days) {
+      const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'evd:%' AND k >= ? AND k < ? ORDER BY k", [`evd:${dayOf(now - (days - 1) * DAY_MS)}`, `evd:${dayOf(now + DAY_MS)}`]);
+      const out: Record<string, Record<string, number>> = {};
+      for (const r of rows) {
+        const [, day = '', ...name] = r.k.split(':');
+        (out[day] ??= {})[name.join(':')] = Number(r.v);
+      }
+      return out;
+    },
+    async weeklyCount() { return Number((await db.all<{ n: number }>('SELECT COUNT(*) AS n FROM weekly'))[0]?.n ?? 0); },
     async events() {
       const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'ev:%'");
       return Object.fromEntries(rows.map((r) => [r.k.slice('ev:'.length), Number(r.v)]));
@@ -416,10 +480,37 @@ export async function openStore(db: Driver): Promise<Store> {
     },
     async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
     async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },
+    async weekly(id) {
+      const row = (await db.all<{ last: number }>('SELECT last FROM weekly WHERE id = ?', [id]))[0];
+      return row ? Number(row.last) : null;
+    },
+    async startWeekly(id, now) { await db.all('INSERT INTO weekly (id, last, since) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING', [id, now, now]); },
+    async delWeekly(id) { await db.all('DELETE FROM weekly WHERE id = ?', [id]); },
+    async weeklyDue(before, limit) {
+      // By `since`, not `last`: whoever has news waits behind nobody who has none (their count begins later than the newest card).
+      const rows = await db.all<{ id: string; last: number; since: number }>('SELECT w.id, w.last, w.since FROM weekly w JOIN mail m ON m.id = w.id WHERE m.ok = 1 AND w.last <= ? ORDER BY w.since, w.id LIMIT ?', [before, limit]);
+      return rows.map((r) => ({ id: r.id, last: Number(r.last), since: Number(r.since) }));
+    },
+    async moveWeekly(id, from, to) { return (await db.all('UPDATE weekly SET last = ?, since = ? WHERE id = ? AND last = ? RETURNING id', [to.last, to.since, id, from])).length > 0; },
     mailByCode: (code) => mailRow('code', code),
     async setMail(m) {
       await db.all('INSERT INTO mail VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET email = excluded.email, code = excluded.code, ok = excluded.ok, asked = excluded.asked, told = excluded.told', [m.id, m.email, m.code, m.ok, m.asked, m.told]);
     },
+    async editTold(id, code, edit) {
+      // The row is never written back as a whole: a mail is sent while the person may press "No more emails" or change the
+      // address, and an upsert of the row read before would bring the removed address back. `told = ?` in the condition makes
+      // two writers that read the same list take turns: the second one finds the list changed, reads it again and edits that.
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const row = await mailRow('id', id);
+        if (!row || row.code !== code || !row.ok) return false;
+        const next = edit(row.told);
+        if (next === null) return false;
+        if ((await db.all('UPDATE mail SET told = ? WHERE id = ? AND code = ? AND ok = 1 AND told = ? RETURNING id', [next, id, code, row.told])).length > 0) return true;
+      }
+      return false;
+    },
+    async markAsked(id, code, now) { await db.all('UPDATE mail SET asked = ? WHERE id = ? AND code = ?', [now, id, code]); },
+    async confirmMail(code) { await db.all('UPDATE mail SET ok = 1 WHERE code = ?', [code]); },
     async delMail(id) { await db.all('DELETE FROM mail WHERE id = ?', [id]); },
     close: () => db.close(),
   };

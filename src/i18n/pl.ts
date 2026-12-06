@@ -259,7 +259,7 @@ export const pl: Messages = {
   shareAsk: 'To ty? Kliknij link.',
   shareOn: (n: string): string => `Udostępnij: ${n}`,
   copyPost: 'Kopiuj tekst i link',
-  findersOpen: 'Tak Spotify Wrapped opisał mi mojego Audio Twin:',
+  findersOpen: 'Oto, co Spotify Wrapped pokazał mi o moim Audio Twinie:',
   findersCopy: 'Kopiuj dla innych stron',
   findersCopied: 'Skopiowano. Wklej to na innej stronie albo w poście.',
   findersNote: 'Wskazówki o twoim twinie jako tekst do wklejenia na innych stronach. Kopiowanie niczego nie wysyła.',

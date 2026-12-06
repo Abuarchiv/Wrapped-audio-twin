@@ -546,24 +546,30 @@ main[data-view='story'] ~ .legal, main:has(> .story) ~ .legal { display: none; }
 
 /* Original illustrations for the screenshot checklist. */
 .guide .clue-art { display: block; width: min(100%, 40rem); height: auto; margin: 0.75rem 0 1.25rem; }
-/* The comparison of finder sites is a table where there is room. On a phone each row becomes a block that names its columns, so nothing scrolls sideways. This site's row is the only one with a ground. */
-.legal-page.finders { max-width: 68rem; }
+/* The comparison of finder sites keeps the reading column of every guide. Where the window has room for eight columns (German needed 950 px), the table
+   alone leaves the column, centred on it; anywhere narrower each site is one line that opens to its facts, so the page stays a few screens long on a phone.
+   Margins, not a transform, move the table: the guides' rise animation owns the transform. This site's row is the only one with a ground. */
+.finders .table-wrap { display: none; }
 .finders-table { width: 100%; margin: 1rem 0 0.7rem; border-collapse: collapse; font-size: 0.9rem; line-height: 1.4; }
 .finders-table caption { padding-bottom: 0.7rem; color: var(--dim); font-size: 0.85rem; text-align: left; }
 .finders-table th, .finders-table td { padding: 0.75rem 0.7rem; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
 .finders-table thead th { border-top: 0; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 0.78rem; font-weight: 600; }
 .finders-table tbody th { min-width: 12rem; color: var(--ink); font-weight: 700; overflow-wrap: break-word; } /* a host name stays whole: it breaks only when there is no room at all */
-.finders-table .seen { display: block; margin-top: 0.2rem; color: var(--mute); font-size: 0.75rem; font-weight: 400; }
-.finders-table tr.us { background: var(--raise); }
-/* The grey of the other rows is 4.15:1 on the lighter ground of our own row: the date there takes the lighter grey (WCAG 1.4.3). */
-.finders-table tr.us .seen { color: var(--dim); }
-@media (max-width: 68rem) { /* below this the nine-language header row no longer fits without scrolling sideways (German, at 897 px, needed 950) */
-  .finders-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .finders-table, .finders-table caption, .finders-table tbody, .finders-table tr, .finders-table th, .finders-table td { display: block; }
-  .finders-table tr { padding: 0.9rem 0.7rem; border-top: 1px solid var(--line); }
-  .finders-table th, .finders-table td { padding: 0.25rem 0; border: 0; }
-  .finders-table tbody th { min-width: 0; }
-  .finders-table td::before { content: attr(data-label); display: block; color: var(--mute); font-size: 0.74rem; }
+.finders-table tr.us, .finders-list .us { background: var(--raise); }
+.finders-list { margin: 1rem 0 0.7rem; border-bottom: 1px solid var(--line); font-size: 0.9rem; line-height: 1.4; }
+.finders-list .caption { padding-bottom: 0.7rem; color: var(--dim); font-size: 0.85rem; }
+.finders-list details { border-top: 1px solid var(--line); }
+.finders-list summary { padding: 0.6rem 0.7rem; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.finders-list summary:focus-visible { outline: 2px solid var(--story); outline-offset: -2px; }
+.finders-list summary b { font-weight: 700; }
+/* The lighter grey: the darker one is 4.15:1 on the ground of our own row (WCAG 1.4.3). */
+.finders-list .gist, .finders-list dt { color: var(--dim); font-size: 0.78rem; }
+.finders-list dl { display: grid; gap: 0.55rem; padding: 0 0.7rem 0.9rem; }
+.finders-list dd { margin: 0; }
+.finders-list dd .textlink { padding: 0; }
+@media (min-width: 68rem) {
+  .finders .table-wrap { display: block; width: min(68rem, 100vw - 2.5rem); margin-left: calc((100% - min(68rem, 100vw - 2.5rem)) / 2); }
+  .finders-list { display: none; }
 }
 .notify { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .notify .row .input { flex: 1 1 16rem; min-width: 0; }

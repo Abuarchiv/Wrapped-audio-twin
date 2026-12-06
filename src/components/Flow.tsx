@@ -422,9 +422,10 @@ export function Flow(props: FlowProps) {
   // unless the connection is one where 6 MB should wait for a tap. Someone who chose to type picks none.
   useEffect(() => {
     if (mode !== 'new' || typing || slowConnection()) return;
-    const idle = (globalThis as { requestIdleCallback?: (run: () => void) => number }).requestIdleCallback;
+    // At the latest after 3 s: a weak phone drawing the background may never be idle, and then the tool never came early.
+    const idle = (globalThis as { requestIdleCallback?: (run: () => void, options: { timeout: number }) => number }).requestIdleCallback;
     const timer = idle ? undefined : setTimeout(() => warmScan(locale), 1500);
-    const handle = idle?.(() => warmScan(locale));
+    const handle = idle?.(() => warmScan(locale), { timeout: 3000 });
     return () => { if (timer) clearTimeout(timer); if (handle !== undefined) (globalThis as { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback?.(handle); };
   }, [mode, typing, locale]);
   // Screenshots dropped on the home page: read them as soon as the form is open.

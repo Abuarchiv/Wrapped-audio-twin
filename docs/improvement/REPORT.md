@@ -12,8 +12,8 @@ den sieben `audit-*.md`.
   freigegeben, 2 vom Orchestrator gelesen, 3 noch nicht freigegeben.
 - Alle 3 kritischen und 7 der 10 hohen Befunde sind in freigegebenen Pull Requests behoben. 2 hohe liegen bei der
   parallelen Session `team/*`, 1 hoher ist offen (QA-03: die echte Texterkennung läuft in keinem Test).
-- Der Entwurfs-PR #158 führt zehn freigegebene Branches zusammen. Auf diesem Stand: 418 Unit- und API-Tests (416 grün,
-  0 rot, 2 nur auf Postgres), 163 von 163 auf Postgres 17, 143 von 143 E2E-Tests, alles in der CI grün.
+- Der Entwurfs-PR #158 führt dreizehn freigegebene Branches zusammen. Auf diesem Stand: 421 Unit- und API-Tests (419 grün,
+  0 rot, 2 nur auf Postgres), 163 von 163 auf Postgres 17, 150 von 150 E2E-Tests, alles in der CI grün.
 - Kein neues Audit ist gelaufen. „Behoben“ heißt hier: Der Befund wurde nachgestellt, der Fix hat einen Test, der ohne
   ihn rot ist, und ein unabhängiger Review hat das mit eigenen Proben bestätigt. Es heißt nicht: Ein zweites Audit hat
   nichts mehr gefunden.
@@ -39,7 +39,7 @@ und Mutationen (der Fix wird testweise zurückgenommen, ein Test muss rot werden
 | #155 | B-025 (Konkurrenzanalyse) | Ein Knopf kopiert die Hinweise der Twin-Karte als Klartext für andere Finder. Nichts geht an den Server. | 1 Runde, 1.152 Texte geprüft; drei kleine Punkte danach behoben | freigegeben |
 | #157 | B-040 (Konkurrenzanalyse) | Der Sicherheits-Ratgeber endet in neun Sprachen mit „Selbst prüfen“; ein Test bindet jede Zahl und Datei an den Code. | 2 Runden; der letzte Halbsatz vom Orchestrator gegengelesen | freigegeben, nach oder mit #143 mergen |
 | #154 | B-042 | Ein Angebot „möglicher Twin“ zeigt nur, was die lesende Person selbst getippt hat. | Review: Änderungen nötig, in Nacharbeit | nicht mergen |
-| #158 | – | Entwurf: #135, #147, #141, #146, #149, #150, #138, #137, #139, #152 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Alternative zum Einzel-Merge |
+| #158 | – | Entwurf: #135, #147, #141, #146, #149, #150, #138, #137, #139, #152, #156, #155, #157 zusammengeführt, Konflikte gelöst. | CI grün: test, postgres, vier E2E-Teile | Alternative zum Einzel-Merge |
 
 ### Was #138 am Datenschutz ändert
 
@@ -57,9 +57,9 @@ stehen in `scorecard.md`.
 |---|---|---|
 | Offene kritische Befunde | 3 | 0 (in freigegebenen PRs, nicht gemergt) |
 | Offene hohe Befunde | 10 | 1 offen, 2 bei `team/*` |
-| Unit- und API-Tests | 291 (290 grün, 1 übersprungen) | 418 (416 grün, 2 nur auf Postgres) |
+| Unit- und API-Tests | 291 (290 grün, 1 übersprungen) | 421 (419 grün, 2 nur auf Postgres) |
 | Tests auf Postgres in der CI | 3 Dateien | 7 Dateien, 163 von 163 |
-| E2E-Tests in der CI | 138, ein Job mit 1.256 bis 1.340 s von 1.500 s | 143, längster von vier Teilen 478 s |
+| E2E-Tests in der CI | 138, ein Job mit 1.256 bis 1.340 s von 1.500 s | 150, längster von vier Teilen 541 s, kein Test „flaky“ |
 | Abdeckung Zeilen / Verzweigungen / Funktionen | 98,69 % / 90,86 % / 74,16 % | 98,93 % / 92,18 % / 76,89 % |
 | Download beim Tippen einer Karte | 4,9 MB (en), 6,3 MB (de) | 0 Bytes aus `/vendor/` |
 | Löschlauf in einer Nutzeranfrage | 17 bis 80 s bei 10.000 Karten | keiner; der Cron-Lauf braucht 1,5 s (SQLite), 0,3 s (Postgres lokal) |
@@ -70,16 +70,23 @@ stehen in `scorecard.md`.
 
 Zwei Wege. Beide führen zum selben Code.
 
-1. **Ein Merge:** #158 aus dem Entwurf nehmen und mergen. Darin sind zehn freigegebene Branches zusammengeführt, die
-   Konflikte gelöst und der Stand in der CI geprüft. Danach die zehn Einzel-PRs schließen.
+1. **Ein Merge:** #158 aus dem Entwurf nehmen und mergen. Darin sind dreizehn freigegebene Branches zusammengeführt, die
+   Konflikte gelöst und der Stand in der CI geprüft. Danach die dreizehn Einzel-PRs schließen. #157 ändert den
+   Sicherheits-Ratgeber und passt erst mit #143 der Session `team/*` ganz zu dessen Abschnitt 5.
 2. **Einzeln:** in dieser Reihenfolge, weil spätere auf früheren aufbauen: #135, dann #147, dann #152. Die übrigen in
    beliebiger Reihenfolge. Dabei entstehen Konflikte in `src/server/api.ts`, `src/server/store.ts`,
    `src/domain/types.ts`, `docs/architecture.md`, `src/content/legal.ts` und drei Testdateien; wie sie zu lösen sind,
    steht in der Beschreibung von #158. Ein Test aus #138 muss nach #147 die Purge-Route aufrufen statt einer beliebigen
    Anfrage (in #158 schon geändert).
 
-#156 ist freigegeben, aber noch nicht in der CI-geprüften Fassung von #158; lokal ist es zusammengeführt (ein
-Textkonflikt am Ende von `e2e/layout.spec.ts`, beide Tests behalten).
+Bei #158 kam dazu: `test/finders.test.ts` importierte nach #138 und #157 denselben Namen zweimal (eine Zeile entfernt), und
+am Ende von `e2e/layout.spec.ts` hängen drei Branches je einen Test an (alle behalten).
+
+**Ein wackelnder Test, gefunden durch die Shards:** In vier von acht Läufen mit geteiltem E2E-Job bestand der Test „Is a
+card already describing you?“ erst im zweiten Versuch. Ursache: Der Test setzte seine Datei, sobald die Adresse `#/add`
+zeigte; in diesem Augenblick steht noch die Startseite im Dokument, und ihr Datei-Feld passte als erstes auf den
+Selektor. Erzwungen scheitert der alte Selektor jedes Mal, der neue besteht. Behoben in #141 (403bb38), danach lief
+#158 ohne „flaky“ durch. Die Seite selbst hat keinen Fehler.
 
 Die parallele Session `team/*` (#140, #142, #143, #144, #148, #151, #153) ändert teils dieselben Dateien. Sie hat
 zugesagt, ihren Zug auf das zu setzen, was dann auf `main` liegt, und bei Überschneidung die Fassung aus `improve/*`
@@ -139,9 +146,10 @@ aus B-027.
   Lücke als Befund zurückkam.
 - **Zwei PRs (#149, #150) hat der Orchestrator selbst gelesen** statt eines Review-Agenten, weil sie 3 und 11 Zeilen
   ändern.
-- **Drei kleine Fixes stammen vom Orchestrator:** der letzte Commit in #137 (vom Reviewer vorgegeben und danach von ihm
-  geprüft), zwei Zeilen in #141 und ein Fix mit Test in #152 (beide nach der Freigabe, auf Hinweise des Reviews hin;
-  der in #152 hat keinen zweiten Review).
+- **Vier kleine Fixes stammen vom Orchestrator:** der letzte Commit in #137 (vom Reviewer vorgegeben und danach von ihm
+  geprüft), zwei Zeilen und die Korrektur des wackelnden Tests in #141, ein Fix mit Test in #152 (alle nach der
+  Freigabe; die in #141 und #152 haben keinen zweiten Review). Die letzten Textkorrekturen in #155 und #157 hat der
+  Orchestrator gegengelesen, kein weiterer Review.
 - **`scorecard.md` statt `SCORECARD.md`:** Die Datei gab es schon, und macOS unterscheidet die Schreibweise nicht. Die
   Messpunkte der Mission sind dort als eigener Abschnitt angehängt.
 - **Der Branch `improve/setup` ist nicht gepusht.** Er enthält die Audits, und die beschreiben Lücken, die auf `main`

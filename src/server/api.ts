@@ -4,7 +4,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID }
 import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
 import type { AdvanceResponse, CandidateResponse, ChatSummary, CreateEntryResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Status, StoredEntry, VisibleResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
-import { MIN_CROWD } from '../domain/stand.ts';
+import { MIN_CROWD, MIN_PLACE } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
 import { email as normalizeEmail, normalizeEntry, plain, ValidationError } from './entry.ts';
 import { mailText } from './mail.ts';
@@ -597,7 +597,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     if (route === 'PUT /api/me') {
       // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it
       // loaded earlier, so an edit tab that stayed open would list again someone who switched it off in the meantime.
-      const entry = { ...normalizeEntry(req.body), visible: u.visible, bio: u.bio, advance: u.advance };
+      // The bio it sends back is not judged either: one stored before a stricter filter would otherwise block every edit.
+      const entry = { ...normalizeEntry(isRecord(req.body) ? { ...req.body, bio: null } : req.body), visible: u.visible, bio: u.bio, advance: u.advance };
       if (!(await store.allow(`put:${u.id}`, SAVES_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
       await store.update(u.id, entry, now);
@@ -798,7 +799,9 @@ function peekCounts(entries: StoredEntry[]): Map<string, number> {
 
 /**
  * Public and anonymous: how many cards are waiting, and roughly where. Places fall into 5° cells (several hundred
- * kilometres); only the cell centre is shown, at most 40 cells. Individual cards cannot be read from this.
+ * kilometres); only the cell centre is shown, at most 40 cells, and only for a cell of at least `MIN_PLACE` cards, the
+ * floor a country has: a dot from one card would say more about a small country than the list of countries does.
+ * Every dot has the same strength, because a strength that grows with the cards would tell how many make it.
  */
 function pulseOf(db: Snapshot): { entries: number; cells: PulseCell[] } {
   const cells = new Map<string, { lon: number; lat: number; n: number }>();
@@ -810,7 +813,8 @@ function pulseOf(db: Snapshot): { entries: number; cells: PulseCell[] } {
     cell.n++;
     cells.set(key, cell);
   }
-  const top = [...cells.values()].sort((a, b) => b.n - a.n).slice(0, 40)
-    .map(({ lon, lat, n }): PulseCell => [lon, lat, Math.min(1, Math.round((0.55 + n * 0.15) * 100) / 100)]);
+  // The 40 fullest cells, told in the order of their place: an order by count would say which dot has more cards.
+  const top = [...cells.values()].filter((cell) => cell.n >= MIN_PLACE).sort((a, b) => b.n - a.n).slice(0, 40)
+    .map(({ lon, lat }): PulseCell => [lon, lat, 1]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { entries: db.entries.size, cells: top };
 }

@@ -1,6 +1,7 @@
 // The limits the server puts on a card (src/server/entry.ts), checked in the form first: a field that is too long or
 // out of range is named where the person is typing, in their language, instead of a whole card failing at the end with
 // "Please check your details". The server checks everything again; this only has to say which field and why.
+import { pointsElsewhere } from '../domain/chat.ts';
 import type { Messages } from '../i18n/index.ts';
 import type { TextPath } from './draft-fields.ts';
 import { getText } from './draft-fields.ts';
@@ -47,6 +48,9 @@ export function limitProblem(draft: Draft, t: Messages, paths?: readonly TextPat
       if (!/^\d+$/.test(value) || Number(value) < rule.min || Number(value) > rule.max) return { path: rule.path, text: t.errRange(rule.label(t), rule.min, rule.max) };
     } else if ((rule.each ? value.split('\n') : [value]).some((line) => line.trim().replace(/\s+/g, ' ').length > rule.max)) {
       return { path: rule.path, text: t.errLong(rule.label(t), rule.max) };
+    } else if (rule.path === 'alias' && pointsElsewhere(value)) {
+      // Strangers read the name before anyone said hi: the server refuses a link, handle or number in it (src/server/entry.ts).
+      return { path: rule.path, text: `${rule.label(t)}: ${t.chat.refused}` };
     }
   }
   return null;

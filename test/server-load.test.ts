@@ -86,7 +86,8 @@ test('GET /api/me: each thing is asked of the database once, and the reads that 
     const res = await s.call('GET', '/api/me', undefined, key);
     assert.equal(res.status, 200);
     const asked = Object.fromEntries(s.calls);
-    assert.deepEqual({ mail: asked.mail, hellos: asked.hellos, unread: asked.unread, lastMessages: asked.lastMessages, idByToken: asked.idByToken }, { mail: 1, hellos: 1, unread: 1, lastMessages: 1, idByToken: 1 }, JSON.stringify(asked));
+    // `weekly` (the quiet weekly note, #142) is one of the reads that do not need each other: it goes with the others.
+    assert.deepEqual({ mail: asked.mail, weekly: asked.weekly, hellos: asked.hellos, unread: asked.unread, lastMessages: asked.lastMessages, idByToken: asked.idByToken }, { mail: 1, weekly: 1, hellos: 1, unread: 1, lastMessages: 1, idByToken: 1 }, JSON.stringify(asked));
     assert.equal((res.body as MeResponse).status.links.length, 1);
   } finally { await s.close(); }
 });
@@ -156,4 +157,26 @@ test('News: the move is the same for everybody on a day, differs between days an
   for (let d = 0; d < 60; d++) for (const c of ['IS', 'FO', 'DE']) { const j = newsJitter('pepper', c, day(d)); assert.ok(Number.isInteger(j) && j >= -2 && j <= 2); seen.add(j); }
   assert.deepEqual([...seen].sort((a, b) => a - b), [-2, -1, 0, 1, 2]);
   assert.notDeepEqual(Array.from({ length: 30 }, (_, d) => newsJitter('pepper', 'IS', day(d))), Array.from({ length: 30 }, (_, d) => newsJitter('other', 'IS', day(d))), 'and it follows the salt');
+});
+
+// "Where twins are wanted" (#148) is a part of the pulse that the host builds once per change of the cards and minute (#144).
+test('Pulse x wanted: where twins are wanted is made with the rest of the pulse, once per change and minute, and names a country only from ten cards', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 1, 12, 0, 10) });
+  const s = await counted();
+  const wish = (i: number, country: string) => ({ ...BEA, alias: `Wish ${country} ${i}`, claim: { ...BEA.claim, country, age: 20 + (i % 40) } });
+  const wanted = async () => ((await s.call('GET', '/api/pulse')).body as PulseResponse).stand.wanted;
+  try {
+    for (let i = 0; i < 9; i++) assert.equal((await s.call('POST', '/api/entries', wish(i, 'IS'))).status, 201);
+    assert.deepEqual(await wanted(), [], 'nine cards that name a country are no crowd: nothing is named');
+    assert.equal((await s.call('POST', '/api/entries', wish(9, 'IS'))).status, 201);
+    assert.deepEqual(await wanted(), [['IS', 10]], 'the tenth card is the first that names it, and a change of the cards shows at once');
+    const walked = s.walked.values;
+    for (let i = 0; i < 20; i++) await wanted();
+    assert.equal(s.walked.values, walked, 'twenty more asks walk no card: the list is not made again');
+    t.mock.timers.tick(4 * 86_400_000);
+    assert.deepEqual(await wanted(), [], 'after the last days it is not asked for any more: it is made again with the next minute');
+    assert.ok(s.walked.values > walked);
+    const shown = JSON.stringify((await s.call('GET', '/api/pulse')).body);
+    assert.doesNotMatch(shown, /Wish|alias|example\.org/, 'only countries and counts leave the server');
+  } finally { await s.close(); }
 });

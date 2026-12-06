@@ -606,12 +606,12 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const { id, ...own } = u;
       // Everything that waits for the database comes first, so that the counts and the twin search below are worked out in
       // one go from one generation of the cards: a card saved while this waited would otherwise give counts from two. The
-      // five reads do not need each other, so they go together, and each is made once.
-      const [row, said, unread, last] = await Promise.all([store.mail(id), store.hellos(id), store.unread(id), store.lastMessages(id)]);
+      // six reads do not need each other, so they go together, and each is made once.
+      const [row, weeklyOn, said, unread, last] = await Promise.all([store.mail(id), store.weekly(id), store.hellos(id), store.unread(id), store.lastMessages(id)]);
       const chatList = await chats(u, said, unread, last);
       // The page's look at its card: only the counts of the people list, not the list (that has a route of its own).
       const m = memo(), counts = peopleCounts(u, db.entries, (m.pool ??= peoplePool(all())), said, twinPairs(u), () => index().sharing(u));
-      const rest = { mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, weekly: (await store.weekly(id)) !== null, people: counts, unread, chats: chatList } as const;
+      const rest = { mail: row?.ok ? 'ok' : row?.asked ? 'asked' : null, weekly: weeklyOn !== null, people: counts, unread, chats: chatList } as const;
       // The page says which revision of the cards its copy of `entry` and `status` is from. Both depend on the cards and the
       // verdicts alone, which every change of them moves to a new revision, so the same one means the same answer: the
       // rest (mail, chats, counts) is always sent, as the hellos, mail and messages behind it do not move the revision. The

@@ -438,7 +438,7 @@ export const nl: Messages = {
   tasteTheirs: 'De topartiesten van de ander',
   tasteClear: 'Lijst van de ander verwijderen',
   tasteBad: 'We kunnen deze link niet lezen. Vraag de ander om hem opnieuw en helemaal te sturen.',
-  tasteScore: (n: number): string => `Jullie luisteren voor ${n} % hetzelfde.`,
+  tasteScore: (n: number): string => `Jullie luisteren voor ${n}\u00a0% hetzelfde.`,
   tasteShared: 'Dit hebben jullie allebei',
   tasteNoShared: 'Nog geen artiest gemeen.',
   tasteBasis: 'Alleen berekend uit de twee lijsten: de gedeelde artiesten, dubbel geteld, gedeeld door beide lijsten. Over Audio Twins zegt het niets.',

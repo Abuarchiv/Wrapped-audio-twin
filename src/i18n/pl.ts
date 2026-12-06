@@ -445,7 +445,7 @@ export const pl: Messages = {
   tasteTheirs: 'Topowi artyści drugiej osoby',
   tasteClear: 'Usuń jej listę',
   tasteBad: 'Nie możemy odczytać tego linku. Poproś drugą osobę, żeby wysłała go jeszcze raz w całości.',
-  tasteScore: (n: number): string => `Słuchacie podobnie w ${n} %.`,
+  tasteScore: (n: number): string => `Słuchacie podobnie w ${n}\u00a0%.`,
   tasteShared: 'Macie wspólnych',
   tasteNoShared: 'Na razie żadnego wspólnego artysty.',
   tasteBasis: 'Liczone tylko z dwóch list: wspólni artyści, liczeni podwójnie, przez obie listy razem. O Audio Twinach to nic nie mówi.',

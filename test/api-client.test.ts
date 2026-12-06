@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { api, ApiError } from '../src/client/api.ts';
+import { api, ApiError, errorText } from '../src/client/api.ts';
 import { session } from '../src/client/session.ts';
+import { LOCALES } from '../src/domain/locales.ts';
+import { MESSAGES } from '../src/i18n/index.ts';
 
 const KEY = 'k'.repeat(43);
 
@@ -74,4 +76,13 @@ test('a slow look that was told "unchanged" for an old revision does not put the
   await tick();
   await api.me();
   assert.deepEqual(urls, ['/api/me/', '/api/me/?rev=3', '/api/me/?rev=3', '/api/me/?rev=4']);
+});
+
+test('a limit of a day is told as one, in every language: who waits an hour after it would only be refused again', () => {
+  for (const locale of LOCALES) {
+    const t = MESSAGES[locale];
+    const day = errorText(new ApiError(429, 'rate_limited_day', 'Too many reports. Try again tomorrow.'), t);
+    assert.equal(day, t.errors.rate_limited_day, locale);
+    assert.notEqual(day, errorText(new ApiError(429, 'rate_limited', 'Too many requests. Try again in an hour.'), t), locale);
+  }
 });

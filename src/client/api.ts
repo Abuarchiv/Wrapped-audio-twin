@@ -21,7 +21,7 @@ export function errorText(error: unknown, t: Messages): string {
   if (!(error instanceof ApiError)) return t.errors.generic;
   switch (error.code) {
     case 'network': return t.netError;
-    case 'rate_limited': case 'unauthorized': case 'mail_link_invalid': case 'link_gone': case 'unavailable': case 'invalid': return t.errors[error.code];
+    case 'rate_limited': case 'rate_limited_day': case 'unauthorized': case 'mail_link_invalid': case 'link_gone': case 'unavailable': case 'invalid': return t.errors[error.code];
     default: return t.errors.generic;
   }
 }
@@ -82,7 +82,8 @@ export const api = {
   where: () => request<{ country: string | null }>('GET', '/api/where'),
   /** Cookieless funnel step: only the name is sent. */
   count: (event: 'start' | 'saved' | 'match' | 'chat' | 'back1' | 'back7' | 'back30' | 'far') => request<{ ok: true }>('POST', '/api/count', { event }),
-  createEntry: (entry: EntryInput) => request<CreateEntryResponse>('POST', '/api/entries', entry),
+  /** `request`: the draft's request id (`draftRequest`), the same for every try of one draft: the same save sent twice stores one card. */
+  createEntry: (entry: EntryInput, id: string) => request<CreateEntryResponse>('POST', '/api/entries', { ...entry, request: id }),
   me,
   updateEntry: (entry: EntryInput) => request<UpdateEntryResponse>('PUT', '/api/me', entry),
   deleteEntry: () => request<{ ok: true }>('DELETE', '/api/me'),

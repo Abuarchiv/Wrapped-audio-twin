@@ -56,6 +56,11 @@ const DDL = [
   // A copy of a chat, kept only when someone reported it, for review. Deleted with the retention period.
   'CREATE TABLE IF NOT EXISTS reports (pair TEXT NOT NULL, reporter TEXT NOT NULL, at BIGINT NOT NULL, copy TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS reports_at ON reports (at)',
+  // Saves of a new card that came with a request id, for a day, so that the same save sent again answers with the same
+  // card and key instead of storing a second card. rid and digest are hashes; the key is sealed with the request id, which
+  // only the browser holds (see POST /api/entries). Deleted with the card and by the daily purge.
+  'CREATE TABLE IF NOT EXISTS saves (rid TEXT PRIMARY KEY, id TEXT NOT NULL, sealed TEXT NOT NULL, digest TEXT NOT NULL, at BIGINT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS saves_at ON saves (at)',
   // The weekly note: a row means "yes, send me the note". `since` is where the cards it counts begin (the yes, then the last note);
   // `last` is when it was last tried, and moves on its own after a note that could not be sent. Goes with the address and the card.
   'CREATE TABLE IF NOT EXISTS weekly (id TEXT PRIMARY KEY, last BIGINT NOT NULL, since BIGINT NOT NULL)',
@@ -67,12 +72,30 @@ const CHAT_KEEP = 200;
 // Timestamps come from the instances' clocks. This is how far they may drift apart without a reload missing a change.
 const OVERLAP_MS = 120_000;
 const DAY_MS = 86_400_000;
+/** How long a request id of a new card brings back the card it saved: long enough for any retry, short because until then it is as good as the key. */
+export const SAVE_RETRY_MS = DAY_MS;
 /** The UTC date a time falls on, as the counters of the day are named. */
 const dayOf = (at: number): string => new Date(at).toISOString().slice(0, 10);
 /** How often an instance deletes expired rate-limit rows. */
 const PRUNE_MS = 60_000;
-/** Cards deleted per statement, and the most cards one purge run takes on. */
+/** Cards deleted per statement when a person deletes theirs; cards the purge deletes per statement. */
 const BATCH = 100, PURGE_SLICE = 2000;
+/**
+ * The other half of `pair`, for a row whose column `half` names one half. Ids hold no ':', so the pair is `half:other`
+ * or `other:half`. Only substr, length and || : the same on SQLite and Postgres.
+ */
+const partner = (half: string): string =>
+  `(CASE WHEN substr(pair, 1, length(${half}) + 1) = ${half} || ':' THEN substr(pair, length(${half}) + 2) ELSE substr(pair, 1, length(pair) - length(${half}) - 1) END)`;
+/**
+ * Both cards of a pair still exist (parameters: the two halves, see `halves`). A request that checked the pair and then
+ * writes about it may run while one of the two cards is deleted: the row is then not written, instead of staying behind.
+ */
+const BOTH = 'EXISTS (SELECT 1 FROM entries WHERE id = ?) AND EXISTS (SELECT 1 FROM entries WHERE id = ?)';
+const halves = (pair: string): [string, string] => { const [a = '', b = ''] = pair.split(':'); return [a, b]; };
+/** A verdict row as an INSERT ... SELECT takes it (Postgres types a bare parameter there as text). */
+const VERDICT = 'SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS INTEGER), CAST(? AS INTEGER), CAST(? AS BIGINT)';
+/** Rows of a pair table whose either half has no card any more (`half` is the column that names one half). */
+const orphaned = (half: string): string => `${half} NOT IN (SELECT id FROM entries) OR ${partner(half)} NOT IN (SELECT id FROM entries)`;
 
 export async function sqliteDriver(file: string): Promise<Driver> {
   const { DatabaseSync } = await import('node:sqlite');
@@ -129,6 +152,9 @@ export async function pgDriver(url: string, env: Record<string, string | undefin
 /** One chat message. `seen` is when the other person read it. */
 export interface MessageRow { id: string; pair: string; sender: string; body: string; at: number; seen: number | null }
 
+/** A save of a new card made with a request id: the card it stored, its key sealed with the request id, and a hash of the card. */
+export interface SaveRow { id: string; sealed: string; digest: string }
+
 /** A notification subscription. `ok` is 1 once the address is confirmed; `told` lists the events already sent. */
 export interface MailRow { id: string; email: string; code: string; ok: number; asked: number; told: string }
 
@@ -155,31 +181,62 @@ export interface Snapshot {
 }
 
 export interface Store {
-  /** Brings the in-memory view up to date and returns it. */
+  /**
+   * Brings the in-memory view up to date and returns it. It reads cards by `entries.updated` and verdicts (with their
+   * marks) by `verdicts.at`, from the newest it has seen less OVERLAP_MS: so the `now` of insert, update and setVerdict
+   * is the time of the write, not of the request that makes it.
+   */
   sync(): Promise<Snapshot>;
   idByToken(tokenHash: string): Promise<string | null>;
-  insert(id: string, tokenHash: string, entry: Entry, now: number): Promise<void>;
+  /**
+   * Returns whether the card was written: false when a card with this id (a save sent again) is already stored, or, with
+   * `rid`, when that request id no longer holds the card (it was deleted meanwhile, see `removeMany`).
+   */
+  insert(id: string, tokenHash: string, entry: Entry, now: number, rid?: string): Promise<boolean>;
+  /**
+   * Takes the request id `rid` (a hash) for this save. A save that holds it from the last `SAVE_RETRY_MS` keeps it: then
+   * that save is returned (with `sealed` empty when its card was deleted), and null when it was taken now. Two saves that
+   * arrive together get one answer between them.
+   */
+  claimSave(rid: string, row: SaveRow, now: number): Promise<SaveRow | null>;
+  /** Gives back a request id this save took and then did not use (the limit refused the card). */
+  releaseSave(rid: string, id: string): Promise<void>;
   update(id: string, entry: Entry, now: number): Promise<void>;
   remove(id: string): Promise<void>;
-  /** Removes every card that was neither changed nor visited since `cutoff`. Returns how many. */
-  purge(cutoff: number): Promise<number>;
+  /**
+   * Removes every card that was neither changed nor visited since `cutoff`, with everything that belongs to it, and moves
+   * the revision once if anything went. Takes slices of `slice` cards until none is due or the clock passes `until`.
+   * Returns how many cards went.
+   */
+  purge(cutoff: number, until?: number, slice?: number): Promise<number>;
+  /**
+   * Takes the purge run, unless one was taken less than `everyMs` before `now`. One statement, so that of several instances
+   * (or callers) asking at once exactly one gets it.
+   */
+  takePurge(now: number, everyMs: number): Promise<boolean>;
+  /** Notes that a purge run finished at `now`. */
+  purgeDone(now: number): Promise<void>;
+  /** When the last purge run finished, and how many cards are due for the purge at `cutoff`. */
+  purgeState(cutoff: number): Promise<{ at: number; due: number }>;
   /** Notes a visit: the card then counts as changed for the purge, at most once a day. Nothing else about it changes. */
   touch(id: string, now: number): Promise<void>;
   /**
    * `early`: the yes comes from the person's choice to say yes in advance. It is written only if the person has no answer
    * yet (a no, or a yes with or without the chat, given meanwhile on another instance, stands); any other verdict
-   * replaces the mark. Returns whether the verdict was written.
+   * replaces the mark. Nothing is written once a card of the pair is gone. Returns whether the verdict was written.
    */
   setVerdict(pair: string, person: string, confirm: 0 | 1, share: 0 | 1, now: number, early?: boolean): Promise<boolean>;
   /** Every hello and hide that involves this person, keyed `${pair}|${personId}`. */
   hellos(person: string): Promise<Map<string, HelloState>>;
-  setHello(pair: string, person: string, state: HelloState, now: number): Promise<void>;
+  /** Returns whether it was written: not once a card of the pair is gone. */
+  setHello(pair: string, person: string, state: HelloState, now: number): Promise<boolean>;
   setPhoto(id: string, thumb: string, full: string, now: number): Promise<void>;
   delPhoto(id: string): Promise<void>;
   /** `hidden`: reported (reason photo) by PHOTO_REPORTS different people since it was uploaded. */
   photo(id: string): Promise<{ thumb: string; full: string; hidden: boolean } | null>;
   /** The thumbnails of these cards, for those that have one that is not hidden. */
   thumbs(ids: readonly string[]): Promise<Map<string, string>>;
+  /** Not written once a card of the pair is gone. */
   flag(pair: string, reporter: string, reason: PhotoReason, now: number): Promise<void>;
   /** Every flag on a pair this person is part of. */
   flags(person: string): Promise<{ pair: string; reporter: string; reason: string }[]>;
@@ -191,6 +248,10 @@ export interface Store {
   bump(event: string, now?: number): Promise<void>;
   /** The public counters, by event name. */
   events(): Promise<Record<string, number>>;
+  /** Notes whether a mail went out: a failure adds one to the failures in a row, a mail that went out sets them back to 0. */
+  mailSent(ok: boolean): Promise<void>;
+  /** How many mails failed since the last one that went out. */
+  mailFailures(): Promise<number>;
   /** The same counters for each of the last `days` days up to `now` (UTC dates, days without an event left out): a trend without snapshots. */
   eventDays(now: number, days: number): Promise<Record<string, Record<string, number>>>;
   /** How many cards ask for the weekly note: a total, nobody. */
@@ -218,19 +279,25 @@ export interface Store {
   /** Moves the last try from `from` to `to.last` (and where the counting begins to `to.since`), only if nobody else did meanwhile: the one that gets true sends the note. */
   moveWeekly(id: string, from: number, to: { last: number; since: number }): Promise<boolean>;
   mailByCode(code: string): Promise<MailRow | null>;
-  setMail(row: MailRow): Promise<void>;
   /**
-   * Changes the list of events told, only while the address is still the one the caller read (`code`) and confirmed:
-   * `edit` gets the list as it is now and answers the new one, or null to leave it. It is a compare-and-swap that tries
-   * again when somebody else changed the list in between, so two events reported at once both stay, and an address that
-   * was removed or changed meanwhile is never written back. Returns whether the list was written.
+   * Sets the address of a card that exists, and returns the row as stored. The same address keeps its code, its
+   * confirmation and its marks; another address gets `code`, unconfirmed and without marks. A card deleted meanwhile
+   * gets no row: a request that is still running must not bring an address back.
    */
-  editTold(id: string, code: string, edit: (told: string) => string | null): Promise<boolean>;
-  /** Notes that the confirmation mail went out, for the address with this `code`: no row (the address was removed meanwhile) means no write. */
+  askMail(id: string, email: string, code: string): Promise<MailRow | null>;
+  /** Notes that the confirmation mail went out, if the row still has this code (another address has another one). */
   markAsked(id: string, code: string, now: number): Promise<void>;
-  /** Confirms the address with this `code`. A row that is gone stays gone. */
-  confirmMail(code: string): Promise<void>;
+  /** Confirms the address that has this code. Returns its card id, or null if there is no such row (any more). */
+  confirmMail(code: string): Promise<string | null>;
+  /**
+   * Replaces the marks of what was told, only if the address is still `email`, still confirmed and the marks are still
+   * `before`: one statement, so that of two requests telling at once only one gets it, and an address that was
+   * unsubscribed, deleted or changed meanwhile is never written back. Returns whether it was replaced.
+   */
+  markTold(id: string, email: string, before: string, after: string): Promise<boolean>;
   delMail(id: string): Promise<void>;
+  /** Unsubscribes the address that has this code, and only that one. Returns whether there was such a row. */
+  stopMail(code: string): Promise<boolean>;
   close(): Promise<void>;
 }
 
@@ -244,6 +311,9 @@ const forget = (m: Maps, ids: ReadonlySet<string>): void => {
 
 export async function openStore(db: Driver): Promise<Store> {
   if (db.schema) await db.schema(DDL); else for (const s of DDL) await db.all(s);
+  // The uptime check counts the days since the last purge run from the first start of a version that runs it, not from
+  // nothing, so that it does not ring before the first daily run had its chance.
+  await db.all("INSERT INTO meta (k, v) VALUES ('purged', ?) ON CONFLICT(k) DO NOTHING", [Date.now()]);
   const cache: Snapshot = { rev: -1, gen: 0, match: 0, ...emptyMaps() };
   // marks: newest timestamp seen for cards and verdicts
   let loaded = false, marks = { cards: 0, verdicts: 0 };
@@ -330,6 +400,9 @@ export async function openStore(db: Driver): Promise<Store> {
       await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM weekly WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
+      // The request ids of these cards stay until their day is over, emptied: the key and the hash of the card go now, and a
+      // save sent again is told the card was deleted instead of bringing it back (`insert` checks this mark).
+      await db.all(`UPDATE saves SET sealed = '', digest = '' WHERE id IN (${marks})`, batch);
       for (const table of ['messages', 'flags', 'hellos', 'verdicts', 'advances']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
       await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
       change((into) => forget(into, new Set(batch)));
@@ -344,11 +417,42 @@ export async function openStore(db: Driver): Promise<Store> {
     sync,
     remove,
     idByToken: async (tokenHash) => (await db.all<{ id: string }>('SELECT id FROM entries WHERE token_hash = ?', [tokenHash]))[0]?.id ?? null,
-    async insert(id, tokenHash, entry, now) {
-      await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?)', [id, tokenHash, JSON.stringify(entry), now, now]);
+    async insert(id, tokenHash, entry, now, rid) {
+      const values = [id, tokenHash, JSON.stringify(entry), now, now];
+      const written = rid === undefined
+        ? await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', values)
+        // Only while the request id still holds the card: a retry that runs into a deletion must not bring the card back.
+        : await db.all("INSERT INTO entries SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE EXISTS (SELECT 1 FROM saves WHERE rid = ? AND id = ? AND sealed <> '') ON CONFLICT DO NOTHING RETURNING id", [...values, rid, id]);
+      if (written.length === 0) {
+        // A save sent again. The one it repeats may have broken right after its INSERT, before the revision moved: move it
+        // now, and read anew, so that this instance and every other one load the card that is there.
+        await bump(true);
+        cache.rev = -1;
+        return false;
+      }
       change((into) => { into.entries.set(id, tidied({ ...entry, id })); into.created.set(id, now); });
       await bump(true);
+      return true;
     },
+    async claimSave(rid, row, now) {
+      const since = now - SAVE_RETRY_MS;
+      // Every save clears the ids whose day is over, so a sealed key never outlives its day by more than the next save.
+      await db.all('DELETE FROM saves WHERE at < ?', [since]);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        // One statement takes the id, or leaves it to the save that holds it: requests that arrive together cannot both win.
+        // A hold older than `since` is over and is taken like a free id.
+        const taken = await db.all(
+          'INSERT INTO saves VALUES (?, ?, ?, ?, ?) ON CONFLICT(rid) DO UPDATE SET id = excluded.id, sealed = excluded.sealed, digest = excluded.digest, at = excluded.at WHERE saves.at < ? RETURNING rid',
+          [rid, row.id, row.sealed, row.digest, now, since],
+        );
+        if (taken.length) return null;
+        const held = (await db.all<SaveRow & Row>('SELECT id, sealed, digest FROM saves WHERE rid = ? AND at >= ?', [rid, since]))[0];
+        if (held) return { id: held.id, sealed: held.sealed, digest: held.digest };
+        // The hold ended between the two statements (its card was deleted): try again.
+      }
+      throw new Error('A request id could not be taken');
+    },
+    async releaseSave(rid, id) { await db.all('DELETE FROM saves WHERE rid = ? AND id = ?', [rid, id]); },
     async update(id, entry, now) {
       await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ?', [JSON.stringify(entry), now, id]);
       // Judged against the card as this instance holds it: if another instance changed it meanwhile, the revision no longer
@@ -361,28 +465,68 @@ export async function openStore(db: Driver): Promise<Store> {
       // Not a change of the card: the snapshot and its revision stay as they are, and a card visited today is not written again.
       await db.all('UPDATE entries SET updated = ? WHERE id = ? AND updated < ?', [now, id, now - DAY_MS]);
     },
-    async purge(cutoff) {
-      // A backlog is worked off in slices, so that no single run takes long; the next run takes the next slice.
-      const old = await db.all<{ id: string }>('SELECT id FROM entries WHERE updated < ? ORDER BY updated LIMIT ?', [cutoff, PURGE_SLICE]);
-      await removeMany(old.map((r) => r.id));
+    async purge(cutoff, until = Infinity, slice = PURGE_SLICE) {
+      // The expired cards go first, a slice per statement, and the sweep below takes what belonged to them. Deleting them
+      // one batch at a time with everything attached (removeMany) matched every pair against 200 patterns that no index
+      // serves: 70 s for 2,000 cards at 10,000. The sweep reads each table once, whatever the number of cards. A run that
+      // breaks in between leaves rows without a card, which the next run's sweep removes. The card is deleted only while
+      // it is still due (the outer `updated < ?`: on Postgres a DELETE that waited for a visit's row lock checks the row
+      // again as the visit left it), so a visit or a change that lands meanwhile keeps it.
+      const ids = new Set<string>();
+      let gone: { pair: string; person: string }[] = [];
+      try {
+        for (;;) {
+          const taken = await db.all<{ id: string }>('DELETE FROM entries WHERE id IN (SELECT id FROM entries WHERE updated < ? ORDER BY updated LIMIT ?) AND updated < ? RETURNING id', [cutoff, slice, cutoff]);
+          for (const r of taken) ids.add(r.id);
+          if (taken.length < slice || Date.now() > until) break;
+        }
+        // Rows whose card is gone: those of the cards just deleted, and any that a request still running during a deletion
+        // wrote afterwards (an address written back after a mail, a message sent while the twin deleted). Every pair table
+        // names one half in a column of its own.
+        await db.all('DELETE FROM mail WHERE id NOT IN (SELECT id FROM entries)');
+        await db.all('DELETE FROM photos WHERE id NOT IN (SELECT id FROM entries)');
+        await db.all('DELETE FROM weekly WHERE id NOT IN (SELECT id FROM entries)');
+        for (const [table, half] of [['messages', 'sender'], ['flags', 'reporter'], ['hellos', 'person'], ['advances', 'person']] as const) await db.all(`DELETE FROM ${table} WHERE ${orphaned(half)}`);
+        gone = await db.all<{ pair: string; person: string }>(`DELETE FROM verdicts WHERE ${orphaned('person')} RETURNING pair, person`);
+      } finally {
+        // Also when the sweep broke: cards already deleted must leave this snapshot, and the other instances must hear of
+        // it, or a deleted card goes on showing up as somebody's twin. Once per run, and only when something went.
+        if (ids.size || gone.length) {
+          change((into) => { forget(into, ids); for (const v of gone) into.verdicts.delete(`${v.pair}|${v.person}`); });
+          await bump(true);
+        }
+      }
       await db.all('DELETE FROM messages WHERE at < ?', [cutoff]);
       await db.all('DELETE FROM reports WHERE at < ?', [cutoff]);
       await db.all("DELETE FROM meta WHERE k LIKE 'evd:%' AND k < ?", [`evd:${dayOf(cutoff)}`]); // the counters of a day go with the cards of that age
-      return old.length;
+      await db.all('DELETE FROM saves WHERE at < ?', [Date.now() - SAVE_RETRY_MS]); // a request id is kept for its day only
+      return ids.size;
+    },
+    // The same guarded upsert as a slot in allowCandidateAnswer: the row is written only if the last run is old enough.
+    takePurge: async (now, everyMs) =>
+      (await db.all("INSERT INTO meta (k, v) VALUES ('purge', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v WHERE meta.v <= ? RETURNING k", [now, now - everyMs])).length > 0,
+    async purgeDone(now) { await db.all("INSERT INTO meta (k, v) VALUES ('purged', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", [now]); },
+    async purgeState(cutoff) {
+      const [at, due] = await Promise.all([
+        db.all<{ v: number }>("SELECT v FROM meta WHERE k = 'purged'"),
+        db.all<{ n: number }>('SELECT COUNT(*) AS n FROM entries WHERE updated < ?', [cutoff]),
+      ]);
+      return { at: Number(at[0]?.v ?? 0), due: Number(due[0]?.n ?? 0) };
     },
     async setVerdict(pair, person, confirm, share, now, early = false) {
       if (early) {
         // The mark goes first, and only while there is no answer, so that a verdict is never read without its mark (see the
         // read above); then the verdict, which yields to an answer written in between.
-        await db.all('INSERT INTO advances SELECT CAST(? AS TEXT), CAST(? AS TEXT) WHERE NOT EXISTS (SELECT 1 FROM verdicts WHERE pair = ? AND person = ?) ON CONFLICT(pair, person) DO NOTHING', [pair, person, pair, person]);
-        const written = await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO NOTHING RETURNING pair', [pair, person, confirm, share, now]);
+        await db.all(`INSERT INTO advances SELECT CAST(? AS TEXT), CAST(? AS TEXT) WHERE NOT EXISTS (SELECT 1 FROM verdicts WHERE pair = ? AND person = ?) AND ${BOTH} ON CONFLICT(pair, person) DO NOTHING`, [pair, person, pair, person, ...halves(pair)]);
+        const written = await db.all(`INSERT INTO verdicts ${VERDICT} WHERE ${BOTH} ON CONFLICT(pair, person) DO NOTHING RETURNING pair`, [pair, person, confirm, share, now, ...halves(pair)]);
         if (written.length === 0) return false;
         change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share, early: true }); });
         await bump(true);
         return true;
       }
       await db.all('DELETE FROM advances WHERE pair = ? AND person = ?', [pair, person]);
-      await db.all('INSERT INTO verdicts VALUES (?, ?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at', [pair, person, confirm, share, now]);
+      const written = await db.all(`INSERT INTO verdicts ${VERDICT} WHERE ${BOTH} ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at RETURNING pair`, [pair, person, confirm, share, now, ...halves(pair)]);
+      if (written.length === 0) return false;
       change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share }); });
       await bump(true);
       return true;
@@ -391,9 +535,8 @@ export async function openStore(db: Driver): Promise<Store> {
       const rows = await db.all<{ pair: string; person: string; state: HelloState }>('SELECT pair, person, state FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]);
       return new Map(rows.map((r) => [`${r.pair}|${r.person}`, Number(r.state) as HelloState]));
     },
-    async setHello(pair, person, state, now) {
-      await db.all('INSERT INTO hellos VALUES (?, ?, ?, ?) ON CONFLICT(pair, person) DO UPDATE SET state = excluded.state, at = excluded.at', [pair, person, state, now]);
-    },
+    setHello: async (pair, person, state, now) =>
+      (await db.all(`INSERT INTO hellos SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS INTEGER), CAST(? AS BIGINT) WHERE ${BOTH} ON CONFLICT(pair, person) DO UPDATE SET state = excluded.state, at = excluded.at RETURNING pair`, [pair, person, state, now, ...halves(pair)])).length > 0,
     async setPhoto(id, thumb, full, now) {
       await db.all('INSERT INTO photos VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET thumb = excluded.thumb, "full" = excluded."full", at = excluded.at', [id, thumb, full, now]);
     },
@@ -407,7 +550,7 @@ export async function openStore(db: Driver): Promise<Store> {
       const rows = await db.all<{ id: string; thumb: string }>(`SELECT id, thumb FROM photos p WHERE id IN (${ids.map(() => '?').join(', ')}) AND ${REPORTS} < ${PHOTO_REPORTS}`, ids);
       return new Map(rows.map((r) => [r.id, r.thumb]));
     },
-    async flag(pair, reporter, reason, now) { await db.all('INSERT INTO flags VALUES (?, ?, ?, ?)', [pair, reporter, reason, now]); },
+    async flag(pair, reporter, reason, now) { await db.all(`INSERT INTO flags SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT) WHERE ${BOTH}`, [pair, reporter, reason, now, ...halves(pair)]); },
     flags: async (person) => (await db.all<{ pair: string; reporter: string; reason: string }>('SELECT pair, reporter, reason FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]))
       .map(({ pair, reporter, reason }) => ({ pair, reporter, reason })),
     async allow(key, max, windowMs, now) {
@@ -460,10 +603,16 @@ export async function openStore(db: Driver): Promise<Store> {
       const rows = await db.all<{ k: string; v: number }>("SELECT k, v FROM meta WHERE k LIKE 'ev:%'");
       return Object.fromEntries(rows.map((r) => [r.k.slice('ev:'.length), Number(r.v)]));
     },
+    async mailSent(ok) {
+      // One row in meta, written only when it changes: mails that keep going out write nothing.
+      await db.all(ok ? "UPDATE meta SET v = 0 WHERE k = 'mail-failed' AND v <> 0" : "INSERT INTO meta (k, v) VALUES ('mail-failed', 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1");
+    },
+    mailFailures: async () => Number((await db.all<{ v: number }>("SELECT v FROM meta WHERE k = 'mail-failed'"))[0]?.v ?? 0),
     mail: (id) => mailRow('id', id),
     messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),
     async addMessage(m) {
-      await db.all('INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)', [m.id, m.pair, m.sender, m.body, m.at, m.seen]);
+      // Only while both cards exist: a message sent while the twin deletes their card must not stay behind them.
+      await db.all(`INSERT INTO messages SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE ${BOTH}`, [m.id, m.pair, m.sender, m.body, m.at, m.seen, ...halves(m.pair)]);
       // Only the newest messages of a chat are kept, in storage as well as on screen.
       await db.all('DELETE FROM messages WHERE pair = ? AND id NOT IN (SELECT id FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?)', [m.pair, m.pair, CHAT_KEEP]);
     },
@@ -493,25 +642,27 @@ export async function openStore(db: Driver): Promise<Store> {
     },
     async moveWeekly(id, from, to) { return (await db.all('UPDATE weekly SET last = ?, since = ? WHERE id = ? AND last = ? RETURNING id', [to.last, to.since, id, from])).length > 0; },
     mailByCode: (code) => mailRow('code', code),
-    async setMail(m) {
-      await db.all('INSERT INTO mail VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET email = excluded.email, code = excluded.code, ok = excluded.ok, asked = excluded.asked, told = excluded.told', [m.id, m.email, m.code, m.ok, m.asked, m.told]);
-    },
-    async editTold(id, code, edit) {
-      // The row is never written back as a whole: a mail is sent while the person may press "No more emails" or change the
-      // address, and an upsert of the row read before would bring the removed address back. `told = ?` in the condition makes
-      // two writers that read the same list take turns: the second one finds the list changed, reads it again and edits that.
-      for (let attempt = 0; attempt < 8; attempt++) {
-        const row = await mailRow('id', id);
-        if (!row || row.code !== code || !row.ok) return false;
-        const next = edit(row.told);
-        if (next === null) return false;
-        if ((await db.all('UPDATE mail SET told = ? WHERE id = ? AND code = ? AND ok = 1 AND told = ? RETURNING id', [next, id, code, row.told])).length > 0) return true;
-      }
-      return false;
+    async askMail(id, email, code) {
+      // One statement that never reads first: a confirmation or a mark written meanwhile for the same address stays. The
+      // right-hand sides of SET read the stored row (`mail.`), on both databases, whatever the order. `asked` starts over:
+      // it is set again once the mail has gone out (markAsked).
+      const same = 'mail.email = excluded.email';
+      const rows = await db.all<MailRow & Row>(
+        `INSERT INTO mail SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), 0, 0, '' WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?)
+         ON CONFLICT(id) DO UPDATE SET code = CASE WHEN ${same} THEN mail.code ELSE excluded.code END, ok = CASE WHEN ${same} THEN mail.ok ELSE 0 END,
+         told = CASE WHEN ${same} THEN mail.told ELSE '' END, asked = 0, email = excluded.email
+         RETURNING *`,
+        [id, email, code, id],
+      );
+      const r = rows[0];
+      return r ? { id: r.id, email: r.email, code: r.code, ok: Number(r.ok), asked: Number(r.asked), told: r.told } : null;
     },
     async markAsked(id, code, now) { await db.all('UPDATE mail SET asked = ? WHERE id = ? AND code = ?', [now, id, code]); },
-    async confirmMail(code) { await db.all('UPDATE mail SET ok = 1 WHERE code = ?', [code]); },
+    confirmMail: async (code) => (await db.all<{ id: string }>('UPDATE mail SET ok = 1 WHERE code = ? RETURNING id', [code]))[0]?.id ?? null,
+    markTold: async (id, email, before, after) =>
+      (await db.all('UPDATE mail SET told = ? WHERE id = ? AND email = ? AND ok = 1 AND told = ? RETURNING id', [after, id, email, before])).length > 0,
     async delMail(id) { await db.all('DELETE FROM mail WHERE id = ?', [id]); },
+    stopMail: async (code) => (await db.all('DELETE FROM mail WHERE code = ? RETURNING id', [code])).length > 0,
     close: () => db.close(),
   };
 }

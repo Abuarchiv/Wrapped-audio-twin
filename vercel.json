@@ -14,7 +14,7 @@
   },
   "crons": [
     {
-      "path": "/api/health/",
+      "path": "/api/purge/",
       "schedule": "17 6 * * *"
     }
   ]

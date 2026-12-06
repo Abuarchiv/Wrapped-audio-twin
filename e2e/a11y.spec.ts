@@ -46,7 +46,7 @@ async function connected(request: APIRequestContext): Promise<{ ana: string; bea
 
 test.afterAll(async ({ playwright }) => {
   const request = await playwright.request.newContext({ baseURL: `http://localhost:${Number(process.env.E2E_PORT) || 4391}` });
-  for (const key of made) await request.delete('/api/me/', { headers: { authorization: `Bearer ${key}` } });
+  for (const key of made.splice(0)) await request.delete('/api/me/', { headers: { authorization: `Bearer ${key}` } });
   await request.dispose();
 });
 
@@ -216,6 +216,75 @@ test('the link to the source has a name in the language of the page', async ({ p
     if (locale !== 'en') expect(label, locale).not.toBe(en.sourceLabel);
     expect(label, `${locale}: still names what the link shows`).toContain('Open Source');
   }
+});
+
+/** The real numbers, with enough facts that the pill in the top row has several to tell and the places have a screen of their own. */
+async function busyPulse(page: Page): Promise<void> {
+  await page.route('**/api/pulse/', async (route) => {
+    const real = (await (await route.fetch()).json()) as { entries: number; stand: Record<string, unknown> };
+    const places = [['DE', 9], ['ES', 6], ['FR', 4], ['IT', 2]];
+    await route.fulfill({ json: { ...real, entries: Math.max(real.entries, 40), stand: { ...real.stand, day: 3, twins: 2, countries: places.length, places } } });
+  });
+}
+
+for (const how of ['calm', 'reduced motion'] as const) {
+  test(`calm background stops the pill and the equalizer (${how})`, async ({ browser }) => {
+    const context = await browser.newContext({ locale: 'en-US', reducedMotion: how === 'calm' ? 'no-preference' : 'reduce' }), page = await context.newPage();
+    await busyPulse(page);
+    await page.clock.install();
+    await page.goto('/');
+    const fact = page.locator('.nowp-fact');
+    await expect(fact).toBeVisible();
+    await page.clock.pauseAt(new Date(Date.now() + 1000)); // from here on only the test moves time
+    if (how === 'calm') {
+      await page.getByRole('button', { name: en.calm }).click();
+      await expect(page.getByRole('button', { name: en.calm })).toHaveAttribute('aria-pressed', 'true');
+    }
+    const before = await fact.textContent();
+    await page.clock.fastForward(10_000); // the pill turns every 3.6 s
+    await expect(fact, 'the pill holds its fact').toHaveText(before ?? '');
+    const endless = await page.evaluate(() => document.getAnimations()
+      .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity)
+      .map((a) => `${(a as CSSAnimation).animationName} on ${((a.effect as KeyframeEffect).target as Element | null)?.parentElement?.className}`));
+    expect(endless, 'nothing moves without end').toEqual([]);
+    await context.close();
+  });
+}
+
+test('the places region is named with its number', async ({ page }) => {
+  await busyPulse(page);
+  for (const path of ['/', '/#/pulse']) {
+    await page.goto(path);
+    await expect(page.locator('.m-places'), path).toHaveAccessibleName(`4 ${en.state.inPlaces}`);
+    await expect(page.getByRole('region', { name: `4 ${en.state.inPlaces}` }), path).toHaveCount(1);
+  }
+});
+
+test('every navigation landmark in #/me holds a link', async ({ browser, request }) => {
+  const { ana } = await twins(request);
+  const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' }), page = await context.newPage();
+  await page.goto(`/#/me?k=${ana}`);
+  await expect(page).toHaveURL(/#\/me$/);
+  await expect(page.locator('main h1').first()).toBeAttached();
+  const navs = await page.getByRole('navigation').all();
+  for (const nav of navs) expect(await nav.getByRole('link', { includeHidden: true }).count(), `${await nav.getAttribute('aria-label')} is no empty landmark`).toBeGreaterThan(0);
+  await context.close();
+});
+
+test('going back home puts focus on the heading', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('main h1')).toBeAttached();
+  await expect(page.locator('main h1'), 'opening the home page leaves focus where the browser puts it').not.toBeFocused();
+  await page.evaluate(() => { location.hash = '#/key'; });
+  await expect(page.locator('main h1')).toHaveText(en.keyTitle);
+  await page.locator('main').getByRole('link', { name: en.back, exact: true }).click();
+  await expect(page.locator('main h1'), 'Back says where it led').toBeFocused();
+  // The browser's own back button does the same.
+  await page.evaluate(() => { location.hash = '#/key'; });
+  await expect(page.locator('main h1')).toHaveText(en.keyTitle);
+  await page.goBack();
+  await expect(page.locator('main h1')).toBeFocused();
+  expect(await page.evaluate(() => scrollY), 'the heading takes focus without a jump').toBe(0);
 });
 
 test('a key press never takes the focus under the tab bar of a phone: the end of "My search" is reached with every control in view', async ({ browser, request }) => {

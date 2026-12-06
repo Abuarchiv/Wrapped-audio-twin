@@ -766,7 +766,8 @@ test('the feed: a person\'s profile opens from the name, the card flips to what 
   await expect(profile.locator('[data-stats]'), 'Lisbon to Porto, about 274 km, in steps of 50').toContainText(en.profDistance(300));
   const twin = profile.locator('[data-twin]');
   await expect(twin.locator('h2')).toHaveText(en.profLooking);
-  await expect(twin).toContainText('Japan');
+  await expect(twin, 'of the twin card only the first connection artist').toContainText('Rui Twin One');
+  await expect(twin, 'never the twin\'s facts beside Rui\'s own').not.toContainText('Japan');
   await expect(profile.locator('[data-artists] li.shared')).toHaveCount(2);
   await expect(profile.locator('[data-genres] li')).toHaveCount(2);
   await expect(profile).not.toContainText('@e2e-rui');
@@ -1004,11 +1005,31 @@ test('views behind the "#": legal texts, mail links, the old German addresses', 
   await page.locator('.legal-page a[href="#/"]').click();
   await expect(page.locator('.drop')).toBeVisible();
 
+  // An old or used mail link says so, and leads on instead of offering the same button again.
   await page.goto('/#/mail?c=not-a-real-code&do=stop');
   await page.reload();
   await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailStopTitle);
   await page.click('[data-mailgo]');
-  await expect(page.locator('.status-live')).toHaveText(MESSAGES.en.errors.mail_link_invalid);
+  await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailGoneTitle);
+  await expect(page.locator('[data-mail-gone] .quiet')).toHaveText(MESSAGES.en.mailGoneStop);
+  await expect(page.locator('[data-mailgo]')).toHaveCount(0);
+  await expect(page.locator('[data-mail-gone] a.btn')).toHaveAttribute('href', '#/');
+  await page.goto('/#/mail?c=not-a-real-code');
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailOkTitle);
+  await page.click('[data-mailgo]');
+  await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailGoneTitle);
+  await expect(page.locator('[data-mail-gone] .quiet')).toHaveText(MESSAGES.en.mailGoneOk);
+  await expect(page.locator('[data-mailgo]')).toHaveCount(0);
+  await expect(page.locator('[data-mail-gone] a.btn'), 'without a card in this browser, the way back is the private link').toHaveAttribute('href', '#/key');
+  // A link that works looks as before.
+  await page.route('**/api/mail/', (route) => route.fulfill({ json: { state: 'ok' } }));
+  await page.goto('/#/mail?c=a-real-code');
+  await page.reload();
+  await page.click('[data-mailgo]');
+  await expect(page.locator('h1')).toHaveText(MESSAGES.en.mailConfirmed);
+  await expect(page.locator('[data-mail-gone]')).toHaveCount(0);
+  await page.unroute('**/api/mail/');
 
   // The state of the whole search: totals only, with the way into the form.
   await page.goto('/#/pulse');
@@ -1226,9 +1247,70 @@ test('right after saving, a card that might be the twin comes first, and claimin
   await expect(page.locator('[data-searching] .numeral'), 'before the answer: the cards the search went through, counted').toBeVisible();
   await expect(page.locator('[data-searching] .lede')).toHaveText(MESSAGES.en.searchAmong);
   await expect(page.locator('[data-twin-none] h1')).toHaveText(MESSAGES.en.candTitle);
-  const card = page.locator('[data-twin-none] .link-card', { hasText: one });
-  await expect(card, 'the other artist of her own connection card is the answer').toContainText(MESSAGES.en.candOwnAsk(one, two));
+  // His card typed Paper Orbit first, hers Neon Heron: the offer shows the one she typed first, and her other one answers.
+  const card = page.locator('[data-twin-none] .link-card', { hasText: two });
+  await expect(card, 'the other artist of her own connection card is the answer').toContainText(MESSAGES.en.candOwnAsk(two, one));
+  // Of what his card says about her, only what she typed herself: her country, age and sign, not the Berlin she left out.
+  await expect(card).toContainText(MESSAGES.en.candEcho);
+  await expect(card.locator('.facts li')).toHaveCount(3);
+  await expect(card, 'a place she did not type').not.toContainText('Berlin');
   await expect(card.locator('input'), 'nothing to type').toHaveCount(0);
+  await card.locator('[data-cand-yes]').click();
+  await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+// Facts of their own for each test below: the site is shared, and cards that say the same about the same person make each
+// other weaker evidence.
+const offeredTo = async (request: APIRequestContext, tag: string, xavi: string[], una: string[], facts: { country: string; place: { label: string; lat: number; lon: number }; age: number; sign: string }): Promise<string> => {
+  const post = async (data: object): Promise<string> => {
+    const res = await request.post('/api/entries/', { data: { lang: 'en', consent: { adult: true, store: true }, ...data } });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { token: string }).token;
+  };
+  await post({ self: { country: 'FR', age: 44 }, claim: { ...facts, link: { artists: xavi } } });
+  return post({ self: { country: facts.country, age: facts.age, sign: facts.sign }, claim: { country: 'FR', age: 50, ...(una.length ? { link: { artists: una } } : {}) } });
+};
+
+test('the check question shows the artist one\'s own card names and asks for the other, whichever way round either card typed the pair', async ({ page, request }) => {
+  const problems = watch(page);
+  const tag = `Q${Date.now().toString(36)}`, one = `${tag} Paper Orbit`, two = `${tag} Neon Heron`;
+  // Xavi typed Neon Heron first. Una typed only Paper Orbit of her connection card, so nothing is filled in: she is shown
+  // Paper Orbit, which she typed, and types the other one.
+  const una = await offeredTo(request, tag, [two, one], [one], { country: 'IT', place: { label: 'Turin', lat: 45.07, lon: 7.69 }, age: 37, sign: 'aries' });
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), una);
+  await page.goto('/#/saved');
+  const card = page.locator('.link-card', { has: page.locator('[data-cand-yes]') });
+  await expect(card).toContainText(MESSAGES.en.candAsk(one));
+  await expect(card, 'the answer is never shown').not.toContainText(two);
+  const input = card.locator('input');
+  await input.fill(`${tag} Lone Star`);
+  await card.locator('[data-cand-yes]').click();
+  await expect(card).toContainText(MESSAGES.en.candWrong);
+  await input.fill(two);
+  await card.locator('[data-cand-yes]').click();
+  await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('a twin who typed no connection card is shown no artist and asked for both, in any order', async ({ page, request }) => {
+  const problems = watch(page);
+  const tag = `P${Date.now().toString(36)}`, one = `${tag} Paper Orbit`, two = `${tag} Neon Heron`;
+  const una = await offeredTo(request, tag, [one, two], [], { country: 'NO', place: { label: 'Bergen', lat: 60.39, lon: 5.32 }, age: 41, sign: 'libra' });
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), una);
+  await page.goto('/#/saved');
+  const card = page.locator('.link-card', { has: page.locator('[data-cand-yes]') });
+  await expect(card).toContainText(MESSAGES.en.candPairAsk);
+  await expect(card, 'neither artist is shown').not.toContainText(one);
+  await expect(card).not.toContainText(two);
+  const [first, second] = [card.locator('input').first(), card.locator('input').nth(1)];
+  // One artist alone is not enough: the button waits for both.
+  await first.fill(two);
+  await expect(card.locator('[data-cand-yes]')).toBeDisabled();
+  await second.fill(`${tag} Lone Star`);
+  await card.locator('[data-cand-yes]').click();
+  await expect(card).toContainText(MESSAGES.en.candPairWrong);
+  await second.fill(one);
   await card.locator('[data-cand-yes]').click();
   await expect(page.locator('.story'), 'claimed: the match story begins').toBeVisible();
   expect(problems).toEqual([]);
@@ -1319,7 +1401,8 @@ test('one-way twin: one page with a card of the twin\'s own connection card and 
     await expect(page.locator(heading), 'one offer of the second kind: the page does not claim a twin').toHaveText(MESSAGES.en.candOneTitle);
     const panels = page.locator('section.panel', { has: page.locator('.link-card') });
     await expect(panels).toHaveCount(2);
-    await expect(panels.nth(0)).toContainText(MESSAGES.en.candOwnAsk(one, two));
+    // The offer shows the artist she typed first, Neon Heron, and her other one answers.
+    await expect(panels.nth(0)).toContainText(MESSAGES.en.candOwnAsk(two, one));
     await expect(panels.nth(0)).not.toContainText(MESSAGES.en.candSongAsk);
     await expect(panels.nth(1)).toContainText(MESSAGES.en.candOneText);
     await expect(panels.nth(1)).toContainText(MESSAGES.en.candSongAsk);
@@ -1997,6 +2080,45 @@ test('the typed screen says when a place is unknown, names an artist that is too
   await expect(page.locator('.error')).toHaveText(MESSAGES.en.errLong(MESSAGES.en.f.cardPair, 80));
 });
 
+test('a save whose answer never arrived is pressed again: one card, and "my search" opens with its key', async ({ page, request }) => {
+  const problems = watch(page);
+  const cards = async (): Promise<number> => ((await (await request.get('/api/pulse/')).json()) as { entries: number }).entries;
+  const before = await cards();
+  const tag = `S${Date.now().toString(36)}`;
+  // The first save reaches the server and is stored, but its answer is lost on the way back (a dropped connection).
+  const sent: string[] = [];
+  let lost = false;
+  await page.route(/\/api\/entries\/?$/, async (route) => {
+    sent.push(route.request().postData() ?? '');
+    if (lost) { await route.continue(); return; }
+    lost = true;
+    await route.fetch();
+    await route.abort('connectionreset');
+  });
+  await page.goto('/#/add?type');
+  await page.fill('#f-claim-place', 'Reykjav');
+  const option = page.locator('#cities option[value^="Reykjav" i]').first();
+  await option.waitFor({ state: 'attached' });
+  await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+  await page.fill('#f-claim-a1', `${tag} Glass Ferry`);
+  await page.fill('#f-claim-a2', `${tag} Quiet Comet`);
+  await page.click('[data-typed-save]');
+  await expect(page.locator('.error')).toHaveText(MESSAGES.en.netError);
+  expect(await cards(), 'the card was stored all the same').toBe(before + 1);
+  // The person presses save again: the same request id brings back that card and its key.
+  await page.click('[data-typed-save]');
+  await expect(page).toHaveURL(/#\/saved$/);
+  const ids = sent.map((body) => (JSON.parse(body) as { request?: string }).request);
+  expect(ids).toHaveLength(2);
+  expect(ids[0]).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  expect(ids[1], 'the retry names the same save').toBe(ids[0]);
+  expect(await cards(), 'one card, not two').toBe(before + 1);
+  await page.goto('/#/me');
+  await expect(page.locator('.me h1')).toHaveText(MESSAGES.en.openTitle);
+  expect(await page.evaluate(() => sessionStorage.getItem('wat.draft.request')), 'saved: the next card gets an id of its own').toBeNull();
+  expect(problems.filter((p) => !/ERR_CONNECTION_RESET|Failed to load resource/.test(p))).toEqual([]);
+});
+
 test('the first screen shows which screenshots are meant, and the fields people get wrong say what they want', async ({ page }) => {
   await page.goto('/#/add');
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qPick);
@@ -2092,7 +2214,9 @@ test('"Is a card already describing you?": one number and nothing stored, then a
   // The button leads into a card that already knows the three facts.
   await peek.getByRole('button', { name: MESSAGES.en.peek.add }).click();
   await expect(page).toHaveURL(/#\/add$/);
-  await page.locator('.drop input[type="file"], input[type="file"]').first().setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
+  // The form's own field, which is there only once the form is: the address changes before the page does, and until then
+  // the first file field in the document is the home page's, whose pictures go nowhere once it is gone.
+  await page.locator('input[data-scan="claim"]').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfYQAAAAASUVORK5CYII=', 'base64') });
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle, { timeout: 60_000 });
   await expect(page.locator('#f-self-country'), 'nobody types the country twice').toHaveValue(cc);
   await expect(page.locator('#f-self-age'), 'nor the age').toHaveValue(String(age));
@@ -2220,4 +2344,32 @@ test('a yes given in advance: a card that mirrors mine without doubt connects at
   await expect(a.locator('[data-advance]')).not.toBeChecked();
   expect(problems).toEqual([]);
   await Promise.all([contextA, contextC, contextD, contextE, form.context()].map((context) => context.close()));
+});
+
+test('typing a card by hand loads no text recognition, in English and in German; picking screenshots still loads it at once', async ({ page }) => {
+  const vendor: string[] = [];
+  page.context().on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/vendor/')) vendor.push(new URL(r.url()).pathname); });
+  const tag = `V${Date.now().toString(36)}`;
+  for (const locale of ['en', 'de'] as const) {
+    vendor.length = 0;
+    await page.goto(locale === 'en' ? '/' : '/de/');
+    await page.locator('.drop a[href="#/add?type"]').first().click();
+    await expect(page.locator('#flow-title')).toHaveText(MESSAGES[locale].tTitle);
+    await page.fill('#f-claim-place', 'Reykjav');
+    const option = page.locator('#cities option[value^="Reykjav" i]').first();
+    await option.waitFor({ state: 'attached' });
+    await page.fill('#f-claim-place', (await option.getAttribute('value')) ?? '');
+    await page.fill('#f-claim-a1', `${tag} ${locale} Glass Ferry`);
+    await page.fill('#f-claim-a2', `${tag} ${locale} Moth Choir`);
+    // Idle callbacks run in the order they were asked for: once this one ran, a warm-up asked for on arrival has started.
+    await page.evaluate(() => new Promise<void>((resolve) => { requestIdleCallback(() => resolve()); }));
+    await page.click('[data-typed-save]');
+    await expect(page).toHaveURL(/#\/saved$/);
+    expect(vendor, `${locale}: from the form to the saved card, nothing of the reading tool`).toEqual([]);
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.context().clearCookies();
+  }
+  // Someone who opens the screenshot form gets the reading tool while looking for the pictures, before any is chosen.
+  await page.goto('/#/add');
+  await page.waitForRequest((r) => new URL(r.url()).pathname.startsWith('/vendor/tesseract/'), { timeout: 60_000 });
 });

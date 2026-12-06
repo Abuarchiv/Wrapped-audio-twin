@@ -149,6 +149,32 @@ test('on a phone the waiting cards at the edges keep clear of the band where the
   }
 });
 
+test('the waiting cards keep beside the column of text, which scrolls through the whole window', async () => {
+  const { momentScene, shots } = await import('../src/client/scenes.ts');
+  // How far the text reached from the middle, as measured in German, English, French and Portuguese (the genres' lines also drift by 7vw).
+  for (const [W, H, count, places, genres] of [[860, 900, 216, 233, 346], [1024, 768, 235, 231, 387], [1280, 800, 263, 259, 402], [1440, 900, 269, 265, 402], [1920, 1080, 269, 265, 402]] as const) {
+    const s = shots({ W, H });
+    for (const [moment, reach] of [['count', count], ['places', places], ['genres', genres + 0.07 * W]] as const) {
+      const scene = momentScene(s, moment);
+      for (const cell of scene.cells ?? []) {
+        const x = (scene.cx ?? 0) + cell.x * (scene.cs ?? 1), r = cell.r * (scene.cs ?? 1);
+        assert.ok(Math.abs(x - W / 2) - r >= reach, `${W} x ${H} ${moment}: a bead at ${Math.round(x)} reaches into the text`);
+      }
+    }
+  }
+  // On a phone, and held sideways, the list and the wall reach the gutters (the list at most as far as measured at 860 px): a bead stays outside them or leaves the picture.
+  for (const [W, H] of [[390, 844], [360, 640], [320, 568], [844, 390]] as const) {
+    const s = shots({ W, H }), gut = Math.max(17.6, 0.034 * W);
+    for (const [moment, reach] of [['places', Math.min(W / 2 - gut, 233)], ['genres', W / 2 - gut]] as const) {
+      const scene = momentScene(s, moment);
+      for (const cell of scene.cells ?? []) {
+        const x = (scene.cx ?? 0) + cell.x * (scene.cs ?? 1), r = cell.r * (scene.cs ?? 1);
+        assert.ok(Math.abs(x - W / 2) - r >= reach, `${W} x ${H} ${moment}: a bead at ${Math.round(x)} reaches into the text`);
+      }
+    }
+  }
+});
+
 test('on a short screen the bodies of the check and of the last screen stand in the room above the heading, not on it', async () => {
   const { finaleScene, storyScene, shots } = await import('../src/client/scenes.ts');
   // The heading's top as measured at 320 x 568 (the check, German, three lines) and at 844 x 390 (the last screen, three lines).

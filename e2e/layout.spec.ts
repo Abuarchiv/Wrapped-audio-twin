@@ -612,8 +612,9 @@ const pastRightEdge = (page: Page): Promise<string[]> => page.evaluate(() => {
   const out = new Set<string>();
   for (const el of document.querySelectorAll('main *, .bar *, .tabs *, .legal *')) {
     const box = el.getBoundingClientRect();
-    // The aura is meant to bleed past the edges.
-    if (box.width && box.right > innerWidth + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.aura')) out.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ends at ${Math.round(box.right)}`);
+    // The aura is meant to bleed past the edges. A label kept for screen readers only is clipped to nothing: its words are read, never seen.
+    const unseen = (node: Element | null): boolean => node !== null && (getComputedStyle(node).clipPath === 'inset(50%)' || unseen(node.parentElement));
+    if (box.width && box.right > innerWidth + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.aura') && !unseen(el)) out.add(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ends at ${Math.round(box.right)}`);
   }
   if (document.documentElement.scrollWidth > innerWidth) out.add(`the page is ${document.documentElement.scrollWidth} wide`);
   return [...out].slice(0, 6);
@@ -711,6 +712,27 @@ async function reachable(page: Page, selector: string): Promise<string[]> {
 
 // The blocks of the first screen, the share block, the check with its widened answer, the comparison of tastes, the
 // saved screen (where else to look, the distance picture, the weekly note) and the guides came after #153 and were never measured at large text.
+test('changing a card on a 390 px phone: the card\'s own screen and the step "Now you" are one column and nothing runs past the screen @phone', async ({ browser, request }) => {
+  const key = await lonelyCard(request);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const columns = (selector: string): Promise<number> => page.locator(selector).evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  await page.goto(`/#/me?k=${key}`);
+  await expect(page.locator('.tabs')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/edit'; });
+  await expect(page.locator('[data-quick-you]')).toBeVisible();
+  await page.waitForTimeout(700); // the entrance of the view
+  expect(await pastRightEdge(page), 'the card\'s own screen').toEqual([]);
+  expect(await columns('[data-quick]'), 'its buttons one under the other').toBe(1);
+  await page.click('[data-full]');
+  for (let i = 0; i < 3; i++) await page.click('#next');
+  await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.s4t);
+  await page.waitForTimeout(700);
+  expect(await pastRightEdge(page), 'the step about oneself, with its birthday field').toEqual([]);
+  expect(await columns('[data-flow]'), 'one field under the other').toBe(1);
+  await context.close();
+});
+
 const SCREENS: [string, number, number, boolean][] = [['a phone at 200 % text', 360, 640, true], ['a phone held sideways', 844, 390, false], ['the narrowest phone', 320, 568, false]];
 for (const [label, width, height, large] of SCREENS) {
   for (const locale of ['en', 'de', 'tr'] as const) {

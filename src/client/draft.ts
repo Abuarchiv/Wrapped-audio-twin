@@ -5,6 +5,7 @@ import { norm } from '../domain/match.ts';
 import { tidyPlace } from '../domain/people.ts';
 import type { Entry, EntryInput, GeoPoint, Place, Sign } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
+import type { TextPath } from './draft-fields.ts';
 import { limitProblem } from './limits.ts';
 import type { Problem } from './limits.ts';
 import { fold } from './places.ts';
@@ -237,28 +238,32 @@ export const FINISH_STEP = STEP_COUNT - 1;
 export const LAST_TWIN_STEP = 2;
 
 /**
- * The error that keeps a step from being left, or null. The server checks everything again.
- * Only the twin's side needs a clue. Everything about the person themselves, can follow later.
+ * What keeps a step from being left, or null, and the field it names: the form marks that field and moves the cursor
+ * there. A problem of no one field (no clue to go on, the consent) names none. The server checks everything again.
+ * Only the twin's side needs a clue. Everything about the person themselves can follow later.
  */
-export function stepError(step: number, draft: Draft, t: Messages): string | null {
+export function stepProblem(step: number, draft: Draft, t: Messages): { path: TextPath | null; text: string } | null {
   switch (step) {
-    case 0: return limitProblem(draft, t, ['claim.place', 'claim.age'])?.text ?? null;
-    case 1: return limitProblem(draft, t, ['claim.a1', 'claim.a2', 'claim.shared', 'claim.genre', 'claim.songT', 'claim.songA'])?.text ?? null;
+    case 0: return limitProblem(draft, t, ['claim.place', 'claim.age']);
+    case 1: return limitProblem(draft, t, ['claim.a1', 'claim.a2', 'claim.shared', 'claim.genre', 'claim.songT', 'claim.songA']);
     // the last of the three cards: by now a clue must be there
-    case 2: return limitProblem(draft, t, ['claim.giftT', 'claim.giftA', 'claim.plays'])?.text ?? (hasTwinClue(draft.claim) ? null : t.errWhere);
-    case 3: return limitProblem(draft, t, ['self.place', 'self.age'])?.text ?? null;
-    case 4: return limitProblem(draft, t, ['self.artists', 'self.genres', 'self.songs'])?.text ?? null;
-    case 5: return limitProblem(draft, t, ['alias'])?.text ?? (draft.email.trim() && !EMAIL.test(draft.email.trim()) ? t.errEmail : !draft.adult || !draft.store ? t.errConsentOne : null);
+    case 2: return limitProblem(draft, t, ['claim.giftT', 'claim.giftA', 'claim.plays']) ?? (hasTwinClue(draft.claim) ? null : { path: null, text: t.errWhere });
+    case 3: return limitProblem(draft, t, ['self.place', 'self.age']);
+    case 4: return limitProblem(draft, t, ['self.artists', 'self.genres', 'self.songs']);
+    case 5: return limitProblem(draft, t, ['alias']) ?? (draft.email.trim() && !EMAIL.test(draft.email.trim()) ? { path: 'email', text: t.errEmail } : !draft.adult || !draft.store ? { path: null, text: t.errConsentOne } : null);
     default: return null;
   }
 }
+export const stepError = (step: number, draft: Draft, t: Messages): string | null => stepProblem(step, draft, t)?.text ?? null;
 
 /**
  * What stops "Save and start searching" before the last step: the twin's cards must be usable, nothing else. The steps
  * in between are checked too, because the person skipped past them: a field that is too long there must not wait for
  * the server to refuse the whole card. The one-screen way asks for the person's own age as well.
  */
-export const quickSaveError = (draft: Draft, t: Messages): string | null => stepError(0, draft, t) ?? stepError(1, draft, t) ?? stepError(LAST_TWIN_STEP, draft, t) ?? limitProblem(draft, t, ['self.age'])?.text ?? null;
+export const quickSaveProblem = (draft: Draft, t: Messages): { path: TextPath | null; text: string } | null =>
+  stepProblem(0, draft, t) ?? stepProblem(1, draft, t) ?? stepProblem(LAST_TWIN_STEP, draft, t) ?? limitProblem(draft, t, ['self.age']);
+export const quickSaveError = (draft: Draft, t: Messages): string | null => quickSaveProblem(draft, t)?.text ?? null;
 
 /**
  * The typed way, one screen: where the twin lives and the two artists of the connection card, nothing else. A card with

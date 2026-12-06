@@ -249,6 +249,10 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .error, .warn { padding: 0.55rem 0.9rem; border-radius: 12px; background: rgb(20 20 20 / 0.85); box-shadow: inset 3px 0 0 var(--coral); color: var(--ink); font-weight: 600; }
 .error { min-height: 1.5rem; }
 .error:empty { min-height: 0; padding: 0; box-shadow: none; background: none; }
+/* A field a save was refused for has the warning's colour on its line, so it is found without reading the reason first. */
+.input[aria-invalid='true'] { border-color: var(--coral); }
+/* The reason a save was refused, under the field it names: the cursor is there, so the words are too. */
+.field-error { margin-top: 0.4rem; font-size: 0.88rem; }
 .flow-nav { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-top: 1.2rem; }
 /* The generic `.go` (a column with a top margin of its own) must not push this one down: Back and the main button start on one line. */
 .flow-nav .go { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: stretch; gap: 0.75rem; margin-top: 0; }
@@ -272,11 +276,15 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 /* A friend's side has no hint under the field: the form's own margin and an empty error line made the heading and the field 40 px and 25 px further apart than on the sender's side. */
 .compare .sheet > h2 + .form { margin-top: 0; }
 .compare .form .error:empty { display: none; }
+/* A friend's list is their words: a name of 60 letters without a space breaks inside its panel instead of running out of it. */
+[data-taste-theirs], [data-taste-shared] { overflow-wrap: anywhere; }
 
 /* Screenshots */
 .scan { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.6rem 1.2rem; padding: 1rem 1.2rem; border-radius: 14px; background: color-mix(in srgb, var(--story) 5%, var(--raise)); }
 .scan h2 { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 128%; font-size: 1rem; line-height: 1.2; }
 .scan p { color: var(--dim); font-size: 0.88rem; }
+/* On the raised panel the grey outline of a plain button all but disappears: the button takes the colour of the part it is in. */
+.scan .btn-line { box-shadow: inset 0 0 0 1.5px var(--story); color: var(--story); }
 .scan .status-live { grid-column: 1 / -1; color: var(--ink); }
 .scan .status-live:empty { display: none; }
 .scan-pick { position: relative; cursor: pointer; }
@@ -378,7 +386,8 @@ textarea.input { resize: vertical; line-height: 1.4; font-size: 1.05rem; }
 .invite > .hint { display: grid; gap: 0.4rem; max-width: 26rem; margin: 0 auto; text-align: center; }
 /* Searches on other sites: the same quiet ghosts as the networks above, under a line that says what they are. */
 .elsewhere { display: grid; justify-items: center; gap: 0.5rem; width: 100%; margin-top: 0.8rem; padding-top: 1.2rem; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); text-align: center; }
-.elsewhere .say { margin: 0; max-width: 18em; font-size: clamp(1.1rem, 0.9rem + 1.4vw, 1.7rem); text-wrap: balance; }
+/* One size for the headings of the parts of a page (the private link, a question, other sites, mail): none of them looks more or less important than the others. */
+.say.part-title, .flow.notwin .notify > h2 { margin: 0; max-width: 18em; font-size: clamp(1.15rem, 0.9rem + 1.4vw, 1.6rem); line-height: 1.15; text-align: inherit; text-wrap: balance; }
 .elsewhere .hint { max-width: 26rem; margin: 0; }
 .elsewhere .nets { gap: 0.5rem; justify-content: center; margin-top: 0.4rem; }
 .elsewhere .nets .btn-line { min-height: 2.5rem; padding: 0 1rem; font-size: 0.86rem; }
@@ -1208,7 +1217,8 @@ main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-c
 /* The check has the underline fields of every other form. They stand on the rings of the first screen, so their words carry the halo that the lines of text around them have (the text face, because "Vereinigte Staaten" in the wide display face does not fit 22 rem). */
 .peek-form .input { min-height: 2.5rem; padding-inline: 0; font-family: var(--text); font-size: 1rem; font-weight: 600; font-stretch: 100%; letter-spacing: 0; text-transform: none; text-shadow: var(--halo-text); }
 .quick-you .input::placeholder, .peek-form .input::placeholder { color: var(--dim); font-weight: 400; }
-.quick-you .warn { grid-column: 1 / -1; margin: 0; }
+/* The line under the two fields spans both: in the age column alone it broke into a word per line. */
+.quick-you .hint, .quick-you .warn { grid-column: 1 / -1; margin: 0; }
 /* Short phones: a smaller card and no line above the two fields keep "Find my twin" in view. */
 @media (max-height: 620px) {
   .flow.quick:has(.quick-you) .pcard { width: min(70vw, 33svh * 9 / 16, 18rem); }
@@ -1222,7 +1232,6 @@ main[data-view='pulse'] ~ .legal, main[data-view='peek'] ~ .legal { width: fit-c
 .flow.notwin .invite > .row { justify-content: center; margin: 0; }
 .flow.notwin .ask { display: grid; justify-items: center; gap: 0.5rem; width: 100%; margin-top: 0.8rem; padding-top: 1.2rem; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
 .flow.notwin .ask .row { justify-content: center; margin-top: 0.4rem; }
-.flow.notwin .ask .say { margin: 0; font-size: clamp(1.1rem, 0.9rem + 1.4vw, 1.7rem); }
 .flow.notwin .ask .hint { margin: 0; }
 /* "My search" without a twin: the card to post comes right after the headline. */
 .me .share.first { margin-top: 0; gap: 1rem; }
@@ -1381,7 +1390,6 @@ html[data-app] body::after {
 .surer { display: grid; justify-items: center; gap: 0.8rem; width: min(100%, 22rem); margin: 1.4rem auto 0; padding-top: 1.3rem; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); text-align: center; }
 .surer[data-who='twin'] { --story: var(--coral); --who: var(--coral); }
 .surer-kicker { margin: 0; color: var(--dim); font: 500 0.72rem/1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
-.surer .say { margin: 0; font-size: clamp(1.15rem, 0.9rem + 1.4vw, 1.6rem); }
 .surer-form { display: grid; gap: 0.8rem; width: 100%; text-align: left; }
 .surer-form .field > label, .surer-form legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .surer-form .row { justify-content: center; }

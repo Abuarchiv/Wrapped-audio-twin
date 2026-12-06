@@ -599,6 +599,9 @@ test('two people type in their cards, find each other, and talk in a private cha
   await expect(c.locator('#f-claim-place')).toHaveValue(/Reykjav/);
   await c.click('[data-back]');
   await expect(c.locator('.quick #poster')).toBeVisible();
+  // The card's own screen has its way back too, to the search it came from.
+  await c.click('.quick [data-back]');
+  await expect(c).toHaveURL(/#\/me$/);
   await c.click('#mine');
   await c.click('[data-delete]');
   await expect(c.locator('[data-delete]')).toHaveText(MESSAGES.en.delSure);
@@ -1026,6 +1029,7 @@ test('views behind the "#": legal texts, mail links, the old German addresses', 
   await expect(page.locator('[data-mail-gone] .quiet')).toHaveText(MESSAGES.en.mailGoneOk);
   await expect(page.locator('[data-mailgo]')).toHaveCount(0);
   await expect(page.locator('[data-mail-gone] a.btn'), 'without a card in this browser, the way back is the private link').toHaveAttribute('href', '#/key');
+  await expect(page.locator('[data-mail-gone] a.btn'), 'and the button says what it does, not the title of that page').toHaveText(MESSAGES.en.keyOpen);
   // A link that works looks as before.
   await page.route('**/api/mail/', (route) => route.fulfill({ json: { state: 'ok' } }));
   await page.goto('/#/mail?c=a-real-code');
@@ -1539,6 +1543,7 @@ test('the one screen says which fields to check, names the pictures it could not
   await expect(page.locator('#flow-title')).toHaveText(MESSAGES.en.qTitle);
   await expect(page.locator('[data-scan-problem]')).toHaveCount(0);
   await expect(page.locator('[data-scan-check]')).toContainText(MESSAGES.en.scanUnclear('Place'));
+  await expect(page.locator('[data-full]'), 'the line above the card offers to edit it, once').toHaveCount(0);
   await page.click('[data-scan-check-open]');
   await expect(page.locator('#f-claim-place')).toHaveClass(/scan-check/);
   await expect(page.locator('#f-claim-age')).not.toHaveClass(/scan-check/);
@@ -2130,8 +2135,13 @@ test('the first screen shows which screenshots are meant, and the fields people 
   // The age, the country and the join date: one line each at the field, not folded away.
   await page.evaluate(() => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: { country: 'ES' }, guessed: { claim: true, self: false } })));
   await page.reload();
-  await expect(page.locator('.quick-you p.hint').nth(0)).toHaveText(MESSAGES.en.myCountryHint);
-  await expect(page.locator('.quick-you p.hint').nth(1)).toHaveText(MESSAGES.en.myAgeHint);
+  // One line under both fields, as wide as the two of them: in the age column alone it broke into a word per line.
+  await expect(page.locator('.quick-you p.hint')).toHaveText([MESSAGES.en.qYouHint]);
+  const [hint, you] = [await page.locator('[data-quick-you-hint]').boundingBox(), await page.locator('[data-quick-you]').boundingBox()];
+  expect(Math.round(hint?.width ?? 0), 'the line spans both fields').toBe(Math.round(you?.width ?? 1));
+  // Nothing about oneself is needed to save, and both fields say so.
+  await expect(page.locator('#f-self-age')).toHaveAccessibleName(`${MESSAGES.en.myAge} (${MESSAGES.en.optional})`);
+  await expect(page.locator('#f-self-country')).toHaveAccessibleName(`${MESSAGES.en.country} (${MESSAGES.en.optional})`);
   await page.click('[data-full]');
   await expect(page.locator('#f-claim-country-h')).toHaveText(MESSAGES.en.claimCountryHint);
   await expect(page.locator('#f-claim-age-h')).toHaveText(MESSAGES.en.claimAgeHint);
@@ -2142,7 +2152,50 @@ test('the first screen shows which screenshots are meant, and the fields people 
   // A field that is too long or out of range is named before the card is sent, not by "Please check your details".
   await page.fill('#f-self-age', '17');
   await page.click('#next');
-  await expect(page.locator('.error')).toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
+  await expect(page.locator('#f-self-age-e')).toHaveText(MESSAGES.en.errRange(MESSAGES.en.myAge, 18, 110));
+});
+
+test('a refused save names its field: the field is marked, the cursor is on it, and the reason stands under it, not under the buttons', async ({ page }) => {
+  const t = MESSAGES.en, range = t.errRange(t.myAge, 18, 110);
+  await page.goto('/#/add');
+  await page.evaluate(() => sessionStorage.setItem('wat.draft', JSON.stringify({ claim: { country: 'ES' }, guessed: { claim: true, self: false } })));
+  await page.reload();
+  // The quick screen: the line under the two fields, above the button.
+  await page.fill('#f-self-age', '17');
+  await page.click('[data-quick-save]');
+  const error = page.locator('.quick-form > .error');
+  await expect(error).toHaveText(range);
+  await expect(page.locator('#f-self-age')).toBeFocused();
+  await expect(page.locator('#f-self-age')).toHaveAttribute('aria-invalid', 'true');
+  expect(await error.evaluate((el) => el.previousElementSibling?.matches('[data-quick-you]')), 'right under the two fields').toBe(true);
+  expect((await error.boundingBox())!.y, 'above the button').toBeLessThan((await page.locator('[data-quick-save]').boundingBox())!.y);
+  await page.fill('#f-self-age', '30');
+  await expect(page.locator('#f-self-age')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(error).toHaveText('');
+  // A step of the full form: under the field, and the line above the buttons stays empty.
+  await page.fill('#f-self-age', '17');
+  await page.click('[data-full]');
+  for (let i = 0; i < 3; i++) await page.click('#next');
+  await page.click('#next');
+  await expect(page.locator('#f-self-age-e')).toHaveText(range);
+  await expect(page.locator('#f-self-age')).toBeFocused();
+  await expect(page.locator('#f-self-age')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#f-self-age')).toHaveAttribute('aria-describedby', 'f-self-age-h f-self-age-e');
+  await expect(page.locator('[data-flow] > .error')).toHaveText('');
+  // "Is a card already describing you?": the fields that are missing are marked, the cursor goes to the first.
+  await page.goto('/#/peek');
+  await page.locator('[data-peek] button[type="submit"]').click();
+  await expect(page.locator('[data-peek-error]')).toHaveText(t.peek.need);
+  await expect(page.locator('#f-self-country')).toBeFocused();
+  for (const id of ['#f-self-country', '#f-self-sign', '#f-self-age']) await expect(page.locator(id)).toHaveAttribute('aria-invalid', 'true');
+  await page.selectOption('#f-self-country', 'DE');
+  await expect(page.locator('#f-self-country')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#f-self-sign')).toHaveAttribute('aria-invalid', 'true');
+  // The comparison with nothing pasted asks for the link, it does not call an empty field a broken link.
+  await page.goto('/#/compare');
+  await page.click('[data-cmpform] button[type=submit]');
+  await expect(page.locator('[data-cmpform] .error')).toHaveText(t.cmpPasteFirst);
+  await expect(page.locator('#cmp-in')).toBeFocused();
 });
 
 test('"Is a card already describing you?": one number and nothing stored, then a card with the three facts already in it', async ({ page, request }, testInfo) => {

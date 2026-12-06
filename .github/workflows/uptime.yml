@@ -16,10 +16,21 @@ jobs:
   health:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      SITE: https://wrappedaudiotwin.com
     steps:
       # A failed scheduled run sends GitHub's failure mail to whoever last touched this file.
       - name: Health endpoint answers
         run: |
-          body=$(curl -fsSL --max-time 20 https://wrappedaudiotwin.com/api/health/)
+          body=$(curl -fsSL --max-time 20 "$SITE/api/health/")
           echo "$body"
           echo "$body" | grep -q '"ok":true'
+          echo "$body" > health.json
+      # Cards are deleted 180 days after their last change by the daily Vercel cron (/api/purge/). If the cron stops, or
+      # the purge breaks every day, nothing else would show it.
+      - name: The daily purge ran within two days
+        run: |
+          jq -e '(.purge.at | type) == "number" and (now * 1000 - .purge.at) < 2 * 86400000' health.json > /dev/null || {
+            echo "::error::The last purge run finished $(jq -r '((now * 1000 - .purge.at) / 3600000 | floor)' health.json) hours ago; $(jq -r '.purge.due' health.json) cards are past their 180 days."
+            exit 1
+          }

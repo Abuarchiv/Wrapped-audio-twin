@@ -1926,6 +1926,103 @@ test('a link into the app never shows the home page first: the page\'s own conte
   await expect(card.page.locator('html')).not.toHaveAttribute('data-app', '');
 });
 
+test('a view on its way keeps the waiting mark: the page never shows an empty main with the footer under it', async ({ browser, request }) => {
+  const token = await soloCard(request, `E${Date.now().toString(36)}`);
+  /** A slow phone: every script arrives 400 ms late, so a view is still on its way after the app has started. */
+  const slowPage = async (key?: string): Promise<Page> => {
+    // No service worker: requests it answered would pass by the route below.
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    if (key) await page.addInitScript((k) => localStorage.setItem('wat.key', k), key);
+    // Every frame: is <main> visible while it holds nothing at all?
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      Object.assign(window, { emptyMain: seen });
+      const look = (): void => {
+        const main = document.querySelector('main');
+        if (main && main.children.length === 0 && getComputedStyle(main).visibility === 'visible') seen.push(location.hash);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await context.route(/\/_next\/static\/chunks\/.*\.js$/, async (route) => { await new Promise((resolve) => setTimeout(resolve, 400)); await route.continue(); });
+    return page;
+  };
+  const emptyMain = (page: Page): Promise<string[]> => page.evaluate(() => (window as unknown as { emptyMain: string[] }).emptyMain);
+
+  // A link into the app, with a card and without.
+  const me = await slowPage(token);
+  await me.goto('/#/me');
+  await expect(me.locator('.me')).toBeVisible();
+  expect(await emptyMain(me), 'the link to "my search"').toEqual([]);
+  const mail = await slowPage();
+  await mail.goto('/#/mail?c=not-a-real-code');
+  await expect(mail.locator('h1')).toHaveText(MESSAGES.en.mailOkTitle);
+  expect(await emptyMain(mail), 'a mail link').toEqual([]);
+  // A view opened from the page (one the idle fetch of the form does not bring): the mark stands in for it until it is there.
+  const opened = await slowPage();
+  await opened.goto('/');
+  await expect(opened.locator('.drop')).toBeVisible();
+  await opened.evaluate(() => { location.hash = '#/privacy'; });
+  await expect(opened.locator('.legal-page h1')).toHaveText(/Privacy/);
+  await expect(opened.locator('html')).not.toHaveAttribute('data-app', '');
+  expect(await emptyMain(opened), 'a view opened from the home page').toEqual([]);
+  for (const page of [me, mail, opened]) await page.context().close();
+});
+
+test('a view whose file is gone after a deploy loads the page once more on the same address, and says so when that does not help', async ({ browser }) => {
+  // The privacy text: a view the idle fetch of the form does not bring along.
+  /** A page whose first load got its files; the files it asks for later are gone, as after a deploy (for good, or until it loads again). */
+  const deployed = async (lasting: boolean): Promise<{ page: Page; loads: () => number }> => {
+    // No service worker: requests it answered would pass by the route below (it hands on the server's 404 just the same).
+    const page = await (await browser.newContext({ serviceWorkers: 'block' })).newPage();
+    const seen = new Set<string>();
+    let after = false, loads = 0;
+    await page.route(/\/_next\/static\/chunks\/.*\.js$/, (route) => {
+      const url = route.request().url();
+      if (!after) seen.add(url);
+      if (!after || seen.has(url) || (!lasting && loads > 0)) return route.continue();
+      return route.fulfill({ status: 404, body: 'gone' });
+    });
+    await page.goto('/');
+    await expect(page.locator('.drop')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    after = true;
+    page.on('load', () => { loads++; });
+    return { page, loads: () => loads };
+  };
+
+  // The new build has the file: one more load, the address kept, and the view is there.
+  const once = await deployed(false);
+  await once.page.evaluate(() => { location.hash = '#/privacy'; });
+  await expect(once.page.locator('.legal-page h1')).toHaveText(/Privacy/);
+  await expect(once.page).toHaveURL(/\/#\/privacy$/);
+  expect(once.loads()).toBe(1);
+
+  // Still gone after that load: no second one, but a sentence instead of an empty page, and a way to try again.
+  const lasting = await deployed(true);
+  await lasting.page.evaluate(() => { location.hash = '#/privacy'; });
+  const failed = lasting.page.locator('[data-view-failed]');
+  await expect(failed.locator('h1')).toHaveText(MESSAGES.en.netError);
+  await expect(failed.locator('h1')).toBeFocused();
+  await expect(failed.locator('button')).toHaveText(MESSAGES.en.tryAgain);
+  await expect(lasting.page.locator('html')).not.toHaveAttribute('data-app', '');
+  expect(lasting.loads()).toBe(1);
+
+  // Offline: the sentence at once, without loading the page; back online, "Try again" opens the view.
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/');
+  await expect(page.locator('.drop')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.context().setOffline(true);
+  await page.evaluate(() => { location.hash = '#/privacy'; });
+  await expect(page.locator('[data-view-failed] h1')).toHaveText(MESSAGES.en.netError);
+  await page.context().setOffline(false);
+  await page.locator('[data-view-failed] button').click();
+  await expect(page.locator('.legal-page h1')).toHaveText(/Privacy/);
+  for (const p of [once.page, lasting.page, page]) await p.context().close();
+});
+
 test('the footer keeps to its links: no switch for the background, no guide list popping up on the home page, the home questions folded to one line', async ({ page }) => {
   await page.goto('/');
   const footer = page.locator('footer.legal');

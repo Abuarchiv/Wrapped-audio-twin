@@ -443,7 +443,7 @@ gewichtet.
 - Depends on: B-002 (atomare Marke), B-003 (Antwort nach dem Insert), B-005 (täglicher Lauf)
 - Files: `src/server/api.ts`, `src/server/store.ts`, `src/server/mail.ts`, `test/api.test.ts`
 
-### B-035 `route.js` bekommt einen Hash im Namen und wird lange gecacht    [ ] open
+### B-035 `route.js` bekommt einen Hash im Namen und wird lange gecacht    [x] done
 - Sources: FE-04
 - Problem: `/route.js` blockiert das Rendern und ist `no-cache` (`next.config.ts:28-29`); vor jedem ersten Bild steht eine Rückfrage an den Server (Lighthouse: 306 ms auf `/`).
 - Change: `scripts/prebuild.ts` schreibt die Datei zusätzlich als `/route.<sha256-8>.js` mit einer Konstante für den Namen, `_document.tsx` bindet diesen ein, `next.config.ts` gibt ihm `IMMUTABLE`. Die Absicht des Kommentars („must reach returning visitors at once“) gilt weiter, weil ein neuer Inhalt einen neuen Namen bekommt.

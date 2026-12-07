@@ -1,26 +1,29 @@
 # SEO: Was nur du machen kannst
 
-Stand 2026-12-05. Der Code ist technisch in Ordnung (siehe `scorecard.md`). Ab jetzt entscheidet vor allem, **wie viele andere Seiten auf uns verlinken und über uns reden**. Das geht nur außerhalb des Codes.
+Stand 2026-12-07. Der Code ist technisch in Ordnung (siehe `scorecard.md`). Ab jetzt entscheidet vor allem, **wie viele andere Seiten auf uns verlinken und über uns reden**. Das geht nur außerhalb des Codes.
 
 ## Schon erledigt (nichts zu tun)
 
 - [x] Google Search Console für `wrappedaudiotwin.com` verifiziert (Domain-Property).
 - [x] Sitemap `https://wrappedaudiotwin.com/sitemap.xml` eingereicht, am 04.12.2026 gelesen, Status „Erfolgreich“, 90 Seiten erkannt.
 - [x] Stichprobe URL-Prüfung am 05.12.2026: `/audio-twin/`, `/de/audio-twin/`, `/what-is-audio-twin/` sind „auf Google“ und indexiert.
+- [x] Alle 9 Startseiten sind seit 07.12.2026 im Index (auch `/es/`, `/pt/`, `/fr/`, die bis 06.12. als Duplikat galten).
+- [x] Bing Webmaster Tools eingerichtet: Sitemap gelesen, 117 Adressen, 0 Fehler (geprüft 07.12.2026).
+- [x] Mails der Seite (Resend): alle zugestellt, Bounce 0 %, Beschwerden 0 % (geprüft 07.12.2026).
 
 ## Zuerst (höchste Wirkung, laut `seo-competitors.md`)
 
-1. [ ] **nacionale.com um einen Link bitten** (Entwurf liegt seit 05.12. in Gmail → Entwürfe, an info@nacionale.com, nur noch Senden drücken): Ihr Vergleich der Finder (https://www.nacionale.com/en/articles/which-audio-twin-finder-site-real-one-spotify-wrapped-2026-fan-sites-compared) nennt WrappedAudioTwin.com schon, aber ohne Link, mit dem Satz, dass sie es nicht angeschaut haben. Kurz schreiben, was die Seite tut und speichert (Screenshots bleiben auf dem Gerät, kein Tracker, Open Source). Die Nennung ist schon da, deshalb hat diese Anfrage die beste Chance.
+1. [x] **nacionale.com um einen Link bitten** (gesendet am 05.12. an info@nacionale.com, Stand 07.12. keine Antwort): Ihr Vergleich der Finder (https://www.nacionale.com/en/articles/which-audio-twin-finder-site-real-one-spotify-wrapped-2026-fan-sites-compared) nennt WrappedAudioTwin.com schon, aber ohne Link, mit dem Satz, dass sie es nicht angeschaut haben. Kurz schreiben, was die Seite tut und speichert (Screenshots bleiben auf dem Gerät, kein Tracker, Open Source). Die Nennung ist schon da, deshalb hat diese Anfrage die beste Chance.
 2. [x] **Presse-Hinweis an die, die schon Listen mehrerer Finder führen** (erledigt am 03. und 04.12.: rund 30 Mails, u. a. TechCrunch, Forbes, Mashable, Newsweek, TechRadar, MakeUseOf, Metro, BR, Musikexpress, GIGA, watson, FAZ, BuzzFeed DE; Stand 05.12. keine Antwort. Nicht noch einmal anschreiben, frühestens nach 7 Tagen einmal nachfassen): cybernews.com (Artikel „be careful what you share“ passt genau zu „Screenshots bleiben auf dem Gerät“), Android Authority, MakeUseOf, CBC. Deutsch: br.de, musikexpress.de, techbook.de, netzwelt.de, giga.de stehen bei „audio twin finden“ oben. Die beiden Seiten ganz oben haben fast keinen Inhalt, aber 6 bis 10 solche Artikel.
 3. [ ] **TechCrunch-Nennung zeigen**: TechCrunch verlinkt uns schon zweimal (02.12. und 03.12.). In eigenen Posts und im GitHub-README erwähnen; das bringt Suchen nach dem Namen („wrappedaudiotwin“ hat schon die beste Klickrate, 38,9 %).
 
 ## Diese Woche (je 5 bis 15 Minuten)
 
-1. [ ] **Bing Webmaster Tools**: unter https://www.bing.com/webmasters mit dem Google-Konto anmelden und „Aus Google Search Console importieren“ wählen. Das dauert 2 Minuten. Bing liefert auch die Treffer für Yahoo und einen Teil von DuckDuckGo und Ecosia.
+1. [x] **Bing Webmaster Tools**: eingerichtet, Sitemap erfolgreich gelesen (117 Adressen). Bing liefert auch die Treffer für Yahoo und einen Teil von DuckDuckGo und Ecosia.
 2. [ ] **Search Console in 7 Tagen öffnen** (am 12.12.): Seiten → „Warum Seiten nicht indexiert werden“. Bis jetzt steht dort „Daten werden verarbeitet“. Steht dort bei Ratgeberseiten „Gecrawlt – zurzeit nicht indexiert“, liegt es an fehlenden Links von außen (siehe „Zuerst“), nicht am Code.
 3. [ ] **Reddit**: In r/spotify und r/truespotify laufen Wrapped-Threads, in denen Leute nach „websites to find my audio twin“ fragen (Vermutung: Die Suchanfragen „give me websites“ und „gimme the links“ in der Search Console sehen aus wie solche Kommentare, die Google mit Treffern beantwortet). Antworte dort ehrlich als Entwickler, mit Link und Hinweis „Open Source, keine Werbung, kein Spotify-Login“. Pro Thread höchstens ein Kommentar, kein Copy-Paste über viele Threads, sonst wird der Account gesperrt.
 4. [ ] **Product Hunt**: Produkt anlegen (https://www.producthunt.com/posts/new). In einer Websuche (Bing-basiert, nicht Google) am 05.12. standen für „find my spotify audio twin“ fünf Product-Hunt-Seiten des Konkurrenten MusicTwin Finder ganz oben.
-5. [ ] **Vergleichsseiten anderer Finder**: audiotwin.co hat eine Liste aller Finder (`/audio-twin-sites`), wir fehlen dort. Entwurf an hello@audiotwin.co mit fertigem Listeneintrag liegt in Gmail → Entwürfe, nur noch Senden drücken. Das ist ein echter, passender Link.
+5. [x] **Vergleichsseiten anderer Finder**: audiotwin.co hat eine Liste aller Finder (`/audio-twin-sites`), wir fehlen dort. Die Anfrage an hello@audiotwin.co (05.12.) kommt nie an: Die Domain hat keinen Mailserver, und die Kontaktseite nennt keinen anderen Weg. Erledigt, ohne Ergebnis.
 6. [ ] **GitHub-Listen**: Website und Topics im Repo sind schon gesetzt. In „awesome“-Listen zu Spotify-Tools einen Pull Request stellen, wenn die Liste Fan-Tools aufnimmt.
 
 ## In den nächsten 2 Wochen

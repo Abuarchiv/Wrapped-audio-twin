@@ -1,5 +1,5 @@
 // Everything the site says: interface texts, legal texts, emails, guides, and what search engines are told.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { robotsTxt, sitemapXml } from '../scripts/prebuild.ts';
@@ -406,4 +406,23 @@ test('the render-blocking script carries the hash of its content in its name', a
   const cacheOf = (path: string): string | undefined => rules.find((rule) => rule.source.endsWith(path))?.headers.find((h) => h.key === 'cache-control')?.value;
   assert.equal(cacheOf(ROUTE_SCRIPT), IMMUTABLE.value);
   assert.equal(cacheOf('/route.js'), 'no-cache');
+});
+
+test('the guide and home chunks hold no app view', { skip: existsSync(new URL('../.next/build-manifest.json', import.meta.url)) ? false : 'reads the last production build in .next: run `npm run build` first' }, () => {
+  // It reads whatever build is in .next, from whichever branch made it: build this branch first, or it judges another one.
+  // A guide or the home page shows its own content until the "#" names a view, so the views (here the people feed) and the
+  // reading of screenshots (its star-sign words) come when one opens, not with the page. A page loads the chunks
+  // build-manifest.json lists for it and those its prerendered HTML names: the language's shell is rendered on the server.
+  const built = (file: string): string => readFileSync(new URL(`../.next/${file}`, import.meta.url), 'utf8');
+  const manifest = JSON.parse(built('build-manifest.json')) as { pages: Record<string, string[] | undefined> };
+  for (const [route, html] of [['/', 'en.html'], ['/[guide]', 'en/audio-twin.html']] as const) {
+    const named = [...built(`server/pages/${html}`).matchAll(/src="\/_next\/([^"]+\.js)"/g)].map((m) => decodeURIComponent(m[1]!));
+    const chunks = new Set([...manifest.pages['/_app'] ?? [], ...manifest.pages[route] ?? [], ...named].filter((file) => file.endsWith('.js')));
+    assert.ok(named.some((file) => file.includes('/shell-en.')), `${route}: the HTML names the English shell`);
+    for (const chunk of chunks) {
+      const code = built(chunk);
+      assert.ok(!code.includes('data-ppl-empty'), `${route}: ${chunk} carries the people feed`);
+      assert.ok(!code.includes('aries widder'), `${route}: ${chunk} carries the reading of screenshots`);
+    }
+  }
 });

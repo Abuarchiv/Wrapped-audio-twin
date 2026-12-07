@@ -1001,6 +1001,32 @@ test('a link whose key is unknown says the card is gone, asks once, and a cut-of
   await expect(page.locator('.error')).toHaveText(MESSAGES.en.keyBad);
 });
 
+test('switching between the search tabs asks /api/me no extra time: "my search" has read the card, and the header takes its initials from there', async ({ page, request }) => {
+  const tag = `T${Date.now().toString(36)}`;
+  const token = await soloCard(request, tag);
+  const looks: string[] = [];
+  page.on('request', (req) => { if (req.method() === 'GET' && new URL(req.url()).pathname === '/api/me/') looks.push(req.url()); });
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/me');
+  await expect(page.locator('[data-tab="me"]')).toHaveAttribute('aria-current', 'page');
+  // No name on the card: its first artist gives the letter.
+  await expect(page.locator('#mine > span[aria-hidden]')).toHaveText(tag[0]!);
+  for (const tab of ['messages', 'me'] as const) {
+    await page.locator(`[data-tab="${tab}"]`).click();
+    await expect(page.locator(`[data-tab="${tab}"]`)).toHaveAttribute('aria-current', 'page');
+  }
+  await page.locator('#mine').click();
+  await expect(page).toHaveURL(/#\/card$/);
+  // People asks for its list after the switch: a look the switch had started would have gone out before that answer.
+  const listed = page.waitForResponse((res) => new URL(res.url()).pathname === '/api/me/people/');
+  await page.locator('[data-tab="people"]').click();
+  await listed;
+  expect(looks, 'only the first look of "my search"').toHaveLength(1);
+  // Away from the search the header looks itself once, for the dot on its mark.
+  await page.goto('/#/pulse');
+  await expect.poll(() => looks.length).toBe(2);
+});
+
 test('views behind the "#": legal texts, mail links, the old German addresses', async ({ page }) => {
   const problems = watch(page);
   await page.goto('/#/privacy');
@@ -1900,6 +1926,103 @@ test('a link into the app never shows the home page first: the page\'s own conte
   await expect(card.page.locator('html')).not.toHaveAttribute('data-app', '');
 });
 
+test('a view on its way keeps the waiting mark: the page never shows an empty main with the footer under it', async ({ browser, request }) => {
+  const token = await soloCard(request, `E${Date.now().toString(36)}`);
+  /** A slow phone: every script arrives 400 ms late, so a view is still on its way after the app has started. */
+  const slowPage = async (key?: string): Promise<Page> => {
+    // No service worker: requests it answered would pass by the route below.
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    if (key) await page.addInitScript((k) => localStorage.setItem('wat.key', k), key);
+    // Every frame: is <main> visible while it holds nothing at all?
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      Object.assign(window, { emptyMain: seen });
+      const look = (): void => {
+        const main = document.querySelector('main');
+        if (main && main.children.length === 0 && getComputedStyle(main).visibility === 'visible') seen.push(location.hash);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await context.route(/\/_next\/static\/chunks\/.*\.js$/, async (route) => { await new Promise((resolve) => setTimeout(resolve, 400)); await route.continue(); });
+    return page;
+  };
+  const emptyMain = (page: Page): Promise<string[]> => page.evaluate(() => (window as unknown as { emptyMain: string[] }).emptyMain);
+
+  // A link into the app, with a card and without.
+  const me = await slowPage(token);
+  await me.goto('/#/me');
+  await expect(me.locator('.me')).toBeVisible();
+  expect(await emptyMain(me), 'the link to "my search"').toEqual([]);
+  const mail = await slowPage();
+  await mail.goto('/#/mail?c=not-a-real-code');
+  await expect(mail.locator('h1')).toHaveText(MESSAGES.en.mailOkTitle);
+  expect(await emptyMain(mail), 'a mail link').toEqual([]);
+  // A view opened from the page (one the idle fetch of the form does not bring): the mark stands in for it until it is there.
+  const opened = await slowPage();
+  await opened.goto('/');
+  await expect(opened.locator('.drop')).toBeVisible();
+  await opened.evaluate(() => { location.hash = '#/privacy'; });
+  await expect(opened.locator('.legal-page h1')).toHaveText(/Privacy/);
+  await expect(opened.locator('html')).not.toHaveAttribute('data-app', '');
+  expect(await emptyMain(opened), 'a view opened from the home page').toEqual([]);
+  for (const page of [me, mail, opened]) await page.context().close();
+});
+
+test('a view whose file is gone after a deploy loads the page once more on the same address, and says so when that does not help', async ({ browser }) => {
+  // The privacy text: a view the idle fetch of the form does not bring along.
+  /** A page whose first load got its files; the files it asks for later are gone, as after a deploy (for good, or until it loads again). */
+  const deployed = async (lasting: boolean): Promise<{ page: Page; loads: () => number }> => {
+    // No service worker: requests it answered would pass by the route below (it hands on the server's 404 just the same).
+    const page = await (await browser.newContext({ serviceWorkers: 'block' })).newPage();
+    const seen = new Set<string>();
+    let after = false, loads = 0;
+    await page.route(/\/_next\/static\/chunks\/.*\.js$/, (route) => {
+      const url = route.request().url();
+      if (!after) seen.add(url);
+      if (!after || seen.has(url) || (!lasting && loads > 0)) return route.continue();
+      return route.fulfill({ status: 404, body: 'gone' });
+    });
+    await page.goto('/');
+    await expect(page.locator('.drop')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    after = true;
+    page.on('load', () => { loads++; });
+    return { page, loads: () => loads };
+  };
+
+  // The new build has the file: one more load, the address kept, and the view is there.
+  const once = await deployed(false);
+  await once.page.evaluate(() => { location.hash = '#/privacy'; });
+  await expect(once.page.locator('.legal-page h1')).toHaveText(/Privacy/);
+  await expect(once.page).toHaveURL(/\/#\/privacy$/);
+  expect(once.loads()).toBe(1);
+
+  // Still gone after that load: no second one, but a sentence instead of an empty page, and a way to try again.
+  const lasting = await deployed(true);
+  await lasting.page.evaluate(() => { location.hash = '#/privacy'; });
+  const failed = lasting.page.locator('[data-view-failed]');
+  await expect(failed.locator('h1')).toHaveText(MESSAGES.en.netError);
+  await expect(failed.locator('h1')).toBeFocused();
+  await expect(failed.locator('button')).toHaveText(MESSAGES.en.tryAgain);
+  await expect(lasting.page.locator('html')).not.toHaveAttribute('data-app', '');
+  expect(lasting.loads()).toBe(1);
+
+  // Offline: the sentence at once, without loading the page; back online, "Try again" opens the view.
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/');
+  await expect(page.locator('.drop')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.context().setOffline(true);
+  await page.evaluate(() => { location.hash = '#/privacy'; });
+  await expect(page.locator('[data-view-failed] h1')).toHaveText(MESSAGES.en.netError);
+  await page.context().setOffline(false);
+  await page.locator('[data-view-failed] button').click();
+  await expect(page.locator('.legal-page h1')).toHaveText(/Privacy/);
+  for (const p of [once.page, lasting.page, page]) await p.context().close();
+});
+
 test('the footer keeps to its links: no switch for the background, no guide list popping up on the home page, the home questions folded to one line', async ({ page }) => {
   await page.goto('/');
   const footer = page.locator('footer.legal');
@@ -2428,6 +2551,9 @@ test('typing a card by hand loads no text recognition, in English and in German;
     await page.evaluate(() => new Promise<void>((resolve) => { requestIdleCallback(() => resolve(), { timeout: 3000 }); }));
     await page.click('[data-typed-save]');
     await expect(page).toHaveURL(/#\/saved$/);
+    // The saved card's screen has its answer: every answer about a card sets its cookie again, so a look still under way
+    // would bring the key back after the clean-up below and open the next language on this card.
+    await expect(page.locator('[data-twin-none]')).toBeVisible();
     expect(vendor, `${locale}: from the form to the saved card, nothing of the reading tool`).toEqual([]);
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.context().clearCookies();

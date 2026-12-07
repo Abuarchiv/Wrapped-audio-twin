@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
 import { nextPiece, whatToAdd } from '../client/pieces.ts';
-import { attention, candidatesTitle, clueSummary, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf, yesWithoutChatText } from '../client/cards.ts';
+import { attention, candidatesTitle, initialsOf, clueSummary, coincidence, introOf, linkRows, oddsText, personLink, stageOf, titleOf, yesWithoutChatText } from '../client/cards.ts';
 import { hashStore } from '../client/hash-route.ts';
 import type { HomeView } from '../client/hash-route.ts';
 import { lookingScene, meCellsHeight, meScene, storyOfStage, workScene } from '../client/scenes.ts';
@@ -65,7 +65,7 @@ export function Me({ tab, params }: { tab: HomeView; params: URLSearchParams }) 
 }
 
 function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: string | null; onRejected(): void; onDeleted(): void }) {
-  const { t, setStoryOpen } = useApp();
+  const { t, setStoryOpen, setOwnMark } = useApp();
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [story, setStory] = useState<Link | null>(null);
   // Someone who said hi back: told as the same "It's mutual" story.
@@ -113,6 +113,7 @@ function Search({ tab, open, onRejected, onDeleted }: { tab: HomeView; open: str
     setChecking(false);
     setRefreshProblem('');
     setLoaded({ kind: 'ready', data });
+    setOwnMark(initialsOf(data.entry.alias, data.entry.self.artists));
     playIfDue(data);
   });
   const failed = useEffectEvent((err: unknown): void => {

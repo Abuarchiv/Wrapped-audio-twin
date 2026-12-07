@@ -721,8 +721,8 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const { id, ...own } = u;
       // Everything that waits for the database comes first, so that the counts and the twin search below are worked out in
       // one go from one generation of the cards: a card saved while this waited would otherwise give counts from two. The
-      // six reads do not need each other, so they go together, and each is made once.
-      const [row, weeklyOn, said, unread, last] = await Promise.all([store.mail(id), store.weekly(id), store.hellos(id), store.unread(id), store.lastMessages(id)]);
+      // four reads do not need each other, so they go together, and each is made once.
+      const [row, weeklyOn, said, { unread, last }] = await Promise.all([store.mail(id), store.weekly(id), store.hellos(id), store.inbox(id)]);
       const chatList = await chats(u, said, unread, last);
       // The page's look at its card: only the counts of the people list, not the list (that has a route of its own).
       const m = memo(), counts = peopleCounts(u, db.entries, (m.pool ??= peoplePool(all())), said, twinPairs(u), () => index().sharing(u));

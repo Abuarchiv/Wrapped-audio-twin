@@ -4,7 +4,10 @@
 //   public/robots.txt           always
 //   public/llms.txt             always: a plain-text description of the site for AI assistants
 //   public/sitemap.xml          only when the public origin is known (PUBLIC_URL, or a production build on Vercel)
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+//   public/route.<hash>.js      always: public/route.js under a name that changes with its content, and its name in
+//                               src/server/route-script.ts (rewritten only when the content changed; that file is committed)
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY_SHARDS, cityLineNames, cityShard } from '../src/client/places.ts';
@@ -14,7 +17,8 @@ import { NOT_MUTUAL_PRESS } from '../src/content/guides/links.ts';
 import { UPDATED } from '../src/content/updated.ts';
 import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, REPO_URL, SEARCH_GUIDE_SLUGS, allPagePaths, isSearchGuideSlug, pagePath, publicOrigin } from '../src/domain/locales.ts';
 
-const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC = path.join(ROOT, 'public');
 
 /**
  * The city list (public/cities.txt, about 30,000 lines) split by the first letter of each folded name:
@@ -28,6 +32,17 @@ export function cityShards(cities: string): Record<string, string> {
   }
   return Object.fromEntries([...parts].map(([key, lines]) => [`cities/${key}.txt`, lines.join('\n') + (lines.length ? '\n' : '')]));
 }
+
+/**
+ * public/route.js holds the first paint back until it has run, so it must not cost a question to the server on every visit.
+ * Under a name taken from its content it is kept for a year (next.config.ts), and a changed file reaches returning visitors
+ * at once because the pages then name a file they never loaded.
+ */
+export const routeScriptName = (script: string): string => `/route.${createHash('sha256').update(script).digest('hex').slice(0, 8)}.js`;
+
+export const routeScriptModule = (name: string): string => `// Written by scripts/prebuild.ts from public/route.js: the name of its copy that may be kept for a year. Do not edit.
+export const ROUTE_SCRIPT = '${name}';
+`;
 
 export const robotsTxt = (origin: string): string => `User-agent: *\nAllow: /\nDisallow: /api/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
 
@@ -85,6 +100,11 @@ export function sitemapXml(origin: string): string {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const origin = publicOrigin();
   const files: Record<string, string> = { ...cityShards(readFileSync(path.join(PUBLIC, 'cities.txt'), 'utf8')), 'robots.txt': robotsTxt(origin), 'llms.txt': llmsTxt(origin) };
+  const script = readFileSync(path.join(PUBLIC, 'route.js'), 'utf8'), route = routeScriptName(script);
+  files[route.slice(1)] = script;
+  for (const old of readdirSync(PUBLIC).filter((file) => /^route\.[0-9a-f]{8}\.js$/.test(file) && `/${file}` !== route)) rmSync(path.join(PUBLIC, old));
+  const nameFile = path.join(ROOT, 'src', 'server', 'route-script.ts');
+  if (readFileSync(nameFile, 'utf8') !== routeScriptModule(route)) writeFileSync(nameFile, routeScriptModule(route));
   if (origin) files['sitemap.xml'] = sitemapXml(origin);
   else rmSync(path.join(PUBLIC, 'sitemap.xml'), { force: true }); // never ship a sitemap left over from another build
   for (const [file, text] of Object.entries(files)) {

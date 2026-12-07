@@ -184,7 +184,7 @@ flowchart LR
 | `src/i18n/` | Interface texts in English, German, Spanish, Portuguese, French, Italian, Dutch, Polish and Turkish |
 | `src/content/` | Guides and legal texts. The FAQ (`faq.ts`), the safety guide (`safe.ts`) and the dated comparison of finder sites (`finders.ts`) name files of this repository and numbers that live in code; `test/finders.test.ts` opens every file they link and checks those numbers, so a change to a promise fails there until the guide is changed too. All rows of the comparison were read on one day, and its lede and table caption say which. |
 | `src/proxy.ts` | Picks the language of the bare address `/` |
-| `scripts/` | `prebuild.ts` (city files, `robots.txt`, `llms.txt`, sitemap; each page's `lastmod` comes from `src/content/updated.ts`, guarded by a hash of its text), `og.ts` (draws `public/og/<language>.jpg` from the page's `ogAlt`, and with `you` the recognition link's `public/og/you-<language>.jpg`), `seed.ts`, `indexnow.ts`, `build-cities.py` |
+| `scripts/` | `prebuild.ts` (city files, `robots.txt`, `llms.txt`, sitemap; each page's `lastmod` comes from `src/content/updated.ts`, guarded by a hash of its text; also `public/route.<hash>.js` and, when `public/route.js` changed, the committed name file `src/server/route-script.ts`, so in `npm run dev` an edit to `route.js` shows only after a restart), `og.ts` (draws `public/og/<language>.jpg` from the page's `ogAlt`, and with `you` the recognition link's `public/og/you-<language>.jpg`), `seed.ts`, `indexnow.ts`, `build-cities.py` |
 | `test/`, `e2e/` | Unit and API tests, end-to-end tests |
 
 ### Decisions worth knowing

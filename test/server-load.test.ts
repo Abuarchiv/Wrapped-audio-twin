@@ -87,7 +87,7 @@ test('GET /api/me: each thing is asked of the database once, and the reads that 
     assert.equal(res.status, 200);
     const asked = Object.fromEntries(s.calls);
     // `weekly` (the quiet weekly note, #142) is one of the reads that do not need each other: it goes with the others.
-    assert.deepEqual({ mail: asked.mail, weekly: asked.weekly, hellos: asked.hellos, unread: asked.unread, lastMessages: asked.lastMessages, idByToken: asked.idByToken }, { mail: 1, weekly: 1, hellos: 1, unread: 1, lastMessages: 1, idByToken: 1 }, JSON.stringify(asked));
+    assert.deepEqual({ mail: asked.mail, weekly: asked.weekly, hellos: asked.hellos, inbox: asked.inbox, idByToken: asked.idByToken }, { mail: 1, weekly: 1, hellos: 1, inbox: 1, idByToken: 1 }, JSON.stringify(asked));
     assert.equal((res.body as MeResponse).status.links.length, 1);
   } finally { await s.close(); }
 });

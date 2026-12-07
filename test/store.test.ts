@@ -51,15 +51,17 @@ test(`Store (${backend}): two instances see each other's changes`, async () => {
     assert.equal(await one.allow(k, 2, 1000, now + 2000), true, 'free again after the window');
 
     await one.addMessage({ id: `m-${id}`, pair, sender: other, body: 'hi', at: now, seen: null });
-    assert.deepEqual(await two.unread(id), { [pair]: 1 });
+    assert.deepEqual((await two.inbox(id)).unread, { [pair]: 1 });
+    assert.equal((await one.inbox(other)).last.get(pair)?.body, 'hi', 'the newest message of the chat, for either person');
     await two.markSeen(pair, id, now);
-    assert.deepEqual(await one.unread(id), {});
+    assert.deepEqual((await one.inbox(id)).unread, {});
     assert.equal((await one.messages(pair))[0]?.seen, now);
     for (let i = 0; i < 205; i++) await one.addMessage({ id: `m-${id}-${String(i).padStart(3, '0')}`, pair, sender: id, body: `n${i}`, at: now + 1 + i, seen: null });
     const kept = await two.messages(pair);
     assert.equal(kept.length, 200, 'a chat keeps its newest 200 messages, in storage too');
     assert.equal(kept.at(-1)?.body, 'n204');
-    assert.deepEqual(await one.unread(other), { [pair]: 200 }, 'the older ones are gone from storage, not just hidden');
+    assert.deepEqual((await one.inbox(other)).unread, { [pair]: 200 }, 'the older ones are gone from storage, not just hidden');
+    assert.equal((await one.inbox(other)).last.get(pair)?.body, 'n204');
 
     await two.remove(id);
     assert.equal((await one.messages(pair)).length, 0, 'messages disappear with either card');
@@ -550,6 +552,92 @@ test(`Store (${backend}): a write that no search reads moves the revision but no
       assert.ok((await store.sync()).match > mine, 'a reload after another instance wrote starts the searches again');
     } finally { await two.close(); }
   } finally { await store.close(); }
+});
+
+type Params = Parameters<Driver['all']>[1];
+/** How the database would run a statement, one line per step. The statement itself is not run. */
+const plan = async (d: Driver, sql: string, params: Params): Promise<string> => pg
+  ? (await d.all<{ 'QUERY PLAN': string }>(`EXPLAIN ${sql}`, params)).map((r) => r['QUERY PLAN']).join('\n')
+  : (await d.all<{ detail: string }>(`EXPLAIN QUERY PLAN ${sql}`, params)).map((r) => r.detail).join('\n');
+/** A driver that notes every statement it is given, with its parameters. */
+const noting = (d: Driver, sent: [string, Params][]): Driver => ({ ...d, all: async (sql, params) => { sent.push([sql, params]); return d.all(sql, params) as never; } });
+const PAIR_TABLES = ['hellos', 'messages', 'flags', 'verdicts', 'advances'];
+/**
+ * Postgres weighs the size of a table: a handful of rows it reads whole, whatever the indexes. Ten thousand rows of other
+ * pairs per table, counted with ANALYZE, make it choose as it would on a live table. SQLite plans from the indexes alone.
+ * Returns what takes the rows away again.
+ */
+async function crowded(raw: Driver): Promise<() => Promise<void>> {
+  if (!pg) return async () => {};
+  const pair = "gen_random_uuid()::text || ':' || gen_random_uuid()::text", rows = 'FROM generate_series(1, 10000) AS i';
+  await raw.all(`INSERT INTO hellos (pair, person, state, at) SELECT ${pair}, 'crowd', 1, i ${rows}`);
+  await raw.all(`INSERT INTO messages (id, pair, sender, body, at, seen) SELECT 'crowd-' || i, ${pair}, 'crowd', 'x', i, NULL ${rows}`);
+  await raw.all(`INSERT INTO flags (pair, reporter, reason, at) SELECT ${pair}, 'crowd', 'other', i ${rows}`);
+  await raw.all(`INSERT INTO verdicts (pair, person, confirm, share, at) SELECT ${pair}, 'crowd', 1, 1, i ${rows}`);
+  await raw.all(`INSERT INTO advances (pair, person) SELECT ${pair}, 'crowd' ${rows}`);
+  await raw.all(`ANALYZE ${PAIR_TABLES.join(', ')}`);
+  return async () => {
+    for (const [table, who] of [['hellos', 'person'], ['messages', 'sender'], ['flags', 'reporter'], ['verdicts', 'person'], ['advances', 'person']]) await raw.all(`DELETE FROM ${table} WHERE ${who} = 'crowd'`);
+  };
+}
+
+// A look at one's card reads the hellos and chats of one person, a list of people their photos, and a deletion clears five
+// tables: none of them may read a whole table, which grows with everybody's pairs.
+test(`Store (${backend}): the pair lookups use an index`, async () => {
+  const raw = await driver(), sent: [string, Params][] = [];
+  const store = await openStore(noting(raw, sent));
+  const tidy = await crowded(raw);
+  const a = randomUUID(), b = randomUUID(), pair = `${a}:${b}`, now = Date.now();
+  try {
+    for (const [id, alias] of [[a, 'A'], [b, 'B']] as const) await store.insert(id, `h-${id}`, card(alias), now);
+    await store.setVerdict(pair, a, 1, 1, now);
+    await store.setVerdict(pair, b, 1, 1, now, true);
+    await store.setHello(pair, a, 1, now);
+    await store.flag(pair, a, 'photo', now);
+    await store.setPhoto(b, 'data:image/webp;base64,t', 'data:image/webp;base64,f', now);
+    await store.addMessage({ id: randomUUID(), pair, sender: a, body: 'hi', at: now, seen: null });
+    sent.length = 0;
+    await store.hellos(b); await store.flags(b); await store.inbox(b); await store.photo(b); await store.thumbs([b]);
+    await store.remove(b);
+    const lookups = sent.filter(([sql]) => new RegExp(`\\b(FROM|JOIN) (${PAIR_TABLES.join('|')})\\b`).test(sql));
+    assert.ok(lookups.length >= 9, `the reads and the deletions were seen: ${lookups.length}`);
+    // SQLite names a table by its alias in the plan ("SCAN f"), so there any whole table read counts.
+    const scan = pg ? new RegExp(`Seq Scan on (${PAIR_TABLES.join('|')})\\b`) : /^SCAN /m;
+    for (const [sql, params] of lookups) {
+      const steps = await plan(raw, sql, params);
+      assert.doesNotMatch(steps, scan, `${sql}\n${steps}`);
+      assert.match(steps, pg ? /Index/ : /USING (COVERING )?INDEX/, `${sql}\n${steps}`);
+    }
+  } finally {
+    await store.remove(a);
+    await tidy();
+    await store.close();
+  }
+});
+
+// Every request after another instance wrote reads the verdicts given since; without the index that reads all of them.
+test(`Store (${backend}): the incremental verdict read uses verdicts_at`, async () => {
+  const raw = await driver(), sent: [string, Params][] = [];
+  const one = await openStore(noting(raw, sent)), two = await openStore(await driver());
+  const tidy = await crowded(raw);
+  const a = randomUUID(), b = randomUUID(), pair = `${a}:${b}`, now = Date.now();
+  try {
+    for (const id of [a, b]) await two.insert(id, `h-${id}`, card('V'), now);
+    await two.setVerdict(pair, a, 1, 1, now);
+    await one.sync();
+    await two.setVerdict(pair, b, 1, 1, now + 1);
+    sent.length = 0;
+    assert.deepEqual((await one.sync()).verdicts.get(`${pair}|${b}`), { confirm: 1, share: 1 });
+    const read = sent.find(([sql]) => /FROM verdicts WHERE at >= \?/.test(sql));
+    assert.ok(read, sent.map(([sql]) => sql).join('\n'));
+    assert.ok(Number(read[1]?.[0]) > 0, 'what changed since the newest verdict this instance had seen, not everything');
+    const steps = await plan(raw, ...read);
+    assert.match(steps, /verdicts_at/, steps);
+  } finally {
+    await two.remove(a); await two.remove(b);
+    await tidy();
+    await one.close(); await two.close();
+  }
 });
 
 test(`Store (${backend}): instances that start together on a new schema all come up`, { skip: pg ? false : 'the creation of a table races on Postgres only' }, async () => {

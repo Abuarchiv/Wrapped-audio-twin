@@ -1604,6 +1604,34 @@ test('API: a visit is noted at most once a day, so polling writes nothing', asyn
   } finally { await s.close(); }
 });
 
+// The page asks every 20 or 60 seconds for as long as it is open, so every statement of this look is paid that often.
+test('GET /api/me sends at most 6 statements and none twice', async () => {
+  const inner = await sqliteDriver(':memory:');
+  let sent: string[] | null = null;
+  const store = await openStore({ all: async (sql, params) => { sent?.push(`${sql} ${JSON.stringify(params ?? [])}`); return inner.all(sql, params); }, close: () => inner.close() });
+  const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost' });
+  let n = 0;
+  const call = async <T>(method: string, path: string, body?: unknown, key?: string): Promise<T> => (await api({ method, path, ip: `10.6.0.${++n}`, body, authorization: `Bearer ${key}` })).body as T;
+  try {
+    // Twins with an open chat and a message the first has not read: every read of the look has something to find.
+    const ta = (await call<CreateEntryResponse>('POST', '/api/entries', ANA)).token;
+    const tb = (await call<CreateEntryResponse>('POST', '/api/entries', BEA)).token;
+    const pair = (await call<MeResponse>('GET', '/api/me', undefined, ta)).status.links[0]?.pair ?? '';
+    for (const key of [ta, tb]) await call('POST', '/api/me/verdict', { pair, confirm: true, share: true }, key);
+    await call('POST', '/api/me/chat', { pair, body: 'which Trueno track gets you' }, tb);
+    await call('GET', '/api/me', undefined, ta); // the visit of the day is noted (one write, once a day)
+
+    sent = [];
+    const me = await call<MeResponse>('GET', '/api/me', undefined, ta);
+    assert.deepEqual(me.chats.map((c) => [c.kind, c.unread, c.last?.body]), [['twin', 1, 'which Trueno track gets you']], 'the look still finds the chat');
+    assert.deepEqual(me.unread, { [pair]: 1 });
+    assert.ok(sent.length <= 6, `${sent.length} statements:\n${sent.join('\n')}`);
+    assert.deepEqual(sent.filter((s, i) => sent?.indexOf(s) !== i), [], 'none twice');
+  } finally {
+    await store.close();
+  }
+});
+
 test('API: news since the last visit counts cards from totals only, names the country only as several, and asks for a time', async (t) => {
   const start = Date.UTC(2026, 11, 1);
   const s = await clocked(t, start);

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { api, ApiError, errorText } from '../client/api.ts';
+import { initialsOf } from '../client/cards.ts';
 import { go } from '../client/hash-route.ts';
 import { squarePhoto } from '../client/photo.ts';
 import type { PhotoData } from '../client/photo.ts';
@@ -19,12 +20,6 @@ import { readingScene } from '../client/scenes.ts';
 // The site's Wrapped colours. A person keeps one, picked from their pair id, so the same face shows the same colour.
 const TONES = ['var(--lime)', 'var(--coral)', 'var(--turq)', 'var(--lav)', 'var(--ice)'] as const;
 export const toneOf = (seed: string): string => TONES[[...seed].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7) % TONES.length] ?? TONES[0];
-/** Up to two initials of the name, or the first letter of the first top artist. */
-export function initialsOf(alias: string | null, artists: readonly string[]): string {
-  const words = (alias ?? '').trim().split(/\s+/).filter(Boolean);
-  const letters = words.length ? words.slice(0, 2).map((w) => [...w][0] ?? '') : [[...(artists[0] ?? '?')][0] ?? '?'];
-  return letters.join('').toLocaleUpperCase();
-}
 
 export function Avatar({ seed, alias, artists, photo = null, large = false }: { seed: string; alias: string | null; artists: readonly string[]; photo?: string | null; large?: boolean }) {
   const style = { '--tone': toneOf(seed) } as CSSProperties;

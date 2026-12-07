@@ -1001,6 +1001,32 @@ test('a link whose key is unknown says the card is gone, asks once, and a cut-of
   await expect(page.locator('.error')).toHaveText(MESSAGES.en.keyBad);
 });
 
+test('switching between the search tabs asks /api/me no extra time: "my search" has read the card, and the header takes its initials from there', async ({ page, request }) => {
+  const tag = `T${Date.now().toString(36)}`;
+  const token = await soloCard(request, tag);
+  const looks: string[] = [];
+  page.on('request', (req) => { if (req.method() === 'GET' && new URL(req.url()).pathname === '/api/me/') looks.push(req.url()); });
+  await page.addInitScript((key) => localStorage.setItem('wat.key', key), token);
+  await page.goto('/#/me');
+  await expect(page.locator('[data-tab="me"]')).toHaveAttribute('aria-current', 'page');
+  // No name on the card: its first artist gives the letter.
+  await expect(page.locator('#mine > span[aria-hidden]')).toHaveText(tag[0]!);
+  for (const tab of ['messages', 'me'] as const) {
+    await page.locator(`[data-tab="${tab}"]`).click();
+    await expect(page.locator(`[data-tab="${tab}"]`)).toHaveAttribute('aria-current', 'page');
+  }
+  await page.locator('#mine').click();
+  await expect(page).toHaveURL(/#\/card$/);
+  // People asks for its list after the switch: a look the switch had started would have gone out before that answer.
+  const listed = page.waitForResponse((res) => new URL(res.url()).pathname === '/api/me/people/');
+  await page.locator('[data-tab="people"]').click();
+  await listed;
+  expect(looks, 'only the first look of "my search"').toHaveLength(1);
+  // Away from the search the header looks itself once, for the dot on its mark.
+  await page.goto('/#/pulse');
+  await expect.poll(() => looks.length).toBe(2);
+});
+
 test('views behind the "#": legal texts, mail links, the old German addresses', async ({ page }) => {
   const problems = watch(page);
   await page.goto('/#/privacy');

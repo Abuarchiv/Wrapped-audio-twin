@@ -167,16 +167,16 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
 
   // Changing the view starts at the top, and the new picture comes out of the colour. Between the twin's part of
   // a card and one's own, the name of the part crosses the colour.
-  const shown = view ?? (home ? 'home' : 'guide');
-  const previous = useRef(shown);
+  const onScreen = view ?? (home ? 'home' : 'guide');
+  const previous = useRef(onScreen);
   useLayoutEffect(() => {
-    if (previous.current === shown) return;
-    previous.current = shown;
+    if (previous.current === onScreen) return;
+    previous.current = onScreen;
     scrollTo(0, 0);
     stage?.flood();
     // Every view puts focus on its heading when it opens. Coming back home does the same, or focus would be left on the body.
-    if (shown === 'home') mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
-  }, [shown, stage]);
+    if (onScreen === 'home') mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+  }, [onScreen, stage]);
 
   const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, pulseFailed: pulse.failed, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
   const app = useMemo<App | null>(
@@ -212,10 +212,10 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
         {/* The story frame of the brand book (chapter 10): the way in on the left, the mark in the story colour and one's own mark on the right. */}
         <header className="bar">
           {/* A landmark only while it holds its link: an empty one leads screen readers nowhere. The cell keeps the grid either way. */}
-          {shown === 'home' && !sessionKey
+          {onScreen === 'home' && !sessionKey
             ? <nav className="bar-nav" aria-label="Wrapped Audio Twin"><a className="bar-link" href="#/key">{t.haveKey}</a></nav>
             : <div className="bar-nav" />}
-          {pulse.data && pulse.data.entries > 0 && shown === 'home' && (
+          {pulse.data && pulse.data.entries > 0 && onScreen === 'home' && (
             <NowPill pulse={pulse.data} t={t} locale={locale} />
           )}
           <div className="bar-end">
@@ -240,7 +240,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
             </div>
           </section>
         )}
-        <main id="main" tabIndex={-1} inert={offered ? true : undefined} data-view={storyOpen ? 'story' : shown} ref={mainRef}>
+        <main id="main" tabIndex={-1} inert={offered ? true : undefined} data-view={storyOpen ? 'story' : onScreen} ref={mainRef}>
           {view === null ? children
             : view === 'add' ? <Flow key="new" mode="new" />
               : view === 'edit' ? <EditFlow />

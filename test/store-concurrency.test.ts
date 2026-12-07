@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { CreateEntryResponse, MeResponse } from '../src/domain/types.ts';
 import type { Entry } from '../src/domain/types.ts';
 import { createApi } from '../src/server/api.ts';
@@ -34,7 +34,7 @@ function slow(inner: Driver, ms: number, gate?: (sql: string) => Promise<void> |
 
 test(`Store (${backend}): requests that arrive together on a cold instance all get the cards (none is told its card is gone)`, async () => {
   const writer = await openStore(await driver());
-  const id = `cold-${Date.now()}`;
+  const id = randomUUID();
   await writer.insert(id, `h-${id}`, card('Ana'), Date.now());
   const missing: number[] = [];
   try {
@@ -55,7 +55,7 @@ test(`Store (${backend}): requests that arrive together on a cold instance all g
 
 test(`Store (${backend}): a request that comes after another instance wrote sees the write, even while a reload is running`, async () => {
   const writer = await openStore(await driver());
-  const a = `fresh-${Date.now()}`, b = `${a}-b`;
+  const a = randomUUID(), b = randomUUID();
   await writer.insert(a, `h-${a}`, card('A'), Date.now());
   let release = (): void => {};
   let held = false;
@@ -92,7 +92,7 @@ test(`Store (${backend}): a write that lands 150 s after its request started is 
   const idOf = async (key: string): Promise<string> => (await x.idByToken(createHash('sha256').update(key).digest('hex'))) ?? '';
   const ta = (await call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, visible: true })).token;
   const tb = (await call<CreateEntryResponse>('POST', '/api/entries', BEA)).token;
-  const ana = await idOf(ta), bea = await idOf(tb), c = `late-c-${start}`, d = `late-d-${start}`;
+  const ana = await idOf(ta), bea = await idOf(tb), c = randomUUID(), d = randomUUID();
   const pair = (await call<MeResponse>('GET', '/api/me', undefined, ta)).status.links[0]?.pair ?? '';
   try {
     assert.equal((await y.sync()).entries.get(ana)?.visible, true);
@@ -136,7 +136,7 @@ test(`Store (${backend}): a rate limit holds when requests arrive at the same mo
 });
 
 test(`Store (${backend}): a deletion that fails half-way leaves the card, so the person can delete again`, async () => {
-  const id = `del-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`, now = Date.now();
+  const id = randomUUID(), other = randomUUID(), pair = `${id}:${other}`, now = Date.now();
   const plain = await openStore(await driver());
   await plain.insert(id, `h-${id}`, card('A'), now);
   await plain.insert(other, `h-${other}`, card('B'), now);
@@ -168,11 +168,11 @@ test(`Store (${backend}): a deletion that fails half-way leaves the card, so the
 });
 
 test(`Store (${backend}): the purge removes a few hundred expired cards in a few dozen statements, and keeps fresh cards whole`, async () => {
-  const run = `purge-${Date.now()}`, old = 250, then = Date.now() - 400 * 86_400_000, now = Date.now();
+  const old = 250, then = Date.now() - 400 * 86_400_000, now = Date.now();
   const inner = await driver();
   let statements = 0;
   const store = await openStore({ all: async (sql, params) => { if (/^(DELETE|SELECT id FROM entries)/.test(sql)) statements++; return inner.all(sql, params) as never; }, close: async () => {} });
-  const ids = Array.from({ length: old }, (_, i) => `${run}-${i}`), fresh = `${run}-fresh`, friend = `${run}-friend`;
+  const ids = Array.from({ length: old }, () => randomUUID()), fresh = randomUUID(), friend = randomUUID(), mine = new Set<string>([...ids, fresh, friend]);
   try {
     for (const id of ids) await store.insert(id, `h-${id}`, card('Old'), then);
     await store.insert(fresh, `h-${fresh}`, card('fresh'), now);
@@ -191,7 +191,7 @@ test(`Store (${backend}): the purge removes a few hundred expired cards in a few
     assert.ok(statements <= 40, `${statements} delete statements for ${old} cards (it was 8 per card)`);
     assert.equal(await rev() - before, 1, 'one revision per run: every other instance reads the purge once, not once per batch');
     const snapshot = await store.sync();
-    assert.deepEqual([...snapshot.entries.keys()].filter((id) => id.startsWith(run)).sort(), [fresh, friend].sort());
+    assert.deepEqual([...snapshot.entries.keys()].filter((id) => mine.has(id)).sort(), [fresh, friend].sort());
     assert.equal(await store.mail(ids[0] ?? ''), null, 'an expired card takes its address with it');
     assert.equal((await store.hellos(friend)).size, 1, 'only the fresh pair is left');
     assert.equal(await store.mail(fresh) !== null, true);
@@ -221,7 +221,7 @@ const ANCIENT = 10_000;
 
 test(`Store (${backend}): a purge takes slices until none is due, and one whose time is up leaves the rest for the next run`, async () => {
   const store = await openStore(await driver());
-  const ids = Array.from({ length: 5 }, (_, i) => `slices-${Date.now()}-${i}`);
+  const ids = Array.from({ length: 5 }, () => randomUUID());
   try {
     for (const [i, id] of ids.entries()) await store.insert(id, `h-${id}`, card('Old'), 1_000 + i);
     assert.equal(await store.purge(ANCIENT, Infinity, 2), 5, 'three slices of at most two');
@@ -241,7 +241,7 @@ test(`Store (${backend}): a purge that breaks after deleting cards still drops t
   const inner = await driver();
   const failing = await openStore({ all: async (sql, params) => { if (sql.startsWith('DELETE FROM photos WHERE id NOT IN')) throw new Error('connection lost'); return inner.all(sql, params) as never; }, close: () => inner.close() });
   const other = await openStore(await driver());
-  const id = `broken-${Date.now()}`;
+  const id = randomUUID();
   try {
     await failing.sync(); // current, so that its own writes keep its snapshot instead of reloading it
     await failing.insert(id, `h-${id}`, card('Old'), 1_000);
@@ -259,7 +259,7 @@ test(`Store (${backend}): a purge that breaks after deleting cards still drops t
 test('Postgres: a visit that holds the card while the purge waits for it keeps the card', { skip: !pg }, async () => {
   const { default: client } = await import('pg');
   const store = await openStore(await driver());
-  const id = `held-${Date.now()}`, now = Date.now();
+  const id = randomUUID(), now = Date.now();
   const visit = new client.Client({ connectionString: pg });
   try {
     await store.insert(id, `h-${id}`, card('Held'), 1_000);

@@ -1,6 +1,7 @@
 // The same tests run against SQLite and, when TEST_DATABASE_URL is set, against Postgres (as in production).
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -25,7 +26,7 @@ const card = (alias: string): Entry => ({ ...normalizeEntry({ contact: '@x', con
 test(`Store (${backend}): two instances see each other's changes`, async () => {
   const one = await openStore(await driver()), two = await openStore(await driver());
   try {
-    const id = `t-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`, now = Date.now();
+    const id = randomUUID(), other = randomUUID(), pair = `${id}:${other}`, now = Date.now();
     await one.sync(); await two.sync();
     await one.insert(id, `h-${id}`, card('Ä'), now);
     assert.equal((await two.sync()).entries.get(id)?.alias, 'Ä', 'the second instance reloads');
@@ -101,23 +102,23 @@ test(`Store (${backend}): after someone else's change an instance reloads only w
   const first = await counting(), second = await counting(), seen = second.seen;
   const one = await openStore(first.db), two = await openStore(second.db);
   try {
-    const tag = `inc-${Date.now()}`, now = Date.now(), ids = Array.from({ length: 40 }, (_, i) => `${tag}-${i}`);
+    const now = Date.now(), ids = Array.from({ length: 40 }, () => randomUUID()), late = { new: randomUUID(), late: randomUUID(), old: randomUUID() };
     const at = (i: number): string => ids[i] ?? '';
     for (const id of ids) await one.insert(id, `h-${id}`, card(id), now);
     assert.equal((await two.sync()).entries.has(at(39)), true, 'the first sync loads everything');
     const base = seen.rows;
 
-    await one.insert(`${tag}-new`, `h-${tag}-new`, card('new'), now + 5);
+    await one.insert(late.new, `h-${late.new}`, card('new'), now + 5);
     await one.patch(at(3), card('changed'), now + 6);
     let c = await two.sync();
-    assert.equal(c.entries.get(`${tag}-new`)?.alias, 'new');
+    assert.equal(c.entries.get(late.new)?.alias, 'new');
     assert.equal(c.entries.get(at(3))?.alias, 'changed');
     // The same millisecond as the first 40 cards is allowed (overlap); what matters: not all of them again.
     assert.ok(seen.rows - base <= 42 + 2, `reloaded: ${seen.rows - base} cards`);
 
     // Later, outside the overlap: a single change costs a handful of rows, not the whole table.
     const later = now + 10 * 60_000;
-    await one.insert(`${tag}-late`, `h-${tag}-late`, card('late'), later);
+    await one.insert(late.late, `h-${late.late}`, card('late'), later);
     await two.sync();
     const mid = seen.rows;
     await one.patch(at(5), card('changed late'), later + 1000);
@@ -133,10 +134,11 @@ test(`Store (${backend}): after someone else's change an instance reloads only w
     assert.equal([...c.verdicts.keys()].some((k) => k.includes(at(5))), false, 'together with their verdicts');
 
     // A card with an ancient timestamp (an instance's clock is wrong): the count is off, so everything is reloaded.
-    await one.insert(`${tag}-old`, `h-${tag}-old`, card('old'), 1000);
-    assert.equal((await two.sync()).entries.get(`${tag}-old`)?.alias, 'old', 'nothing gets lost');
-    for (const id of [...ids, `${tag}-new`, `${tag}-late`, `${tag}-old`]) await one.remove(id);
-    assert.equal([...(await two.sync()).entries.keys()].some((k) => k.startsWith(tag)), false);
+    await one.insert(late.old, `h-${late.old}`, card('old'), 1000);
+    assert.equal((await two.sync()).entries.get(late.old)?.alias, 'old', 'nothing gets lost');
+    const mine: string[] = [...ids, ...Object.values(late)];
+    for (const id of mine) await one.remove(id);
+    assert.equal([...(await two.sync()).entries.keys()].some((k) => mine.includes(k)), false);
   } finally {
     await one.close(); await two.close();
   }
@@ -158,13 +160,13 @@ test('Postgres driver: on the Supabase pooler it takes the transaction port, so 
 test(`Store (${backend}): hellos are set, replaced, read per person, and gone with the card`, async () => {
   const store = await openStore(await driver());
   try {
-    const a = `ha-${Date.now()}`, b = `${a}-b`, c = `${a}-c`, ab = `${a}:${b}`, ac = `${a}:${c}`, now = Date.now();
-    for (const id of [a, b, c]) await store.insert(id, `h-${id}`, card(id.slice(-1)), now);
+    const a = randomUUID(), b = randomUUID(), c = randomUUID(), ab = `${a}:${b}`, ac = `${a}:${c}`, now = Date.now();
+    for (const [id, alias] of [[a, 'A'], [b, 'B'], [c, 'C']] as const) await store.insert(id, `h-${id}`, card(alias), now);
     await store.setHello(ab, a, 1, 1);
     await store.setHello(ab, b, 1, 2);
     await store.setHello(ac, a, 1, 3);
     await store.setHello(ac, a, 0, 4);
-    assert.deepEqual([...(await store.hellos(a))].sort(), [[`${ab}|${a}`, 1], [`${ab}|${b}`, 1], [`${ac}|${a}`, 0]]);
+    assert.deepEqual([...(await store.hellos(a))].sort(), [[`${ab}|${a}`, 1], [`${ab}|${b}`, 1], [`${ac}|${a}`, 0]].sort());
     assert.deepEqual([...(await store.hellos(c))], [[`${ac}|${a}`, 0]]);
     await store.remove(a);
     assert.equal((await store.hellos(b)).size, 0, 'gone with the card');
@@ -177,13 +179,13 @@ test(`Store (${backend}): hellos are set, replaced, read per person, and gone wi
 test(`Store (${backend}): photos and flags go with the card`, async () => {
   const store = await openStore(await driver());
   try {
-    const a = `pf-${Date.now()}`, b = `${a}-b`, ab = `${a}:${b}`, now = Date.now();
-    for (const id of [a, b]) await store.insert(id, `h-${id}`, card(id.slice(-1)), now);
+    const a = randomUUID(), b = randomUUID(), ab = `${a}:${b}`, now = Date.now();
+    for (const [id, alias] of [[a, 'A'], [b, 'B']] as const) await store.insert(id, `h-${id}`, card(alias), now);
     await store.setPhoto(a, 'data:image/jpeg;base64,thumb', 'data:image/jpeg;base64,full', now);
     await store.setPhoto(b, 'data:image/jpeg;base64,tb', 'data:image/jpeg;base64,fb', now);
     await store.setPhoto(a, 'data:image/jpeg;base64,thumb2', 'data:image/jpeg;base64,full2', now);
     assert.deepEqual(await store.photo(a), { thumb: 'data:image/jpeg;base64,thumb2', full: 'data:image/jpeg;base64,full2', hidden: false });
-    assert.deepEqual([...(await store.thumbs([a, b, 'nobody']))].sort(), [[a, 'data:image/jpeg;base64,thumb2'], [b, 'data:image/jpeg;base64,tb']]);
+    assert.deepEqual([...(await store.thumbs([a, b, randomUUID()]))].sort(), [[a, 'data:image/jpeg;base64,thumb2'], [b, 'data:image/jpeg;base64,tb']].sort());
     assert.equal((await store.thumbs([])).size, 0);
     await store.flag(ab, b, 'photo', now);
     assert.deepEqual(await store.flags(a), [{ pair: ab, reporter: b, reason: 'photo' }]);
@@ -202,11 +204,11 @@ test(`Store (${backend}): photos and flags go with the card`, async () => {
 test(`Store (${backend}): a photo reported by three different people is hidden until a new upload`, async () => {
   const store = await openStore(await driver());
   try {
-    const o = `ph-${Date.now()}`, t0 = Date.now();
+    const o = randomUUID(), t0 = Date.now();
     await store.insert(o, `h-${o}`, card('o'), t0);
     await store.setPhoto(o, 'data:image/jpeg;base64,t', 'data:image/jpeg;base64,f', t0);
     // Only a card that was a day old when it reported counts: the last one is new and never does.
-    const r = (n: string): string => `${o}-${n}`;
+    const reporters = new Map(['r1', 'r2', 'r3', 'r4', 'r5', 'r6'].map((n) => [n, randomUUID()])), r = (n: string): string => reporters.get(n) ?? '';
     for (const n of ['r1', 'r2', 'r5', 'r6']) await store.insert(r(n), `h-${r(n)}`, card(n), n === 'r6' ? t0 : t0 - 2 * REPORTER_AGE_MS);
     for (const n of ['r1', 'r1', 'r2']) await store.flag(`${o}:${r(n)}`, r(n), 'photo', t0 + 1);
     await store.flag(`${o}:${r('r3')}`, r('r3'), 'profile', t0 + 1);
@@ -228,7 +230,7 @@ test(`Store (${backend}): a photo reported by three different people is hidden u
 test(`Store (${backend}): every change of the cards or the verdicts moves the revision that the page's "unchanged" answers rest on`, async () => {
   const store = await openStore(await driver());
   try {
-    const id = `r-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`;
+    const id = randomUUID(), other = randomUUID(), pair = `${id}:${other}`;
     let rev = (await store.sync()).rev;
     const moved = async (what: string, write: () => Promise<unknown>): Promise<void> => {
       await write();
@@ -249,7 +251,7 @@ test(`Store (${backend}): every change of the cards or the verdicts moves the re
 test(`Store (${backend}): a patch sets only the fields it names, on the card as the database holds it, and brings back no deleted card`, async () => {
   const one = await openStore(await driver()), two = await openStore(await driver());
   try {
-    const id = `p-${Date.now()}`, now = Date.now();
+    const id = randomUUID(), now = Date.now();
     await one.insert(id, `h-${id}`, { ...card('P'), visible: true, bio: 'hi' }, now);
     await two.sync();
     // Two instances, each holding the card as it was: the fields each one sets both stay.
@@ -270,7 +272,7 @@ test(`Store (${backend}): a card stored with a lone surrogate in its text can st
   const store = await openStore(await driver());
   try {
     // Older cards may hold one: the name rules let it through until they made text well formed, and Postgres will not read such text as jsonb.
-    const id = `s-${Date.now()}`, now = Date.now();
+    const id = randomUUID(), now = Date.now();
     await store.insert(id, `h-${id}`, { ...card('x'), alias: 'Ana \ud83d', visible: true, bio: 'hi' }, now);
     await store.patch(id, { visible: false }, now + 1);
     const fresh = await openStore(await driver());
@@ -287,7 +289,7 @@ test(`Store (${backend}): a patch whose card is changed between its read and its
   const one = await openStore({ ...d, all: async (sql, params) => { const go = between; if (go && sql.startsWith('UPDATE entries SET data')) { between = null; await go(); } return d.all(sql, params) as never; } });
   const two = await openStore(await driver());
   try {
-    const id = `cas-${Date.now()}`, now = Date.now();
+    const id = randomUUID(), now = Date.now();
     await one.insert(id, `h-${id}`, { ...card('C'), visible: true }, now);
     await two.sync();
     between = () => two.patch(id, { bio: 'from two' }, now + 1);
@@ -322,7 +324,7 @@ test('Store: every INSERT in store.ts names its columns', async () => {
 test(`Store (${backend}): a yes in advance carries its mark to other instances, a yes by hand replaces it`, async () => {
   const one = await openStore(await driver()), two = await openStore(await driver());
   try {
-    const a = `adv-${Date.now()}`, b = `${a}-b`, pair = `${a}:${b}`, now = Date.now();
+    const a = randomUUID(), b = randomUUID(), pair = `${a}:${b}`, now = Date.now();
     await one.sync(); await two.sync();
     await one.insert(a, `h-${a}`, card('A'), now);
     await one.insert(b, `h-${b}`, card('B'), now);
@@ -333,7 +335,7 @@ test(`Store (${backend}): a yes in advance carries its mark to other instances, 
     await two.setVerdict(pair, a, 1, 1, now + 1);
     assert.deepEqual((await one.sync()).verdicts.get(`${pair}|${a}`), { confirm: 1, share: 1 }, 'a later yes by hand is not an advance yes');
     // Another instance that starts later reads the mark with the verdict, from the database.
-    const c = `${a}-c`, other = `${a}:${c}`;
+    const c = randomUUID(), other = `${a}:${c}`;
     await one.insert(c, `h-${c}`, card('C'), now);
     await two.setVerdict(other, a, 1, 1, now + 2, true);
     const fresh = await openStore(await driver());
@@ -352,7 +354,7 @@ test(`Store (${backend}): a yes in advance carries its mark to other instances, 
 test(`Store (${backend}): a yes in advance never replaces an answer that is already there`, async () => {
   const one = await openStore(await driver()), two = await openStore(await driver());
   try {
-    const a = `adn-${Date.now()}`, b = `${a}-b`, pair = `${a}:${b}`, now = Date.now();
+    const a = randomUUID(), b = randomUUID(), pair = `${a}:${b}`, now = Date.now();
     await one.sync(); await two.sync();
     await one.insert(a, `h-${a}`, card('A'), now);
     await one.insert(b, `h-${b}`, card('B'), now);
@@ -373,7 +375,7 @@ test(`Store (${backend}): a yes in advance never replaces an answer that is alre
 
 test(`Store (${backend}): a visit keeps a card out of the purge, once a day, without changing what other instances see`, async () => {
   const one = await openStore(await driver()), two = await openStore(await driver());
-  const day = 86_400_000, id = `visit-${Date.now()}`, then = Date.now() - 170 * day, now = Date.now();
+  const day = 86_400_000, id = randomUUID(), then = Date.now() - 170 * day, now = Date.now();
   try {
     await one.sync(); await two.sync();
     await one.insert(id, `h-${id}`, card('Visit'), then);
@@ -395,7 +397,7 @@ test(`Store (${backend}): a visit keeps a card out of the purge, once a day, wit
 
 test(`Store (${backend}): the purge removes what is left of a card that is gone, and nothing of a card that is still there`, async () => {
   const raw = await driver(), store = await openStore(raw);
-  const gone = `gone-${Date.now()}`, kept = `kept-${Date.now()}`, third = `third-${Date.now()}`, now = Date.now();
+  const gone = randomUUID(), kept = randomUUID(), third = randomUUID(), now = Date.now();
   try {
     await store.insert(kept, `h-${kept}`, card('K'), now);
     await store.insert(third, `h-${third}`, card('T'), now);
@@ -437,7 +439,7 @@ test(`Store (${backend}): the purge removes what is left of a card that is gone,
 
 test(`Store (${backend}): writes that arrive after a card was deleted leave nothing of it`, async () => {
   const store = await openStore(await driver());
-  const id = `late-${Date.now()}`, other = `${id}-b`, pair = `${id}:${other}`, now = Date.now();
+  const id = randomUUID(), other = randomUUID(), pair = `${id}:${other}`, now = Date.now();
   try {
     await store.insert(id, `h-${id}`, card('A'), now);
     await store.insert(other, `h-${other}`, card('B'), now);
@@ -470,7 +472,7 @@ test(`Store (${backend}): writes that arrive after a card was deleted leave noth
 
 test(`Store (${backend}): an address is only ever written as the request that read it expects`, async () => {
   const store = await openStore(await driver());
-  const id = `addr-${Date.now()}`, now = Date.now();
+  const id = randomUUID(), now = Date.now();
   try {
     await store.insert(id, `h-${id}`, card('A'), now);
     await store.askMail(id, 'a@example.org', `c1-${id}`);
@@ -519,7 +521,7 @@ test(`Store (${backend}): a request id is kept for its day only: the next save o
 test(`Store (${backend}): a write that no search reads moves the revision but not the search's generation`, async () => {
   const store = await openStore(await driver());
   try {
-    const id = `match-${Date.now()}`, other = `${id}-b`, now = Date.now();
+    const id = randomUUID(), other = randomUUID(), now = Date.now();
     const base = card('Match');
     await store.insert(id, `h-${id}`, base, now);
     const seen = async (): Promise<{ rev: number; gen: number; match: number }> => { const s = await store.sync(); return { rev: s.rev, gen: s.gen, match: s.match }; };

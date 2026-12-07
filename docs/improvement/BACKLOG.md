@@ -391,7 +391,7 @@ gewichtet.
 - Depends on: B-002 (gleiche Testdatei)
 - Files: `test/api.test.ts`, `test/mail.test.ts`, `test/store.test.ts`, `test/helpers/`
 
-### B-030 Inserts nennen ihre Spalten, und die tote Tabelle `hits` wird nicht mehr gepflegt    [ ] open
+### B-030 Inserts nennen ihre Spalten, und die tote Tabelle `hits` wird nicht mehr gepflegt    [x] done
 - Sources: DB-07, DB-08
 - Problem: Alle Inserts in `src/server/store.ts` sind positionsbasiert, sodass die erste neue Spalte in SQLite abbricht und in Postgres still einen Default schreibt; `DELETE FROM hits` (`store.ts:329`) läuft jede Minute auf einer Tabelle, in die seit #112 niemand schreibt, und `docs/architecture.md` nennt `hits` als Zähler.
 - Change: DB-07: jedes `INSERT INTO` bekommt eine Spaltenliste; `docs/architecture.md` („Storage under concurrency“) hält fest, dass neue Daten eine neue Tabelle bekommen. DB-08: `DELETE FROM hits` und der Index `hits_k_at` entfallen; die Doku sagt `limits`.
@@ -400,6 +400,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-002, B-003, B-023 (gleiche Datei)
 - Files: `src/server/store.ts`, `test/store.test.ts`, `docs/architecture.md`
+- Erledigt 2026-12-07 in PR #174 (`fix/b-030-insert-columns`). Alle 13 `INSERT INTO` in `store.ts` nennen ihre Spalten; eine neue Spalte lässt alte Instanzen während eines Deploys nicht mehr abbrechen (SQLite) oder still einen Default schreiben (Postgres). `allow()` löscht nicht mehr jede Minute aus `hits`, der Index `hits_k_at` wird nicht mehr angelegt; die Tabelle bleibt (Schema nur additiv). Die Doku nennt `limits` und hält fest: neue Daten bekommen eine neue Tabelle, jedes `INSERT` nennt seine Spalten. Zwei Test-Treiber in `test/api.test.ts` erkannten die SQL am alten Text und sind angepasst. Verifiziert: neuer Test vorher rot (13 Inserts), nachher grün; `grep -n "hits"` trifft nur die `CREATE TABLE`-Zeile; `npm run check` 546 von 549 grün (3 übersprungen, nur Postgres); DB-Testdateien auf Postgres 17 lokal 221 von 221. Wartet auf den Merge.
 
 ### B-031 Keine leere Navigation, und nach „Zurück“ liegt der Fokus auf der Überschrift    [x] done
 - Sources: A11Y-07, A11Y-10

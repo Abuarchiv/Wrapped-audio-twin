@@ -280,7 +280,9 @@ flowchart LR
   (requests that arrive meanwhile wait for that read), built aside and swapped in whole, so no request ever sees a
   half-filled set. Rate limits are one counter row per key, updated by a single statement, which holds across instances
   and behind a transaction-mode pooler. Schema changes are additive (`CREATE ... IF NOT EXISTS`), because old and new
-  instances run side by side during a deploy; on Postgres the statements run as one block behind an advisory lock, because two
+  instances run side by side during a deploy: new data gets a new table, not a new column (SQLite has no `ADD COLUMN IF
+  NOT EXISTS`, and an old instance would write a row without it), and every `INSERT` names its columns (a test reads
+  `store.ts` for it); on Postgres the statements run as one block behind an advisory lock, because two
   instances that create the same new table at once make one of them fail. CI runs the store and API tests on SQLite and on a real Postgres: every test file that opens a store or starts the API, the abuse limits included.
 - **Search at scale.** `statusFor` compares a card with every other card, in both directions: that plain version stays the
   reference (`plainScan`). The server runs it through an index (`src/domain/crowd.ts`) that is kept up to date as the
@@ -302,7 +304,7 @@ flowchart LR
 
 ### Limits against misuse
 
-New cards are free, so limits sit on what a card can reach as well as on who is asking. Counted in the `hits` table
+New cards are free, so limits sit on what a card can reach as well as on who is asking. Counted in the `limits` table
 across instances; connections count by IPv4 address or IPv6 /64.
 
 | What | Limit |

@@ -17,6 +17,7 @@ public/cities/
 public/robots.txt
 public/llms.txt
 public/sitemap.xml
+public/route.*.js
 
 # test output
 test-results/

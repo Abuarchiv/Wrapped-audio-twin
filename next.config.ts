@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS } from './src/domain/locales.ts';
 import { IMMUTABLE, NO_CACHE, ONE_WEEK, securityHeaders } from './src/server/headers.ts';
+import { ROUTE_SCRIPT } from './src/server/route-script.ts';
 
 const dev = process.env.NODE_ENV !== 'production';
 
@@ -25,7 +26,9 @@ const config: NextConfig = {
       { source: file('/cities/:path*'), locale: false, headers: [ONE_WEEK] },
       { source: file('/cities.txt'), locale: false, headers: [ONE_WEEK] },
       { source: file('/land.webp'), locale: false, headers: [ONE_WEEK] },
-      // Not hashed and render-blocking: a changed rule must reach returning visitors at once, like the app's own code.
+      // Render-blocking: the pages name the copy whose name carries the hash of its content (scripts/prebuild.ts), so it is kept
+      // for a year and a changed rule still reaches returning visitors at once. The plain name is for pages cached before that.
+      { source: file(ROUTE_SCRIPT), locale: false, headers: [IMMUTABLE] },
       { source: file('/route.js'), locale: false, headers: [NO_CACHE] },
       // Pictures with fixed names that change rarely: the logo is on every page and was asked for again at every visit.
       ...['/brand/:path*', '/guide-art/:path*', '/og/:path*', '/og.jpg', '/icon-:size.png', '/apple-touch-icon.png', '/favicon.png'].map((path) => ({ source: file(path), locale: false as const, headers: [ONE_WEEK] })),

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page, Route } from '@playwright/test';
 import { GUIDE_SLUGS, LEGAL_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
+import { ROUTE_SCRIPT } from '../src/server/route-script.ts';
 
 const ORIGIN = 'https://twin.example'; // PUBLIC_URL of the test build, see playwright.config.ts
 /** The page's look at its card, with or without the revision it names (`?rev=`): a glob would stop matching the polls. */
@@ -1845,8 +1846,12 @@ test('a fresh load of a view puts focus on its heading, though the page held its
 });
 
 test('a link into the app never shows the home page first: the page\'s own content waits until the app has taken over', async ({ browser, request }) => {
-  // The file has no hash in its name: a changed rule has to reach people who have visited before, so it is never kept without asking.
+  // The page names the file under the hash of its content, so it is kept for a year and a changed rule still reaches people who
+  // have visited before; the plain name, for pages cached before that, is never kept without asking.
+  expect((await request.get(ROUTE_SCRIPT)).headers()['cache-control']).toContain('immutable');
+  expect(await (await request.get(ROUTE_SCRIPT)).text()).toBe(await (await request.get('/route.js')).text());
   expect((await request.get('/route.js')).headers()['cache-control']).toBe('no-cache');
+  expect(await (await request.get('/')).text()).toContain(`<script src="${ROUTE_SCRIPT}">`);
   const token = await soloCard(request, `R${Date.now().toString(36)}`);
   /** A browser of its own, so no script or key is left from the phase before; its scripts are held back until `release()`. */
   const visit = async (key?: string): Promise<{ page: Page; release(): Promise<void> }> => {

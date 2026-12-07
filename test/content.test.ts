@@ -392,3 +392,18 @@ test('every language has the self-check section:the same steps and the same link
     assert.doesNotMatch(html, / style=|<script/, `${locale}: nothing inline`);
   }
 });
+
+test('the render-blocking script carries the hash of its content in its name', async () => {
+  // public/route.js holds the first paint back until it has run. Under a name that changes with its content it is kept for a
+  // year and still reaches a returning visitor at once; the plain name stays, never kept, for pages cached before the change.
+  const { createHash } = await import('node:crypto');
+  const { ROUTE_SCRIPT } = await import('../src/server/route-script.ts');
+  const { default: config } = await import('../next.config.ts');
+  const hash = createHash('sha256').update(readFileSync('public/route.js')).digest('hex').slice(0, 8);
+  assert.equal(ROUTE_SCRIPT, `/route.${hash}.js`, 'public/route.js changed: `node scripts/prebuild.ts` writes the new name');
+  assert.match(readFileSync('src/pages/_document.tsx', 'utf8'), /<script src=\{ROUTE_SCRIPT\} \/>/);
+  const rules = await config.headers?.() ?? [];
+  const cacheOf = (path: string): string | undefined => rules.find((rule) => rule.source.endsWith(path))?.headers.find((h) => h.key === 'cache-control')?.value;
+  assert.equal(cacheOf(ROUTE_SCRIPT), IMMUTABLE.value);
+  assert.equal(cacheOf('/route.js'), 'no-cache');
+});

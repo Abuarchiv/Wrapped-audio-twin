@@ -324,6 +324,7 @@ gewichtet.
 - Impact 3 x Confidence 1 / Effort M = 1.5
 - Needs the owner's decision: no
 - Depends on: B-016 (gleiche Routen)
+- Erledigt 2026-12-07 in PR #171, anders als geplant: `patch` liest den Text der Karte, setzt die genannten Felder und schreibt mit `UPDATE … WHERE id = ? AND data = ?` (bei Konflikt erneut, bis zu zehnmal mit kurzer Zufallspause), weil Postgres Karten mit einem einzelnen Surrogat nicht als jsonb liest; `str()` macht Text seitdem mit `toWellFormed()` gültig.
 - Files: `src/server/store.ts`, `src/server/api.ts`, `test/api.test.ts`
 
 ### B-024 Die Personenliste funktioniert bei 400 % Zoom und für Screenreader    [>] übernimmt Session team/* (Paket layout, Zug-PR)

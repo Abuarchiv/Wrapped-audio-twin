@@ -664,7 +664,8 @@ for (const n of [2000, 5000]) {
 /** A local site with `n` invented cards and the listed person, saved through the API as a listed card is. */
 async function siteWith(n: number): Promise<Server> {
   const s = await startApi();
-  for (const [i, { id, ...card }] of crowdOf(n).entries()) await s.store.insert(`f${i}-${id}`, `hash-${i}`, card, Date.now());
+  // Ids in the shape the site gives (UUIDs: the store finds a person's pairs by position), the same on every site built here.
+  for (const [i, { id, ...card }] of crowdOf(n).entries()) await s.store.insert(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, `hash-${id}`, card, Date.now());
   await s.call('POST', '/api/entries', OPEN_BOOK);
   return s;
 }

@@ -18,18 +18,22 @@ import type { MailState, PulseResponse } from '../domain/types.ts';
 import type { Messages } from '../i18n/index.ts';
 import { AppContext, SiteContext } from './app-context.ts';
 import type { App, Site } from './app-context.ts';
-import { EditFlow, Flow } from './Flow.tsx';
 import { useHashRoute, useLayoutTick, useOfferedKey, useSessionKey } from './hooks.ts';
 import { InstallButton } from './InstallButton.tsx';
-import { KeyForm } from './KeyForm.tsx';
-import { MailAction } from './MailAction.tsx';
-import { Peek } from './Peek.tsx';
-import { NowPill, Pulse } from './Pulse.tsx';
 import { Mark } from './Mark.tsx';
-import { Me } from './Me.tsx';
-import { ProfilePage } from './Profile.tsx';
-import { SavedStory } from './SavedStory.tsx';
+import { NowPill } from './NowPill.tsx';
 
+// A guide or the home page shows its own content until the "#" names a view, and every view renders only once the stage
+// exists: the views are fetched when one opens, so the first picture of a page waits for none of them.
+const Flow = dynamic(() => import('./Flow.tsx').then((m) => m.Flow), { ssr: false });
+const EditFlow = dynamic(() => import('./Flow.tsx').then((m) => m.EditFlow), { ssr: false });
+const Me = dynamic(() => import('./Me.tsx').then((m) => m.Me), { ssr: false });
+const ProfilePage = dynamic(() => import('./Profile.tsx').then((m) => m.ProfilePage), { ssr: false });
+const KeyForm = dynamic(() => import('./KeyForm.tsx').then((m) => m.KeyForm), { ssr: false });
+const SavedStory = dynamic(() => import('./SavedStory.tsx').then((m) => m.SavedStory), { ssr: false });
+const MailAction = dynamic(() => import('./MailAction.tsx').then((m) => m.MailAction), { ssr: false });
+const Pulse = dynamic(() => import('./Pulse.tsx').then((m) => m.Pulse), { ssr: false });
+const Peek = dynamic(() => import('./Peek.tsx').then((m) => m.Peek), { ssr: false });
 // The legal texts of all nine languages are only fetched when someone opens them, and so is the private comparison
 // with the matching code it runs in the browser.
 const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });

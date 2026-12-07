@@ -194,6 +194,9 @@ flowchart LR
 - **App views live behind the `#`.** The form, “my search” and the legal texts are views of the page you are on
   (`#/add`, `#/me`, `#/compare`, `#/privacy`, …), so the server never learns which one is open. The German names
   the site started with (`#/eintragen`, `#/ich`, …) keep working, because emails with those links are out there.
+  Each view is fetched when it opens (`dynamic(…, { ssr: false })` in `Shell.tsx`), and so is the code that reads
+  screenshots: a guide or the home page loads none of it before its first picture. `test/content.test.ts` checks the
+  chunks of the last build for it.
 - **Typing is one screen.** The typed way asks for the twin's place and the two artists of the connection card, which is
   all a card needs to be found; the six-step form stays for changing a card. What else makes a match surer (own country
   and age, the twin's age and join date, ...) is asked after saving, one piece at a time, and each answer is one

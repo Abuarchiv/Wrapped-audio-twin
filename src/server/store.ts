@@ -463,7 +463,10 @@ export async function openStore(db: Driver): Promise<Store> {
       // read; otherwise it is read again. Only plain SQL on the stored text, so it works on every card: Postgres refuses
       // to read as jsonb the text of a card that holds a lone surrogate, which cards saved before `str` made text well
       // formed may do, and such a person must still be able to take their card off the list.
-      for (let attempt = 0; attempt < 5; attempt++) {
+      // ponytail: random pause of up to 20 ms times the try between lost tries; a real queue per card if one card is ever
+      // written by many at once (measured: 8 writers at the same moment lost 3 of 8 with 5 tries and no pause).
+      for (let attempt = 0; attempt < 10; attempt++) {
+        if (attempt) await new Promise((wake) => setTimeout(wake, Math.random() * 20 * attempt));
         const row = (await db.all<{ data: string }>('SELECT data FROM entries WHERE id = ?', [id]))[0];
         if (!row) return; // deleted meanwhile: nothing is written, and the card is not brought back into the snapshot
         const next = JSON.stringify({ ...(JSON.parse(row.data) as Entry), ...fields });

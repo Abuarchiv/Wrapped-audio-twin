@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { go } from '../client/hash-route.ts';
 import { handOverScreenshots } from '../client/pending-scan.ts';
-import { warmScan } from '../client/scan.ts';
+import { warmScan } from '../client/warm-scan.ts';
 import { useApp } from './app-context.ts';
 import { HomeFaq } from './HomeFaq.tsx';
 import { HomeStory } from './HomeStory.tsx';

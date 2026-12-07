@@ -2454,6 +2454,9 @@ test('typing a card by hand loads no text recognition, in English and in German;
     await page.evaluate(() => new Promise<void>((resolve) => { requestIdleCallback(() => resolve(), { timeout: 3000 }); }));
     await page.click('[data-typed-save]');
     await expect(page).toHaveURL(/#\/saved$/);
+    // The saved card's screen has its answer: every answer about a card sets its cookie again, so a look still under way
+    // would bring the key back after the clean-up below and open the next language on this card.
+    await expect(page.locator('[data-twin-none]')).toBeVisible();
     expect(vendor, `${locale}: from the form to the saved card, nothing of the reading tool`).toEqual([]);
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.context().clearCookies();

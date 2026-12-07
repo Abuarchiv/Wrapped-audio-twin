@@ -22,8 +22,19 @@ export interface Driver {
 export const PHOTO_REPORTS = 3;
 /** A report counts only from a card that was a day old when it reported: new cards cost nothing, so three of them must not be able to hide anyone's photo. */
 export const REPORTER_AGE_MS = 86_400_000;
-/** How many different established people reported photo `p` since it was uploaded (SQL, for a row `p` of photos). */
-const REPORTS = `(SELECT COUNT(DISTINCT f.reporter) FROM flags f JOIN entries r ON r.id = f.reporter WHERE (f.pair LIKE p.id || ':%' OR f.pair LIKE '%:' || p.id) AND f.reporter <> p.id AND f.reason = 'photo' AND f.at >= p.at AND r.created <= f.at - ${REPORTER_AGE_MS})`;
+/**
+ * The two halves of a pair. Card ids are UUIDs (`randomUUID()`, 36 characters, since the first card), so a pair `a:b` splits
+ * at fixed places. Each table of pairs has an index on each of these two expressions, and a query has to write them exactly
+ * so (with a table's alias at most) for SQLite and Postgres to use it: `pair LIKE '%:id'` can use no index at all.
+ */
+const FIRST = 'substr(pair, 1, 36)', SECOND = 'substr(pair, 38)';
+/** The tables keyed by a pair. */
+const PAIR_TABLES = ['hellos', 'messages', 'flags', 'verdicts', 'advances'] as const;
+/**
+ * How many different established people reported photo `p` since it was uploaded (SQL, for a row `p` of photos). `p.id || ''`
+ * and not `p.id`: SQLite would compare the half as text of the column and then pass the index by.
+ */
+const REPORTS = `(SELECT COUNT(DISTINCT f.reporter) FROM flags f JOIN entries r ON r.id = f.reporter WHERE (substr(f.pair, 1, 36) = p.id || '' OR substr(f.pair, 38) = p.id || '') AND f.reporter <> p.id AND f.reason = 'photo' AND f.at >= p.at AND r.created <= f.at - ${REPORTER_AGE_MS})`;
 
 const DDL = [
   'CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, data TEXT NOT NULL, created BIGINT NOT NULL, updated BIGINT NOT NULL)',
@@ -63,6 +74,12 @@ const DDL = [
   // The weekly note: a row means "yes, send me the note". `since` is where the cards it counts begin (the yes, then the last note);
   // `last` is when it was last tried, and moves on its own after a note that could not be sent. Goes with the address and the card.
   'CREATE TABLE IF NOT EXISTS weekly (id TEXT PRIMARY KEY, last BIGINT NOT NULL, since BIGINT NOT NULL)',
+  // A person's pairs: by either half (see FIRST). On Postgres a new index blocks writes to its table while it is built,
+  // which at a few thousand rows is a few milliseconds; on every later cold start `IF NOT EXISTS` still takes a short
+  // ShareLock on the table until this block commits, as the other indexes here already do.
+  ...PAIR_TABLES.flatMap((t) => [`CREATE INDEX IF NOT EXISTS ${t}_a ON ${t} (${FIRST})`, `CREATE INDEX IF NOT EXISTS ${t}_b ON ${t} (${SECOND})`]),
+  // What another instance changed is read by `verdicts.at` (see `pull`).
+  'CREATE INDEX IF NOT EXISTS verdicts_at ON verdicts (at)',
 ];
 /** The key of the advisory lock that serialises the creation of the tables (any number, the same for every instance). */
 const SCHEMA_LOCK = 727_410_917;
@@ -266,10 +283,8 @@ export interface Store {
   addMessage(row: MessageRow): Promise<void>;
   /** Marks the other person's messages as read by `reader`. */
   markSeen(pair: string, reader: string, now: number): Promise<void>;
-  /** Unread messages per pair for one person. Pairs without any are left out. */
-  unread(person: string): Promise<Record<string, number>>;
-  /** The newest message of every chat this person is in. */
-  lastMessages(person: string): Promise<Map<string, MessageRow>>;
+  /** For every chat this person is in: how many messages they have not read (pairs without any left out), and the newest message. */
+  inbox(person: string): Promise<{ unread: Record<string, number>; last: Map<string, MessageRow> }>;
   dropMessages(pair: string): Promise<void>;
   /** Keeps a copy of a chat for review. */
   report(pair: string, reporter: string, copy: string, now: number): Promise<void>;
@@ -400,14 +415,14 @@ export async function openStore(db: Driver): Promise<Store> {
   async function removeMany(ids: readonly string[]): Promise<void> {
     for (let i = 0; i < ids.length; i += BATCH) {
       const batch = ids.slice(i, i + BATCH), marks = batch.map(() => '?').join(', ');
-      const pairs = batch.map(() => 'pair LIKE ? OR pair LIKE ?').join(' OR '), like = batch.flatMap((id) => [`${id}:%`, `%:${id}`]);
+      const pairs = `${FIRST} IN (${marks}) OR ${SECOND} IN (${marks})`;
       await db.all(`DELETE FROM mail WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM weekly WHERE id IN (${marks})`, batch);
       await db.all(`DELETE FROM photos WHERE id IN (${marks})`, batch);
       // The request ids of these cards stay until their day is over, emptied: the key and the hash of the card go now, and a
       // save sent again is told the card was deleted instead of bringing it back (`insert` checks this mark).
       await db.all(`UPDATE saves SET sealed = '', digest = '' WHERE id IN (${marks})`, batch);
-      for (const table of ['messages', 'flags', 'hellos', 'verdicts', 'advances']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, like);
+      for (const table of ['messages', 'flags', 'hellos', 'verdicts', 'advances']) await db.all(`DELETE FROM ${table} WHERE ${pairs}`, [...batch, ...batch]);
       await db.all(`DELETE FROM entries WHERE id IN (${marks})`, batch);
       change((into) => forget(into, new Set(batch)));
       await bump(true);
@@ -553,7 +568,7 @@ export async function openStore(db: Driver): Promise<Store> {
       return true;
     },
     async hellos(person) {
-      const rows = await db.all<{ pair: string; person: string; state: HelloState }>('SELECT pair, person, state FROM hellos WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]);
+      const rows = await db.all<{ pair: string; person: string; state: HelloState }>(`SELECT pair, person, state FROM hellos WHERE ${FIRST} = ? OR ${SECOND} = ?`, [person, person]);
       return new Map(rows.map((r) => [`${r.pair}|${r.person}`, Number(r.state) as HelloState]));
     },
     setHello: async (pair, person, state, now) =>
@@ -572,7 +587,7 @@ export async function openStore(db: Driver): Promise<Store> {
       return new Map(rows.map((r) => [r.id, r.thumb]));
     },
     async flag(pair, reporter, reason, now) { await db.all(`INSERT INTO flags (pair, reporter, reason, at) SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT) WHERE ${BOTH}`, [pair, reporter, reason, now, ...halves(pair)]); },
-    flags: async (person) => (await db.all<{ pair: string; reporter: string; reason: string }>('SELECT pair, reporter, reason FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]))
+    flags: async (person) => (await db.all<{ pair: string; reporter: string; reason: string }>(`SELECT pair, reporter, reason FROM flags WHERE ${FIRST} = ? OR ${SECOND} = ?`, [person, person]))
       .map(({ pair, reporter, reason }) => ({ pair, reporter, reason })),
     async allow(key, max, windowMs, now) {
       // Expired counters go after a day, so no address hash is kept longer than that.
@@ -639,13 +654,17 @@ export async function openStore(db: Driver): Promise<Store> {
     async markSeen(pair, reader, now) {
       await db.all('UPDATE messages SET seen = ? WHERE pair = ? AND sender <> ? AND seen IS NULL', [now, pair, reader]);
     },
-    async unread(person) {
-      const rows = await db.all<{ pair: string; n: number }>('SELECT pair, COUNT(*) AS n FROM messages WHERE (pair LIKE ? OR pair LIKE ?) AND sender <> ? AND seen IS NULL GROUP BY pair', [`${person}:%`, `%:${person}`, person]);
-      return Object.fromEntries(rows.map((r) => [r.pair, Number(r.n)]));
-    },
-    async lastMessages(person) {
-      const rows = await db.all<MessageRow & Row>('SELECT m.* FROM messages m WHERE (m.pair LIKE ? OR m.pair LIKE ?) AND m.at = (SELECT MAX(l.at) FROM messages l WHERE l.pair = m.pair) ORDER BY m.id', [`${person}:%`, `%:${person}`]);
-      return new Map(rows.map((r) => [r.pair, { id: r.id, pair: r.pair, sender: r.sender, body: r.body, at: Number(r.at), seen: r.seen == null ? null : Number(r.seen) }]));
+    async inbox(person) {
+      // One statement: every chat that has a message has a newest one, so its row also carries the count of unread ones.
+      const rows = await db.all<MessageRow & Row & { unread: number }>(
+        `SELECT m.id, m.pair, m.sender, m.body, m.at, m.seen, (SELECT COUNT(*) FROM messages u WHERE u.pair = m.pair AND u.sender <> ? AND u.seen IS NULL) AS unread
+         FROM messages m WHERE (substr(m.pair, 1, 36) = ? OR substr(m.pair, 38) = ?) AND m.at = (SELECT MAX(l.at) FROM messages l WHERE l.pair = m.pair) ORDER BY m.id`,
+        [person, person, person],
+      );
+      return {
+        unread: Object.fromEntries(rows.filter((r) => Number(r.unread) > 0).map((r) => [r.pair, Number(r.unread)])),
+        last: new Map(rows.map((r) => [r.pair, { id: r.id, pair: r.pair, sender: r.sender, body: r.body, at: Number(r.at), seen: r.seen == null ? null : Number(r.seen) }])),
+      };
     },
     async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
     async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports (pair, reporter, at, copy) VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },

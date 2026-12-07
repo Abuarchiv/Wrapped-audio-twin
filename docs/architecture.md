@@ -294,6 +294,8 @@ flowchart LR
   NOT EXISTS`, and an old instance would write a row without it), and every `INSERT` names its columns (a test reads
   `store.ts` for it); on Postgres the statements run as one block behind an advisory lock, because two
   instances that create the same new table at once make one of them fail. CI runs the store and API tests on SQLite and on a real Postgres: every test file that opens a store or starts the API, the abuse limits included.
+  Card ids are 36-character UUIDs, and storage relies on it: the tables of pairs are searched by `substr(pair, 1, 36)` and
+  `substr(pair, 38)` (see `FIRST` in `store.ts`), so a card id of another length would quietly match none of its rows.
 - **Search at scale.** `statusFor` compares a card with every other card, in both directions: that plain version stays the
   reference (`plainScan`). The server runs it through an index (`src/domain/crowd.ts`) that is kept up to date as the
   cards change and skips a card only when the most its fields could add stays below the bars (shown, offered, mailed) and

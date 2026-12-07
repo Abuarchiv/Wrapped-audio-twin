@@ -17,7 +17,8 @@ export function str(v: unknown, max: number, field: string): string | null {
   if (v == null || v === '') return null;
   if (typeof v !== 'string') return fail(`${field}: text expected`);
    
-  const s = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  // Half of a surrogate pair (an emoji cut in two) is no character anyone can read, and Postgres refuses it inside JSON.
+  const s = v.toWellFormed().replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   if (s.length > max) fail(`${field}: at most ${max} characters`);
   return s || null;
 }

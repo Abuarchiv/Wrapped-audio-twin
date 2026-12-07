@@ -12,8 +12,6 @@ import type { PhotoReason } from './photo.ts';
 type Param = string | number | null;
 type Row = Record<string, unknown>;
 export interface Driver {
-  /** The one place the SQL differs: setting single fields inside a card's JSON (see `patch`). */
-  readonly dialect: 'sqlite' | 'postgres';
   all<T extends Row = Row>(sql: string, params?: readonly Param[]): Promise<T[]>;
   /** Creates the tables and indexes. Where instances start together, this must serialise them (see `pgDriver`); without it the statements run one after the other. */
   schema?(statements: readonly string[]): Promise<void>;
@@ -104,7 +102,6 @@ export async function sqliteDriver(file: string): Promise<Driver> {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL');
   return {
-    dialect: 'sqlite',
     all: async <T extends Row>(sql: string, params: readonly Param[] = []) => db.prepare(sql).all(...params) as T[],
     close: async () => db.close(),
   };
@@ -141,7 +138,6 @@ export async function pgDriver(url: string, env: Record<string, string | undefin
   // the broken connection and the next statement takes a new one.
   pool.on('error', (e) => console.error('Database: an idle connection was dropped:', e.message));
   return {
-    dialect: 'postgres',
     all: async <T extends Row>(sql: string, params: readonly Param[] = []) => { let i = 0; return (await pool.query(sql.replace(/\?/g, () => `$${++i}`), [...params])).rows as T[]; },
     // CREATE TABLE IF NOT EXISTS is not safe when two sessions create the same new table at once: both pass the check and the
     // second fails on the catalogue (duplicate key in pg_type, pg_class). After a deploy that adds a table, every instance that
@@ -206,9 +202,9 @@ export interface Store {
   /** Gives back a request id this save took and then did not use (the limit refused the card). */
   releaseSave(rid: string, id: string): Promise<void>;
   /**
-   * Sets only these fields of a stored card, in one statement that works on the card as the database holds it. Requests
-   * about the same card run side by side (a form save, a switch, another tab): writing back the whole card as one of them
-   * read it would undo a field another one set meanwhile, such as "Show me to people like me" switched off.
+   * Sets only these fields of a stored card, on the card as the database holds it at that moment. Requests about the same
+   * card run side by side (a form save, a switch, another tab): writing back the whole card as one of them read it would
+   * undo a field another one set meanwhile, such as "Show me to people like me" switched off.
    */
   patch(id: string, fields: Partial<Entry>, now: number): Promise<void>;
   remove(id: string): Promise<void>;
@@ -463,23 +459,26 @@ export async function openStore(db: Driver): Promise<Store> {
     },
     async releaseSave(rid, id) { await db.all('DELETE FROM saves WHERE rid = ? AND id = ?', [rid, id]); },
     async patch(id, fields, now) {
-      const set = Object.entries(fields).filter(([, v]) => v !== undefined);
-      if (!set.length) return;
-      // Each field is a path and a JSON value. The column is text on both databases, so Postgres reads it as jsonb and
-      // writes it back as text. A card deleted meanwhile is not written, and not brought back into the snapshot.
-      const params = [...set.flatMap(([k, v]) => [db.dialect === 'postgres' ? `{${k}}` : `$.${k}`, JSON.stringify(v)]), now, id];
-      const data = db.dialect === 'postgres'
-        ? `CAST(${set.reduce((json) => `jsonb_set(${json}, CAST(? AS TEXT[]), CAST(? AS jsonb))`, 'CAST(data AS jsonb)')} AS TEXT)`
-        : `json_set(data, ${set.map(() => '?, json(?)').join(', ')})`;
-      const written = await db.all(`UPDATE entries SET data = ${data}, updated = ? WHERE id = ? RETURNING id`, params);
-      if (!written.length) return;
-      // Judged against the card as this instance holds it: if another instance changed it meanwhile, the revision no longer
-      // follows ours and the next read starts everything again (`refresh`), so a wrong "no change" cannot outlive it.
-      const was = cache.entries.get(id), matching = !was || searchKey(was) !== searchKey({ ...was, ...fields });
-      change((into) => { const card = into.entries.get(id); if (card) into.entries.set(id, { ...card, ...fields, id }); });
-      await bump(matching);
-      // A card this instance has not loaded yet is read with the next request, with the fields just set.
-      if (!was) cache.rev = -1;
+      // The card is read, the named fields are set on it, and it is written back only if it is still the text that was
+      // read; otherwise it is read again. Only plain SQL on the stored text, so it works on every card: Postgres refuses
+      // to read as jsonb the text of a card that holds a lone surrogate, which cards saved before `str` made text well
+      // formed may do, and such a person must still be able to take their card off the list.
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const row = (await db.all<{ data: string }>('SELECT data FROM entries WHERE id = ?', [id]))[0];
+        if (!row) return; // deleted meanwhile: nothing is written, and the card is not brought back into the snapshot
+        const next = JSON.stringify({ ...(JSON.parse(row.data) as Entry), ...fields });
+        const written = await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ? AND data = ? RETURNING id', [next, now, id, row.data]);
+        if (!written.length) continue;
+        // Judged against the card as this instance holds it: if another instance changed it meanwhile, the revision no
+        // longer follows ours and the next read starts everything again (`refresh`), so a wrong "no change" cannot outlive it.
+        const was = cache.entries.get(id), matching = !was || searchKey(was) !== searchKey({ ...was, ...fields });
+        change((into) => { const card = into.entries.get(id); if (card) into.entries.set(id, { ...card, ...fields, id }); });
+        await bump(matching);
+        // A card this instance has not loaded yet is read with the next request, with the fields just set.
+        if (!was) cache.rev = -1;
+        return;
+      }
+      throw new Error('The card changed on every try to change it');
     },
     async touch(id, now) {
       // Not a change of the card: the snapshot and its revision stay as they are, and a card visited today is not written again.

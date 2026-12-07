@@ -29,7 +29,7 @@ const HOUR = 3_600_000;
 
 /** The same database, but each statement first waits `ms`, and `gate` may hold a statement back until it is released. */
 function slow(inner: Driver, ms: number, gate?: (sql: string) => Promise<void> | undefined): Driver {
-  return { dialect: inner.dialect, all: async (sql, params) => { await sleep(ms); await gate?.(sql); return inner.all(sql, params) as never; }, close: () => inner.close() };
+  return { all: async (sql, params) => { await sleep(ms); await gate?.(sql); return inner.all(sql, params) as never; }, close: () => inner.close() };
 }
 
 test(`Store (${backend}): requests that arrive together on a cold instance all get the cards (none is told its card is gone)`, async () => {
@@ -85,7 +85,7 @@ test(`Store (${backend}): a write that lands 150 s after its request started is 
   // Instance X holds the key lookup of its requests until both have arrived and the clock has moved on.
   let hold: Promise<void> | null = null, arrived = 0;
   const inner = await driver();
-  const x = await openStore({ dialect: inner.dialect, all: async (sql, params) => { if (hold && sql.startsWith('SELECT id FROM entries WHERE token_hash')) { arrived++; await hold; } return inner.all(sql, params) as never; }, close: async () => {} });
+  const x = await openStore({ all: async (sql, params) => { if (hold && sql.startsWith('SELECT id FROM entries WHERE token_hash')) { arrived++; await hold; } return inner.all(sql, params) as never; }, close: async () => {} });
   const y = await openStore(await driver()), z = await openStore(await driver());
   const api = createApi({ store: x, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost', cardsPerHour: 1000 });
   const call = async <T>(method: string, route: string, body?: unknown, key?: string): Promise<T> => (await api({ method, path: route, body, ip: '10.3.0.1', ...(key ? { authorization: `Bearer ${key}` } : {}) })).body as T;
@@ -148,7 +148,7 @@ test(`Store (${backend}): a deletion that fails half-way leaves the card, so the
   let broken = true;
   // The connection fails on the statement that deletes the verdicts.
   const inner = await driver();
-  const failing = await openStore({ dialect: inner.dialect, all: async (sql, params) => { if (broken && sql.startsWith('DELETE FROM verdicts')) throw new Error('connection lost'); return inner.all(sql, params) as never; }, close: async () => {} });
+  const failing = await openStore({ all: async (sql, params) => { if (broken && sql.startsWith('DELETE FROM verdicts')) throw new Error('connection lost'); return inner.all(sql, params) as never; }, close: async () => {} });
   try {
     await failing.sync();
     await assert.rejects(failing.remove(id), /connection lost/);
@@ -171,7 +171,7 @@ test(`Store (${backend}): the purge removes a few hundred expired cards in a few
   const run = `purge-${Date.now()}`, old = 250, then = Date.now() - 400 * 86_400_000, now = Date.now();
   const inner = await driver();
   let statements = 0;
-  const store = await openStore({ dialect: inner.dialect, all: async (sql, params) => { if (/^(DELETE|SELECT id FROM entries)/.test(sql)) statements++; return inner.all(sql, params) as never; }, close: async () => {} });
+  const store = await openStore({ all: async (sql, params) => { if (/^(DELETE|SELECT id FROM entries)/.test(sql)) statements++; return inner.all(sql, params) as never; }, close: async () => {} });
   const ids = Array.from({ length: old }, (_, i) => `${run}-${i}`), fresh = `${run}-fresh`, friend = `${run}-friend`;
   try {
     for (const id of ids) await store.insert(id, `h-${id}`, card('Old'), then);
@@ -239,7 +239,7 @@ test(`Store (${backend}): a purge takes slices until none is due, and one whose 
 
 test(`Store (${backend}): a purge that breaks after deleting cards still drops them from the snapshot and tells the other instances`, async () => {
   const inner = await driver();
-  const failing = await openStore({ dialect: inner.dialect, all: async (sql, params) => { if (sql.startsWith('DELETE FROM photos WHERE id NOT IN')) throw new Error('connection lost'); return inner.all(sql, params) as never; }, close: () => inner.close() });
+  const failing = await openStore({ all: async (sql, params) => { if (sql.startsWith('DELETE FROM photos WHERE id NOT IN')) throw new Error('connection lost'); return inner.all(sql, params) as never; }, close: () => inner.close() });
   const other = await openStore(await driver());
   const id = `broken-${Date.now()}`;
   try {

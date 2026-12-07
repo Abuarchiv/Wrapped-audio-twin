@@ -156,9 +156,7 @@ matters.
 ## Architecture
 
 Next.js (Pages Router) and React with strict TypeScript. Pages are generated statically; one API route holds all
-server logic. PostgreSQL in production and SQLite locally run the same SQL, but for one expression: a change of a card
-sets only the fields it names inside the stored JSON (`json_set` on SQLite, `jsonb_set` on Postgres), so that two
-requests about the same card, such as a form save and the listing switch, never undo each other. Runtime dependencies are `next`,
+server logic. PostgreSQL in production and SQLite locally run the same SQL. Runtime dependencies are `next`,
 `react`, `react-dom` and `pg`.
 
 ```mermaid

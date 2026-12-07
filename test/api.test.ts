@@ -89,8 +89,8 @@ test('API: a bio stored before the filter grew stricter does not block saving th
   const s = await startApi();
   try {
     const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, bio: 'night owl' })).json;
-    const { id, ...entry } = [...(await s.store.sync()).entries.values()][0]!;
-    await s.store.update(id, { ...entry, bio: 'call 0151/2345/67/89' }, Date.now()); // as an older filter let it in
+    const [id = ''] = (await s.store.sync()).entries.keys();
+    await s.store.patch(id, { bio: 'call 0151/2345/67/89' }, Date.now()); // as an older filter let it in
     // The edit form sends back the bio it loaded; the server keeps the stored one and judges only what the form edits.
     assert.equal((await s.call('PUT', '/api/me', { ...ANA, alias: 'Ana B', bio: 'call 0151/2345/67/89' }, token)).code, 200);
     const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
@@ -117,6 +117,29 @@ test('API: saving the card from an edit form that was opened earlier does not li
     assert.equal(me.entry.visible, false, 'switched off stays off');
     assert.equal(me.entry.bio, 'new bio');
   } finally {
+    await s.close();
+  }
+});
+
+test('API: switching off while a form save is in flight ends with visible === false', async () => {
+  // The form save is held at its rate limit, after it has read the card and before it writes; the switch goes through then.
+  let reached = (): void => {}, release = (): void => {};
+  const atLimit = new Promise<void>((resolve) => { reached = resolve; }), go = new Promise<void>((resolve) => { release = resolve; });
+  const s = await startApi({ wrap: (inner) => ({ ...inner, allow: async (key, ...rest) => { if (key.startsWith('put:')) { reached(); await go; } return inner.allow(key, ...rest); } }) });
+  try {
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, visible: true, bio: 'old bio' })).json;
+    const save = s.call('PUT', '/api/me', { ...ANA, alias: 'Ana B', visible: true, bio: 'old bio' }, token);
+    await atLimit;
+    assert.equal((await s.call('PUT', '/api/me/visible', { on: false }, token)).code, 200);
+    assert.equal((await s.call('PUT', '/api/me/bio', { bio: 'new bio' }, token)).code, 200);
+    release();
+    assert.equal((await save).code, 200);
+    // Read from the database, not from what this instance remembers.
+    (await s.store.sync()).rev = -1;
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.deepEqual([me.entry.alias, me.entry.visible, me.entry.bio], ['Ana B', false, 'new bio']);
+  } finally {
+    release();
     await s.close();
   }
 });
@@ -2057,7 +2080,7 @@ test('Saving: once the card is stored, nothing that fails afterwards takes the k
   const inner = await sqliteDriver(':memory:');
   // Fails the n-th read of a mail row after the card was written, as a dropped connection or a pool timeout would.
   let stored = false, reads = 0, failAt = 0;
-  const store = await openStore({ all: async (sql, params) => {
+  const store = await openStore({ dialect: inner.dialect, all: async (sql, params) => {
     if (sql.startsWith('INSERT INTO entries')) stored = true;
     if (stored && sql.startsWith('SELECT * FROM mail') && ++reads === failAt) throw new Error('Connection terminated due to connection timeout');
     return inner.all(sql, params);
@@ -2094,7 +2117,7 @@ test('Saving: a save that broke before its answer is finished by the retry, with
   const inner = await sqliteDriver(':memory:');
   let breakNext = false, broken = false;
   // The card is written, then moving the revision fails: the old code answered 500 and kept the card without a key.
-  const store = await openStore({ all: async (sql, params) => {
+  const store = await openStore({ dialect: inner.dialect, all: async (sql, params) => {
     if (breakNext && sql.startsWith("INSERT INTO meta VALUES ('rev'")) { breakNext = false; broken = true; throw new Error('Connection terminated unexpectedly'); }
     if (!broken && sql.startsWith('INSERT INTO entries')) breakNext = true;
     return inner.all(sql, params);
@@ -2159,7 +2182,7 @@ test('Saving: a retry that runs into the deletion of its card does not bring the
   const inner = await sqliteDriver(':memory:');
   let deleteNow: (() => Promise<void>) | null = null;
   // The retry has found the card and is about to make sure it is stored, when its owner deletes it.
-  const store = await openStore({ all: async (sql, params) => {
+  const store = await openStore({ dialect: inner.dialect, all: async (sql, params) => {
     if (deleteNow && sql.startsWith('INSERT INTO entries SELECT')) { const go = deleteNow; deleteNow = null; await go(); }
     return inner.all(sql, params);
   }, close: () => inner.close() });
@@ -2265,7 +2288,7 @@ test('Email: two simultaneous yeses on two instances send at least one "open" ma
   const met = new Promise<void>((resolve) => { both = resolve; });
   const gated = async (): Promise<Driver> => {
     const inner = await sqliteDriver(file);
-    return { all: async (sql, params) => { if (gating && sql.startsWith('INSERT INTO verdicts')) { if (++arrived === 2) both(); await met; } return inner.all(sql, params) as never; }, close: () => inner.close() };
+    return { dialect: inner.dialect, all: async (sql, params) => { if (gating && sql.startsWith('INSERT INTO verdicts')) { if (++arrived === 2) both(); await met; } return inner.all(sql, params) as never; }, close: () => inner.close() };
   };
   const sent: Mail[] = [];
   const stores = [await openStore(await gated()), await openStore(await gated())];

@@ -34,7 +34,7 @@ test(`Store (${backend}): two instances see each other's changes`, async () => {
 
     await two.insert(other, `h-${other}`, card('B'), now);
     await two.setVerdict(pair, id, 1, 1, now);
-    await one.update(id, card('new'), now); // writes from a stale view
+    await one.patch(id, card('new'), now); // writes from a stale view
     const c = await one.sync();
     assert.equal(c.entries.get(other)?.alias, 'B', 'whoever writes from a stale view reloads afterwards');
     assert.deepEqual(c.verdicts.get(`${pair}|${id}`), { confirm: 1, share: 1 });
@@ -108,7 +108,7 @@ test(`Store (${backend}): after someone else's change an instance reloads only w
     const base = seen.rows;
 
     await one.insert(`${tag}-new`, `h-${tag}-new`, card('new'), now + 5);
-    await one.update(at(3), card('changed'), now + 6);
+    await one.patch(at(3), card('changed'), now + 6);
     let c = await two.sync();
     assert.equal(c.entries.get(`${tag}-new`)?.alias, 'new');
     assert.equal(c.entries.get(at(3))?.alias, 'changed');
@@ -120,7 +120,7 @@ test(`Store (${backend}): after someone else's change an instance reloads only w
     await one.insert(`${tag}-late`, `h-${tag}-late`, card('late'), later);
     await two.sync();
     const mid = seen.rows;
-    await one.update(at(5), card('changed late'), later + 1000);
+    await one.patch(at(5), card('changed late'), later + 1000);
     await one.setVerdict(`${at(5)}:${at(6)}`, at(5), 1, 0, later + 1000);
     c = await two.sync();
     assert.equal(c.entries.get(at(5))?.alias, 'changed late');
@@ -237,13 +237,33 @@ test(`Store (${backend}): every change of the cards or the verdicts moves the re
       rev = now;
     };
     await moved('a new card', () => store.insert(id, `h-${id}`, card('R'), Date.now()));
-    await moved('a changed card', () => store.update(id, card('R2'), Date.now()));
+    await moved('a changed card', () => store.patch(id, card('R2'), Date.now()));
     await moved('the other card of the pair', () => store.insert(other, `h-${other}`, card('B'), Date.now()));
     await moved('a verdict', () => store.setVerdict(pair, id, 1, 1, Date.now()));
     await moved('a yes in advance', () => store.setVerdict(pair, other, 1, 1, Date.now(), true));
     await moved('a deleted card', () => store.remove(id));
     await store.remove(other);
   } finally { await store.close(); }
+});
+
+test(`Store (${backend}): a patch sets only the fields it names, on the card as the database holds it, and brings back no deleted card`, async () => {
+  const one = await openStore(await driver()), two = await openStore(await driver());
+  try {
+    const id = `p-${Date.now()}`, now = Date.now();
+    await one.insert(id, `h-${id}`, { ...card('P'), visible: true, bio: 'hi' }, now);
+    await two.sync();
+    // Two instances, each holding the card as it was: the fields each one sets both stay.
+    await one.patch(id, { visible: false }, now + 1);
+    await two.patch(id, { alias: 'Q', bio: null, self: { ...card('P').self, age: 31 } }, now + 2);
+    const fresh = await openStore(await driver());
+    try {
+      const c = (await fresh.sync()).entries.get(id);
+      assert.deepEqual([c?.alias, c?.visible, c?.bio, c?.self.age, c?.claim.country], ['Q', false, null, 31, 'ES']);
+    } finally { await fresh.close(); }
+    await one.remove(id);
+    await one.patch(id, { visible: true }, now + 3);
+    assert.equal((await one.sync()).entries.has(id), false, 'a switch that lands after the deletion does not bring the card back');
+  } finally { await one.close(); await two.close(); }
 });
 
 test('Store: a change of the in-memory cards is always followed by moving the revision', async () => {
@@ -462,13 +482,13 @@ test(`Store (${backend}): a write that no search reads moves the revision but no
     const was = await seen();
     for (const [what, change] of [['visible', { visible: true }], ['bio', { bio: 'hello' }], ['advance', { advance: true }], ['email', { email: 'a@example.org' }]] as const) {
       const before = await seen();
-      await store.update(id, { ...base, ...change }, now);
+      await store.patch(id, { ...base, ...change }, now);
       const after = await seen();
       assert.notEqual(after.rev, before.rev, `${what}: the page has to learn of it`);
       assert.equal(after.match, before.match, `${what}: the twin searches stay valid`);
     }
     const before = await seen();
-    await store.update(id, { ...base, alias: 'Other name' }, now);
+    await store.patch(id, { ...base, alias: 'Other name' }, now);
     assert.equal((await seen()).match, before.match + 1, 'a field a search reads (the alias is shown to a connected twin)');
     await store.insert(other, `h-${other}`, card('B'), now);
     assert.equal((await seen()).match, before.match + 2, 'a new card');
@@ -480,7 +500,7 @@ test(`Store (${backend}): a write that no search reads moves the revision but no
     try {
       await two.sync();
       const mine = (await seen()).match;
-      await two.update(id, { ...base, visible: true }, now + 1);
+      await two.patch(id, { ...base, visible: true }, now + 1);
       assert.ok((await store.sync()).match > mine, 'a reload after another instance wrote starts the searches again');
     } finally { await two.close(); }
   } finally { await store.close(); }

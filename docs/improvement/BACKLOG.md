@@ -458,7 +458,7 @@ gewichtet.
 - Depends on: B-033 (gleiche Datei `prebuild.ts`)
 - Files: `scripts/prebuild.ts`, `src/pages/_document.tsx`, `next.config.ts`, `test/content.test.ts`
 
-### B-036 Abfragen nach den Paaren einer Person nutzen einen Index    [ ] open
+### B-036 Abfragen nach den Paaren einer Person nutzen einen Index    [x] done
 - Sources: DB-05, DB-06 (dazu Teil 2 des Fixes von DB-02, dessen Quelle bei B-005 steht)
 - Problem: `pair LIKE ? OR pair LIKE ?` in `src/server/store.ts:302`, `:322`, `:375`, `:379` und im Purge liest jedes Mal die ganze Tabelle, `GET /api/me` macht das fünfmal und zwei davon doppelt (`api.ts:374`, `:264`); `verdicts (at)` hat keinen Index für den inkrementellen Abgleich (`store.ts:199`).
 - Change: DB-05: Ausdrucksindizes `substr(pair, 1, 36)` und `substr(pair, 38)` auf `hellos`, `messages`, `flags`, `verdicts`, `advances`, Abfragen und Purge auf diese Ausdrücke umgestellt; `chats(u, unread, said)` bekommt die schon gelesenen Werte. DB-06: `CREATE INDEX IF NOT EXISTS verdicts_at ON verdicts (at)`. Die Tests in `test/store.test.ts` bekommen UUIDs als IDs.
@@ -467,6 +467,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-005, B-030 (gleiche Datei)
 - Files: `src/server/store.ts`, `src/server/api.ts`, `test/store.test.ts`, `test/api.test.ts`
+- Erledigt 2026-12-07 in PR #175 (`fix/b-036-pair-index`): Ausdrucksindizes `<tabelle>_a (substr(pair, 1, 36))` und `<tabelle>_b (substr(pair, 38))` auf `hellos`, `messages`, `flags`, `verdicts`, `advances` sowie `verdicts_at`, alle `CREATE INDEX IF NOT EXISTS`. `hellos()`, `flags()`, die Zählung der Foto-Meldungen und das Löschen einer Karte fragen mit genau diesen Ausdrücken. `unread` und `lastMessages` sind eine Anweisung (`inbox`). `GET /api/me` schickt jetzt 6 statt 7 Anweisungen, keine doppelt; die Doppelten aus dem Audit (8) hatte schon ein früherer PR entfernt. Abweichung: `REPORTS` vergleicht mit `p.id || ''`, weil SQLite beim Vergleich mit einer TEXT-Spalte den Ausdrucksindex nicht nimmt (`SCAN f`, Mutation rot). Die Pläne sind auf beiden Datenbanken geprüft, auf Postgres 17 mit 10.000 Zeilen je Tabelle und `ANALYZE`: Bitmap Index Scan auf `_a`/`_b`, `verdicts_at`. Das tägliche Aufräumen (`orphaned`) liest weiterhin jede Tabelle einmal pro Lauf, wie in #147 entschieden. `npm run check` 549 von 552 (3 nur auf Postgres), Postgres 17 lokal 224 von 224.
 
 ### B-037 Alle neun Sprachen werden interaktiv und mit Zahlen geprüft    [ ] open
 - Sources: QA-07

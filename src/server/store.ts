@@ -183,7 +183,7 @@ export interface Snapshot {
 export interface Store {
   /**
    * Brings the in-memory view up to date and returns it. It reads cards by `entries.updated` and verdicts (with their
-   * marks) by `verdicts.at`, from the newest it has seen less OVERLAP_MS: so the `now` of insert, update and setVerdict
+   * marks) by `verdicts.at`, from the newest it has seen less OVERLAP_MS: so the `now` of insert, patch and setVerdict
    * is the time of the write, not of the request that makes it.
    */
   sync(): Promise<Snapshot>;
@@ -201,7 +201,12 @@ export interface Store {
   claimSave(rid: string, row: SaveRow, now: number): Promise<SaveRow | null>;
   /** Gives back a request id this save took and then did not use (the limit refused the card). */
   releaseSave(rid: string, id: string): Promise<void>;
-  update(id: string, entry: Entry, now: number): Promise<void>;
+  /**
+   * Sets only these fields of a stored card, on the card as the database holds it at that moment. Requests about the same
+   * card run side by side (a form save, a switch, another tab): writing back the whole card as one of them read it would
+   * undo a field another one set meanwhile, such as "Show me to people like me" switched off.
+   */
+  patch(id: string, fields: Partial<Entry>, now: number): Promise<void>;
   remove(id: string): Promise<void>;
   /**
    * Removes every card that was neither changed nor visited since `cutoff`, with everything that belongs to it, and moves
@@ -453,13 +458,30 @@ export async function openStore(db: Driver): Promise<Store> {
       throw new Error('A request id could not be taken');
     },
     async releaseSave(rid, id) { await db.all('DELETE FROM saves WHERE rid = ? AND id = ?', [rid, id]); },
-    async update(id, entry, now) {
-      await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ?', [JSON.stringify(entry), now, id]);
-      // Judged against the card as this instance holds it: if another instance changed it meanwhile, the revision no longer
-      // follows ours and the next read starts everything again (`refresh`), so a wrong "no change" cannot outlive it.
-      const was = cache.entries.get(id), matching = !was || searchKey(was) !== searchKey(entry);
-      change((into) => { into.entries.set(id, { ...entry, id }); });
-      await bump(matching);
+    async patch(id, fields, now) {
+      // The card is read, the named fields are set on it, and it is written back only if it is still the text that was
+      // read; otherwise it is read again. Only plain SQL on the stored text, so it works on every card: Postgres refuses
+      // to read as jsonb the text of a card that holds a lone surrogate, which cards saved before `str` made text well
+      // formed may do, and such a person must still be able to take their card off the list.
+      // ponytail: random pause of up to 20 ms times the try between lost tries; a real queue per card if one card is ever
+      // written by many at once (measured: 8 writers at the same moment lost 3 of 8 with 5 tries and no pause).
+      for (let attempt = 0; attempt < 10; attempt++) {
+        if (attempt) await new Promise((wake) => setTimeout(wake, Math.random() * 20 * attempt));
+        const row = (await db.all<{ data: string }>('SELECT data FROM entries WHERE id = ?', [id]))[0];
+        if (!row) return; // deleted meanwhile: nothing is written, and the card is not brought back into the snapshot
+        const next = JSON.stringify({ ...(JSON.parse(row.data) as Entry), ...fields });
+        const written = await db.all('UPDATE entries SET data = ?, updated = ? WHERE id = ? AND data = ? RETURNING id', [next, now, id, row.data]);
+        if (!written.length) continue;
+        // Judged against the card as this instance holds it: if another instance changed it meanwhile, the revision no
+        // longer follows ours and the next read starts everything again (`refresh`), so a wrong "no change" cannot outlive it.
+        const was = cache.entries.get(id), matching = !was || searchKey(was) !== searchKey({ ...was, ...fields });
+        change((into) => { const card = into.entries.get(id); if (card) into.entries.set(id, { ...card, ...fields, id }); });
+        await bump(matching);
+        // A card this instance has not loaded yet is read with the next request, with the fields just set.
+        if (!was) cache.rev = -1;
+        return;
+      }
+      throw new Error('The card changed on every try to change it');
     },
     async touch(id, now) {
       // Not a change of the card: the snapshot and its revision stay as they are, and a card visited today is not written again.

@@ -316,7 +316,7 @@ gewichtet.
 - Depends on: B-021 (Laufzeit)
 - Files: `e2e/site.spec.ts`, `e2e/fixtures/twin-card.png`
 
-### B-023 Gleichzeitige Änderungen einer Karte überschreiben „Zeig mich“ nicht mehr    [ ] open
+### B-023 Gleichzeitige Änderungen einer Karte überschreiben „Zeig mich“ nicht mehr    [x] done
 - Sources: BE-04
 - Problem: `PUT /api/me` (`src/server/api.ts:379`) und die Schalter-Routen lesen die Karte aus dem Snapshot, warten und schreiben die ganze JSON-Spalte zurück; wer „Show me to people like me“ ausschaltet, während ein Speichern läuft, steht danach wieder in der Liste.
 - Change: `src/server/store.ts` bekommt `patch(id, fields, now)`, das nur die genannten Felder setzt (`jsonb_set` in Postgres, `json_set` in SQLite, in einem Statement); `PUT /api/me` lässt `visible`, `bio` und `advance` in der Datenbank unberührt.

@@ -350,7 +350,7 @@ gewichtet.
 - Review 2026-12-06: PR #155 freigegeben (1.152 Texte aus 128 Kombinationen × 9 Sprachen ohne leere Zeile, ohne zweiten Artist; Mutationen rot; 0 Requests beim Kopieren). Drei kleine Punkte in Nacharbeit: Zeilenumbrüche im Ersatztext ohne Clipboard-API, Wortlaut pl/tr/it. **Folgepunkt nach #139:** Ein Feld „erster Artist“, das selbst den zweiten nennt („X feat. Y“), geht wie auf `main` unverändert in Link, Poster, Post und diesen Text; der Filter `givesAway` aus #139 gehört in `cluesOfClaim`.
 - Erledigt 2026-12-06: Die drei Punkte sind behoben (Commits 3eaaf4c, a394e0b; vom Orchestrator gelesen: der Ersatztext behält seine Zeilen, der E2E-Test vergleicht jetzt Zeile für Zeile; `npm run check` 365 von 366, `e2e/share.spec.ts` 8 von 8). Wartet auf den Merge.
 
-### B-026 Ein Reiterwechsel holt `/api/me` nicht doppelt, und eine neue Nachricht wird angesagt    [ ] open
+### B-026 Ein Reiterwechsel holt `/api/me` nicht doppelt, und eine neue Nachricht wird angesagt    [~] FE-03 erledigt in PR #173, A11Y-02 offen
 - Sources: FE-03, A11Y-02
 - Problem: Der Effekt in `src/components/Shell.tsx:120-136` hängt an `route.view` und holt bei jedem Wechsel zwischen `#/me`, `#/people`, `#/messages`, `#/card` den teuersten Endpunkt erneut; die Statuszeile (`Shell.tsx:202`) spricht nur außerhalb dieser Ansichten, sodass ein Screenreader stumm bleibt, wenn der Twin in der offenen Nachrichtenliste schreibt.
 - Change: FE-03: der Effekt läuft nur für `away`; die Initialen liefert `Me` über einen Setter im `AppContext`. A11Y-02: eine `role="status"` neben den Tabs (`HomeTabs.tsx`) zeigt `t.chat.unread(unread)`, sobald `unread` steigt, gespeist aus den Daten, die `Me` beim Polling ohnehin lädt.
@@ -359,8 +359,9 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: –
 - Files: `src/components/Shell.tsx`, `src/components/HomeTabs.tsx`, `src/components/Me.tsx`, `e2e/site.spec.ts`, `e2e/a11y.spec.ts`
+- Teilweise erledigt 2026-12-07 in PR #173 (mit B-027): FE-03. Der Kopf schaut nur noch außerhalb von „Meine Suche“ nach (`away`), dort weiter bei jedem Ansichtswechsel, weil `e2e/a11y.spec.ts` das für die gesprochene Zahl verlangt; die Initialen liefert `Me` über `setOwnMark` im `AppContext`. Test „switching between the search tabs asks /api/me no extra time“: auf main 5 Abrufe (der erste und je einer pro Wechsel), mit dem PR 1. Offen bleibt A11Y-02.
 
-### B-027 Ratgeber und Startseite laden nur, was ihre erste Ansicht braucht    [ ] open (nur Ratgeber; die Startseite übernimmt Session team/*, Paket home3)
+### B-027 Ratgeber und Startseite laden nur, was ihre erste Ansicht braucht    [x] done
 - Sources: FE-02
 - Problem: `src/components/Shell.tsx:22-33` importiert Formular, Suche, Chat, Profil und gespeicherte Geschichte statisch, und `HomeDrop.tsx:5` zieht die ganze OCR-Auswertung nach; jede Seite lädt so rund 80 KB gzip JavaScript, das Lighthouse zu 84 bis 90 KiB als ungenutzt zählt, und das ist der Hauptgrund für das simulierte LCP von 3 s.
 - Change: Flow, EditFlow, Me, ProfilePage, SavedStory, KeyForm, MailAction, Pulse und Peek kommen per `dynamic(…, { ssr: false })` wie `LegalPage`; `warmScan` zieht in ein kleines Modul, das `scan.ts` erst per `import()` holt.
@@ -369,6 +370,7 @@ gewichtet.
 - Needs the owner's decision: no
 - Depends on: B-026 (gleiche Datei)
 - Files: `src/components/Shell.tsx`, `src/components/HomeDrop.tsx`, `src/client/scan.ts`, `test/content.test.ts`
+- Erledigt 2026-12-07: PR #173 (`fix/b-027-lean-guides`), Ratgeber und Startseite zusammen (home3, #148, war geschlossen, ohne die Startseite zu ändern). Neun Ansichten per `dynamic(…, { ssr: false })`, `warmScan` der Startseite in `src/client/warm-scan.ts`; `NowPill` und `initialsOf` zogen aus den Ansichts-Dateien, weil ihr statischer Import die ganze Ansicht zurück in den ersten Chunk holte. Der Build-Test liest neben `build-manifest.json` auch die Skripte im vorgerenderten HTML (der Sprach-Shell steht nur dort) und läuft in der CI im E2E-Shard 1/4 nach dessen Build. Lighthouse (Median aus 5, mobil, `--lang=en-US`, lokal): ungenutztes JavaScript `/` 93,5 → 29,6 KiB, `/audio-twin/` 98,3 → 31,3 KiB, nur noch React selbst; Werte in `scorecard.md`. Verifiziert: `npm run check` 541 von 544 (3 nur Postgres), E2E ohne GPU 258 von 258, mit GPU 254 von 258 unter Last (die vier einzeln und dreimal wiederholt grün), Ratgebertext per `curl` vollständig im HTML, Screenshots vorher/nachher pixelgleich. Brachte FE-03 aus B-026 mit: Ohne es holte ein nachgeladenes `Me` `/api/me` beim Öffnen der eigenen Karte zweimal. Wartet auf den Merge.
 
 ### B-028 Die CI prüft Missbrauchsgrenzen auf Postgres, Safari-Technik und bekannte Lücken    [ ] open
 - Sources: QA-04, QA-08

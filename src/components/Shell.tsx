@@ -20,27 +20,29 @@ import { AppContext, SiteContext } from './app-context.ts';
 import type { App, Site } from './app-context.ts';
 import { useHashRoute, useLayoutTick, useOfferedKey, useSessionKey } from './hooks.ts';
 import { InstallButton } from './InstallButton.tsx';
+import { shown, ViewLoading } from './lazy-view.tsx';
 import { Mark } from './Mark.tsx';
 import { NowPill } from './NowPill.tsx';
 
 // A guide or the home page shows its own content until the "#" names a view, and every view renders only once the stage
-// exists: the views are fetched when one opens, so the first picture of a page waits for none of them.
-const Flow = dynamic(() => import('./Flow.tsx').then((m) => m.Flow), { ssr: false });
-const EditFlow = dynamic(() => import('./Flow.tsx').then((m) => m.EditFlow), { ssr: false });
-const Me = dynamic(() => import('./Me.tsx').then((m) => m.Me), { ssr: false });
-const ProfilePage = dynamic(() => import('./Profile.tsx').then((m) => m.ProfilePage), { ssr: false });
-const KeyForm = dynamic(() => import('./KeyForm.tsx').then((m) => m.KeyForm), { ssr: false });
-const SavedStory = dynamic(() => import('./SavedStory.tsx').then((m) => m.SavedStory), { ssr: false });
-const MailAction = dynamic(() => import('./MailAction.tsx').then((m) => m.MailAction), { ssr: false });
-const Pulse = dynamic(() => import('./Pulse.tsx').then((m) => m.Pulse), { ssr: false });
-const Peek = dynamic(() => import('./Peek.tsx').then((m) => m.Peek), { ssr: false });
+// exists: the views are fetched when one opens, so the first picture of a page waits for none of them. Until a view has
+// rendered, or when it cannot be fetched, lazy-view.tsx says what shows.
+const Flow = dynamic(() => import('./Flow.tsx').then((m) => shown(m.Flow)), { ssr: false, loading: ViewLoading });
+const EditFlow = dynamic(() => import('./Flow.tsx').then((m) => shown(m.EditFlow)), { ssr: false, loading: ViewLoading });
+const Me = dynamic(() => import('./Me.tsx').then((m) => shown(m.Me)), { ssr: false, loading: ViewLoading });
+const ProfilePage = dynamic(() => import('./Profile.tsx').then((m) => shown(m.ProfilePage)), { ssr: false, loading: ViewLoading });
+const KeyForm = dynamic(() => import('./KeyForm.tsx').then((m) => shown(m.KeyForm)), { ssr: false, loading: ViewLoading });
+const SavedStory = dynamic(() => import('./SavedStory.tsx').then((m) => shown(m.SavedStory)), { ssr: false, loading: ViewLoading });
+const MailAction = dynamic(() => import('./MailAction.tsx').then((m) => shown(m.MailAction)), { ssr: false, loading: ViewLoading });
+const Pulse = dynamic(() => import('./Pulse.tsx').then((m) => shown(m.Pulse)), { ssr: false, loading: ViewLoading });
+const Peek = dynamic(() => import('./Peek.tsx').then((m) => shown(m.Peek)), { ssr: false, loading: ViewLoading });
 // The legal texts of all nine languages are only fetched when someone opens them, and so is the private comparison
 // with the matching code it runs in the browser.
-const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => m.LegalPage), { ssr: false });
-const Compare = dynamic(() => import('./Compare.tsx').then((m) => m.Compare), { ssr: false });
-const TasteSend = dynamic(() => import('./Taste.tsx').then((m) => m.TasteSend), { ssr: false });
+const LegalPage = dynamic(() => import('./LegalPage.tsx').then((m) => shown(m.LegalPage)), { ssr: false, loading: ViewLoading });
+const Compare = dynamic(() => import('./Compare.tsx').then((m) => shown(m.Compare)), { ssr: false, loading: ViewLoading });
+const TasteSend = dynamic(() => import('./Taste.tsx').then((m) => shown(m.TasteSend)), { ssr: false, loading: ViewLoading });
 // The page a recognition link opens needs none of that until someone follows such a link.
-const Recognise = dynamic(() => import('./Recognise.tsx').then((m) => m.Recognise), { ssr: false });
+const Recognise = dynamic(() => import('./Recognise.tsx').then((m) => shown(m.Recognise)), { ssr: false, loading: ViewLoading });
 
 export interface ShellProps {
   locale: Locale;
@@ -91,12 +93,24 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
     return () => { created.destroy(); setStage(null); };
   }, []);
 
-  // public/route.js held the page's own content back for a link into the app. Once the stage exists the views decide what shows,
-  // unless a card's home is still about to replace it: then the mark stays until it has. A layout effect on purpose: it runs before
-  // the views' own effects, which move focus to their heading, and a heading inside hidden content cannot take focus.
+  // public/route.js held the page's own content back for a link into the app. A view takes the mark away once it has rendered
+  // (lazy-view.tsx); the page's own content does here, once the stage exists, unless a card's home is still about to replace it:
+  // then the mark stays until it has. A layout effect on purpose: it runs before the effects that move focus to a heading, and a
+  // heading inside hidden content cannot take focus.
+  const ownContent = view === null || (view === 'saved' && !sessionKey);
   useLayoutEffect(() => {
-    if (stage && (view !== null || !sessionKey || !home)) document.documentElement.removeAttribute('data-app');
-  }, [stage, view, sessionKey, home]);
+    if (stage && ownContent && (view !== null || !sessionKey || !home)) document.documentElement.removeAttribute('data-app');
+  }, [stage, ownContent, view, sessionKey, home]);
+
+  // The form is the way in from every page: fetched once the page has nothing else to do, it opens at once, and the installed app
+  // keeps it for when it is offline. Not on a connection that asked to save data.
+  useEffect(() => {
+    if (!stage || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const fetchForm = (): void => { import('./Flow.tsx').catch(() => { /* the form tries again when it opens */ }); };
+    if (typeof requestIdleCallback !== 'function') { const timer = setTimeout(fetchForm, 3000); return () => clearTimeout(timer); }
+    const handle = requestIdleCallback(fetchForm, { timeout: 5000 });
+    return () => cancelIdleCallback(handle);
+  }, [stage]);
 
   // A link that carries the key ("#/me?k=…") signs this device in. The key then leaves the address bar.
   useEffect(() => {

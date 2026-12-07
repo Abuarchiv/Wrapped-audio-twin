@@ -408,7 +408,8 @@ test('the render-blocking script carries the hash of its content in its name', a
   assert.equal(cacheOf('/route.js'), 'no-cache');
 });
 
-test('the guide and home chunks hold no app view', { skip: existsSync(new URL('../.next/build-manifest.json', import.meta.url)) ? false : 'reads the production build: run `npm run build` first' }, () => {
+test('the guide and home chunks hold no app view', { skip: existsSync(new URL('../.next/build-manifest.json', import.meta.url)) ? false : 'reads the last production build in .next: run `npm run build` first' }, () => {
+  // It reads whatever build is in .next, from whichever branch made it: build this branch first, or it judges another one.
   // A guide or the home page shows its own content until the "#" names a view, so the views (here the people feed) and the
   // reading of screenshots (its star-sign words) come when one opens, not with the page. A page loads the chunks
   // build-manifest.json lists for it and those its prerendered HTML names: the language's shell is rendered on the server.

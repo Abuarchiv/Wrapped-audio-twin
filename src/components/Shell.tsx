@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, ApiError } from '../client/api.ts';
-import { attention } from '../client/cards.ts';
+import { attention, initialsOf } from '../client/cards.ts';
 import { hashStore, isHomeView } from '../client/hash-route.ts';
 import type { View } from '../client/hash-route.ts';
 import { viewTitle } from '../client/view-title.ts';
@@ -27,7 +27,6 @@ import { Peek } from './Peek.tsx';
 import { NowPill, Pulse } from './Pulse.tsx';
 import { Mark } from './Mark.tsx';
 import { Me } from './Me.tsx';
-import { initialsOf } from './Profile.tsx';
 import { ProfilePage } from './Profile.tsx';
 import { SavedStory } from './SavedStory.tsx';
 
@@ -110,27 +109,29 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
   }, [home, sessionKey, route]);
 
   // One's own mark opens the card. Away from the home, a dot on it says when something waits there: a twin to
-  // answer, a hello, or a message to read.
+  // answer, a hello, or a message to read. Only away from it does the header look itself, again whenever another view opens:
+  // on its tabs "my search" has read the card and hands over the initials (setOwnMark), and a second look would cost the
+  // server a second search.
   const away = Boolean(sessionKey) && !isHomeView(route.view);
   // A profile shows the tab bar, and the tabs carry the dots there: one's own mark does not say it a second time.
   const marked = away && route.view !== 'profile';
   const [waiting, setWaiting] = useState(0);
   const [markText, setMarkText] = useState('');
   useEffect(() => {
-    if (!sessionKey) return;
+    if (!sessionKey || !away) return;
     let live = true;
     const look = (): void => {
       if (document.visibilityState !== 'visible') return;
       api.me().then((data) => { if (live) { setWaiting(attention(data)); setMarkText(initialsOf(data.entry.alias, data.entry.self.artists)); } }, (err: unknown) => {
         // Away from "my search" nothing else asks: a card that is gone must not stay signed in behind the open page. Any other problem: no dot is the quiet default.
-        if (!live || !away || !(err instanceof ApiError && err.status === 401)) return;
+        if (!live || !(err instanceof ApiError && err.status === 401)) return;
         setWaiting(0);
         setMarkText('');
         session.refuse(sessionKey);
       });
     };
     look();
-    const timer = away ? setInterval(look, AWAY_MS) : undefined;
+    const timer = setInterval(look, AWAY_MS);
     document.addEventListener('visibilitychange', look);
     return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', look); };
   }, [sessionKey, away, route.view]);
@@ -161,7 +162,7 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
 
   const site = useMemo<Site>(() => ({ locale, t, sessionKey, pulse: pulse.data, pulseNew: pulse.fresh, pulseFailed: pulse.failed, refreshPulse }), [locale, t, sessionKey, pulse, refreshPulse]);
   const app = useMemo<App | null>(
-    () => (stage ? { ...site, stage, layout, mainRef, setStoryOpen, lastMail, setLastMail, newCardStep, setNewCardStep } : null),
+    () => (stage ? { ...site, stage, layout, mainRef, setStoryOpen, lastMail, setLastMail, newCardStep, setNewCardStep, setOwnMark: setMarkText } : null),
     [site, stage, layout, lastMail, newCardStep],
   );
 

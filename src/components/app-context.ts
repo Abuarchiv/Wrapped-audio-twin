@@ -35,6 +35,8 @@ export interface App extends Site {
   /** The step a new card is at. Kept here so a detour to the privacy policy returns to the same step. */
   newCardStep: number;
   setNewCardStep(step: number): void;
+  /** The initials on one's own mark in the header. "My search" reads the card anyway and hands them over, so the header does not ask again. */
+  setOwnMark(initials: string): void;
 }
 
 export const SiteContext = createContext<Site | null>(null);

@@ -266,6 +266,40 @@ test(`Store (${backend}): a patch sets only the fields it names, on the card as 
   } finally { await one.close(); await two.close(); }
 });
 
+test(`Store (${backend}): a card stored with a lone surrogate in its text can still be switched off and keeps its other fields`, async () => {
+  const store = await openStore(await driver());
+  try {
+    // Older cards may hold one: the name rules let it through until they made text well formed, and Postgres will not read such text as jsonb.
+    const id = `s-${Date.now()}`, now = Date.now();
+    await store.insert(id, `h-${id}`, { ...card('x'), alias: 'Ana \ud83d', visible: true, bio: 'hi' }, now);
+    await store.patch(id, { visible: false }, now + 1);
+    const fresh = await openStore(await driver());
+    try {
+      const c = (await fresh.sync()).entries.get(id);
+      assert.deepEqual([c?.alias, c?.visible, c?.bio, c?.claim.country], ['Ana \ud83d', false, 'hi', 'ES']);
+    } finally { await fresh.close(); }
+  } finally { await store.close(); }
+});
+
+test(`Store (${backend}): a patch whose card is changed between its read and its write reads it again and keeps both changes`, async () => {
+  const d = await driver();
+  let between: (() => Promise<void>) | null = null;
+  const one = await openStore({ ...d, all: async (sql, params) => { const go = between; if (go && sql.startsWith('UPDATE entries SET data')) { between = null; await go(); } return d.all(sql, params) as never; } });
+  const two = await openStore(await driver());
+  try {
+    const id = `cas-${Date.now()}`, now = Date.now();
+    await one.insert(id, `h-${id}`, { ...card('C'), visible: true }, now);
+    await two.sync();
+    between = () => two.patch(id, { bio: 'from two' }, now + 1);
+    await one.patch(id, { visible: false }, now + 2);
+    const fresh = await openStore(await driver());
+    try {
+      const c = (await fresh.sync()).entries.get(id);
+      assert.deepEqual([c?.visible, c?.bio], [false, 'from two']);
+    } finally { await fresh.close(); }
+  } finally { await one.close(); await two.close(); }
+});
+
 test('Store: a change of the in-memory cards is always followed by moving the revision', async () => {
   // Reading the source is blunt, but a later write path that forgets `bump` would make a page keep a stale answer for good.
   const source = await readFile(new URL('../src/server/store.ts', import.meta.url), 'utf8');

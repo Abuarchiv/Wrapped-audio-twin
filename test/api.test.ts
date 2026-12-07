@@ -144,6 +144,18 @@ test('API: switching off while a form save is in flight ends with visible === fa
   }
 });
 
+test('API: a name with half an emoji is stored well formed, and its card can be switched off', async () => {
+  const s = await startApi();
+  try {
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, alias: 'Ana \ud83d', visible: true })).json;
+    assert.equal((await s.call('PUT', '/api/me/visible', { on: false }, token)).code, 200);
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.deepEqual([me.entry.alias, me.entry.visible], ['Ana \ufffd', false]);
+  } finally {
+    await s.close();
+  }
+});
+
 /** Two API instances over one SQLite file, as two server instances over one database, with a spy on each one's purge. */
 async function twoInstances() {
   const file = path.join(mkdtempSync(path.join(tmpdir(), 'wat-purge-')), 'p.db');
@@ -2080,7 +2092,7 @@ test('Saving: once the card is stored, nothing that fails afterwards takes the k
   const inner = await sqliteDriver(':memory:');
   // Fails the n-th read of a mail row after the card was written, as a dropped connection or a pool timeout would.
   let stored = false, reads = 0, failAt = 0;
-  const store = await openStore({ dialect: inner.dialect, all: async (sql, params) => {
+  const store = await openStore({ all: async (sql, params) => {
     if (sql.startsWith('INSERT INTO entries')) stored = true;
     if (stored && sql.startsWith('SELECT * FROM mail') && ++reads === failAt) throw new Error('Connection terminated due to connection timeout');
     return inner.all(sql, params);
@@ -2117,7 +2129,7 @@ test('Saving: a save that broke before its answer is finished by the retry, with
   const inner = await sqliteDriver(':memory:');
   let breakNext = false, broken = false;
   // The card is written, then moving the revision fails: the old code answered 500 and kept the card without a key.
-  const store = await openStore({ dialect: inner.dialect, all: async (sql, params) => {
+  const store = await openStore({ all: async (sql, params) => {
     if (breakNext && sql.startsWith("INSERT INTO meta VALUES ('rev'")) { breakNext = false; broken = true; throw new Error('Connection terminated unexpectedly'); }
     if (!broken && sql.startsWith('INSERT INTO entries')) breakNext = true;
     return inner.all(sql, params);
@@ -2182,7 +2194,7 @@ test('Saving: a retry that runs into the deletion of its card does not bring the
   const inner = await sqliteDriver(':memory:');
   let deleteNow: (() => Promise<void>) | null = null;
   // The retry has found the card and is about to make sure it is stored, when its owner deletes it.
-  const store = await openStore({ dialect: inner.dialect, all: async (sql, params) => {
+  const store = await openStore({ all: async (sql, params) => {
     if (deleteNow && sql.startsWith('INSERT INTO entries SELECT')) { const go = deleteNow; deleteNow = null; await go(); }
     return inner.all(sql, params);
   }, close: () => inner.close() });
@@ -2288,7 +2300,7 @@ test('Email: two simultaneous yeses on two instances send at least one "open" ma
   const met = new Promise<void>((resolve) => { both = resolve; });
   const gated = async (): Promise<Driver> => {
     const inner = await sqliteDriver(file);
-    return { dialect: inner.dialect, all: async (sql, params) => { if (gating && sql.startsWith('INSERT INTO verdicts')) { if (++arrived === 2) both(); await met; } return inner.all(sql, params) as never; }, close: () => inner.close() };
+    return { all: async (sql, params) => { if (gating && sql.startsWith('INSERT INTO verdicts')) { if (++arrived === 2) both(); await met; } return inner.all(sql, params) as never; }, close: () => inner.close() };
   };
   const sent: Mail[] = [];
   const stores = [await openStore(await gated()), await openStore(await gated())];

@@ -65,6 +65,12 @@ const SAVES_PER_HOUR = 10;
  * Adding to an empty place takes no change of a fact that is there, so this budget cannot be used to probe one value after another.
  */
 const FILLS_PER_HOUR = 30;
+/**
+ * Which fields of a card the edit form writes (`PUT /api/me`). The others have switches of their own, and the form only
+ * carries them as it loaded them, so writing them would undo a switch flipped in another tab or while the save waits.
+ * Every field of a card is named here, so a field added to cards is a type error until it is put on one side.
+ */
+const FORM_OWNS = { alias: true, contact: true, email: true, lang: true, self: true, claim: true, visible: false, bio: false, advance: false, listedOnce: false } satisfies Record<keyof Entry, boolean>;
 /** Looks at "what is new" per card and hour: the page asks once when it opens. */
 const NEWS_PER_HOUR = 60;
 /** The artist list is fetched once per visit to the form and cached by the CDN; this only stops a script that asks over and over. */
@@ -739,13 +745,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return reply(200, newsSince(db.entries.values(), db.created, u, Math.max(now - RETENTION_DAYS * DAY_MS, Math.min(since, now)), now, newsJitter(salt, u.claim.country ?? '', now)));
     }
     if (route === 'PUT /api/me') {
-      // Whether the card is listed, its bio and the yes in advance have switches of their own (/visible, /bio, /advance),
-      // and the form neither writes nor sends them back: it only carries what it loaded earlier, so an edit tab that stayed
-      // open, or a switch flipped while this save waits below, would otherwise be undone. The bio it sends back is not
-      // judged either: one stored before a stricter filter would otherwise block every edit.
-      const { alias, contact, email, lang, self, claim } = normalizeEntry(isRecord(req.body) ? { ...req.body, bio: null } : req.body);
-      // Typed as every field of a card but those four, so that a field added to cards later has to be decided on here.
-      const fields: Omit<Entry, 'visible' | 'bio' | 'advance' | 'listedOnce'> = { alias, contact, email, lang, self, claim };
+      // Only what the form owns is written (see FORM_OWNS). The bio it sends back is not judged either: one stored before a
+      // stricter filter would otherwise block every edit.
+      const card = normalizeEntry(isRecord(req.body) ? { ...req.body, bio: null } : req.body);
+      const fields: Partial<Entry> = Object.fromEntries(Object.entries(card).filter(([k]) => FORM_OWNS[k as keyof Entry]));
       const [key, max] = onlyFills(u, fields) ? [`fill:${u.id}`, FILLS_PER_HOUR] as const : [`put:${u.id}`, SAVES_PER_HOUR] as const;
       if (!(await store.allow(key, max, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.

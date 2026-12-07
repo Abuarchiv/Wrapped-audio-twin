@@ -62,6 +62,7 @@ test(`Store (${backend}): two instances see each other's changes`, async () => {
     assert.equal(kept.at(-1)?.body, 'n204');
     assert.deepEqual((await one.inbox(other)).unread, { [pair]: 200 }, 'the older ones are gone from storage, not just hidden');
     assert.equal((await one.inbox(other)).last.get(pair)?.body, 'n204');
+    assert.deepEqual((await two.inbox(id)).unread, {}, 'a person\'s own messages never count as unread for them');
 
     await two.remove(id);
     assert.equal((await one.messages(pair)).length, 0, 'messages disappear with either card');

@@ -304,7 +304,7 @@ flowchart LR
 
 ### Limits against misuse
 
-New cards are free, so limits sit on what a card can reach as well as on who is asking. Counted in the `hits` table
+New cards are free, so limits sit on what a card can reach as well as on who is asking. Counted in the `limits` table
 across instances; connections count by IPv4 address or IPv6 /64.
 
 | What | Limit |

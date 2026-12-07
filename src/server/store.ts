@@ -32,15 +32,14 @@ const DDL = [
   'CREATE TABLE IF NOT EXISTS advances (pair TEXT NOT NULL, person TEXT NOT NULL, PRIMARY KEY (pair, person))',
   // Notifications: address, code for confirming and unsubscribing, ok = confirmed, told = events already reported.
   "CREATE TABLE IF NOT EXISTS mail (id TEXT PRIMARY KEY, email TEXT NOT NULL, code TEXT UNIQUE NOT NULL, ok INTEGER NOT NULL DEFAULT 0, asked BIGINT NOT NULL, told TEXT NOT NULL DEFAULT '')",
-  // Rate limits before `limits`. Nothing writes here any more; rows are still deleted after a day, as promised.
+  // Rate limits before `limits`. Nothing has written here since `limits` came, and the rows were deleted a day after they
+  // were written. The table stays because the schema only ever grows: an old instance still running during a deploy deletes from it.
   'CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at BIGINT NOT NULL)',
   // Rate limits: one counter per key, so that counting and refusing are a single statement (see allow()).
   'CREATE TABLE IF NOT EXISTS limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, since BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS limits_since ON limits (since)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS entries_updated ON entries (updated)',
-  // allow() still deletes old hits (at most once a minute): without this index that is a full scan.
-  'CREATE INDEX IF NOT EXISTS hits_k_at ON hits (k, at)',
   // People like you: who said hi to (1) or hid (0) whom. Read per request, not part of the snapshot.
   'CREATE TABLE IF NOT EXISTS hellos (pair TEXT NOT NULL, person TEXT NOT NULL, state INTEGER NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
   // Profile photos as data URLs: outside the card and the snapshot, read only for the people who may see them.
@@ -245,7 +244,7 @@ export interface Store {
   flag(pair: string, reporter: string, reason: PhotoReason, now: number): Promise<void>;
   /** Every flag on a pair this person is part of. */
   flags(person: string): Promise<{ pair: string; reporter: string; reason: string }[]>;
-  /** A rate limit that holds across instances and for requests that arrive together: at most `max` hits per key in a window of at most a day. */
+  /** A rate limit that holds across instances and for requests that arrive together: at most `max` requests per key in a window of at most a day. */
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
   allowCandidateAnswer(person: string, max: number, windowMs: number, now: number): Promise<boolean>;
@@ -576,11 +575,10 @@ export async function openStore(db: Driver): Promise<Store> {
     flags: async (person) => (await db.all<{ pair: string; reporter: string; reason: string }>('SELECT pair, reporter, reason FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]))
       .map(({ pair, reporter, reason }) => ({ pair, reporter, reason })),
     async allow(key, max, windowMs, now) {
-      // Expired counters and the old hit rows go after a day, so no address hash is kept longer than that.
+      // Expired counters go after a day, so no address hash is kept longer than that.
       if (now - pruned > PRUNE_MS) {
         pruned = now;
         await db.all('DELETE FROM limits WHERE since < ?', [now - DAY_MS]);
-        await db.all('DELETE FROM hits WHERE at < ?', [now - DAY_MS]);
       }
       // One statement does the counting and the refusing, because several requests (and instances) ask at once and a
       // count that is read first and written later lets them all through. The row is locked while it is updated, so each

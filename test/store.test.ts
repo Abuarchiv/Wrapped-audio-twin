@@ -309,6 +309,16 @@ test('Store: a change of the in-memory cards is always followed by moving the re
   for (const { text, i } of writes) assert.match(lines[i + 1] ?? '', /await bump\(/, `after "${text.trim()}" (line ${i + 1}) comes bump()`);
 });
 
+test('Store: every INSERT in store.ts names its columns', async () => {
+  // Old and new instances run side by side during a deploy. An INSERT that fills a table by position breaks on SQLite once
+  // the table has one more column, and on Postgres silently writes the default into it; one that names its columns does neither.
+  const source = await readFile(new URL('../src/server/store.ts', import.meta.url), 'utf8');
+  const inserts = [...source.matchAll(/INSERT INTO\s+(\w+)\s*(\S)/g)].map((m) => ({ table: m[1], next: m[2], line: source.slice(0, m.index).split('\n').length }));
+  assert.ok(inserts.length >= 10, 'the inserts were found');
+  const positional = inserts.filter(({ next }) => next !== '(').map(({ table, line }) => `${table} (line ${line})`);
+  assert.deepEqual(positional, [], 'every INSERT INTO <table> is followed by its list of columns');
+});
+
 test(`Store (${backend}): a yes in advance carries its mark to other instances, a yes by hand replaces it`, async () => {
   const one = await openStore(await driver()), two = await openStore(await driver());
   try {

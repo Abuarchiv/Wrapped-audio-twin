@@ -75,7 +75,8 @@ const DDL = [
   // `last` is when it was last tried, and moves on its own after a note that could not be sent. Goes with the address and the card.
   'CREATE TABLE IF NOT EXISTS weekly (id TEXT PRIMARY KEY, last BIGINT NOT NULL, since BIGINT NOT NULL)',
   // A person's pairs: by either half (see FIRST). On Postgres a new index blocks writes to its table while it is built,
-  // which at a few thousand rows is a few milliseconds, once.
+  // which at a few thousand rows is a few milliseconds; on every later cold start `IF NOT EXISTS` still takes a short
+  // ShareLock on the table until this block commits, as the other indexes here already do.
   ...PAIR_TABLES.flatMap((t) => [`CREATE INDEX IF NOT EXISTS ${t}_a ON ${t} (${FIRST})`, `CREATE INDEX IF NOT EXISTS ${t}_b ON ${t} (${SECOND})`]),
   // What another instance changed is read by `verdicts.at` (see `pull`).
   'CREATE INDEX IF NOT EXISTS verdicts_at ON verdicts (at)',

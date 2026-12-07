@@ -32,15 +32,14 @@ const DDL = [
   'CREATE TABLE IF NOT EXISTS advances (pair TEXT NOT NULL, person TEXT NOT NULL, PRIMARY KEY (pair, person))',
   // Notifications: address, code for confirming and unsubscribing, ok = confirmed, told = events already reported.
   "CREATE TABLE IF NOT EXISTS mail (id TEXT PRIMARY KEY, email TEXT NOT NULL, code TEXT UNIQUE NOT NULL, ok INTEGER NOT NULL DEFAULT 0, asked BIGINT NOT NULL, told TEXT NOT NULL DEFAULT '')",
-  // Rate limits before `limits`. Nothing writes here any more; rows are still deleted after a day, as promised.
+  // Rate limits before `limits`. Nothing has written here since `limits` came, and the rows were deleted a day after they
+  // were written. The table stays because the schema only ever grows: an old instance still running during a deploy deletes from it.
   'CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, at BIGINT NOT NULL)',
   // Rate limits: one counter per key, so that counting and refusing are a single statement (see allow()).
   'CREATE TABLE IF NOT EXISTS limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, since BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS limits_since ON limits (since)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v BIGINT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS entries_updated ON entries (updated)',
-  // allow() still deletes old hits (at most once a minute): without this index that is a full scan.
-  'CREATE INDEX IF NOT EXISTS hits_k_at ON hits (k, at)',
   // People like you: who said hi to (1) or hid (0) whom. Read per request, not part of the snapshot.
   'CREATE TABLE IF NOT EXISTS hellos (pair TEXT NOT NULL, person TEXT NOT NULL, state INTEGER NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (pair, person))',
   // Profile photos as data URLs: outside the card and the snapshot, read only for the people who may see them.
@@ -245,7 +244,7 @@ export interface Store {
   flag(pair: string, reporter: string, reason: PhotoReason, now: number): Promise<void>;
   /** Every flag on a pair this person is part of. */
   flags(person: string): Promise<{ pair: string; reporter: string; reason: string }[]>;
-  /** A rate limit that holds across instances and for requests that arrive together: at most `max` hits per key in a window of at most a day. */
+  /** A rate limit that holds across instances and for requests that arrive together: at most `max` requests per key in a window of at most a day. */
   allow(key: string, max: number, windowMs: number, now: number): Promise<boolean>;
   /** Reserves one of a person's answer slots, including when multiple instances answer at once. */
   allowCandidateAnswer(person: string, max: number, windowMs: number, now: number): Promise<boolean>;
@@ -390,7 +389,7 @@ export async function openStore(db: Driver): Promise<Store> {
   // After every write: bump the counter. If it is exactly one above our own, nobody wrote in between.
   // `matching`: the change reaches the twin search (see `Snapshot.match`).
   async function bump(matching: boolean): Promise<void> {
-    const v = (await db.all<{ v: number }>("INSERT INTO meta VALUES ('rev', 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1 RETURNING v"))[0]?.v ?? -1;
+    const v = (await db.all<{ v: number }>("INSERT INTO meta (k, v) VALUES ('rev', 1) ON CONFLICT(k) DO UPDATE SET v = meta.v + 1 RETURNING v"))[0]?.v ?? -1;
     cache.rev = v === cache.rev + 1 ? v : -1;
     cache.gen++;
     if (matching) cache.match++;
@@ -425,9 +424,9 @@ export async function openStore(db: Driver): Promise<Store> {
     async insert(id, tokenHash, entry, now, rid) {
       const values = [id, tokenHash, JSON.stringify(entry), now, now];
       const written = rid === undefined
-        ? await db.all('INSERT INTO entries VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', values)
+        ? await db.all('INSERT INTO entries (id, token_hash, data, created, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', values)
         // Only while the request id still holds the card: a retry that runs into a deletion must not bring the card back.
-        : await db.all("INSERT INTO entries SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE EXISTS (SELECT 1 FROM saves WHERE rid = ? AND id = ? AND sealed <> '') ON CONFLICT DO NOTHING RETURNING id", [...values, rid, id]);
+        : await db.all("INSERT INTO entries (id, token_hash, data, created, updated) SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE EXISTS (SELECT 1 FROM saves WHERE rid = ? AND id = ? AND sealed <> '') ON CONFLICT DO NOTHING RETURNING id", [...values, rid, id]);
       if (written.length === 0) {
         // A save sent again. The one it repeats may have broken right after its INSERT, before the revision moved: move it
         // now, and read anew, so that this instance and every other one load the card that is there.
@@ -447,7 +446,7 @@ export async function openStore(db: Driver): Promise<Store> {
         // One statement takes the id, or leaves it to the save that holds it: requests that arrive together cannot both win.
         // A hold older than `since` is over and is taken like a free id.
         const taken = await db.all(
-          'INSERT INTO saves VALUES (?, ?, ?, ?, ?) ON CONFLICT(rid) DO UPDATE SET id = excluded.id, sealed = excluded.sealed, digest = excluded.digest, at = excluded.at WHERE saves.at < ? RETURNING rid',
+          'INSERT INTO saves (rid, id, sealed, digest, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(rid) DO UPDATE SET id = excluded.id, sealed = excluded.sealed, digest = excluded.digest, at = excluded.at WHERE saves.at < ? RETURNING rid',
           [rid, row.id, row.sealed, row.digest, now, since],
         );
         if (taken.length) return null;
@@ -539,15 +538,15 @@ export async function openStore(db: Driver): Promise<Store> {
       if (early) {
         // The mark goes first, and only while there is no answer, so that a verdict is never read without its mark (see the
         // read above); then the verdict, which yields to an answer written in between.
-        await db.all(`INSERT INTO advances SELECT CAST(? AS TEXT), CAST(? AS TEXT) WHERE NOT EXISTS (SELECT 1 FROM verdicts WHERE pair = ? AND person = ?) AND ${BOTH} ON CONFLICT(pair, person) DO NOTHING`, [pair, person, pair, person, ...halves(pair)]);
-        const written = await db.all(`INSERT INTO verdicts ${VERDICT} WHERE ${BOTH} ON CONFLICT(pair, person) DO NOTHING RETURNING pair`, [pair, person, confirm, share, now, ...halves(pair)]);
+        await db.all(`INSERT INTO advances (pair, person) SELECT CAST(? AS TEXT), CAST(? AS TEXT) WHERE NOT EXISTS (SELECT 1 FROM verdicts WHERE pair = ? AND person = ?) AND ${BOTH} ON CONFLICT(pair, person) DO NOTHING`, [pair, person, pair, person, ...halves(pair)]);
+        const written = await db.all(`INSERT INTO verdicts (pair, person, confirm, share, at) ${VERDICT} WHERE ${BOTH} ON CONFLICT(pair, person) DO NOTHING RETURNING pair`, [pair, person, confirm, share, now, ...halves(pair)]);
         if (written.length === 0) return false;
         change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share, early: true }); });
         await bump(true);
         return true;
       }
       await db.all('DELETE FROM advances WHERE pair = ? AND person = ?', [pair, person]);
-      const written = await db.all(`INSERT INTO verdicts ${VERDICT} WHERE ${BOTH} ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at RETURNING pair`, [pair, person, confirm, share, now, ...halves(pair)]);
+      const written = await db.all(`INSERT INTO verdicts (pair, person, confirm, share, at) ${VERDICT} WHERE ${BOTH} ON CONFLICT(pair, person) DO UPDATE SET confirm = excluded.confirm, share = excluded.share, at = excluded.at RETURNING pair`, [pair, person, confirm, share, now, ...halves(pair)]);
       if (written.length === 0) return false;
       change((into) => { into.verdicts.set(`${pair}|${person}`, { confirm, share }); });
       await bump(true);
@@ -558,9 +557,9 @@ export async function openStore(db: Driver): Promise<Store> {
       return new Map(rows.map((r) => [`${r.pair}|${r.person}`, Number(r.state) as HelloState]));
     },
     setHello: async (pair, person, state, now) =>
-      (await db.all(`INSERT INTO hellos SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS INTEGER), CAST(? AS BIGINT) WHERE ${BOTH} ON CONFLICT(pair, person) DO UPDATE SET state = excluded.state, at = excluded.at RETURNING pair`, [pair, person, state, now, ...halves(pair)])).length > 0,
+      (await db.all(`INSERT INTO hellos (pair, person, state, at) SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS INTEGER), CAST(? AS BIGINT) WHERE ${BOTH} ON CONFLICT(pair, person) DO UPDATE SET state = excluded.state, at = excluded.at RETURNING pair`, [pair, person, state, now, ...halves(pair)])).length > 0,
     async setPhoto(id, thumb, full, now) {
-      await db.all('INSERT INTO photos VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET thumb = excluded.thumb, "full" = excluded."full", at = excluded.at', [id, thumb, full, now]);
+      await db.all('INSERT INTO photos (id, thumb, "full", at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET thumb = excluded.thumb, "full" = excluded."full", at = excluded.at', [id, thumb, full, now]);
     },
     async delPhoto(id) { await db.all('DELETE FROM photos WHERE id = ?', [id]); },
     async photo(id) {
@@ -572,15 +571,14 @@ export async function openStore(db: Driver): Promise<Store> {
       const rows = await db.all<{ id: string; thumb: string }>(`SELECT id, thumb FROM photos p WHERE id IN (${ids.map(() => '?').join(', ')}) AND ${REPORTS} < ${PHOTO_REPORTS}`, ids);
       return new Map(rows.map((r) => [r.id, r.thumb]));
     },
-    async flag(pair, reporter, reason, now) { await db.all(`INSERT INTO flags SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT) WHERE ${BOTH}`, [pair, reporter, reason, now, ...halves(pair)]); },
+    async flag(pair, reporter, reason, now) { await db.all(`INSERT INTO flags (pair, reporter, reason, at) SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT) WHERE ${BOTH}`, [pair, reporter, reason, now, ...halves(pair)]); },
     flags: async (person) => (await db.all<{ pair: string; reporter: string; reason: string }>('SELECT pair, reporter, reason FROM flags WHERE pair LIKE ? OR pair LIKE ?', [`${person}:%`, `%:${person}`]))
       .map(({ pair, reporter, reason }) => ({ pair, reporter, reason })),
     async allow(key, max, windowMs, now) {
-      // Expired counters and the old hit rows go after a day, so no address hash is kept longer than that.
+      // Expired counters go after a day, so no address hash is kept longer than that.
       if (now - pruned > PRUNE_MS) {
         pruned = now;
         await db.all('DELETE FROM limits WHERE since < ?', [now - DAY_MS]);
-        await db.all('DELETE FROM hits WHERE at < ?', [now - DAY_MS]);
       }
       // One statement does the counting and the refusing, because several requests (and instances) ask at once and a
       // count that is read first and written later lets them all through. The row is locked while it is updated, so each
@@ -634,7 +632,7 @@ export async function openStore(db: Driver): Promise<Store> {
     messages: async (pair) => (await db.all<MessageRow & Row>('SELECT * FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?', [pair, CHAT_KEEP])).reverse(),
     async addMessage(m) {
       // Only while both cards exist: a message sent while the twin deletes their card must not stay behind them.
-      await db.all(`INSERT INTO messages SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE ${BOTH}`, [m.id, m.pair, m.sender, m.body, m.at, m.seen, ...halves(m.pair)]);
+      await db.all(`INSERT INTO messages (id, pair, sender, body, at, seen) SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS BIGINT), CAST(? AS BIGINT) WHERE ${BOTH}`, [m.id, m.pair, m.sender, m.body, m.at, m.seen, ...halves(m.pair)]);
       // Only the newest messages of a chat are kept, in storage as well as on screen.
       await db.all('DELETE FROM messages WHERE pair = ? AND id NOT IN (SELECT id FROM messages WHERE pair = ? ORDER BY at DESC, id DESC LIMIT ?)', [m.pair, m.pair, CHAT_KEEP]);
     },
@@ -650,7 +648,7 @@ export async function openStore(db: Driver): Promise<Store> {
       return new Map(rows.map((r) => [r.pair, { id: r.id, pair: r.pair, sender: r.sender, body: r.body, at: Number(r.at), seen: r.seen == null ? null : Number(r.seen) }]));
     },
     async dropMessages(pair) { await db.all('DELETE FROM messages WHERE pair = ?', [pair]); },
-    async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },
+    async report(pair, reporter, copy, now) { await db.all('INSERT INTO reports (pair, reporter, at, copy) VALUES (?, ?, ?, ?)', [pair, reporter, now, copy]); },
     async weekly(id) {
       const row = (await db.all<{ last: number }>('SELECT last FROM weekly WHERE id = ?', [id]))[0];
       return row ? Number(row.last) : null;
@@ -670,7 +668,7 @@ export async function openStore(db: Driver): Promise<Store> {
       // it is set again once the mail has gone out (markAsked).
       const same = 'mail.email = excluded.email';
       const rows = await db.all<MailRow & Row>(
-        `INSERT INTO mail SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), 0, 0, '' WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?)
+        `INSERT INTO mail (id, email, code, ok, asked, told) SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), 0, 0, '' WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?)
          ON CONFLICT(id) DO UPDATE SET code = CASE WHEN ${same} THEN mail.code ELSE excluded.code END, ok = CASE WHEN ${same} THEN mail.ok ELSE 0 END,
          told = CASE WHEN ${same} THEN mail.told ELSE '' END, asked = 0, email = excluded.email
          RETURNING *`,

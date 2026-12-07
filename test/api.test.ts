@@ -2130,7 +2130,7 @@ test('Saving: a save that broke before its answer is finished by the retry, with
   let breakNext = false, broken = false;
   // The card is written, then moving the revision fails: the old code answered 500 and kept the card without a key.
   const store = await openStore({ all: async (sql, params) => {
-    if (breakNext && sql.startsWith("INSERT INTO meta VALUES ('rev'")) { breakNext = false; broken = true; throw new Error('Connection terminated unexpectedly'); }
+    if (breakNext && sql.startsWith("INSERT INTO meta (k, v) VALUES ('rev'")) { breakNext = false; broken = true; throw new Error('Connection terminated unexpectedly'); }
     if (!broken && sql.startsWith('INSERT INTO entries')) breakNext = true;
     return inner.all(sql, params);
   }, close: () => inner.close() });
@@ -2195,7 +2195,7 @@ test('Saving: a retry that runs into the deletion of its card does not bring the
   let deleteNow: (() => Promise<void>) | null = null;
   // The retry has found the card and is about to make sure it is stored, when its owner deletes it.
   const store = await openStore({ all: async (sql, params) => {
-    if (deleteNow && sql.startsWith('INSERT INTO entries SELECT')) { const go = deleteNow; deleteNow = null; await go(); }
+    if (deleteNow && /^INSERT INTO entries \([^)]*\) SELECT/.test(sql)) { const go = deleteNow; deleteNow = null; await go(); }
     return inner.all(sql, params);
   }, close: () => inner.close() });
   const api = createApi({ store, send: Object.assign(async () => {}, { ready: true }), publicUrl: 'http://localhost' });

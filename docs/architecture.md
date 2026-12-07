@@ -194,6 +194,16 @@ flowchart LR
 - **App views live behind the `#`.** The form, “my search” and the legal texts are views of the page you are on
   (`#/add`, `#/me`, `#/compare`, `#/privacy`, …), so the server never learns which one is open. The German names
   the site started with (`#/eintragen`, `#/ich`, …) keep working, because emails with those links are out there.
+  Each view is fetched when it opens (`dynamic(…, { ssr: false })` in `Shell.tsx`), and so is the code that reads
+  screenshots: a guide or the home page loads none of it before its first picture. `test/content.test.ts` checks the
+  chunks of the last build for it. Until a view has rendered, the waiting mark of `public/route.js` stands in for it
+  (`src/components/lazy-view.tsx`), so no empty page shows and the footer does not jump. Vercel's Skew Protection is off
+  (a Pro feature; this project is on Hobby), so after every deploy the files of the old build are gone: a page opened
+  before it gets a 404 for any view it has not fetched yet. That view then loads the page once more on the same address
+  (once, until a view has rendered again; `sessionStorage` keeps the count), and offline or when that did not help it says
+  that the site cannot be reached, with a button to try again. The form, the way in from every page, is fetched once the
+  page is idle (each of its files stays under Lighthouse's limit for unused code), so it opens at once and the service
+  worker keeps it for offline use.
 - **Typing is one screen.** The typed way asks for the twin's place and the two artists of the connection card, which is
   all a card needs to be found; the six-step form stays for changing a card. What else makes a match surer (own country
   and age, the twin's age and join date, ...) is asked after saving, one piece at a time, and each answer is one

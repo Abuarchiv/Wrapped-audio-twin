@@ -93,3 +93,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # Builds the site the way production does and drives it in a real browser.
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}
+      # The job above has no build, so the test of what a page loads first is skipped there; this run reads the build just made.
+      - if: matrix.shard == '1/4'
+        run: node --test --test-name-pattern="hold no app view" test/content.test.ts

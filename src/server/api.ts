@@ -2,7 +2,7 @@
 // src/pages/api/[...route].ts and the tests are thin adapters around `createApi`.
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PEOPLE_FILTERS, SIGNS } from '../domain/types.ts';
-import type { AdvanceResponse, CandidateResponse, ChatSummary, CreateEntryResponse, EmailResponse, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Sign, Stand, Status, StoredEntry, VisibleResponse, WeeklyResponse } from '../domain/types.ts';
+import type { AdvanceResponse, CandidateResponse, ChatSummary, CreateEntryResponse, EmailResponse, Entry, ErrorCode, ErrorResponse, MailState, MessagesResponse, PeekResponse, PeopleQuery, PeopleResponse, Person, PulseCell, Sign, Stand, Status, StoredEntry, VisibleResponse, WeeklyResponse } from '../domain/types.ts';
 import { checkMessage } from '../domain/chat.ts';
 import { MIN_PLACE } from '../domain/stand.ts';
 import { OPERATOR } from '../content/legal.ts';
@@ -65,6 +65,12 @@ const SAVES_PER_HOUR = 10;
  * Adding to an empty place takes no change of a fact that is there, so this budget cannot be used to probe one value after another.
  */
 const FILLS_PER_HOUR = 30;
+/**
+ * Which fields of a card the edit form writes (`PUT /api/me`). The others have switches of their own, and the form only
+ * carries them as it loaded them, so writing them would undo a switch flipped in another tab or while the save waits.
+ * Every field of a card is named here, so a field added to cards is a type error until it is put on one side.
+ */
+const FORM_OWNS = { alias: true, contact: true, email: true, lang: true, self: true, claim: true, visible: false, bio: false, advance: false, listedOnce: false } satisfies Record<keyof Entry, boolean>;
 /** Looks at "what is new" per card and hour: the page asks once when it opens. */
 const NEWS_PER_HOUR = 60;
 /** The artist list is fetched once per visit to the form and cached by the CDN; this only stops a script that asks over and over. */
@@ -675,7 +681,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
         const stopped = await store.stopMail(row.code);
         if (stopped) await store.delWeekly(row.id);
         const u = db.entries.get(row.id);
-        if (u && stopped) { const { id, ...own } = u; await store.update(id, { ...own, email: null }, Date.now()); }
+        if (u && stopped) await store.patch(u.id, { email: null }, Date.now());
         return reply(200, { state: 'stopped' });
       }
       // Only the row that has this code, and never brought back: unsubscribed or deleted meanwhile, the link is gone.
@@ -739,15 +745,15 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       return reply(200, newsSince(db.entries.values(), db.created, u, Math.max(now - RETENTION_DAYS * DAY_MS, Math.min(since, now)), now, newsJitter(salt, u.claim.country ?? '', now)));
     }
     if (route === 'PUT /api/me') {
-      // Whether the card is listed and its bio have switches of their own (/visible, /bio). The form only carries what it
-      // loaded earlier, so an edit tab that stayed open would list again someone who switched it off in the meantime.
-      // The bio it sends back is not judged either: one stored before a stricter filter would otherwise block every edit.
-      const entry = { ...normalizeEntry(isRecord(req.body) ? { ...req.body, bio: null } : req.body), visible: u.visible, bio: u.bio, advance: u.advance, listedOnce: u.listedOnce };
-      const [key, max] = onlyFills(u, entry) ? [`fill:${u.id}`, FILLS_PER_HOUR] as const : [`put:${u.id}`, SAVES_PER_HOUR] as const;
+      // Only what the form owns is written (see FORM_OWNS). The bio it sends back is not judged either: one stored before a
+      // stricter filter would otherwise block every edit.
+      const card = normalizeEntry(isRecord(req.body) ? { ...req.body, bio: null } : req.body);
+      const fields: Partial<Entry> = Object.fromEntries(Object.entries(card).filter(([k]) => FORM_OWNS[k as keyof Entry]));
+      const [key, max] = onlyFills(u, fields) ? [`fill:${u.id}`, FILLS_PER_HOUR] as const : [`put:${u.id}`, SAVES_PER_HOUR] as const;
       if (!(await store.allow(key, max, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
       // Being open to contact no longer needs a contact detail (the chat is enough); an empty one is simply never shown.
-      await store.update(u.id, entry, Date.now());
-      const fresh: StoredEntry = { ...entry, id: u.id }, mail = await syncMail(fresh);
+      await store.patch(u.id, fields, Date.now());
+      const fresh: StoredEntry = { ...u, ...fields }, mail = await syncMail(fresh);
       await tellLinks(fresh);
       return reply(200, { ok: true, mail });
     }
@@ -758,10 +764,9 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
     // "Tell me when my twin shows up": adds, changes or removes only the notification address. The card stays as it is.
     if (route === 'PUT /api/me/email') {
       if (!send.ready) return error(409, 'unavailable', 'Email notifications are not available right now.');
-      const { id, ...own } = u;
-      const fresh = { ...own, email: normalizeEmail(isRecord(req.body) ? req.body.email : undefined) };
-      await store.update(id, fresh, Date.now());
-      const mail = await syncMail({ ...fresh, id }, isRecord(req.body) && req.body.again === true);
+      const { id } = u, fresh = { ...u, email: normalizeEmail(isRecord(req.body) ? req.body.email : undefined) };
+      await store.patch(id, { email: fresh.email }, Date.now());
+      const mail = await syncMail(fresh, isRecord(req.body) && req.body.again === true);
       // Asked for together with the address, after the address was settled: a new address has lost its old yes by now.
       const weekly = isRecord(req.body) ? req.body.weekly : undefined;
       if (weekly === true && fresh.email) await store.startWeekly(id, now);
@@ -886,8 +891,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const on = isRecord(req.body) ? req.body.on : undefined;
       if (typeof on !== 'boolean') return error(400, 'invalid', 'on expected');
       if (!(await store.allow(`own:${u.id}`, OWN_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
-      const { id, ...own } = u;
-      await store.update(id, { ...own, visible: on, ...(on ? { listedOnce: true } : {}) }, Date.now());
+      await store.patch(u.id, { visible: on, ...(on ? { listedOnce: true } : {}) }, Date.now());
       return reply(200, { visible: on } satisfies VisibleResponse);
     }
     // "Say yes for me": on or off. Turning it on also covers the pairs that wait right now; turning it off takes back nothing.
@@ -895,10 +899,10 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const on = isRecord(req.body) ? req.body.on : undefined;
       if (typeof on !== 'boolean') return error(400, 'invalid', 'on expected');
       if (!(await store.allow(`own:${u.id}`, OWN_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
-      const { id, ...own } = u;
-      await store.update(id, { ...own, advance: on }, Date.now());
+      const { id } = u;
+      await store.patch(id, { advance: on }, Date.now());
       if (on) {
-        const said = await sayYesInAdvance({ ...own, advance: on, id });
+        const said = await sayYesInAdvance({ ...u, advance: on });
         for (const pair of new Set(said.map((s) => s.pair))) {
           // As after a yes by hand: the other person hears it, once. If the other's yes was given by this switch too (a pair
           // that became clear without a card being saved), they hear it in the words that fit their yes.
@@ -913,8 +917,7 @@ export function createApi({ store, send, publicUrl, salt = '', cardsPerHour = CA
       const text = isRecord(req.body) ? req.body.bio : undefined;
       if (text !== null && typeof text !== 'string') return error(400, 'invalid', 'bio expected (text or null)');
       if (!(await store.allow(`own:${u.id}`, OWN_PER_HOUR, HOUR_MS, now))) return error(429, 'rate_limited', 'Too many changes. Try again in an hour.');
-      const { id, ...own } = u;
-      await store.update(id, { ...own, bio: plain(text, 160, 'Bio') }, Date.now());
+      await store.patch(u.id, { bio: plain(text, 160, 'Bio') }, Date.now());
       return reply(200, { ok: true });
     }
     // Say hi to someone in the list, or hide them for good (both ways). Two hellos open a private chat.

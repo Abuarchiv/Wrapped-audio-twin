@@ -89,8 +89,8 @@ test('API: a bio stored before the filter grew stricter does not block saving th
   const s = await startApi();
   try {
     const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, bio: 'night owl' })).json;
-    const { id, ...entry } = [...(await s.store.sync()).entries.values()][0]!;
-    await s.store.update(id, { ...entry, bio: 'call 0151/2345/67/89' }, Date.now()); // as an older filter let it in
+    const [id = ''] = (await s.store.sync()).entries.keys();
+    await s.store.patch(id, { bio: 'call 0151/2345/67/89' }, Date.now()); // as an older filter let it in
     // The edit form sends back the bio it loaded; the server keeps the stored one and judges only what the form edits.
     assert.equal((await s.call('PUT', '/api/me', { ...ANA, alias: 'Ana B', bio: 'call 0151/2345/67/89' }, token)).code, 200);
     const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
@@ -116,6 +116,41 @@ test('API: saving the card from an edit form that was opened earlier does not li
     assert.equal(me.entry.alias, 'Ana B', 'what the form edits is saved');
     assert.equal(me.entry.visible, false, 'switched off stays off');
     assert.equal(me.entry.bio, 'new bio');
+  } finally {
+    await s.close();
+  }
+});
+
+test('API: switching off while a form save is in flight ends with visible === false', async () => {
+  // The form save is held at its rate limit, after it has read the card and before it writes; the switch goes through then.
+  let reached = (): void => {}, release = (): void => {};
+  const atLimit = new Promise<void>((resolve) => { reached = resolve; }), go = new Promise<void>((resolve) => { release = resolve; });
+  const s = await startApi({ wrap: (inner) => ({ ...inner, allow: async (key, ...rest) => { if (key.startsWith('put:')) { reached(); await go; } return inner.allow(key, ...rest); } }) });
+  try {
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, visible: true, bio: 'old bio' })).json;
+    const save = s.call('PUT', '/api/me', { ...ANA, alias: 'Ana B', visible: true, bio: 'old bio' }, token);
+    await atLimit;
+    assert.equal((await s.call('PUT', '/api/me/visible', { on: false }, token)).code, 200);
+    assert.equal((await s.call('PUT', '/api/me/bio', { bio: 'new bio' }, token)).code, 200);
+    release();
+    assert.equal((await save).code, 200);
+    // Read from the database, not from what this instance remembers.
+    (await s.store.sync()).rev = -1;
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.deepEqual([me.entry.alias, me.entry.visible, me.entry.bio], ['Ana B', false, 'new bio']);
+  } finally {
+    release();
+    await s.close();
+  }
+});
+
+test('API: a name with half an emoji is stored well formed, and its card can be switched off', async () => {
+  const s = await startApi();
+  try {
+    const { token } = (await s.call<CreateEntryResponse>('POST', '/api/entries', { ...ANA, alias: 'Ana \ud83d', visible: true })).json;
+    assert.equal((await s.call('PUT', '/api/me/visible', { on: false }, token)).code, 200);
+    const me = (await s.call<MeResponse>('GET', '/api/me', undefined, token)).json;
+    assert.deepEqual([me.entry.alias, me.entry.visible], ['Ana \ufffd', false]);
   } finally {
     await s.close();
   }

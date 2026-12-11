@@ -13,7 +13,7 @@ export const nl: Messages = {
   language: 'Taal',
   guide: 'Hoe het werkt',
   guideNav: { 'what-is-audio-twin': 'Wat is Audio Twin?', 'audio-twin-match': 'Audio Twin-match', 'audio-twin-card-checklist': 'Checklist voor kaarten', 'audio-twin-not-showing': 'Twin niet zichtbaar?', 'contact-audio-twin': 'Contact met je twin', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Veelgestelde vragen', 'is-audio-twin-finder-safe': 'Is het veilig?', 'audio-twin-finders-compared': 'Sites vergeleken' },
-  metaTitle: 'Vind je Spotify-muziektweeling (Audio Twin 2026)',
+  metaTitle: 'WrappedAudioTwin: je Spotify-muziektweeling (Audio Twin)',
   metaDesc: 'Vind je muzikale tweeling: de persoon achter je Audio Twin in Spotify Wrapped 2026. Voeg je kaart toe. Een chat gaat alleen open als jullie het allebei willen.',
   noscript: 'Wrapped Audio Twin heeft JavaScript nodig om je kaart op te slaan en je twin te vinden.',
   mine: 'Mijn zoektocht',

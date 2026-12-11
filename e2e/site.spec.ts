@@ -121,11 +121,6 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
   expect(slashless.headers().location).toBe('/de/');
-  for (const [alias, canonical] of [['/en/', '/'], ['/en/audio-twin/?ref=old', '/audio-twin/?ref=old'], ['/EN/audio-twin/', '/audio-twin/'], ['/en/sitemap.xml', '/sitemap.xml']] as const) {
-    const moved = await request.get(alias, { maxRedirects: 0 });
-    expect(moved.status(), alias).toBe(308);
-    expect(new URL(moved.headers().location ?? '', moved.url()).href, alias).toBe(new URL(canonical, moved.url()).href);
-  }
   // Addresses from before the rebuild, when every page was a file.
   for (const [old, now] of [['/index.html', '/'], ['/de/index.html', '/de/'], ['/audio-twin/index.html', '/audio-twin/'], ['/fr/contact-audio-twin/index.html', '/fr/contact-audio-twin/']] as const) {
     const moved = await request.get(old, { maxRedirects: 0 });

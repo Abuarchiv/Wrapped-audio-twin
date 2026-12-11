@@ -11,10 +11,10 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
   es: {
     'contact-audio-twin': {
       link: 'Contactar con mi Audio Twin',
-      title: '¿Puedo contactar con mi Audio Twin de Spotify Wrapped?',
-      desc: 'Spotify Wrapped no revela el nombre ni el perfil de tu Audio Twin. Descubre qué muestra un enlace compartido, qué pistas guardar y cómo comprobar una posible coincidencia.',
+      title: 'Audio Twin de Spotify Wrapped: ¿puedo escribirle?',
+      desc: 'Spotify Wrapped mantiene anónimo a tu Audio Twin. Descubre qué revela un enlace compartido, qué tarjetas guardar y cuándo se abre un chat privado.',
       h1: '¿Puedo contactar con mi Audio Twin de Spotify Wrapped?',
-      lede: 'No desde la función de Spotify. Wrapped presenta a tu Audio Twin de forma anónima: no muestra su nombre, perfil ni un botón para escribirle. Solo podéis comparar las pistas fuera de Spotify si ambos decidís participar en una búsqueda.',
+      lede: 'No desde Spotify Wrapped. La historia de Audio Twin es anónima y no muestra su nombre, perfil ni un botón para escribirle. Podéis comparar las pistas fuera de Spotify si ambos decidís participar en una búsqueda.',
       sections: [
         ['Qué muestra Spotify y qué no', `<p>En su ${link(NEWSROOM, 'anuncio oficial de Audio Twin')}, Spotify explica que la historia es anónima y no comparte información que identifique a la otra persona. Tampoco ofrece una búsqueda por nombre de usuario ni un canal para contactar con ella desde Wrapped.</p>`],
         ['¿Un enlace de Wrapped revela quién es tu Audio Twin?', '<p><strong>No. El enlace comparte contenido de Wrapped; no abre el perfil de tu Audio Twin.</strong> Si solo tienes el enlace, vuelve a abrir tu historia de Audio Twin en la app móvil y guarda las tarjetas que todavía puedas ver. Si ya no aparece, usa únicamente capturas que hayas guardado.</p><p>No introduzcas tu contraseña de Spotify en un buscador no oficial. Este buscador usa las pistas que escribes o los campos que revisas después de analizar una captura: no necesita un enlace de Spotify.</p>'],
@@ -26,11 +26,11 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
     },
     'audio-twin-card-checklist': {
       link: 'Tarjetas y capturas de Audio Twin',
-      title: 'Spotify Audio Twin: qué tarjetas guardar como captura',
-      desc: 'Guía para guardar las tarjetas de perfil, conexión y canción regalada de Spotify Wrapped. Aprende qué detalles sirven y cómo empezar sin indicar una ciudad.',
-      h1: 'Qué capturas guardar de tus tarjetas de Spotify Audio Twin',
+      title: 'Spotify Wrapped Audio Twin: qué tarjetas guardar',
+      desc: 'Descubre qué tarjetas de Spotify Wrapped Audio Twin guardar como capturas: perfil, conexión y canción regalada, y qué dejar en blanco.',
+      h1: '¿Qué tarjetas de Spotify Audio Twin conviene guardar como capturas?',
       images: [...CARD_PATHS],
-      lede: 'Guarda la tarjeta de perfil, la que explica qué tenéis en común y la canción de la biblioteca de tu Audio Twin, si aparecen. Las ilustraciones son ejemplos ficticios, no capturas de Spotify ni datos de personas reales. No necesitas copiar todo tu Wrapped: empieza por las pistas que sí ves y deja en blanco lo que no sepas.',
+      lede: 'Guarda la tarjeta de perfil, la de conexión y la canción de la biblioteca de tu Audio Twin, si aparecen. Las ilustraciones son ejemplos ficticios, no capturas de Spotify ni datos reales. No hace falta copiar todo Wrapped: empieza por las pistas visibles y deja en blanco lo que no sepas.',
       sections: [
         ['Cómo volver a abrir la historia', `<p>Abre Spotify en el móvil, entra en Inicio, toca el filtro Wrapped y abre Tus historias. La playlist de canciones más escuchadas no es la historia completa. Aquí tienes ${support('es', 'las instrucciones de Spotify para encontrar Wrapped')}. Si la historia no aparece, ${link('{home}audio-twin-not-showing/', 'comprueba por qué puede faltar Audio Twin')}. Si solo tienes un enlace para compartir, ${link('{home}contact-audio-twin/', 'consulta qué revela y qué no')}.</p>`],
         ['Tarjeta 1: el perfil anónimo', `<p>Copia el lugar tal como aparece, si se muestra: “cerca de Lisboa” indica una zona aproximada, no una dirección. Anota también la edad de esa tarjeta, el signo, la franja de escucha y el mes o año en que se unió a Spotify, solo si aparecen. Esa edad no es la edad de escucha que Spotify calcula aparte. No uses otros datos de Wrapped para completar lo que falta.</p>${card(0, 'Ilustración ficticia de una tarjeta de perfil con una zona aproximada y el mes de alta en Spotify.')}`],
@@ -45,10 +45,10 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
   pt: {
     'contact-audio-twin': {
       link: 'Falar com meu Audio Twin',
-      title: 'Posso falar com meu Audio Twin do Spotify Wrapped?',
-      desc: 'O Spotify Wrapped não revela o nome nem o perfil do seu Audio Twin. Entenda o que um link compartilhado mostra, quais cartões salvar e como conferir uma possível combinação.',
+      title: 'Spotify Wrapped: posso falar com meu Audio Twin?',
+      desc: 'O Spotify Wrapped mantém seu Audio Twin anônimo. Veja o que um link compartilhado revela, quais cartões salvar e quando um chat privado pode abrir.',
       h1: 'Posso entrar em contato com meu Audio Twin do Spotify Wrapped?',
-      lede: 'Não pelo próprio Spotify Wrapped. O Audio Twin aparece de forma anônima: você não vê nome, perfil nem um botão para mandar mensagem. Vocês só podem comparar as pistas fora do Spotify se os dois escolherem participar de uma busca.',
+      lede: 'Não pelo próprio Spotify Wrapped. A história do Audio Twin é anônima e não mostra nome, perfil nem botão para enviar mensagem. Vocês podem comparar as pistas fora do Spotify se ambos decidirem participar de uma busca.',
       sections: [
         ['O que o Spotify mostra — e o que não mostra', `<p>No ${link(NEWSROOM, 'anúncio oficial do Audio Twin')}, o Spotify explica que a história é anônima e não revela dados que identifiquem a outra pessoa. Também não existe busca pelo nome de usuário nem um canal para falar com ela pelo Wrapped.</p>`],
         ['Um link do Wrapped revela quem é seu Audio Twin?', '<p><strong>Não. O link compartilha conteúdo do Wrapped; ele não abre o perfil do seu Audio Twin.</strong> Se você só tem o link, abra de novo sua história do Audio Twin no app para celular e salve os cartões que ainda aparecem. Se a história sumiu, use apenas capturas de tela que já salvou.</p><p>Não informe sua senha do Spotify em um buscador não oficial. Este buscador usa as pistas que você digita ou os campos que confere depois de analisar uma captura; ele não precisa de link do Spotify.</p>'],
@@ -60,11 +60,11 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
     },
     'audio-twin-card-checklist': {
       link: 'Cartões e capturas do Audio Twin',
-      title: 'Spotify Audio Twin: quais cartões salvar em captura de tela',
-      desc: 'Guia para salvar os cartões de perfil, conexão e música presenteada do Spotify Wrapped. Veja quais pistas anotar e como começar sem informar uma cidade.',
-      h1: 'Quais cartões do Spotify Audio Twin salvar em captura de tela?',
+      title: 'Spotify Wrapped Audio Twin: quais cartões salvar',
+      desc: 'Descubra quais cartões de perfil, conexão e música presenteada salvar no Spotify Wrapped. Veja quais pistas anotar e como começar sem informar uma cidade.',
+      h1: 'Quais cartões do Spotify Audio Twin salvar como captura de tela?',
       images: [...CARD_PATHS],
-      lede: 'Salve o cartão de perfil, o que mostra o que vocês têm em comum e a música da biblioteca do seu Audio Twin, se aparecerem. As ilustrações são exemplos fictícios, não capturas do Spotify nem dados de pessoas reais. Você não precisa copiar o Wrapped inteiro: comece pelas pistas que consegue ver e deixe em branco o que não souber.',
+      lede: 'Salve o cartão de perfil, o de conexão e a música da biblioteca do seu Audio Twin, se aparecerem. As ilustrações são exemplos fictícios, não capturas do Spotify nem dados reais. Não é preciso copiar todo o Wrapped: comece pelas pistas visíveis e deixe em branco o que não souber.',
       sections: [
         ['Como abrir a história de novo', `<p>Abra o Spotify no celular, vá para Início, toque no filtro Wrapped e abra suas histórias. A playlist de músicas mais ouvidas não é a história completa. Veja ${support('br-pt', 'as instruções do Spotify para encontrar o Wrapped')}. Se a história não aparecer, ${link('{home}audio-twin-not-showing/', 'entenda por que o Audio Twin pode estar ausente')}. Se você só tem um link compartilhado, ${link('{home}contact-audio-twin/', 'veja o que ele mostra e o que não mostra')}.</p>`],
         ['Cartão 1: o perfil anônimo', `<p>Anote o lugar exatamente como aparece, se ele estiver no cartão: “perto de Lisboa” indica uma região aproximada, não um endereço. Registre também a idade daquele cartão, o signo, o horário em que a pessoa costuma ouvir e o mês ou ano em que entrou no Spotify, somente se essas informações aparecerem. Essa idade não é a idade de escuta que o Spotify calcula separadamente. Não complete as lacunas com outros dados do Wrapped.</p>${card(0, 'Ilustração fictícia de um cartão de perfil com uma região aproximada e o mês em que entrou no Spotify.')}`],
@@ -79,10 +79,10 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
   fr: {
     'contact-audio-twin': {
       link: 'Contacter mon Audio Twin',
-      title: 'Peut-on contacter son Audio Twin de Spotify Wrapped\u00a0?',
-      desc: 'Spotify Wrapped ne révèle ni le nom ni le profil de ton Audio Twin. Découvre ce qu’un lien de partage permet de voir, quelles cartes enregistrer et comment vérifier une correspondance.',
+      title: 'Audio Twin de Spotify Wrapped\u00a0: peut-on le contacter\u00a0?',
+      desc: 'Spotify Wrapped ne révèle pas l’identité de ton Audio Twin. Découvre ce qu’un lien partagé montre, quelles cartes enregistrer et quand un chat privé s’ouvre.',
       h1: 'Peut-on contacter son Audio Twin de Spotify Wrapped\u00a0?',
-      lede: 'Pas directement dans Spotify Wrapped. La story Audio Twin est anonyme\u00a0: tu ne vois ni nom, ni profil, ni bouton pour envoyer un message. Vous pouvez comparer vos indices en dehors de Spotify si vous choisissez tous les deux de participer à une recherche.',
+      lede: 'Pas directement dans Spotify Wrapped. La story Audio Twin est anonyme, sans nom, profil ni bouton de message. Tu peux comparer les indices avec l’autre personne hors de Spotify si elle participe aussi à une recherche.',
       sections: [
         ['Ce que Spotify montre — et ne montre pas', `<p>Dans son ${link(NEWSROOM, 'annonce officielle d’Audio Twin')}, Spotify précise que la story est anonyme et ne donne pas d’information permettant d’identifier l’autre personne. Il n’existe pas non plus de recherche par nom d’utilisateur ni de moyen de la contacter depuis Wrapped.</p>`],
         ['Un lien de partage Wrapped révèle-t-il qui est ton Audio Twin\u00a0?', '<p><strong>Non. Le lien partage du contenu Wrapped\u00a0; il ne mène pas au profil de ton Audio Twin.</strong> Si tu n’as que le lien, rouvre ta story Audio Twin dans l’appli mobile et enregistre les cartes encore visibles. Si la story a disparu, utilise seulement les captures que tu as déjà gardées.</p><p>Ne saisis pas ton mot de passe Spotify dans un outil de recherche non officiel. Ce moteur utilise les indices que tu écris ou les champs que tu vérifies après l’analyse d’une capture\u00a0; il n’a pas besoin d’un lien Spotify.</p>'],
@@ -94,11 +94,11 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
     },
     'audio-twin-card-checklist': {
       link: 'Cartes et captures Audio Twin',
-      title: 'Spotify Audio Twin\u00a0: quelles cartes enregistrer en capture\u00a0?',
-      desc: 'Guide des cartes de profil, de connexion et de chanson offerte dans Spotify Wrapped. Apprends quels indices noter et comment commencer sans indiquer de ville.',
-      h1: 'Quelles cartes Spotify Audio Twin enregistrer en capture d’écran\u00a0?',
+      title: 'Spotify Wrapped\u00a0: quelles cartes Audio Twin enregistrer\u00a0?',
+      desc: 'Guide des cartes Audio Twin de Spotify Wrapped à enregistrer en capture. Repère les indices du profil, de la connexion et de la chanson offerte, sans inventer les détails manquants.',
+      h1: 'Quelles cartes Audio Twin de Spotify Wrapped enregistrer\u00a0?',
       images: [...CARD_PATHS],
-      lede: 'Enregistre la carte de profil, celle qui explique votre lien et la chanson de la bibliothèque de ton Audio Twin, si elles s’affichent. Les illustrations sont fictives\u00a0: ce ne sont ni des captures Spotify ni des informations sur de vraies personnes. Inutile de copier tout Wrapped\u00a0; commence par les indices visibles et laisse vides les champs que tu ne connais pas.',
+      lede: 'Enregistre la carte de profil, celle sur votre connexion et la chanson de la bibliothèque de ton Audio Twin, si elles s’affichent. Les images sont des exemples fictifs, pas des captures Spotify ni des données réelles. Tu n’as pas besoin de copier tout Wrapped. Commence par les indices visibles et laisse les champs inconnus vides.',
       sections: [
         ['Rouvrir la story Audio Twin', `<p>Ouvre Spotify sur ton téléphone, va dans Accueil, touche le filtre Wrapped puis Tes stories. La playlist de tes titres préférés ne contient pas la story complète. Voici ${support('fr', 'les instructions de Spotify pour retrouver Wrapped')}. Si la story est absente, ${link('{home}audio-twin-not-showing/', 'voici pourquoi Audio Twin peut manquer')}. Si tu n’as qu’un lien de partage, ${link('{home}contact-audio-twin/', 'découvre ce qu’il permet de voir')}.</p>`],
         ['Carte 1\u00a0: le profil anonyme', `<p>Recopie le lieu tel qu’il apparaît, s’il est indiqué\u00a0: «\u00a0près de Lisbonne\u00a0» désigne une zone approximative, pas une adresse. Note aussi l’âge sur cette carte, le signe astrologique, l’heure d’écoute et le mois ou l’année d’inscription à Spotify, uniquement si ces éléments y figurent. Cet âge est différent de l’âge d’écoute que Spotify calcule à part. Ne complète pas avec d’autres données Wrapped.</p>${card(0, 'Illustration fictive d’une carte de profil avec une zone approximative et le mois d’inscription à Spotify.')}`],
@@ -113,10 +113,10 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
   it: {
     'contact-audio-twin': {
       link: 'Contatta il mio Audio Twin',
-      title: 'Puoi contattare il tuo Audio Twin di Spotify Wrapped?',
-      desc: 'Spotify Wrapped non rivela il nome né il profilo del tuo Audio Twin. Scopri cosa mostra un link di condivisione, quali schede salvare e come verificare una possibile corrispondenza.',
+      title: 'Contattare il tuo Audio Twin di Spotify Wrapped: si può?',
+      desc: 'Spotify Wrapped non consente di scrivere al tuo Audio Twin. Scopri cosa rivela un link condiviso, quali schede salvare e quando si apre una chat privata.',
       h1: 'Puoi contattare il tuo Audio Twin di Spotify Wrapped?',
-      lede: 'Non da Spotify Wrapped. La storia Audio Twin è anonima: non vedi né un nome, né un profilo, né un pulsante per scrivere. Potete confrontare i vostri indizi fuori da Spotify se scegliete entrambi di partecipare a una ricerca.',
+      lede: 'Non da Spotify Wrapped. La storia Audio Twin è anonima e non mostra nome, profilo o pulsante per scrivere. Potete confrontare gli indizi fuori da Spotify se entrambi scegliete di partecipare a una ricerca.',
       sections: [
         ['Cosa mostra Spotify e cosa no', `<p>Nel suo ${link(NEWSROOM, 'annuncio ufficiale di Audio Twin')}, Spotify spiega che la storia è anonima e non condivide informazioni che permettano di identificare l’altra persona. Non esiste nemmeno una ricerca per nome utente né un modo per contattarla da Wrapped.</p>`],
         ['Un link di condivisione di Wrapped rivela chi è il tuo Audio Twin?', '<p><strong>No. Il link condivide contenuti di Wrapped; non apre il profilo del tuo Audio Twin.</strong> Se hai solo il link, torna alla tua storia Audio Twin nell’app mobile e salva le schede che vedi ancora. Se la storia non c’è più, usa soltanto gli screenshot che hai già salvato.</p><p>Non inserire la tua password di Spotify in uno strumento di ricerca non ufficiale. Questo strumento usa gli indizi che scrivi tu o i campi che controlli dopo la lettura di uno screenshot; non ha bisogno di un link di Spotify.</p>'],
@@ -128,11 +128,11 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
     },
     'audio-twin-card-checklist': {
       link: 'Schede e screenshot Audio Twin',
-      title: 'Spotify Audio Twin: quali schede salvare come screenshot',
-      desc: 'Guida alle schede di profilo, di collegamento e della canzone regalata di Spotify Wrapped. Scopri quali indizi segnare e come iniziare anche senza indicare una città.',
-      h1: 'Quali schede di Spotify Audio Twin salvare come screenshot?',
+      title: 'Audio Twin di Spotify Wrapped: quali schede salvare',
+      desc: 'Scopri quali schede di Spotify Wrapped salvare: profilo, connessione e canzone regalata. La guida spiega quali indizi annotare, anche senza una città.',
+      h1: 'Quali schede Audio Twin di Spotify Wrapped salvare?',
       images: [...CARD_PATHS],
-      lede: 'Salva la scheda del profilo, quella che spiega cosa avete in comune e la canzone dalla libreria del tuo Audio Twin, se compaiono. Le illustrazioni sono esempi inventati, non screenshot di Spotify né dati di persone reali. Non devi copiare tutto Wrapped: parti dagli indizi che vedi e lascia in bianco quello che non sai.',
+      lede: 'Salva la scheda del profilo, quella di connessione e la canzone dalla libreria del tuo Audio Twin, se compaiono. Le immagini sono esempi inventati, non screenshot di Spotify né dati reali. Non serve copiare tutto Wrapped: inizia dagli indizi visibili e lascia vuoti i campi che non conosci.',
       sections: [
         ['Come riaprire la storia', `<p>Apri Spotify sul telefono, vai nella Home, tocca il filtro Wrapped e apri Le tue storie. La playlist dei brani più ascoltati non è la storia completa. Ecco ${support('it', 'le istruzioni di Spotify per trovare Wrapped')}. Se la storia non compare, ${link('{home}audio-twin-not-showing/', 'scopri perché l’Audio Twin può mancare')}. Se hai solo un link di condivisione, ${link('{home}contact-audio-twin/', 'scopri cosa permette di vedere')}.</p>`],
         ['Scheda 1: il profilo anonimo', `<p>Copia il luogo così come compare, se è indicato: «vicino a Lisbona» indica una zona approssimativa, non un indirizzo. Segna anche l’età di quella scheda, il segno zodiacale, l’orario di ascolto e il mese o l’anno di iscrizione a Spotify, solo se ci sono. Quell’età non è l’età d’ascolto che Spotify calcola a parte. Non completare con altri dati di Wrapped.</p>${card(0, 'Illustrazione inventata di una scheda di profilo con una zona approssimativa e il mese di iscrizione a Spotify.')}`],
@@ -147,10 +147,10 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
   nl: {
     'contact-audio-twin': {
       link: 'Contact met mijn Audio Twin',
-      title: 'Kun je contact opnemen met je Spotify Wrapped Audio Twin?',
-      desc: 'Spotify Wrapped toont de naam en het profiel van je Audio Twin niet. Lees wat een deellink laat zien, welke kaarten je bewaart en hoe je een mogelijke match controleert.',
+      title: 'Kun je je Spotify Wrapped Audio Twin buiten Spotify bereiken?',
+      desc: 'Je kunt je Audio Twin geen bericht sturen via Spotify Wrapped. Lees wat een deellink laat zien, welke kaarten je bewaart en wanneer hier een privéchat opent.',
       h1: 'Kun je contact opnemen met je Spotify Wrapped Audio Twin?',
-      lede: 'Niet via Spotify Wrapped zelf. De Audio Twin-story geeft je anonieme aanwijzingen, geen naam, gebruikersnaam of berichtknop. Buiten Spotify kunnen jullie de aanwijzingen vergelijken als jullie allebei kiezen om mee te doen aan een zoektocht.',
+      lede: 'Niet via Spotify Wrapped zelf. De Audio Twin-story is anoniem en toont geen naam, profiel of knop om een bericht te sturen. Jullie kunnen aanwijzingen buiten Spotify vergelijken als jullie allebei meedoen aan een zoektocht.',
       sections: [
         ['Wat Spotify wel en niet toont', `<p>In de ${link(NEWSROOM, 'officiële aankondiging van Audio Twin')} legt Spotify uit dat de story anoniem is en geen gegevens deelt waarmee je de ander kunt identificeren. Ook is er geen zoekfunctie op gebruikersnaam en geen manier om vanuit Wrapped contact op te nemen.</p>`],
         ['Laat een deellink van Wrapped zien wie je Audio Twin is?', '<p><strong>Nee. De link deelt Wrapped-inhoud, maar opent niet het profiel van je Audio Twin.</strong> Heb je alleen de link, open dan je eigen Audio Twin-story opnieuw in de mobiele app en bewaar de kaarten die je nog kunt zien. Is de story weg, gebruik dan alleen screenshots die je al hebt bewaard.</p><p>Vul je Spotify-wachtwoord nooit in bij een onofficiële zoektool. Deze vinder werkt met de aanwijzingen die je zelf typt of de velden die je controleert nadat een screenshot is gelezen. Een Spotify-link heeft hij niet nodig.</p>'],
@@ -162,11 +162,11 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
     },
     'audio-twin-card-checklist': {
       link: 'Audio Twin-kaarten en screenshots',
-      title: 'Spotify Audio Twin-kaarten: welke screenshots bewaar je?',
-      desc: 'Welke screenshots van je Spotify Wrapped Audio Twin heb je nodig? Lees wat je overneemt van de profielkaart, de verbindingskaart en de kaart met het cadeaunummer.',
-      h1: 'Welke screenshots maak je van je Spotify Audio Twin-kaarten?',
+      title: 'Spotify Wrapped Audio Twin: welke screenshots bewaar je?',
+      desc: 'Lees welke Audio Twin-kaarten je van Spotify Wrapped bewaart: de profielkaart, verbindingskaart en het cadeaunummer. Ontdek wat je leeg kunt laten.',
+      h1: 'Welke Spotify Audio Twin-kaarten moet je bewaren als screenshot?',
       images: [...CARD_PATHS],
-      lede: 'Bewaar de profielkaart, de kaart “Hoe jullie verbonden zijn” en het nummer uit de bibliotheek van je Audio Twin, als ze verschijnen. De illustraties zijn fictieve voorbeelden, geen screenshots van Spotify en geen gegevens van echte mensen. Je hoeft niet je hele Wrapped over te nemen: begin met de aanwijzingen die je ziet en laat leeg wat je niet weet.',
+      lede: 'Bewaar de profielkaart, de verbindingskaart en het nummer uit de bibliotheek van je Audio Twin, als ze verschijnen. De illustraties zijn fictieve voorbeelden, geen screenshots van Spotify of gegevens van echte mensen. Je hoeft niet je hele Wrapped over te nemen: begin met zichtbare aanwijzingen en laat onbekende velden leeg.',
       sections: [
         ['Zo open je de story opnieuw', `<p>Open de mobiele Spotify-app, ga naar Home, tik op het filter Wrapped en open Jouw verhalen. De playlist met je topnummers is niet de volledige Wrapped. Hier staan ${support('nl', 'de instructies van Spotify om Wrapped te vinden')}. Ontbreekt de story, ${link('{home}audio-twin-not-showing/', 'lees dan waarom Audio Twin kan ontbreken')}. Heb je alleen een deellink, ${link('{home}contact-audio-twin/', 'lees dan wat die wel en niet laat zien')}.</p>`],
         ['Kaart 1: het anonieme profiel', `<p>Neem de plaats over zoals die op de kaart staat, als die er staat: “in de buurt van Lissabon” is een ruim gebied, geen adres. Noteer ook de leeftijd op deze kaart, het sterrenbeeld, de luistertijd en de maand of het jaar van aanmelding bij Spotify, alleen als die er staan. Deze leeftijd is niet de luisterleeftijd die Spotify apart berekent. Vul niets aan met andere Wrapped-gegevens.</p>${card(0, 'Fictieve illustratie van een profielkaart met een ruim gebied en de maand van aanmelding bij Spotify.')}`],
@@ -181,10 +181,10 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
   pl: {
     'contact-audio-twin': {
       link: 'Kontakt z moim Audio Twin',
-      title: 'Czy można skontaktować się z Audio Twin ze Spotify Wrapped?',
-      desc: 'Spotify Wrapped nie ujawnia imienia ani profilu twojego Audio Twin. Zobacz, co pokazuje udostępniony link, które karty zapisać i jak sprawdzić możliwe dopasowanie.',
+      title: 'Kontakt z Audio Twin ze Spotify Wrapped: czy to możliwe?',
+      desc: 'W Spotify Wrapped nie napiszesz do swojego Audio Twina. Sprawdź, co pokazuje link, które karty zapisać i kiedy może otworzyć się prywatny czat.',
       h1: 'Czy mogę skontaktować się z moim Audio Twin ze Spotify Wrapped?',
-      lede: 'Nie bezpośrednio w Spotify Wrapped. Historia z Audio Twin jest anonimowa: nie widzisz imienia, profilu ani przycisku do wysłania wiadomości. Możecie porównać wskazówki poza Spotify, jeśli oboje zdecydujecie się wziąć udział w wyszukiwaniu.',
+      lede: 'Nie bezpośrednio w Spotify Wrapped. Historia Audio Twin jest anonimowa i nie pokazuje imienia, profilu ani przycisku do wysłania wiadomości. Wskazówki możecie porównać poza Spotify, jeśli oboje zdecydujecie się wziąć udział w wyszukiwaniu.',
       sections: [
         ['Co Spotify pokazuje, a czego nie', `<p>W ${link(NEWSROOM, 'oficjalnym ogłoszeniu o Audio Twin')} Spotify wyjaśnia, że historia jest anonimowa i nie ujawnia informacji pozwalających zidentyfikować drugą osobę. Nie ma też wyszukiwania po nazwie użytkownika ani sposobu, żeby skontaktować się z nią z poziomu Wrapped.</p>`],
         ['Czy link do Wrapped ujawnia, kim jest twój Audio Twin?', '<p><strong>Nie. Link udostępnia treść Wrapped i nie prowadzi do profilu twojego Audio Twin.</strong> Jeśli masz tylko link, otwórz ponownie swoją historię z Audio Twin w aplikacji mobilnej i zapisz karty, które jeszcze widzisz. Jeśli historia zniknęła, korzystaj tylko ze zrzutów ekranu, które już masz.</p><p>Nie podawaj hasła do Spotify w nieoficjalnym narzędziu do wyszukiwania. Ta wyszukiwarka korzysta ze wskazówek, które wpisujesz, albo z pól, które sprawdzasz po odczytaniu zrzutu ekranu. Nie potrzebuje linku do Spotify.</p>'],
@@ -196,11 +196,11 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
     },
     'audio-twin-card-checklist': {
       link: 'Karty i zrzuty ekranu Audio Twin',
-      title: 'Spotify Audio Twin: które karty zapisać jako zrzuty ekranu',
-      desc: 'Poradnik o kartach profilu, połączenia i podarowanego utworu w Spotify Wrapped. Dowiedz się, które wskazówki notować i jak zacząć bez podawania miasta.',
-      h1: 'Które karty Spotify Audio Twin zapisać jako zrzuty ekranu?',
+      title: 'Spotify Wrapped Audio Twin: które karty zapisać?',
+      desc: 'Dowiedz się, które karty Audio Twin ze Spotify Wrapped zapisać: profil, połączenie i podarowany utwór. Sprawdź, jakie wskazówki zanotować i co pominąć.',
+      h1: 'Które karty Audio Twin ze Spotify Wrapped zapisać?',
       images: [...CARD_PATHS],
-      lede: 'Zapisz kartę profilu, kartę pokazującą, co was łączy, i utwór z biblioteki twojego Audio Twin, jeśli się pojawią. Ilustracje to fikcyjne przykłady, a nie zrzuty ze Spotify ani dane prawdziwych osób. Nie musisz przepisywać całego Wrapped: zacznij od wskazówek, które widzisz, a pola, których nie znasz, zostaw puste.',
+      lede: 'Zapisz kartę profilu, kartę połączenia i utwór z biblioteki twojego Audio Twina, jeśli się pojawią. Ilustracje są fikcyjnymi przykładami, a nie zrzutami ze Spotify ani prawdziwymi danymi. Nie musisz przepisywać całego Wrapped: zacznij od widocznych wskazówek i zostaw puste pola, których nie znasz.',
       sections: [
         ['Jak ponownie otworzyć historię', `<p>Otwórz Spotify na telefonie, wejdź na stronę główną, dotknij filtra Wrapped i otwórz „Twoje historie”. Playlista z najczęściej słuchanymi utworami nie jest pełną historią. Oto ${support('pl', 'instrukcje Spotify, jak znaleźć Wrapped')}. Jeśli historii brakuje, ${link('{home}audio-twin-not-showing/', 'sprawdź, dlaczego może brakować Audio Twin')}. Jeśli masz tylko link do udostępniania, ${link('{home}contact-audio-twin/', 'zobacz, co można dzięki niemu zobaczyć')}.</p>`],
         ['Karta 1: anonimowy profil', `<p>Przepisz miejsce dokładnie tak, jak się pojawia, jeśli jest podane: „w pobliżu Lizbony” oznacza przybliżony obszar, a nie adres. Zanotuj też wiek z tej karty, znak zodiaku, porę słuchania oraz miesiąc lub rok dołączenia do Spotify, tylko jeśli się na niej znajdują. Ten wiek to nie wiek słuchania, który Spotify oblicza osobno. Nie uzupełniaj go innymi danymi z Wrapped.</p>${card(0, 'Fikcyjna ilustracja karty profilu z przybliżonym obszarem i miesiącem dołączenia do Spotify.')}`],
@@ -215,10 +215,10 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
   tr: {
     'contact-audio-twin': {
       link: 'Audio Twin’imle iletişim',
-      title: 'Spotify Wrapped Audio Twin’inle iletişime geçebilir misin?',
-      desc: 'Spotify Wrapped, Audio Twin’inin adını ya da profilini göstermez. Paylaşım bağlantısı neyi gösterir, hangi kartları saklamalısın ve eşleşmeyi nasıl kontrol edersin?',
+      title: 'Spotify Wrapped Audio Twin’ine mesaj gönderebilir misin?',
+      desc: 'Spotify Wrapped, Audio Twin’ine mesaj göndermene izin vermez. Paylaşım bağlantısının ne gösterdiğini, hangi kartları saklayacağını ve sohbetin ne zaman açılabileceğini öğren.',
       h1: 'Spotify Wrapped Audio Twin’inle iletişime geçebilir misin?',
-      lede: 'Spotify Wrapped’ın içinden hayır. Audio Twin hikâyesi anonim: isim, profil ya da mesaj düğmesi yok. İkiniz de bir aramaya katılmayı seçerseniz ipuçlarınızı Spotify’ın dışında karşılaştırabilirsiniz.',
+      lede: 'Spotify Wrapped üzerinden doğrudan olmaz. Audio Twin hikâyesi anonindir ve isim, profil ya da mesaj düğmesi göstermez. İkiniz de arama yapmayı seçerseniz ipuçlarını Spotify dışında karşılaştırabilirsiniz.',
       sections: [
         ['Spotify neyi gösteriyor, neyi göstermiyor?', `<p>${link(NEWSROOM, 'Spotify’ın resmi Audio Twin duyurusunda')} hikâyenin anonim olduğu ve karşı tarafı belli edecek bilgi paylaşmadığı belirtiliyor. Kullanıcı adıyla arama da, Wrapped üzerinden ona ulaşmanın bir yolu da yok.</p>`],
         ['Wrapped paylaşım bağlantısı Audio Twin’inin kim olduğunu gösterir mi?', '<p><strong>Hayır. Bağlantı Wrapped içeriğini paylaşır; Audio Twin’inin profilini açmaz.</strong> Elinde yalnızca bağlantı varsa mobil uygulamada kendi Audio Twin hikâyeni yeniden aç ve hâlâ görebildiğin kartları kaydet. Hikâye kaybolduysa yalnızca önceden kaydettiğin ekran görüntülerini kullan.</p><p>Spotify şifreni resmî olmayan bir arama aracına girme. Bu arama aracı senin yazdığın ipuçlarını ya da bir ekran görüntüsü okunduktan sonra kontrol ettiğin alanları kullanır; bir Spotify bağlantısına ihtiyacı yok.</p>'],
@@ -230,11 +230,11 @@ export const SEARCH_INTERNATIONAL: Record<'es' | 'pt' | 'fr' | 'it' | 'nl' | 'pl
     },
     'audio-twin-card-checklist': {
       link: 'Audio Twin kartları ve ekran görüntüleri',
-      title: 'Spotify Audio Twin: hangi kartların ekran görüntüsü alınmalı?',
-      desc: 'Spotify Wrapped’daki profil, bağlantı ve hediye şarkı kartları için rehber. Hangi ipuçlarını not edeceğini ve şehir olmadan nasıl başlayacağını öğren.',
-      h1: 'Spotify Audio Twin kartlarının hangilerinin ekran görüntüsünü almalısın?',
+      title: 'Spotify Wrapped Audio Twin: hangi kartlar kaydedilmeli?',
+      desc: 'Spotify Wrapped’daki Audio Twin profil, bağlantı ve hediye şarkı kartlarından hangilerini kaydetmen gerektiğini öğren. Eksik ipuçlarını boş bırakabilirsin.',
+      h1: 'Hangi Spotify Audio Twin kartlarının ekran görüntüsünü almalısın?',
       images: [...CARD_PATHS],
-      lede: 'Görünüyorlarsa profil kartını, ortak noktalarınızı anlatan kartı ve Audio Twin’inin kitaplığından şarkıyı kaydet. Çizimler uydurma örnekler: Spotify ekran görüntüsü ya da gerçek kişilere ait bilgi değil. Wrapped’ının tamamını kopyalaman gerekmez; gördüğün ipuçlarıyla başla, bilmediğini boş bırak.',
+      lede: 'Görünüyorsa profil kartını, bağlantı kartını ve Audio Twin’inin kitaplığındaki şarkıyı kaydet. Çizimler kurmaca örneklerdir; Spotify ekran görüntüsü ya da gerçek kişilerin bilgileri değildir. Wrapped’ının tamamını kopyalaman gerekmez: görünen ipuçlarıyla başla, bilmediklerini boş bırak.',
       sections: [
         ['Hikâyeyi yeniden nasıl açarsın?', `<p>Telefonunda Spotify’ı aç, Ana Sayfa’ya git, Wrapped filtresine dokun ve Hikâyelerin’i aç. En çok dinlediğin şarkılar çalma listesi hikâyenin tamamı değil. İşte ${support('tr-tr', 'Spotify’ın Wrapped’ı bulma yönergeleri')}. Hikâye yoksa ${link('{home}audio-twin-not-showing/', 'Audio Twin’in neden eksik olabileceğine bak')}. Elinde yalnızca bir paylaşım bağlantısı varsa ${link('{home}contact-audio-twin/', 'neyi gösterdiğini öğren')}.</p>`],
         ['Kart 1: anonim profil', `<p>Yeri kartta göründüğü gibi yaz, gösteriliyorsa: “Lizbon yakınında” yaklaşık bir bölgeyi anlatır, adres değil. Kartta görünüyorsa bu karttaki yaşı, burcu, dinleme saatini ve Spotify’a katılım ayını ya da yılını da not et. Bu yaş, Spotify’ın ayrıca hesapladığı dinleme yaşı değil. Eksikleri başka Wrapped verileriyle tamamlama.</p>${card(0, 'Yaklaşık bir bölge ve Spotify’a katılım ayı olan profil kartının uydurma çizimi.')}`],

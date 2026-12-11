@@ -21,10 +21,10 @@ const card = (i: number): string => {
 export const SEARCH_EN: Record<CardGuideSlug, SearchGuide> = {
   'contact-audio-twin': {
     link: 'Can you contact your Audio Twin?',
-    title: 'Can You Contact Your Spotify Wrapped Audio Twin? (2026)',
-    desc: 'Spotify Wrapped doesn’t show your Audio Twin’s name or profile. See how to find the exact person and how a private chat opens once you both say yes.',
+    title: 'Can You Message Your Spotify Audio Twin in Wrapped?',
+    desc: 'You can’t message your Spotify Audio Twin in Wrapped. Learn what a share link reveals, which card clues to save and when a private chat can open.',
     h1: 'Can you contact your Spotify Wrapped Audio Twin?',
-    lede: 'Not inside Spotify Wrapped. The Audio Twin story gives you anonymous clues, not a name, username or message button. You may be able to find the exact person outside Spotify if they also choose to search and the cards fit.',
+    lede: 'Not inside Spotify Wrapped. Your Audio Twin story shows anonymous clues, not a name, profile or message button. You can compare cards outside Spotify if both of you choose to search.',
     sections: [
       ['What Spotify does and doesn’t show', `<p>${link(NEWSROOM, 'Spotify’s Audio Twin announcement')} says the person is in another country and that the story does not share identifying information. Spotify also told ${link(PRESS, 'TechCrunch')} it does not offer a way for twins to contact each other inside the feature. There is no official username lookup.</p>`],
       ['Can a Spotify Wrapped share link reveal who your Audio Twin is?', `<p><strong>No. Spotify’s Audio Twin story is anonymous. A share link is not a way to open the other listener’s Spotify profile.</strong> If you only have the link, return to your own Audio Twin story in the Spotify mobile app and save the cards you can still see. If the story is gone, use screenshots you’ve already saved. Don’t enter a Spotify password into an unofficial finder.</p><p><strong>This finder takes screenshots or clues you type, not Spotify share links.</strong> Start with the clues you actually have. The ${link('/audio-twin-card-checklist/', 'illustrated screenshot checklist')} shows what to look for.</p>`],
@@ -36,11 +36,11 @@ export const SEARCH_EN: Record<CardGuideSlug, SearchGuide> = {
   },
   'audio-twin-card-checklist': {
     link: 'Audio Twin card and screenshot checklist',
-    title: 'Spotify Audio Twin Cards: Screenshot & Clue Checklist',
-    desc: 'Which Spotify Wrapped Audio Twin screenshots do you need? Learn what to copy from the profile, connection and gifted-song cards, and what you can skip.',
-    h1: 'What to screenshot on your Spotify Wrapped Audio Twin cards',
+    title: 'Spotify Audio Twin Screenshot Checklist: Cards to Save',
+    desc: 'See which Spotify Wrapped Audio Twin cards to screenshot: the anonymous profile, connection clues and gifted song. Learn what to leave blank and how to import.',
+    h1: 'Which Spotify Audio Twin cards should you screenshot?',
     images: CARD_ART.map(([src]) => src),
-    lede: 'Save the Audio Twin profile, “How you’re connected,” and the song from your twin’s library if they appear. The illustrations below are fictional examples, not Spotify screenshots. You don’t need to paste your whole Wrapped; your own music summary can be imported separately. Start with the clues you actually see and leave anything uncertain blank.',
+    lede: 'Save the profile card, connection card and song from your twin’s library if they appear. The illustrations are fictional examples, not Spotify screenshots. You don’t need your whole Wrapped; your own music summary can be imported separately. Start with visible clues and leave anything uncertain blank.',
     sections: [
       ['Where to open the story again', `<p>Open the Spotify mobile app. On Home, tap the Wrapped filter and choose Your Stories. The “Your Top Songs” playlist is not the full Wrapped. Here are ${link(SPOTIFY_SUPPORT, 'Spotify’s instructions for finding Wrapped')}. If the entire story is missing, ${link('/audio-twin-not-showing/', 'check eligibility and app access')} first. If you only have a Spotify share link, ${link('/contact-audio-twin/', 'see what it can and can’t tell you')}.</p>`],
       ['Card 1: the anonymous profile', `<p>Use the place as Spotify describes it: “near Lisbon” is an approximate area, not someone’s home address. Note the age <em>on this card</em>, star sign, listening time and Spotify join month or year if shown. Do not copy the separate ${link(SPOTIFY_LISTENING, 'Listening Age')} result, which Spotify estimates from listening habits.</p>${card(0)}`],

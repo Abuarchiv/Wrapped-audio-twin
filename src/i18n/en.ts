@@ -12,7 +12,7 @@ export const en = {
   guide: 'How it works',
   guideNav: { 'what-is-audio-twin': 'What is Audio Twin?', 'audio-twin-match': 'Audio Twin match', 'audio-twin-card-checklist': 'Card checklist', 'audio-twin-not-showing': 'Twin not showing?', 'contact-audio-twin': 'Contact your twin', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Audio Twin FAQ', 'is-audio-twin-finder-safe': 'Is it safe?', 'audio-twin-finders-compared': 'Finders compared' },
   metaTitle: 'WrappedAudioTwin: Find My Wrapped Twin & Spotify Audio Twin',
-  metaDesc: 'Find the real person behind your Spotify Wrapped 2026 Audio Twin, your Spotify twin. Add your screenshots; a chat opens only when you both agree.',
+  metaDesc: 'Find your Spotify Wrapped 2026 Audio Twin for free. Add screenshots or type your card clues without a Spotify login. Chat opens when you both agree.',
   noscript: 'Wrapped Audio Twin needs JavaScript to save your card and find your twin.',
   mine: 'My search',
   who: ['Your twin', 'You', 'Both of you'],

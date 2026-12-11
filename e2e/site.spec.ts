@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page, Route } from '@playwright/test';
-import { GUIDE_SLUGS, LEGAL_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, allPagePaths, pagePath } from '../src/domain/locales.ts';
+import { GUIDE_SLUGS, LEGAL_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS, SITE_NAME, allPagePaths, pagePath } from '../src/domain/locales.ts';
 import { MESSAGES } from '../src/i18n/index.ts';
 import { ROUTE_SCRIPT } from '../src/server/route-script.ts';
 
@@ -25,10 +25,12 @@ test('every page is complete HTML for search engines, in its own language', asyn
     expect(html, path).toContain(`<html lang="${locale}">`);
     expect(html.match(/<h1[ >]/g), `${path}: exactly one main heading`).toHaveLength(1);
     expect(html, path).toContain(`<link rel="canonical" href="${ORIGIN}${path}"`);
+    expect(html, path).toContain(`<meta property="og:site_name" content="${SITE_NAME}"`);
     for (const other of LOCALES) expect(html, `${path}: names its ${other} version`).toContain(`hrefLang="${other}" href="${ORIGIN}${pagePath(other, slug)}"`);
     expect(html, path).toContain(`hrefLang="x-default" href="${ORIGIN}${pagePath('en', slug)}"`);
     expect(html.match(/og:locale:alternate/g) ?? [], path).toHaveLength(LOCALES.length - 1);
     expect(html, `${path}: indexable`).not.toContain('noindex');
+    expect(html, `${path}: search may show a large image preview`).toContain('<meta name="robots" content="max-image-preview:large"');
     expect(html, `${path}: no trademark boilerplate in the visible text`).not.toMatch(/independent fan project|trademarks of Spotify/);
     expect(html, path).toContain(`content="${ORIGIN}/og/`);
     expect(html, `${path}: the preview picture for X too`).toContain(`<meta name="twitter:image" content="${ORIGIN}/og/${locale}.jpg"`);
@@ -66,9 +68,11 @@ test('every page is complete HTML for search engines, in its own language', asyn
       for (const guide of GUIDE_SLUGS) expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
       expect(html, `${path}: names who built it`).toContain('href="https://github.com/Abuarchiv"');
       for (const guide of SEARCH_GUIDE_SLUGS) expect(html, `${path}: links to ${guide}`).toContain(`href="${pagePath(locale, guide)}"`);
-      expect(html.includes('"@type":"WebSite"'), `${path}: the site is described once, on the English home page`).toBe(locale === 'en');
+      const website = structured.find((d) => d['@type'] === 'WebSite');
+      expect(website, `${path}: site name is declared at the root`).toEqual(locale === 'en' ? expect.objectContaining({ name: SITE_NAME, url: `${ORIGIN}/` }) : undefined);
+      expect(data.name, `${path}: same name for the finder`).toBe(SITE_NAME);
     }
-    else expect(html, `${path}: the mark leads home`).toContain(`<a class="mark" aria-label="Wrapped Audio Twin" href="${pagePath(locale)}"`);
+    else expect(html, `${path}: the mark leads home`).toContain(`<a class="mark" aria-label="${SITE_NAME}" href="${pagePath(locale)}"`);
   }
 });
 
@@ -117,6 +121,11 @@ test('security and cache headers, redirects, and what must not exist', async ({ 
   const slashless = await request.get('/de', { maxRedirects: 0 });
   expect(slashless.status()).toBe(308);
   expect(slashless.headers().location).toBe('/de/');
+  for (const [alias, canonical] of [['/en/', '/'], ['/en/audio-twin/?ref=old', '/audio-twin/?ref=old'], ['/EN/audio-twin/', '/audio-twin/'], ['/en/sitemap.xml', '/sitemap.xml']] as const) {
+    const moved = await request.get(alias, { maxRedirects: 0 });
+    expect(moved.status(), alias).toBe(308);
+    expect(new URL(moved.headers().location ?? '', moved.url()).href, alias).toBe(new URL(canonical, moved.url()).href);
+  }
   // Addresses from before the rebuild, when every page was a file.
   for (const [old, now] of [['/index.html', '/'], ['/de/index.html', '/de/'], ['/audio-twin/index.html', '/audio-twin/'], ['/fr/contact-audio-twin/index.html', '/fr/contact-audio-twin/']] as const) {
     const moved = await request.get(old, { maxRedirects: 0 });

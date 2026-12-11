@@ -7,7 +7,7 @@ import { Seo } from '../components/Seo.tsx';
 import { homeLinks } from '../content/guides/index.ts';
 import type { HomeLinks } from '../content/guides/index.ts';
 import { UPDATED } from '../content/updated.ts';
-import { DEFAULT_LOCALE, isLocale, publicOrigin } from '../domain/locales.ts';
+import { DEFAULT_LOCALE, REPO_URL, SITE_NAME, isLocale, publicOrigin } from '../domain/locales.ts';
 import { STRANGER_TRIES } from '../domain/stress-figures.ts';
 
 interface HomeProps { origin: string; links: HomeLinks; tries: number }
@@ -23,16 +23,15 @@ export default function Home({ origin, links, tries }: HomeProps) {
   const { t, locale } = useSite();
   const interactive = useOptionalApp() !== null;
   const app = {
-    '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Wrapped Audio Twin', description: t.metaDesc,
+    '@context': 'https://schema.org', '@type': 'WebApplication', name: SITE_NAME, description: t.metaDesc,
     applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
     inLanguage: locale, dateModified: UPDATED[''].modified, isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
   };
   // The site as a whole is described once, on the page search engines treat as its front door.
   // The names and profiles let search engines tie the brand to this address, so a search for the name finds it.
   const site = origin && locale === DEFAULT_LOCALE ? [
-    { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wrapped Audio Twin', alternateName: ['WrappedAudioTwin', 'wrappedaudiotwin.com', 'Wrapped Audio Twin Finder'] },
-    { '@context': 'https://schema.org', '@type': 'Organization', name: 'Wrapped Audio Twin', url: `${origin}/`, logo: `${origin}/icon-512.png`,
-      sameAs: ['https://github.com/Abuarchiv/Wrapped-audio-twin', 'https://x.com/Abuarchiv'] },
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: ['Wrapped Audio Twin', new URL(origin).hostname] },
+    { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, logo: `${origin}/icon-512.png`, sameAs: [REPO_URL] },
   ] : [];
   return (
     <>

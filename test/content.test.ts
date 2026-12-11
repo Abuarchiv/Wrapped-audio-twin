@@ -31,6 +31,8 @@ test('every language is complete: interface texts, legal texts, emails, and the 
     assert.equal(MESSAGES[locale].signs.length, 12);
     assert.equal(MESSAGES[locale].listens.length, 4);
     assert.ok(MESSAGES[locale].metaTitle.length <= 60, `${locale}: title has ${MESSAGES[locale].metaTitle.length} characters`);
+    // Google read the search for the name, "wrappedaudiotwin", as "wrapped audio twin" and showed others: the title names the site as one word.
+    assert.ok(MESSAGES[locale].metaTitle.startsWith('WrappedAudioTwin'), `${locale}: the home title starts with the site's name`);
     const desc = MESSAGES[locale].metaDesc;
     assert.ok(desc.length >= 120 && desc.length <= 165, `${locale}: description has ${desc.length} characters`);
     for (const page of ['imprint', 'privacy'] as const) {

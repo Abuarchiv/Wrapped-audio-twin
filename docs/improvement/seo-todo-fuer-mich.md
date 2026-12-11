@@ -11,6 +11,12 @@ Stand 2026-12-07. Der Code ist technisch in Ordnung (siehe `scorecard.md`). Ab j
 - [x] Bing Webmaster Tools eingerichtet: Sitemap gelesen, 117 Adressen, 0 Fehler (geprüft 07.12.2026).
 - [x] Mails der Seite (Resend): alle zugestellt, Bounce 0 %, Beschwerden 0 % (geprüft 07.12.2026).
 
+## Stand 11.12.2026 (Search Console, letzte 7 Tage)
+
+- 303 Klicks, 3.850 Impressionen, 449 Suchbegriffe. Index: 89 Seiten indexiert, 4 nicht (3 Weiterleitungen, gewollt; `/it/audio-twin/` „Gecrawlt – zurzeit nicht indexiert“).
+- **Eigener Name:** Bei der Google-Suche nach `wrappedaudiotwin` schreibt Google „Meintest du: wrapped audio twin“ und zeigt audiotwinapp.com, findmyaudiotwin.com und Spotify; wir standen nicht unter den ersten 26 Treffern (Chrome, hl=en). Mit `wrappedaudiotwin.com` stehen wir auf Platz 1. Ursache im Code: Kein Seitentitel enthielt den Namen als ein Wort. Seit 11.12. beginnt jeder Startseiten-Titel mit „WrappedAudioTwin“ (in allen 9 Sprachen), ein Test hält das fest.
+- Je Suchbegriff (Ø Position): wrappedaudiotwin 6,1 · wrapped twin 8,4 · find my audio twin 8,2 · wrapped twin finder 11,5 · find my wrapped twin 12,5 · audio twin finder 15,9 · spotify twin finder 18,6 · spotify wrapped 2026 17,3 (214 Impressionen) · spotify audio twin 19,5.
+
 ## Zuerst (höchste Wirkung, laut `seo-competitors.md`)
 
 1. [x] **nacionale.com um einen Link bitten** (gesendet am 05.12. an info@nacionale.com, Stand 07.12. keine Antwort): Ihr Vergleich der Finder (https://www.nacionale.com/en/articles/which-audio-twin-finder-site-real-one-spotify-wrapped-2026-fan-sites-compared) nennt WrappedAudioTwin.com schon, aber ohne Link, mit dem Satz, dass sie es nicht angeschaut haben. Kurz schreiben, was die Seite tut und speichert (Screenshots bleiben auf dem Gerät, kein Tracker, Open Source). Die Nennung ist schon da, deshalb hat diese Anfrage die beste Chance.

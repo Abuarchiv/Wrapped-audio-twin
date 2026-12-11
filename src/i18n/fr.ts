@@ -9,7 +9,7 @@ export const fr: Messages = {
   language: 'Langue',
   guide: 'Guide',
   guideNav: { 'what-is-audio-twin': 'C’est quoi l’Audio Twin\u00a0?', 'audio-twin-match': 'Match Audio Twin', 'audio-twin-card-checklist': 'Liste des cartes', 'audio-twin-not-showing': 'Twin absent\u00a0?', 'contact-audio-twin': 'Contacter ton twin', 'spotify-wrapped-2026': 'Wrapped 2026', 'audio-twin-faq': 'Questions fréquentes', 'is-audio-twin-finder-safe': 'Est-ce sûr\u00a0?', 'audio-twin-finders-compared': 'Sites comparés' },
-  metaTitle: 'WrappedAudioTwin: ton jumeau musical Spotify (Audio Twin)',
+  metaTitle: 'WrappedAudioTwin\u00a0: ton jumeau musical Spotify (Audio Twin)',
   metaDesc: 'Cherche ton jumeau musical\u00a0: la personne sur ta carte Audio Twin de Spotify Wrapped 2026. On compare vos indices si vous participez. Contact sur accord mutuel.',
   noscript: 'Wrapped Audio Twin a besoin de JavaScript pour enregistrer ta carte et trouver ton twin.',
   mine: 'Ma recherche',

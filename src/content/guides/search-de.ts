@@ -18,10 +18,10 @@ const card = (i: number): string => {
 export const SEARCH_DE: Record<CardGuideSlug, SearchGuide> = {
   'contact-audio-twin': {
     link: 'Audio Twin kontaktieren',
-    title: 'Spotify Audio Twin kontaktieren: So geht’s (Wrapped 2026)',
-    desc: 'Kannst du deinem Spotify Audio Twin schreiben? Erfahre, was der Wrapped-Link zeigt und wie ihr mit euren Karten einen möglichen Treffer prüfen könnt.',
+    title: 'Spotify Audio Twin kontaktieren: Geht das direkt in Wrapped?',
+    desc: 'Direkt in Spotify Wrapped kannst du deinen Audio Twin nicht anschreiben. Erfahre, welche Karten Hinweise liefern und wann ein privater Chat möglich ist.',
     h1: 'Kann ich meinen Spotify Audio Twin kontaktieren?',
-    lede: 'Spotify Wrapped zeigt deinen Musikzwilling anonym. Die Audio-Twin-Story bietet keine Möglichkeit, die Person direkt anzuschreiben. Über Wrapped Audio Twin könnt ihr eure Karten vergleichen, wenn ihr beide an der Suche teilnehmt.',
+    lede: 'Nicht direkt in Spotify Wrapped. Die Audio-Twin-Story zeigt anonyme Hinweise, keinen Namen, kein Profil und keine Nachrichtenfunktion. Ihr könnt eure Karten außerhalb von Spotify vergleichen, wenn ihr beide an der Suche teilnehmt.',
     sections: [
       ['Kann ich den Namen aus dem Spotify-Wrapped-Link herausfinden?', `<p>Der Spotify-Link teilt Wrapped-Inhalte. Er führt dich nicht zum Profil deines Musikzwillings. In der ${link(NEWSROOM, 'offiziellen Ankündigung zu Audio Twin')} erklärt Spotify, welche anonymen Hinweise die Funktion zeigt. Wenn du nur den Link hast, öffne deine Wrapped-Story erneut in der Spotify-App und sichere die Karten, die du noch siehst.</p>`],
       ['Wie finde ich die Person aus meiner Audio-Twin-Karte?', `<ol><li>Sichere die Angaben aus der Profilkarte, der Verbindungskarte und der Karte mit dem geschenkten Song, soweit vorhanden.</li><li>Starte deine Suche mit Screenshots oder trage die Hinweise von Hand ein. Ein Spotify-Login ist nicht nötig.</li><li>Speichere deinen privaten Suchlink. Damit kannst du später wieder nachsehen.</li><li>Prüft einen möglichen Treffer anhand der Hinweise. Ein privater Chat öffnet sich erst, wenn ihr den Treffer beide bestätigt und beide offen für Kontakt seid.</li></ol><p>Die ${link('{home}audio-twin-card-checklist/', 'Checkliste für die Audio-Twin-Karten')} zeigt dir, welche Ausschnitte du brauchst.</p>`],
@@ -32,10 +32,10 @@ export const SEARCH_DE: Record<CardGuideSlug, SearchGuide> = {
   },
   'audio-twin-card-checklist': {
     link: 'Audio-Twin-Karten und Screenshots',
-    title: 'Spotify Audio Twin: Welche Screenshots brauche ich?',
-    desc: 'Checkliste für Spotify Wrapped 2026: Profil, gemeinsame Künstler und geschenkten Song sichern. So suchst du auch mit unvollständiger Karte oder ohne Stadt.',
-    h1: 'Welche Spotify-Audio-Twin-Karten soll ich als Screenshot sichern?',
-    lede: 'Sichere die Profilkarte, die Karte dazu, was euch verbindet, und den Song aus der Bibliothek deines Twins, soweit sie angezeigt werden. Die drei Abbildungen hier sind fiktive Beispiele. Deine eigene Wrapped-Zusammenfassung kannst du separat einlesen.',
+    title: 'Spotify Audio Twin: Welche Screenshots solltest du sichern?',
+    desc: 'Diese Checkliste zeigt, welche Audio-Twin-Karten du für eine Suche sichern solltest: Profil, Verbindung und geschenkter Song. Du kannst auch ohne Ortsangabe starten.',
+    h1: 'Welche Spotify-Audio-Twin-Karten solltest du als Screenshot sichern?',
+    lede: 'Sichere die Profilkarte, die Verbindungskarte und den Song aus der Bibliothek deines Twins, sofern sie angezeigt werden. Die Abbildungen sind fiktive Beispiele, keine Spotify-Screenshots. Du musst nicht dein ganzes Wrapped übernehmen; deine eigene Wrapped-Zusammenfassung kannst du separat einlesen. Beginne mit sichtbaren Hinweisen und lass Unbekanntes frei.',
     images: CARD_ART.map(([src]) => src),
     sections: [
       ['Wo finde ich die Audio-Twin-Story wieder?', `<p>Öffne Spotify auf dem Handy und rufe deine persönlichen Wrapped-Storys auf. Suche bei Bedarf in der App nach „2026 Wrapped“. Die Top-Songs-Playlist enthält diese Story nicht. Wenn du gar keine Karte siehst, hilft dir ${link('{home}audio-twin-not-showing/', 'Audio Twin wird nicht angezeigt')} weiter.</p>`],

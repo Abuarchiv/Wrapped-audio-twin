@@ -9,10 +9,10 @@ const link = (url: string, label: string): string => `<a class="textlink" href="
 export const WHAT_IS: Record<Locale, SearchGuide> = {
   en: {
     link: 'What is Audio Twin?',
-    title: 'What Is Spotify Audio Twin? Meaning, Matching & FAQ (2026)',
-    desc: 'What does Audio Twin in Spotify Wrapped 2026 mean? How the match works, who gets one, whether it is a real person and what Spotify does and doesn’t show.',
-    h1: 'What is Spotify Audio Twin in Wrapped 2026?',
-    lede: 'Audio Twin (many people just say their Spotify twin or Wrapped twin) is a Spotify Wrapped 2026 story. It anonymously pairs you with a listener in another country who shares your taste, shows a few facts about them and gifts you one of their songs. It never shows a name.',
+    title: 'What Is Spotify Audio Twin? Meaning Explained (2026)',
+    desc: 'Your Spotify Audio Twin is a listener abroad with similar music taste. Find out how Spotify pairs you and what the Wrapped card reveals about them.',
+    h1: 'What is an Audio Twin in Spotify Wrapped 2026?',
+    lede: 'Your Spotify Audio Twin is another listener in a different country who shares some of your music taste. Wrapped 2026 shows details like their city and gives you one of their songs. Their name stays private.',
     sections: [
       ['What is a Spotify twin, and what does Audio Twin mean?', `<p>In ${link(NEWSROOM, 'Spotify’s announcement')}, Audio Twin is a new Wrapped story that pairs you with one other listener, and many people just call that listener their Spotify twin. The “twin” is about shared music taste, not about sound equipment: it has nothing to do with dual audio, Bluetooth or audio interfaces that share the name.</p>`],
       ['How does Spotify choose your Audio Twin?', '<p>Spotify says it looks at two things: an artist that is core to your usual sound and one that is most distinct from your regular rotation. Spotify has not published more about the matching, such as how many people get a twin or how close two listeners have to be.</p>'],
@@ -25,10 +25,10 @@ export const WHAT_IS: Record<Locale, SearchGuide> = {
   },
   de: {
     link: 'Was ist Audio Twin?',
-    title: 'Was ist der Spotify Audio Twin? Bedeutung & Ablauf (2026)',
-    desc: 'Was bedeutet Audio Twin in Spotify Wrapped 2026? So funktioniert der Audio-Zwilling, wer einen bekommt und ob dahinter ein echter Mensch steckt.',
-    h1: 'Was ist der Spotify Audio Twin in Wrapped 2026?',
-    lede: 'Der Audio Twin (auch Audio-Zwilling oder Musikzwilling) ist eine Story in Spotify Wrapped 2026. Sie verbindet dich anonym mit einem Menschen aus einem anderen Land, der ähnlich hört, nennt dir ein paar Fakten und schenkt dir einen seiner Songs. Einen Namen zeigt sie nie.',
+    title: 'Was ist ein Audio Twin? Dein Musikzwilling bei Spotify',
+    desc: 'Dein Audio Twin ist jemand aus einem anderen Land mit ähnlichem Musikgeschmack. Erfahre, wie Spotify euch zuordnet und was auf der Karte in Wrapped steht.',
+    h1: 'Was ist ein Audio Twin in Spotify Wrapped 2026?',
+    lede: 'Dein Audio Twin (Audio-Zwilling) ist ein Mensch aus einem anderen Land, mit dem du einen Teil deines Musikgeschmacks teilst. In Wrapped 2026 zeigt dir Spotify zum Beispiel die Stadt deines Twins und schenkt dir einen Song, den dein Twin hört. Der Name bleibt verborgen.',
     sections: [
       ['Was bedeutet Audio Twin?', `<p>Laut ${link(NEWSROOM, 'Spotifys Ankündigung')} ist der Audio Twin eine neue Wrapped-Story, die dich mit einem anderen Menschen zusammenbringt. „Twin“ steht für den gemeinsamen Musikgeschmack. Mit Audiotechnik, Dual Audio oder Audio-Interfaces gleichen Namens hat das nichts zu tun.</p>`],
       ['Wie wählt Spotify den Audio Twin aus?', '<p>Spotify nennt zwei Kriterien: einen Künstler, der zu deinem üblichen Sound gehört, und einen, der am weitesten von deiner gewohnten Auswahl abweicht. Mehr zum Abgleich hat Spotify nicht veröffentlicht, etwa wie viele Menschen einen Twin bekommen oder wie nah sich zwei Hörerinnen und Hörer sein müssen.</p>'],
@@ -41,10 +41,10 @@ export const WHAT_IS: Record<Locale, SearchGuide> = {
   },
   es: {
     link: '¿Qué es el Audio Twin?',
-    title: 'Qué es el Audio Twin de Spotify Wrapped y cómo funciona (2026)',
-    desc: '¿Qué es el Audio Twin (gemelo musical) de Spotify Wrapped 2026? Cómo funciona la coincidencia, quién lo recibe y si detrás hay una persona real.',
-    h1: '¿Qué es el Audio Twin de Spotify Wrapped 2026?',
-    lede: 'El Audio Twin (gemelo musical) es una historia de Spotify Wrapped 2026. Te empareja de forma anónima con alguien de otro país que comparte tu gusto, te cuenta algunos datos suyos y te regala una de sus canciones. Nunca muestra un nombre.',
+    title: 'Audio Twin de Spotify: quién es tu gemelo musical',
+    desc: 'Tu Audio Twin es alguien de otro país con gustos musicales parecidos a los tuyos. Descubre cómo os empareja Spotify y qué datos muestra Wrapped sobre esa persona.',
+    h1: '¿Qué significa Audio Twin en Spotify Wrapped 2026?',
+    lede: 'Tu Audio Twin, tu gemelo musical, es una persona de otro país con la que compartes parte de tus gustos musicales. En Wrapped 2026, Spotify te muestra datos como su ciudad y te regala una de sus canciones. Su nombre queda oculto.',
     sections: [
       ['¿Qué significa Audio Twin?', `<p>Según el ${link(NEWSROOM, 'anuncio de Spotify')}, Audio Twin es una historia nueva de Wrapped que te empareja con otra persona que escucha. «Twin» se refiere al gusto musical compartido, no a equipos de sonido: no tiene relación con el audio dual, el Bluetooth ni las interfaces de audio que llevan ese nombre.</p>`],
       ['¿Cómo elige Spotify a tu Audio Twin?', '<p>Spotify dice que se fija en dos cosas: un artista esencial en tu sonido habitual y otro que es el más distinto de lo que sueles escuchar. No ha publicado más detalles, como cuánta gente recibe un twin o cuánto deben parecerse dos oyentes.</p>'],
@@ -57,10 +57,10 @@ export const WHAT_IS: Record<Locale, SearchGuide> = {
   },
   pt: {
     link: 'O que é o Audio Twin?',
-    title: 'O que é o Audio Twin do Spotify Wrapped? Como funciona (2026)',
-    desc: 'O que é o Audio Twin (gêmeo musical) da Retrospectiva Spotify 2026? Como a combinação funciona, quem recebe e se existe uma pessoa de verdade.',
-    h1: 'O que é o Audio Twin da Retrospectiva Spotify Wrapped 2026?',
-    lede: 'O Audio Twin (gêmeo musical) é uma história da Retrospectiva Spotify Wrapped 2026. Ele junta você, de forma anônima, a alguém de outro país com gosto parecido, mostra alguns dados da pessoa e dá de presente uma música dela. Nunca mostra um nome.',
+    title: 'Audio Twin do Spotify: o que é um gêmeo musical?',
+    desc: 'Seu Audio Twin é alguém de outro país com gosto musical parecido com o seu. Saiba como o Spotify escolhe a dupla e o que aparece no cartão da Retrospectiva.',
+    h1: 'Quem é o seu gêmeo musical na Retrospectiva Spotify 2026?',
+    lede: 'Seu Audio Twin é uma pessoa de outro país que tem um gosto musical parecido com o seu. Na Retrospectiva de 2026, o Spotify mostra detalhes como a cidade dela e dá de presente uma de suas músicas. O nome da pessoa fica em sigilo.',
     sections: [
       ['O que significa Audio Twin?', `<p>No ${link(NEWSROOM, 'anúncio do Spotify')}, Audio Twin é uma nova história do Wrapped que combina você com outra pessoa que ouve música. “Twin” se refere ao gosto musical em comum, não a equipamentos de som: não tem relação com áudio duplo, Bluetooth nem interfaces de áudio de mesmo nome.</p>`],
       ['Como o Spotify escolhe seu Audio Twin?', '<p>O Spotify diz que olha duas coisas: um artista central no seu som de sempre e outro que é o mais diferente do que você costuma ouvir. Ele não publicou mais detalhes, como quantas pessoas recebem um twin ou o quanto dois ouvintes precisam se parecer.</p>'],
@@ -73,10 +73,10 @@ export const WHAT_IS: Record<Locale, SearchGuide> = {
   },
   fr: {
     link: 'C’est quoi l’Audio Twin\u00a0?',
-    title: 'C’est quoi l’Audio Twin de Spotify Wrapped\u00a0? Explications (2026)',
-    desc: 'Qu’est-ce que l’Audio Twin (jumeau musical) de Spotify Wrapped 2026\u00a0? Comment le rapprochement fonctionne, qui en reçoit un et si c’est une vraie personne.',
-    h1: 'C’est quoi l’Audio Twin de Spotify Wrapped 2026\u00a0?',
-    lede: 'L’Audio Twin (jumeau musical) est une story de Spotify Wrapped 2026. Elle te met en relation, de façon anonyme, avec une personne d’un autre pays qui écoute comme toi, te donne quelques infos sur elle et t’offre un de ses titres. Elle n’affiche jamais de nom.',
+    title: 'Audio Twin sur Spotify\u00a0: qui est ton jumeau musical\u00a0?',
+    desc: 'Ton Audio Twin vit dans un autre pays et partage tes goûts musicaux. Découvre comment Spotify vous associe et ce qui figure sur la carte de ton jumeau dans Wrapped.',
+    h1: 'Qui est ton Audio Twin dans Spotify Wrapped 2026\u00a0?',
+    lede: 'Ton Audio Twin, ton jumeau musical, est une personne d’un autre pays qui partage une partie de tes goûts musicaux. Dans ton Wrapped 2026, Spotify te montre des infos comme sa ville et t’offre un de ses titres. Son nom reste secret.',
     sections: [
       ['Que veut dire Audio Twin\u00a0?', `<p>Dans l’${link(NEWSROOM, 'annonce de Spotify')}, l’Audio Twin est une nouvelle story de Wrapped qui te rapproche d’un autre auditeur. «\u00a0Twin\u00a0» renvoie aux goûts musicaux communs, pas au matériel audio\u00a0: rien à voir avec le double audio, le Bluetooth ou les interfaces audio du même nom.</p>`],
       ['Comment Spotify choisit-il ton Audio Twin\u00a0?', '<p>Spotify explique regarder deux choses\u00a0: un artiste central dans ton son habituel et un autre, le plus éloigné de ce que tu écoutes d’ordinaire. Spotify n’a pas publié plus de détails, comme le nombre de personnes qui reçoivent un twin ou la proximité exigée entre deux auditeurs.</p>'],
@@ -89,10 +89,10 @@ export const WHAT_IS: Record<Locale, SearchGuide> = {
   },
   it: {
     link: 'Cos’è Audio Twin?',
-    title: 'Cos’è l’Audio Twin di Spotify Wrapped? Significato e FAQ (2026)',
-    desc: 'Cosa significa Audio Twin (gemello musicale) in Spotify Wrapped 2026? Come funziona l’abbinamento, chi lo riceve, se è una persona vera e cosa mostra Spotify.',
-    h1: 'Cos’è l’Audio Twin di Spotify in Wrapped 2026?',
-    lede: 'L’Audio Twin (molti dicono semplicemente gemello musicale, twin di Spotify o twin di Wrapped) è una storia di Spotify Wrapped 2026. Ti abbina in forma anonima a un ascoltatore di un altro paese con i tuoi stessi gusti, mostra qualche dato su di lui e ti regala una delle sue canzoni. Non mostra mai un nome.',
+    title: 'Audio Twin di Spotify: cos’è il tuo gemello musicale?',
+    desc: 'Il tuo Audio Twin è una persona di un altro paese con gusti musicali simili ai tuoi. Scopri come Spotify vi abbina e quali informazioni mostra in Wrapped.',
+    h1: 'Chi è il tuo gemello musicale in Spotify Wrapped 2026?',
+    lede: 'Il tuo Audio Twin è una persona di un altro paese che condivide parte dei tuoi gusti musicali. In Wrapped 2026 Spotify ti mostra dettagli come la sua città e ti regala una delle sue canzoni. Il nome rimane privato.',
     sections: [
       ['Cosa significa Audio Twin?', `<p>Nell’${link(NEWSROOM, 'annuncio di Spotify')}, Audio Twin è una nuova storia di Wrapped che ti abbina a un altro ascoltatore. Il «twin» riguarda i gusti musicali in comune, non l’attrezzatura audio: non ha niente a che fare con il doppio audio, il Bluetooth o le interfacce audio che portano lo stesso nome.</p>`],
       ['Come sceglie Spotify il tuo Audio Twin?', '<p>Spotify dice di guardare due cose: un artista centrale nel tuo sound abituale e uno che si distingue di più da ciò che ascolti di solito. Spotify non ha pubblicato altro sull’abbinamento, per esempio quante persone ricevono un twin o quanto devono essere vicini due ascoltatori.</p>'],
@@ -105,10 +105,10 @@ export const WHAT_IS: Record<Locale, SearchGuide> = {
   },
   nl: {
     link: 'Wat is Audio Twin?',
-    title: 'Wat is Spotify Audio Twin? Betekenis en uitleg (2026)',
-    desc: 'Wat betekent Audio Twin (muzikale tweeling) in Spotify Wrapped 2026? Hoe de match werkt, wie er een krijgt, of het een echt persoon is en wat Spotify wel en niet toont.',
-    h1: 'Wat is Spotify Audio Twin in Wrapped 2026?',
-    lede: 'Audio Twin (veel mensen zeggen gewoon hun Spotify-twin of muzikale tweeling) is een story in Spotify Wrapped 2026. Die koppelt je anoniem aan een luisteraar in een ander land met dezelfde smaak, toont een paar feiten over die persoon en geeft je een van hun nummers cadeau. Een naam zie je nooit.',
+    title: 'Spotify Audio Twin: wie is je muzikale tweeling?',
+    desc: 'Je Audio Twin is een luisteraar in een ander land met een vergelijkbare muzieksmaak. Lees hoe Spotify jullie koppelt en wat er op de kaart in Wrapped staat.',
+    h1: 'Wie is je muzikale tweeling in Spotify Wrapped 2026?',
+    lede: 'Je Audio Twin is iemand in een ander land die deels naar dezelfde muziek luistert als jij. In Wrapped 2026 zie je bijvoorbeeld de stad van die persoon en krijg je een nummer cadeau. De naam blijft verborgen.',
     sections: [
       ['Wat betekent Audio Twin?', `<p>Volgens ${link(NEWSROOM, 'de aankondiging van Spotify')} is Audio Twin een nieuwe Wrapped-story die je koppelt aan één andere luisteraar. De “twin” gaat over een gedeelde muzieksmaak, niet over geluidsapparatuur: het heeft niets te maken met dual audio, bluetooth of audio-interfaces die dezelfde naam dragen.</p>`],
       ['Hoe kiest Spotify je Audio Twin?', '<p>Spotify zegt naar twee dingen te kijken: een artiest die centraal staat in je gebruikelijke geluid en een artiest die het verst van je vaste rotatie af staat. Meer heeft Spotify niet over de koppeling gepubliceerd, bijvoorbeeld hoeveel mensen een twin krijgen of hoe dichtbij twee luisteraars moeten zijn.</p>'],
@@ -121,10 +121,10 @@ export const WHAT_IS: Record<Locale, SearchGuide> = {
   },
   pl: {
     link: 'Czym jest Audio Twin?',
-    title: 'Czym jest Audio Twin ze Spotify Wrapped? Wyjaśnienie (2026)',
-    desc: 'Co znaczy Audio Twin (muzyczny bliźniak) w Spotify Wrapped 2026? Jak działa dopasowanie, kto go dostaje i czy to prawdziwa osoba. Co Spotify pokazuje, a czego nie.',
-    h1: 'Czym jest Audio Twin w Spotify Wrapped 2026?',
-    lede: 'Audio Twin (wiele osób mówi po prostu „twin ze Spotify” albo „twin z Wrapped”) to historia w Spotify Wrapped 2026. Anonimowo łączy cię ze słuchaczem z innego kraju o podobnym guście, pokazuje kilka faktów o nim i podsuwa ci jeden z jego utworów. Nigdy nie pokazuje imienia.',
+    title: 'Czym jest Audio Twin w Spotify? To twój muzyczny bliźniak',
+    desc: 'Twój Audio Twin to osoba z innego kraju, która słucha podobnej muzyki. Sprawdź, jak Spotify was dobiera i co zobaczysz na karcie w Wrapped.',
+    h1: 'Kim jest twój Audio Twin w Spotify Wrapped 2026?',
+    lede: 'Twój Audio Twin to muzyczny bliźniak z innego kraju, który słucha podobnej muzyki. W Wrapped 2026 Spotify pokazuje między innymi jego miasto i podsuwa ci jeden z jego utworów. Spotify nie ujawnia imienia tej osoby.',
     sections: [
       ['Co znaczy Audio Twin?', `<p>Według ${link(NEWSROOM, 'ogłoszenia Spotify')} Audio Twin to nowa historia w Wrapped, która łączy cię z jednym innym słuchaczem. „Twin” dotyczy wspólnego gustu muzycznego, a nie sprzętu audio: nie ma nic wspólnego z podwójnym audio, Bluetoothem ani interfejsami audio o tej samej nazwie.</p>`],
       ['Jak Spotify wybiera twojego Audio Twin?', '<p>Spotify mówi, że bierze pod uwagę dwie rzeczy: artystę, który jest sednem twojego zwykłego brzmienia, i takiego, który najbardziej odbiega od tego, czego słuchasz na co dzień. Spotify nie opublikowało więcej o samym dopasowaniu, na przykład ile osób dostaje twina albo jak blisko siebie muszą być dwaj słuchacze.</p>'],
@@ -137,10 +137,10 @@ export const WHAT_IS: Record<Locale, SearchGuide> = {
   },
   tr: {
     link: 'Audio Twin nedir?',
-    title: 'Spotify Audio Twin (ses ikizi) nedir? Açıklama (2026)',
-    desc: 'Spotify Wrapped 2026’daki Audio Twin, yani ses ikizi nedir? Eşleşme nasıl çalışır, kimler alır, gerçek biri mi ve Spotify neyi gösterir, neyi göstermez?',
-    h1: 'Spotify Wrapped 2026’daki Audio Twin (ses ikizi) nedir?',
-    lede: 'Audio Twin (ses ikizi), Spotify Wrapped 2026’daki bir hikâye. Seni müzik zevkini paylaşan, başka bir ülkeden bir dinleyiciyle anonim olarak eşleştiriyor, onunla ilgili birkaç bilgi gösteriyor ve sana şarkılarından birini hediye ediyor. Hiçbir zaman isim göstermiyor.',
+    title: 'Spotify Audio Twin nedir? Başka bir ülkeden ses ikizin',
+    desc: 'Audio Twin, müzik zevki seninkine benzeyen başka bir ülkedeki dinleyici. Spotify’ın sizi nasıl eşleştirdiğini ve Wrapped kartında neler gösterdiğini öğren.',
+    h1: 'Spotify Wrapped 2026’da Audio Twin ne demek?',
+    lede: 'Audio Twin (ses ikizi), başka bir ülkede yaşayan ve seninle benzer müzikler dinleyen biri. Spotify, Wrapped 2026’da bu kişinin yaşadığı şehir gibi bilgileri gösteriyor ve sana şarkılarından birini hediye ediyor. Adı gizli kalıyor.',
     sections: [
       ['Audio Twin ne demek?', `<p>${link(NEWSROOM, 'Spotify’ın duyurusunda')} Audio Twin, seni başka bir dinleyiciyle eşleştiren yeni bir Wrapped hikâyesi olarak anlatılıyor. “Twin”, ses ekipmanıyla değil, ortak müzik zevkiyle ilgili: aynı adı taşıyan çift ses, Bluetooth ya da ses arayüzleriyle hiçbir ilgisi yok.</p>`],
       ['Spotify Audio Twin’ini nasıl seçiyor?', '<p>Spotify iki şeye baktığını söylüyor: her zamanki sesinin merkezindeki bir sanatçıya ve normal dinleme listenden en farklı olan bir sanatçıya. Spotify eşleşme hakkında daha fazlasını yayımlamadı, örneğin kaç kişinin ikiz aldığını ya da iki dinleyicinin ne kadar yakın olması gerektiğini.</p>'],

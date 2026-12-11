@@ -255,7 +255,15 @@ test('search guides: answers for search engines, written in each of the nine lan
   for (const [, src = '', alt = ''] of images) {
     assert.ok(alt.length > 25, alt);
     assert.match(readFileSync(new URL(`../public${src}`, import.meta.url), 'utf8'), /FICTIONAL EXAMPLE/);
-    assert.ok(sitemap.includes(`<image:image><image:loc>https://twin.example${src}</image:loc></image:image>`));
+  }
+  for (const locale of LOCALES) {
+    const slug = 'audio-twin-card-checklist';
+    const page = guidePage(locale, slug);
+    const pictures = [...page.html.matchAll(/<img class="clue-art" src="([^"]+)"/g)].map(([, src]) => src);
+    const [entry] = sitemap.slice(sitemap.indexOf(`<loc>https://twin.example${pagePath(locale, slug)}</loc>`)).split('</url>');
+    const listed = [...(entry ?? '').matchAll(/<image:loc>https:\/\/twin\.example([^<]+)<\/image:loc>/g)].map(([, src]) => src);
+    assert.deepEqual(listed, pictures, `${locale}: sitemap names the images shown on the page`);
+    assert.deepEqual(page.jsonLd.image, pictures, `${locale}: structured data names the same images`);
   }
   assert.equal(sitemap.match(/<image:image>/g)?.length, 27, 'three pictures, on the checklist in each of its nine languages');
 

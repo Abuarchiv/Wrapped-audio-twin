@@ -92,7 +92,7 @@ export function HomeStory({ over, note, pick, tries }: HomeStoryProps) {
           <div className="plate" hidden={over}>
             <p className="kicker">{t.dropKicker}</p>
             <Words className="say" text={t.dropTitle} pair />
-            <p className="sub">{t.r2s}</p>
+            <p className="sub">{t.r1s}</p>
           </div>
           <div className="frame-foot">
             {/* Which pictures to bring, for screen readers: the button and "stays on your device" say the rest. */}

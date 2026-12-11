@@ -1,5 +1,4 @@
-// Runs in front of the bare address "/" only: sends a visitor to the home page in their language.
-// Every other address states its language itself and is served as it is.
+// Remove the explicit default-language prefix and choose a language for the bare home page.
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { DEFAULT_LOCALE, homePath } from './domain/locales.ts';
@@ -9,6 +8,11 @@ import { LOCALE_COOKIE, isCrawler, preferredLocale } from './domain/preferred-lo
 const VARY = 'Accept-Language, Cookie, User-Agent';
 
 export function proxy(request: NextRequest): NextResponse {
+  const url = new URL(request.url);
+  if (/^\/en(?:\/|$)/i.test(url.pathname)) {
+    url.pathname = url.pathname.slice(3) || '/';
+    return NextResponse.redirect(url, 308);
+  }
   if (request.nextUrl.locale !== DEFAULT_LOCALE || request.nextUrl.pathname !== '/') return NextResponse.next();
   const stay = (): NextResponse => {
     const response = NextResponse.next();
@@ -34,5 +38,4 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
-// Next.js adds the language prefixes to this pattern itself, so it also sees "/de/": those pass through above.
-export const config = { matcher: '/' };
+export const config = { matcher: ['/', { source: '/:language([eE][nN])/:path*', locale: false }] };

@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { DEFAULT_LOCALE, GUIDE_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS } from './src/domain/locales.ts';
+import { DEFAULT_LOCALE, GUIDE_SLUGS, LEGAL_SLUGS, LOCALES, SEARCH_GUIDE_SLUGS } from './src/domain/locales.ts';
 import { IMMUTABLE, NO_CACHE, ONE_WEEK, securityHeaders } from './src/server/headers.ts';
 import { ROUTE_SCRIPT } from './src/server/route-script.ts';
 
@@ -13,6 +13,7 @@ const config: NextConfig = {
   // language. Only the bare "/" follows the visitor (their country, then their device): that is src/proxy.ts,
   // so the detection built into Next.js, which knows the device only, stays off.
   i18n: { locales: [...LOCALES], defaultLocale: DEFAULT_LOCALE, localeDetection: false },
+  skipProxyUrlNormalize: true, // The proxy needs the original path to distinguish /en/ from /.
   // The build fails on type errors anyway; linting is its own CI step.
   typescript: { ignoreBuildErrors: false },
   async headers() {
@@ -38,7 +39,7 @@ const config: NextConfig = {
   },
   async redirects() {
     // Before the rebuild every page was a file, and some links to "…/index.html" are still around.
-    const others = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).join('|'), slugs = [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS].join('|');
+    const others = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).join('|'), slugs = [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS, ...LEGAL_SLUGS].join('|');
     const pages = [
       { source: `/:locale(${DEFAULT_LOCALE})?`, destination: '/' },
       { source: `/:locale(${DEFAULT_LOCALE})?/:slug(${slugs})`, destination: '/:slug/' },

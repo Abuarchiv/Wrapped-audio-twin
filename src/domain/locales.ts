@@ -3,6 +3,7 @@
 export const LOCALES = ['en', 'de', 'es', 'pt', 'fr', 'it', 'nl', 'pl', 'tr'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'en';
+export const SITE_NAME = 'WrappedAudioTwin';
 
 export const isLocale = (value: unknown): value is Locale => typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 

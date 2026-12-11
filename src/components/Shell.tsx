@@ -11,7 +11,7 @@ import { viewTitle } from '../client/view-title.ts';
 import { keyFromHash, session } from '../client/session.ts';
 import { createStage } from '../client/stage.ts';
 import type { Stage } from '../client/stage.ts';
-import { LOCALES, LOCALE_NAMES, isLocale, pagePath, REPO_URL } from '../domain/locales.ts';
+import { LOCALES, LOCALE_NAMES, REPO_URL, SITE_NAME, isLocale, pagePath } from '../domain/locales.ts';
 import type { Locale, PageSlug } from '../domain/locales.ts';
 import { LOCALE_COOKIE } from '../domain/preferred-locale.ts';
 import type { MailState, PulseResponse } from '../domain/types.ts';
@@ -220,8 +220,8 @@ export function Shell({ locale, t, home, slug, children }: ShellProps) {
           )}
           <div className="bar-end">
             {!home
-              ? <Link className="mark" href="/" locale={locale} aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></Link>
-              : <a className="mark" href="#/" aria-label="Wrapped Audio Twin"><span>Wrapped Audio Twin</span><Mark /></a>}
+              ? <Link className="mark" href="/" locale={locale} aria-label={SITE_NAME}><span>{SITE_NAME}</span><Mark /></Link>
+              : <a className="mark" href="#/" aria-label={SITE_NAME}><span>{SITE_NAME}</span><Mark /></a>}
             <a className="own-mark" href={marked && waiting > 0 ? '#/me' : '#/card'} id="mine" aria-label={marked && waiting > 0 ? `${t.manage}, ${t.chat.unread(waiting)}` : t.manage} aria-current={view === 'card' ? 'page' : undefined} hidden={!sessionKey}>
               <span aria-hidden="true">{sessionKey && markText === '?' ? <Person /> : sessionKey && markText ? markText : '·'}</span>
               {marked && waiting > 0 && <span className="dot" data-waiting-count={waiting} />}

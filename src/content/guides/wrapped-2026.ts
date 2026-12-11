@@ -9,10 +9,10 @@ const link = (url: string, label: string): string => `<a class="textlink" href="
 export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   en: {
     link: 'Spotify Wrapped 2026 guide',
-    title: 'Spotify Wrapped 2026: How to See Yours and Find Audio Twin',
-    desc: 'Open your Spotify Wrapped 2026, find your Top Songs playlist, and see where Audio Twin appears. Check what to do if either story is missing.',
-    h1: 'Spotify Wrapped 2026: How to open it and find your Audio Twin',
-    lede: 'Spotify released Wrapped 2026 on December 2. Open the Spotify mobile app, select Wrapped on Home and tap Your Stories. If Spotify included Audio Twin in your recap, you can find it by tapping through those stories.',
+    title: 'Spotify Wrapped 2026: How to See Yours',
+    desc: 'On your phone, open Spotify, tap Wrapped on Home, then open Your Stories. Find your Top Songs playlist and see what to check if Wrapped is missing.',
+    h1: 'How to see your Spotify Wrapped 2026',
+    lede: 'Open the Spotify app on your phone, select the Wrapped filter on Home and tap Your Stories. Spotify released its 2026 recap on December 2. If yours includes Audio Twin, tap through the stories to find it.',
     sections: [
       ['How do I find my Spotify Wrapped 2026?', `<ol><li>Update Spotify on your iPhone or Android phone.</li><li>On Home, tap the Wrapped filter. Swipe across the filters if it is out of view.</li><li>Open Your Stories. You can also start from the ${link('https://www.spotify.com/wrapped/', 'official Spotify Wrapped hub')}.</li></ol><p>Spotify explains the steps in its ${link('https://support.spotify.com/us/article/spotify-wrapped/', 'Wrapped help page')}.</p>`],
       ['Wrap, Wrapped or Rap: which one is your recap?', `<p>Spotify calls its annual personal listening recap <strong>Spotify Wrapped</strong>. If you mean your listening stats when you search for “Spotify Wrap 2026” or “Spotify Rap 2026,” open Wrapped. If you want rap releases or charts for 2026, those are separate from your personal recap.</p>`],
@@ -23,10 +23,10 @@ export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   },
   de: {
     link: 'Ratgeber zu Spotify Wrapped 2026',
-    title: 'Spotify Wrapped 2026 finden: Jahresrückblick und Audio Twin',
-    desc: 'So öffnest du den Spotify-Jahresrückblick 2026, findest deine Top-Songs und siehst, wo dein Audio Twin steht. Mit Hilfe, falls der Rückblick fehlt.',
-    h1: 'Spotify Wrapped 2026 finden und den Audio Twin sehen',
-    lede: 'Spotify hat Wrapped 2026 am 2. Dezember veröffentlicht. Wähle in der Spotify-App auf „Start“ den Filter „Wrapped“ und tippe auf „Deine Storys“. Wenn du einen Audio Twin bekommen hast, findest du ihn beim Durchtippen deines Jahresrückblicks.',
+    title: 'Spotify Wrapped 2026: Wo sehe ich meinen Jahresrückblick?',
+    desc: 'Öffne Spotify auf dem Handy und tippe auf „Start“, „Wrapped“ und dann auf „Deine Storys“. So findest du deine Top-Songs und prüfst, warum der Rückblick fehlt.',
+    h1: 'Wo sehe ich mein Spotify Wrapped 2026?',
+    lede: 'Öffne Spotify auf dem Handy. Wähle auf „Start“ den Filter „Wrapped“ und tippe auf „Deine Storys“. Fehlt der Rückblick auch nach einem Update, prüfe, ob du das Konto nutzt, mit dem du Musik gehört hast.',
     sections: [
       ['Wo finde ich meinen Spotify-Jahresrückblick 2026?', `<ol><li>Aktualisiere Spotify auf deinem iPhone oder Android-Handy.</li><li>Tippe auf „Start“ und wähle oben den Filter „Wrapped“. Wische zur Seite, falls der Filter außerhalb des sichtbaren Bereichs liegt.</li><li>Öffne „Deine Storys“. Du kannst auch über die ${link('https://www.spotify.com/de/wrapped/', 'offizielle Wrapped-Seite von Spotify')} einsteigen.</li></ol><p>Die einzelnen Schritte stehen auch in der ${link('https://support.spotify.com/de/article/spotify-wrapped/', 'Spotify-Hilfe zu Wrapped')}.</p>`],
       ['Wrap, Wrapped oder Rap: Was ist dein Jahresrückblick?', '<p>Der persönliche Spotify-Jahresrückblick heißt <strong>Spotify Wrapped</strong>. Wenn du mit „Spotify Wrap 2026“ oder „Spotify Rap 2026“ deine Jahresstatistik meinst, such in der App nach „Wrapped“. Suchst du Rap-Neuerscheinungen oder Rap-Charts, sind das andere Playlists als dein persönlicher Jahresrückblick.</p>'],
@@ -37,10 +37,10 @@ export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   },
   es: {
     link: 'Guía de Spotify Wrapped 2026',
-    title: 'Spotify Wrapped 2026: cómo verlo y encontrar tu Audio Twin',
-    desc: 'Abre tu resumen de Spotify 2026, guarda tus canciones más escuchadas y encuentra la historia de tu Audio Twin. Qué revisar si no aparece.',
-    h1: 'Cómo ver tu Spotify Wrapped 2026 y encontrar tu Audio Twin',
-    lede: 'Spotify lanzó Wrapped 2026 el 2 de diciembre. En la app móvil, entra en Inicio, elige el filtro Wrapped y abre Tus historias. Si Spotify te asignó un gemelo musical, verás su historia al avanzar por el resumen.',
+    title: 'Spotify Wrapped 2026: cómo ver tu resumen',
+    desc: 'En Inicio de la app de Spotify, toca Wrapped y abre Tus historias. Allí puedes guardar tu lista de canciones más escuchadas y ver qué hacer si falta el resumen.',
+    h1: 'Cómo ver tu Spotify Wrapped 2026 en el móvil',
+    lede: 'En la app de Spotify, ve a Inicio, toca el filtro Wrapped y abre Tus historias. Si Spotify te asignó un gemelo musical, verás su historia al avanzar por el resumen.',
     sections: [
       ['¿Dónde está mi resumen de Spotify 2026?', `<p>Actualiza Spotify en tu móvil. Desliza los filtros de Inicio si Wrapped queda fuera de vista y toca Tus historias. También puedes empezar desde la ${link('https://www.spotify.com/es/wrapped/', 'página oficial de Wrapped')}. Consulta los pasos en ${link('https://support.spotify.com/es/article/spotify-wrapped/', 'la ayuda de Spotify')}.</p>`],
       ['¿Dónde veo mis canciones y géneros más escuchados?', `<p>Desde las historias puedes guardar «Tu top de canciones en 2026» en Tu biblioteca. Si el rap o el hip-hop está entre tus géneros más escuchados, búscalo en el resumen de géneros. Ese resumen describe tus escuchas personales, mientras que las listas editoriales recopilan música para descubrir. Consulta ${link(ANNOUNCEMENT, 'las historias de Wrapped anunciadas por Spotify')}.</p>`],
@@ -50,10 +50,10 @@ export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   },
   pt: {
     link: 'Guia da Retrospectiva Spotify 2026',
-    title: 'Retrospectiva Spotify 2026: como ver e achar seu Audio Twin',
-    desc: 'Veja onde abrir sua Retrospectiva Spotify 2026, salvar suas músicas mais ouvidas e encontrar o Audio Twin. Saiba o que fazer se ele não aparecer.',
-    h1: 'Como abrir a Retrospectiva Spotify 2026 e encontrar seu Audio Twin',
-    lede: 'O Spotify lançou a Retrospectiva 2026 em 2 de dezembro. No app para celular, abra o filtro da Retrospectiva na página inicial e toque nas suas histórias. Se você recebeu um gêmeo musical, ele aparece ao avançar pelo resumo.',
+    title: 'Retrospectiva Spotify 2026: onde ver e como abrir',
+    desc: 'No app do Spotify, toque em Retrospectiva na tela inicial e abra suas histórias. Veja onde salvar suas músicas mais ouvidas e o que fazer se o resumo não aparecer.',
+    h1: 'Como ver a Retrospectiva 2026 no Spotify',
+    lede: 'Abra o Spotify no celular, toque no filtro da Retrospectiva na tela inicial e vá para suas histórias. Se você já atualizou o app e o resumo não apareceu, confira se está na conta que usou para ouvir música.',
     sections: [
       ['Onde vejo meu Spotify Wrapped 2026?', `<p>Atualize o Spotify no celular. Na tela inicial, deslize os filtros horizontalmente se a Retrospectiva não estiver à vista. Toque no filtro da Retrospectiva e depois nas suas histórias. Você também pode começar pela ${link('https://www.spotify.com/br-pt/wrapped/', 'página oficial da Retrospectiva')}. Confira as instruções na ${link('https://support.spotify.com/br-pt/article/spotify-wrapped/', 'ajuda do Spotify')}.</p>`],
       ['Como salvo as músicas mais ouvidas de 2026?', `<p>Nas histórias da Retrospectiva, encontre a playlist com suas músicas mais ouvidas e salve-a na Sua Biblioteca. Se rap ou hip-hop estiver entre os seus gêneros mais ouvidos, veja o resultado na história de gêneros. Esse é o seu resultado pessoal. As playlists editoriais apresentam seleções para descobrir música. Conheça ${link(ANNOUNCEMENT, 'as histórias da Retrospectiva anunciadas pelo Spotify')}.</p>`],
@@ -63,10 +63,10 @@ export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   },
   fr: {
     link: 'Guide du Spotify Wrapped 2026',
-    title: 'Spotify Wrapped 2026\u00a0: voir ton Wrapped et trouver ton Audio Twin',
-    desc: 'Retrouve ton bilan Spotify 2026, ta playlist de titres préférés et la story Audio Twin. Découvre quoi vérifier si ton récap ou ton jumeau musical manque.',
-    h1: 'Comment voir ton Spotify Wrapped 2026 et trouver ton Audio Twin',
-    lede: 'Spotify a lancé le Wrapped 2026 le 2 décembre. Dans l’appli mobile, ouvre le filtre Wrapped depuis l’accueil, puis touche Tes stories. Si Spotify t’a attribué un jumeau musical, tu le découvriras en parcourant ton bilan.',
+    title: 'Spotify Wrapped 2026\u00a0: où voir ton bilan\u00a0?',
+    desc: 'Sur ton téléphone, ouvre Spotify, choisis Wrapped sur l’accueil et touche Tes stories. Retrouve ta playlist et vois quoi vérifier si ton bilan n’apparaît pas.',
+    h1: 'Où trouver ton Spotify Wrapped 2026\u00a0?',
+    lede: 'Dans l’appli Spotify sur ton téléphone, sélectionne le filtre Wrapped sur l’accueil et touche Tes stories. Si le bilan n’apparaît pas, vérifie que tu utilises le compte avec lequel tu as écouté de la musique.',
     sections: [
       ['Où retrouver mon bilan Spotify 2026\u00a0?', `<p>Mets l’appli Spotify à jour sur ton téléphone. Sur l’accueil, fais défiler les filtres horizontalement si Wrapped n’apparaît pas. Touche le filtre Wrapped, puis Tes stories. Tu peux aussi partir de la ${link('https://www.spotify.com/fr/wrapped/', 'page officielle de Wrapped')}. Les étapes figurent dans ${link('https://support.spotify.com/fr/article/spotify-wrapped/', 'l’aide Spotify')}.</p>`],
       ['Où voir mes titres et genres les plus écoutés\u00a0?', `<p>Dans tes stories, repère Ton Top Titres 2026 et ajoute la playlist à ta bibliothèque. La story consacrée à tes genres te permet de voir si le rap ou le hip-hop figurent parmi tes écoutes principales. Ces résultats reflètent ton année personnelle. Les playlists éditoriales proposent leurs propres sélections. Voir ${link(ANNOUNCEMENT, 'les stories annoncées par Spotify')}.</p>`],
@@ -76,10 +76,10 @@ export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   },
   it: {
     link: 'Guida a Spotify Wrapped 2026',
-    title: 'Spotify Wrapped 2026: come vedere il tuo e trovare l’Audio Twin',
-    desc: 'Apri il tuo Spotify Wrapped 2026, trova la playlist dei brani più ascoltati e scopri dove compare l’Audio Twin. Cosa fare se manca uno dei due.',
-    h1: 'Spotify Wrapped 2026: come aprirlo e trovare il tuo Audio Twin',
-    lede: 'Spotify ha pubblicato Wrapped 2026 il 2 dicembre. Apri l’app mobile di Spotify, seleziona Wrapped nella Home e tocca Le tue storie. Se Spotify ha incluso l’Audio Twin nel tuo riepilogo, lo trovi scorrendo quelle storie.',
+    title: 'Spotify Wrapped 2026: dove vedere il tuo riepilogo',
+    desc: 'Apri Spotify sul telefono, tocca Wrapped nella Home e vai a Le tue storie. Trova la playlist dei brani più ascoltati e scopri cosa controllare se il riepilogo manca.',
+    h1: 'Come vedere il tuo Spotify Wrapped 2026 sul telefono',
+    lede: 'Nell’app di Spotify, tocca il filtro Wrapped nella Home e apri Le tue storie. Se il riepilogo non compare dopo aver aggiornato l’app, verifica di usare l’account con cui hai ascoltato musica.',
     sections: [
       ['Come trovo il mio Spotify Wrapped 2026?', `<ol><li>Aggiorna Spotify sul tuo iPhone o telefono Android.</li><li>Nella Home, tocca il filtro Wrapped. Scorri i filtri di lato se non lo vedi.</li><li>Apri Le tue storie. Puoi anche partire dal ${link('https://www.spotify.com/it/wrapped/', 'sito ufficiale di Spotify Wrapped')}.</li></ol><p>Spotify spiega i passaggi nella sua ${link('https://support.spotify.com/it/article/spotify-wrapped/', 'pagina di aiuto su Wrapped')}.</p>`],
       ['Wrap, Wrapped o Rap: qual è il tuo riepilogo?', `<p>Spotify chiama <strong>Spotify Wrapped</strong> il suo riepilogo personale annuale di ascolto. Se cercando «Spotify Wrap 2026» o «Spotify Rap 2026» intendi le tue statistiche di ascolto, apri Wrapped. Se vuoi le uscite rap o le classifiche del 2026, sono cose separate dal tuo riepilogo personale.</p>`],
@@ -90,10 +90,10 @@ export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   },
   nl: {
     link: 'Gids over Spotify Wrapped 2026',
-    title: 'Spotify Wrapped 2026 bekijken en je Audio Twin vinden',
-    desc: 'Open je Spotify Wrapped 2026, vind je playlist met topnummers en zie waar de Audio Twin staat. Lees wat je kunt doen als een van beide stories ontbreekt.',
-    h1: 'Spotify Wrapped 2026: zo open je hem en vind je je Audio Twin',
-    lede: 'Spotify bracht Wrapped 2026 uit op 2 december. Open de mobiele Spotify-app, kies op Home het filter Wrapped en tik op Jouw verhalen. Heeft Spotify een Audio Twin in je overzicht gezet, dan vind je die door door die stories te tikken.',
+    title: 'Spotify Wrapped 2026 bekijken in de app',
+    desc: 'Open Spotify op je telefoon, tik op Home op Wrapped en open Jouw verhalen. Vind je lijst met topnummers en lees wat je kunt doen als je jaaroverzicht ontbreekt.',
+    h1: 'Zo vind je je Spotify Wrapped 2026 op je telefoon',
+    lede: 'Open de Spotify-app en kies op Home het filter Wrapped. Tik op Jouw verhalen om je jaaroverzicht te bekijken. Zie je het na een update nog steeds niet? Controleer of je het account gebruikt waarmee je hebt geluisterd.',
     sections: [
       ['Hoe vind ik mijn Spotify Wrapped 2026?', `<ol><li>Werk Spotify bij op je iPhone of Android-telefoon.</li><li>Tik op Home op het filter Wrapped. Veeg zijwaarts door de filters als het buiten beeld staat.</li><li>Open Jouw verhalen. Je kunt ook beginnen bij de ${link('https://www.spotify.com/nl/wrapped/', 'officiële Wrapped-pagina van Spotify')}.</li></ol><p>Spotify legt de stappen uit op de ${link('https://support.spotify.com/nl/article/spotify-wrapped/', 'helppagina over Wrapped')}.</p>`],
       ['Wrap, Wrapped of Rap: wat is jouw jaaroverzicht?', `<p>Spotify noemt het jaarlijkse persoonlijke luisteroverzicht <strong>Spotify Wrapped</strong>. Bedoel je je luisterstatistieken als je zoekt op “Spotify Wrap 2026” of “Spotify Rap 2026”, open dan Wrapped. Zoek je rapreleases of hitlijsten van 2026, dan staan die los van je persoonlijke overzicht.</p>`],
@@ -104,10 +104,10 @@ export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   },
   pl: {
     link: 'Poradnik o Spotify Wrapped 2026',
-    title: 'Spotify Wrapped 2026: jak je zobaczyć i znaleźć Audio Twin',
-    desc: 'Otwórz swoje Spotify Wrapped 2026, znajdź playlistę z ulubionymi utworami i zobacz, gdzie jest Audio Twin. Co zrobić, gdy brakuje jednej z historii.',
-    h1: 'Spotify Wrapped 2026: jak je otworzyć i znaleźć swojego Audio Twin',
-    lede: 'Spotify udostępniło Wrapped 2026 2 grudnia. Otwórz aplikację mobilną Spotify, wybierz Wrapped na stronie głównej i dotknij „Twoje historie”. Jeśli Spotify uwzględniło Audio Twin w twoim podsumowaniu, znajdziesz go, przeglądając te historie.',
+    title: 'Spotify Wrapped 2026: jak zobaczyć swoje podsumowanie?',
+    desc: 'W aplikacji Spotify wybierz Wrapped na stronie głównej i otwórz „Twoje historie”. Jeśli podsumowania nie ma, sprawdź konto i wymagania Spotify.',
+    h1: 'Jak zobaczyć Spotify Wrapped 2026 na telefonie?',
+    lede: 'Na stronie głównej aplikacji Spotify wybierz filtr Wrapped i otwórz „Twoje historie”. Jeśli po aktualizacji aplikacji nadal nie widzisz podsumowania, sprawdź, czy jesteś na koncie, z którego słuchasz muzyki.',
     sections: [
       ['Jak znaleźć moje Spotify Wrapped 2026?', `<ol><li>Zaktualizuj Spotify na iPhonie lub telefonie z Androidem.</li><li>Na stronie głównej dotknij filtra Wrapped. Jeśli go nie widać, przesuń palcem po filtrach.</li><li>Otwórz „Twoje historie”. Możesz też zacząć od ${link('https://www.spotify.com/wrapped/', 'oficjalnej strony Spotify Wrapped')}.</li></ol><p>Kroki opisuje Spotify na ${link('https://support.spotify.com/pl/article/spotify-wrapped/', 'stronie pomocy o Wrapped')}.</p>`],
       ['Wrap, Wrapped czy Rap: co jest twoim podsumowaniem roku?', `<p>Roczne osobiste podsumowanie słuchania Spotify nazywa <strong>Spotify Wrapped</strong>. Jeśli wpisując „Spotify Wrap 2026” albo „Spotify Rap 2026”, masz na myśli swoje statystyki słuchania, otwórz Wrapped. Jeśli chcesz rapowych premier albo list przebojów z 2026 roku, to osobna sprawa, niezwiązana z twoim osobistym podsumowaniem.</p>`],
@@ -118,10 +118,10 @@ export const WRAPPED_2026: Record<Locale, SearchGuide> = {
   },
   tr: {
     link: 'Spotify Wrapped 2026 rehberi',
-    title: 'Spotify Wrapped 2026: Nasıl görülür, Audio Twin nerede?',
-    desc: 'Spotify Wrapped 2026’nı aç, En Çok Dinlediğin Şarkılar çalma listeni bul ve Audio Twin’in (ses ikizi) nerede çıktığını gör. Hikâyeler eksikse ne yapacağını öğren.',
-    h1: 'Spotify Wrapped 2026: Nasıl açılır ve Audio Twin nasıl bulunur?',
-    lede: 'Spotify, Wrapped 2026’yı 2 Aralık’ta yayımladı. Spotify mobil uygulamasını aç, Ana Sayfa’da Wrapped’ı seç ve Hikâyelerin’e dokun. Spotify özetine Audio Twin’i de koyduysa bu hikâyelerde dokunarak ilerlerken bulabilirsin.',
+    title: 'Spotify Wrapped 2026 nasıl görülür?',
+    desc: 'Telefonunda Spotify’ı aç, Ana Sayfa’da Wrapped filtresine, ardından Hikâyelerin’e dokun. En çok dinlediğin şarkıları bul ve özetin yoksa nelere bakacağını öğren.',
+    h1: 'Spotify Wrapped 2026 telefonda nasıl açılır?',
+    lede: 'Spotify uygulamasında Ana Sayfa’daki Wrapped filtresine, ardından Hikâyelerin’e dokun. Uygulamayı güncelledikten sonra özetin hâlâ görünmüyorsa müzik dinlediğin hesapta oturum açtığından emin ol.',
     sections: [
       ['Spotify Wrapped 2026’mı nasıl bulurum?', `<ol><li>iPhone ya da Android telefonunda Spotify’ı güncelle.</li><li>Ana Sayfa’da Wrapped filtresine dokun. Görünmüyorsa filtreleri yana kaydır.</li><li>Hikâyelerin’i aç. İstersen ${link('https://www.spotify.com/tr-tr/wrapped/', 'resmi Spotify Wrapped sayfasından')} da başlayabilirsin.</li></ol><p>Spotify adımları ${link('https://support.spotify.com/tr-tr/article/spotify-wrapped/', 'Wrapped yardım sayfasında')} anlatıyor.</p>`],
       ['Wrap, Wrapped mı, Rap mi: yıl özetin hangisi?', `<p>Spotify, yıllık kişisel dinleme özetine <strong>Spotify Wrapped</strong> diyor. “Spotify Wrap 2026” ya da “Spotify Rap 2026” diye aratırken dinleme istatistiklerini kastediyorsan Wrapped’ı aç. 2026’nın rap çıkışlarını ya da listelerini arıyorsan bunlar kişisel özetinden ayrı.</p>`],

@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { DEFAULT_LOCALE, LOCALES, OG_LOCALES, homePath, pagePath } from '../domain/locales.ts';
+import { DEFAULT_LOCALE, LOCALES, OG_LOCALES, SITE_NAME, homePath, pagePath } from '../domain/locales.ts';
 import type { Locale, PageSlug } from '../domain/locales.ts';
 
 interface SeoProps {
@@ -46,12 +46,12 @@ export function Seo({ locale, slug, title, description, origin, ogAlt, type, jso
       <title>{title}</title>
       <meta name="description" content={description} />
       {origin && <link rel="canonical" href={url} />}
-      {preview && <meta name="robots" content="noindex,follow" />}
+      {preview ? <meta name="robots" content="noindex,follow" /> : origin && <meta name="robots" content="max-image-preview:large" />}
       {origin && !preview && alternates.map((l) => <link key={`alternate-${l}`} rel="alternate" hrefLang={l} href={origin + pagePath(l, slug)} />)}
       {origin && !preview && <link key="alternate-x-default" rel="alternate" hrefLang="x-default" href={origin + pagePath(fallback, slug)} />}
       {origin && <meta property="og:url" content={own} />}
       <meta property="og:type" content={type} />
-      <meta property="og:site_name" content="Wrapped Audio Twin" />
+      <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:locale" content={OG_LOCALES[locale]} />

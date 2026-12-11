@@ -17,8 +17,8 @@ export interface PageDates {
 }
 
 export const UPDATED: Record<PageSlug, PageDates> = {
-  '': { published: '2026-12-03', modified: '2026-12-11', hash: 'fb9ed5153886d4ef' },
-  'audio-twin': { published: '2026-12-03', modified: '2026-12-06', hash: '0587ee5a39af7df5' },
+  '': { published: '2026-12-03', modified: '2026-12-11', hash: 'b19dd207395cf203' },
+  'audio-twin': { published: '2026-12-03', modified: '2026-12-11', hash: '73e29c4c4260ad17' },
   'audio-twin-not-showing': { published: '2026-12-03', modified: '2026-12-11', hash: 'fec7db50197544d6' },
   'audio-twin-match': { published: '2026-12-03', modified: '2026-12-06', hash: '8c5b18c86a0655cd' },
   'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-11', hash: 'b67035c61ed729cf' },

@@ -223,7 +223,7 @@ test('the recognition link\'s preview invites in the twin\'s language, to every 
   expect(sitemap).not.toContain('/you/');
   const home = await (await request.get('/de/', { headers: { 'user-agent': PREVIEW_BOTS.WhatsApp } })).text();
   expect(meta(home, 'og:title')).toBe(MESSAGES.de.metaTitle);
-  expect(meta(home, 'robots')).toBeNull();
+  expect(meta(home, 'robots')).toBe('max-image-preview:large');
 });
 
 test('"where else your twin may have posted" is on the saved screen and in "my search": plain searches on other sites, opened only by a tap and sent nowhere else', async ({ browser, request }) => {

@@ -60,10 +60,14 @@ const SEARCH_GUIDES: Record<Locale, Record<SearchGuideSlug, SearchGuide>> = {
   pl: { ...SEARCH_INTERNATIONAL.pl, ...own('pl') },
   tr: { ...SEARCH_INTERNATIONAL.tr, ...own('tr') },
 };
-export const searchGuide = (locale: Locale, slug: SearchGuideSlug): SearchGuide => SEARCH_GUIDES[locale][slug];
 /** The guides name the English illustrations. Every other language has its own copies with translated labels, in a
  * folder named after it (made by scripts/guide-art.ts), so the pictures say what the text around them says. */
 const localArt = (locale: Locale, text: string): string => (locale === DEFAULT_LOCALE ? text : text.replaceAll('/guide-art/', `/guide-art/${locale}/`));
+
+export function searchGuide(locale: Locale, slug: SearchGuideSlug): SearchGuide {
+  const guide = SEARCH_GUIDES[locale][slug];
+  return guide.images ? { ...guide, images: guide.images.map((src) => localArt(locale, src)) } : guide;
+}
 
 /** The search guides as links: all of them, or all but the one being read. */
 const searchLinks = (locale: Locale, current?: string): { slug: SearchGuideSlug; text: string }[] =>
@@ -102,7 +106,7 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
         '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale, dateModified: UPDATED[slug].modified,
         mainEntity: guide.sections.map(([question, html]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: plain(html) } })),
       }
-      : article(guide.h1, guide.desc, locale, slug, search?.images?.map((src) => localArt(locale, src))),
+      : article(guide.h1, guide.desc, locale, slug, search?.images),
   };
 }
 

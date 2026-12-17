@@ -188,6 +188,10 @@ details.home-faq[open] > summary::after { content: '−'; }
 details.home-faq > summary:hover { color: var(--story); }
 details.home-faq > h2:first-of-type { margin-top: 1rem; }
 .home-guides { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin-top: 2.2rem; }
+/* "TechCrunch mentioned Wrapped Audio Twin" under the folded questions: one quiet line in the footer's type. */
+.home-press { max-width: 40rem; margin: 0 auto 4rem; padding: 0 1.25rem; color: var(--dim); font-size: 0.82rem; line-height: 1.55; text-align: center; text-wrap: pretty; }
+details.home-faq + .home-press { margin-top: -2.8rem; }
+.static-detail .home-press { margin: 0; padding: 0; }
 
 /* ---------- Adding a card ---------- */
 /* Every step is a frame of the story: a live fact on top, one line in the middle, the fields below it. */

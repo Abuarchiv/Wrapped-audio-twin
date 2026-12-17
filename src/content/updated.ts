@@ -17,11 +17,11 @@ export interface PageDates {
 }
 
 export const UPDATED: Record<PageSlug, PageDates> = {
-  '': { published: '2026-12-03', modified: '2026-12-11', hash: 'b19dd207395cf203' },
+  '': { published: '2026-12-03', modified: '2026-12-17', hash: '9d9ec5b7df694f87' },
   'audio-twin': { published: '2026-12-03', modified: '2026-12-11', hash: '73e29c4c4260ad17' },
-  'audio-twin-not-showing': { published: '2026-12-03', modified: '2026-12-11', hash: 'fec7db50197544d6' },
+  'audio-twin-not-showing': { published: '2026-12-03', modified: '2026-12-17', hash: 'f817695fa5046f10' },
   'audio-twin-match': { published: '2026-12-03', modified: '2026-12-06', hash: '8c5b18c86a0655cd' },
-  'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-11', hash: 'b67035c61ed729cf' },
+  'what-is-audio-twin': { published: '2026-12-03', modified: '2026-12-17', hash: '803049c0da293f78' },
   'contact-audio-twin': { published: '2026-12-03', modified: '2026-12-11', hash: 'b603e2f2b1700e15' },
   'audio-twin-card-checklist': { published: '2026-12-03', modified: '2026-12-11', hash: 'd36aae56836e62f1' },
   'spotify-wrapped-2026': { published: '2026-12-03', modified: '2026-12-11', hash: 'e005fe18c1cd974d' },

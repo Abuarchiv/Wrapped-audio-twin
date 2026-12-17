@@ -12,6 +12,7 @@ import { STRANGER_TRIES } from '../../domain/stress-figures.ts';
 import { assertMatchDemo } from './match-demo.ts';
 import { MATCH, MATCH_SOURCE } from './match.ts';
 import { NEWSROOM, NOT_SHOWING } from './not-showing.ts';
+import { pressHtml } from '../press.ts';
 import { SAFE } from './safe.ts';
 import { shareEnd } from './share.ts';
 import { SEARCH_DE } from './search-de.ts';
@@ -98,9 +99,10 @@ function faqPage(locale: Locale, slug: Exclude<GuideSlug, 'audio-twin-match'> | 
   // A button halfway down only where two more answers follow it: closer to the end it would stand a short scroll above the same button.
   const midway = (i: number): string => (start && i === 3 && guide.sections.length - i > 2 ? `<div class="row">${start}</div>` : '');
   const sections = guide.sections.map(([question, html], i) => `<h2>${esc(question)}</h2>${localArt(locale, html.replaceAll('{home}', home))}${midway(i)}`);
+  const press = slug === 'what-is-audio-twin' ? `<p class="quiet">${pressHtml(locale)}</p>` : '';
   return {
     title: guide.title, description: guide.desc, ogAlt: t.ogAlt, className: slug === 'audio-twin-finders-compared' ? 'finders' : '', crumb: guide.h1,
-    html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}${guideEnd(locale, slug, start + compare)}`,
+    html: `<h1 class="title">${esc(guide.h1)}</h1><p class="quiet">${esc(guide.lede)}</p>${sections.join('')}${press}${guideEnd(locale, slug, start + compare)}`,
     jsonLd: slug === 'audio-twin' || slug === 'audio-twin-faq'
       ? {
         '@context': 'https://schema.org', '@type': 'FAQPage', name: guide.h1, inLanguage: locale, dateModified: UPDATED[slug].modified,

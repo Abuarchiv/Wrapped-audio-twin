@@ -4,6 +4,7 @@ import type { HomeLinks } from '../content/guides/index.ts';
 import { AUTHOR_URL } from '../domain/locales.ts';
 import { useSite } from './app-context.ts';
 import { HomeFaq } from './HomeFaq.tsx';
+import { PressMention } from './PressMention.tsx';
 import { ShareLinks } from './ShareLinks.tsx';
 
 /** The first screen without scripts: the same line, one way in, and the way back for people who have a key. */
@@ -46,6 +47,7 @@ export function HomeStatic({ links, tries }: { links: HomeLinks; tries: number }
         <h2>{t.front.share.say}</h2><p>{t.front.share.sub}</p>
         <ShareLinks />
         <HomeFaq />
+        <PressMention />
         <p>
           <Link className="textlink" href="/audio-twin/" locale={locale}>{t.guide}</Link>
           {'\u00a0· '}<Link className="textlink" href="/audio-twin-match/" locale={locale}>{links.match}</Link>

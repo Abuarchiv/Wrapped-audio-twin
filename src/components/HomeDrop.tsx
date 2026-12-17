@@ -6,6 +6,7 @@ import { warmScan } from '../client/warm-scan.ts';
 import { useApp } from './app-context.ts';
 import { HomeFaq } from './HomeFaq.tsx';
 import { HomeStory } from './HomeStory.tsx';
+import { PressMention } from './PressMention.tsx';
 import { prefersReducedMotion } from './hooks.ts';
 
 /**
@@ -68,6 +69,7 @@ export function HomeDrop({ tries }: { tries: number }) {
       <input ref={picker} className="sr" type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" onChange={picked} />
     </section>
     <HomeFaq folded />
+    <PressMention />
     </>
   );
 }

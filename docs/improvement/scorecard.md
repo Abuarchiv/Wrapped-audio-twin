@@ -9,8 +9,36 @@ Neue Zeile pro Messung, alte Zeilen bleiben stehen. So sieht man den Verlauf.
 | Messtag | Zeitraum der Daten | Indexierte Seiten | In Sitemap | Klicks | Impressionen | Ø Position | Suchbegriffe |
 |---|---|---|---|---|---|---|---|
 | 2026-12-05 | 02.–03.12.2026 | Bericht „wird verarbeitet“; Stichprobe 3 von 3 Ratgeberseiten indexiert | 90 (ab 05.12. abends: 117, alle mit Status 200) | 116 | 865 | 6,1 | 151 |
+| 2026-12-17 | 09.–15.12.2026 (7 Tage) | 101 indexiert; 3 Weiterleitungen und 16 „Gefunden – zurzeit nicht indexiert“ (Stand 14.12.) | 117 (alle 200 für Googlebot) | 23 | 985 | 12,5 | Top: find my wrapped twin 1/19, wrapped twin 1/10, mywrappedtwin 1/9, wrappedaudiotwin.com 1/5; ohne Klick: spotify wrapped 2026 0/47, wrapped 2026 0/24, spotify twin meaning 0/16 |
+| 2026-12-17 | 02.–15.12.2026 (28 Tage) | wie oben | 117 | 327 | 4.600 | 9,2 | 531 (Top nach Klicks/Impressionen: wrappedaudiotwin 21/111, wrappedaudiotwin.com 9/14, wrapped twin 6/81, find my wrapped twin 5/62, wrapped twin finder 3/59, mywrappedtwin 3/25, audio twin 3/24) |
 
-Woher: Search Console → Leistung (Zeitraum 7 Tage) und → Seiten. Die Daten hängen 2 Tage hinterher.
+Woher: Search Console → Leistung (Zeitraum 7 bzw. 28 Tage) und → Seiten. Die Daten hängen 2 Tage hinterher.
+
+Nachtrag 2026-12-17: Der Rückgang gegenüber 303 Klicks in der Vorwoche (Stand 11.12.) ist saisonal: Die Wrapped-Nachfrage fällt nach dem 3.12. stark ab. Indexierung und Sitemap sind sauber: 101 von 117 indexiert, 3 gewollte Weiterleitungen, 16 „Gefunden – zurzeit nicht indexiert“ (erstmals 12.12. erkannt, z. B. `/de/contact-audio-twin/`, `/fr/imprint/`, `/fr/is-audio-twin-finder-safe/`, `/it/audio-twin-card-checklist/`), 0 „Gecrawlt – zurzeit nicht indexiert“, 0 Duplikat-Canonicals; keine manuellen Maßnahmen, keine Sicherheitsprobleme. Für die 16 Seiten fehlen vor allem Links von außen.
+
+### SERP-Prüfung am 2026-12-17 (Google, eingeloggt, DE/IP)
+
+Erste Trefferseite(n) bis zur angegebenen Tiefe, XHR auf der echten Google-Ergebnisseite im Chrome-Profil:
+
+| Suchanfrage | Markt | Geprüfte Treffer | WrappedAudioTwin sichtbar? |
+|---|---|---|---|
+| audio twin | de | 57 | nein |
+| wrapped audio twin | de | 28 | nein |
+| audio twin finden | de | 37 | nein |
+| spotify audio twin | de | 28 | nein |
+| audio twin finder | us | 26 | nein |
+| find my wrapped twin | us | 17 | nein |
+| wrapped twin finder | us | 18 | nein |
+| wrapped twin | de | 17 | nein |
+| spotify wrapped 2026 audio twin | de | 8 | nein |
+| audio twin not showing | de | 7 | nein |
+| what is an audio twin | de | 6 | nein |
+| who is my audio twin | de | 8 | nein |
+| audio twin meaning | de | 6 | nein |
+| wrappedaudiotwin | de | 7 | nein; Google schlägt „wrapped audio twin“ vor und zeigt audiotwinapp.com, findmyaudiotwin.com, newsroom.spotify.com |
+| site:wrappedaudiotwin.com | de | 1 | ja, indexiert |
+
+Die Seite ist also indexiert, rankt aber außerhalb der Marken-/Longtail-Abfragen nicht in den geprüften Treffern. Hauptgrund laut `seo-competitors.md`: andere Finder haben Presse-Links von CBC, Android Authority und TechCrunch; unsere Nennungen sind fast alle nofollow und es gibt kaum Follow-Links von außen.
 
 ### Position bei den wichtigsten Suchbegriffen
 

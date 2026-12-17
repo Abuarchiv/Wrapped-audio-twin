@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { robotsTxt, sitemapXml } from '../scripts/prebuild.ts';
 import { guidePage, homeLinks, searchGuide } from '../src/content/guides/index.ts';
+import { FINDERS_PRESS, NOT_MUTUAL_PRESS, PRESS_HEADLINES } from '../src/content/guides/links.ts';
 import { HOW_TO } from '../src/content/guides/how-to.ts';
+import { PRESS } from '../src/content/press.ts';
 import { MATCH } from '../src/content/guides/match.ts';
 import { assertMatchDemo, runMatchDemo } from '../src/content/guides/match-demo.ts';
 import { NEWSROOM } from '../src/content/guides/not-showing.ts';
@@ -126,6 +128,17 @@ test('legal pages: the notice and the policy are pages of their own, with the sa
       assert.ok(page.html.includes(`href="${pagePath(locale, other)}"`) && page.html.includes(`href="${homePath(locale)}"`), `${where}: leads to the other text and home`);
       assert.equal(page.jsonLd['@type'], 'WebPage');
     }
+  }
+});
+
+test('the TechCrunch mention links both articles on the explainer in every language and is translated on the home page', () => {
+  for (const locale of LOCALES) {
+    const html = guidePage(locale, 'what-is-audio-twin').html;
+    assert.ok(html.includes(`href="${FINDERS_PRESS}"`), `${locale}: links the 2 December article`);
+    assert.ok(html.includes(`href="${NOT_MUTUAL_PRESS}"`), `${locale}: links the 3 December article`);
+    assert.ok(html.includes(PRESS_HEADLINES.finders) && html.includes(PRESS_HEADLINES.notMutual), `${locale}: links the published headlines`);
+    assert.ok(PRESS[locale].lead.trim().length > 10, `${locale}: press line exists`);
+    if (locale !== 'en') assert.notEqual(PRESS[locale].lead, PRESS.en.lead, `${locale}: translated lead`);
   }
 });
 

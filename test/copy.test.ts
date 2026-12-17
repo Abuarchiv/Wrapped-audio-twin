@@ -164,7 +164,7 @@ test('guide texts: true to the one-screen form, no "?." after a linked question,
   // English: "open to being contacted", and "twin" in lower case except in the name "Audio Twin".
   const english = [...GUIDE_SLUGS, ...SEARCH_GUIDE_SLUGS].map((slug) => page('en', slug)).join('\n');
   assert.doesNotMatch(`${english}\n${strings(MESSAGES.en).join('\n')}`, /open to be contacted/i);
-  const capital = english.match(/.{0,30}(?<!Audio )\bTwin\b.{0,20}/);
+  const capital = english.match(/.{0,30}(?<!Audio )(?<!Apollo )\bTwin\b.{0,20}/);
   assert.equal(capital, null, `English writes "twin": "${capital?.[0]}"`);
   assert.match(page('en', 'is-audio-twin-finder-safe'), /IP address is kept only as a salted hash/);
   // German: what the safety and what-is guides say reads like German, not like a translation.

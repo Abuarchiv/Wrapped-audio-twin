@@ -1,7 +1,9 @@
 // A fingerprint of everything a visitor reads on a page, in all nine languages: the guard behind `src/content/updated.ts`.
 import { createHash } from 'node:crypto';
 import { guidePage } from '../../src/content/guides/index.ts';
+import { PRESS_HEADLINES } from '../../src/content/guides/links.ts';
 import { HOME_FAQ } from '../../src/content/home-faq.ts';
+import { PRESS } from '../../src/content/press.ts';
 import { LOCALES } from '../../src/domain/locales.ts';
 import type { PageSlug } from '../../src/domain/locales.ts';
 import { MESSAGES } from '../../src/i18n/index.ts';
@@ -17,7 +19,7 @@ export function pageHash(slug: PageSlug): string {
   for (const locale of LOCALES) {
     if (slug === '') {
       const t = MESSAGES[locale];
-      hash.update(JSON.stringify([locale, HOME_FAQ[locale], HOME_KEYS.map((key) => t[key])]));
+      hash.update(JSON.stringify([locale, HOME_FAQ[locale], PRESS[locale], PRESS_HEADLINES, HOME_KEYS.map((key) => t[key])]));
     } else {
       // The structured data is left out: it carries today's date in some builds and says nothing a reader sees.
       const { title, description, ogAlt, crumb, html } = guidePage(locale, slug);
